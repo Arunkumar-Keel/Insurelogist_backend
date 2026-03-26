@@ -10,42 +10,46 @@ export class FieldDictionaryController {
   @GrpcMethod('ApiEngineService', 'CreateFieldDictionary')
   async createFieldDictionary(data: any & { meta?: any }) {
 
-  const parsedData = {
-    ...data,
-    constraints: data.constraints ? JSON.parse(data.constraints) : {},
-    widgetOptions: data.widgetOptions ? JSON.parse(data.widgetOptions) : {},
-    dataSourceConfig: data.dataSourceConfig ? JSON.parse(data.dataSourceConfig) : {},
+    const parsedData = {
+      ...data,
+      constraints: data.constraints ? JSON.parse(data.constraints) : {},
+      widgetOptions: data.widgetOptions ? JSON.parse(data.widgetOptions) : {},
+      dataSourceConfig: data.dataSourceConfig ? JSON.parse(data.dataSourceConfig) : {},
 
-  };
+    };
 
-  const newField = await this.fieldDictionaryService.createFieldDictionary(parsedData);
+    const newField = await this.fieldDictionaryService.createFieldDictionary(parsedData);
 
-  return {
-    ...newField,
-    constraints: JSON.stringify(newField.constraints),
-    widgetOptions: JSON.stringify(newField.widgetOptions),
-    dataSourceConfig: JSON.stringify(newField.dataSourceConfig),
+    return {
+      ...newField,
+      constraints: JSON.stringify(newField.constraints),
+      widgetOptions: JSON.stringify(newField.widgetOptions),
+      dataSourceConfig: JSON.stringify(newField.dataSourceConfig),
 
-  };
-}
+    };
+  }
 
   @GrpcMethod('ApiEngineService', 'GetFieldDictionary')
   async getFieldDictionary(payload: { id: string; meta?: any }) {
-    const { id, meta } = payload;
+    try {
+      const { id, meta } = payload;
 
-    const dictionary = await this.fieldDictionaryService.getFieldDictionary(id, meta) as any;
-    const result= {
-      ...dictionary,
-      constraints: JSON.stringify(dictionary.constraints || {}),
-      widgetOptions: JSON.stringify(dictionary.widgetOptions || {}),
-      dataSourceConfig: JSON.stringify(dictionary.dataSourceConfig || {}),
+      const dictionary = await this.fieldDictionaryService.getFieldDictionary(id, meta) as any;
+      const result = {
+        ...dictionary,
+        constraints: JSON.stringify(dictionary.constraints || {}),
+        widgetOptions: JSON.stringify(dictionary.widgetOptions || {}),
+        dataSourceConfig: JSON.stringify(dictionary.dataSourceConfig || {}),
 
-    };
-    return result;
+      };
+      return result;
+    } catch (error) {
+      throw error
+    }
   }
 
 
-  
+
   @GrpcMethod('ApiEngineService', 'UpdateFieldDictionary')
   async updateFieldDictionary(data: { id: string, meta?: any } & UpdateFieldDictionaryDto) {
     const { id, meta, ...dto } = data;
@@ -79,7 +83,7 @@ export class FieldDictionaryController {
     const {
       page = 1,
       limit = 10,
-      isActive ,
+      isActive,
       dataTypeId,
       gProductId,
       widgetTypeId,
@@ -94,7 +98,7 @@ export class FieldDictionaryController {
     } = payload;
 
 
-  const filters = {
+    const filters = {
       isActive,
       widgetTypeId,
       fieldCategoryId,
@@ -116,13 +120,13 @@ export class FieldDictionaryController {
     });
     const items = result.items.map((item) => ({
       ...item,
-      constraints: JSON.stringify(item.constraints ),
+      constraints: JSON.stringify(item.constraints),
       widgetOptions: JSON.stringify(item.widgetOptions),
-      dataSourceConfig:JSON.stringify(item.dataSourceConfig),
+      dataSourceConfig: JSON.stringify(item.dataSourceConfig),
     }));
     return {
       items: items,
-      total: result.total,
+      total: result.totalItems,
       currentPage: result.page,
       totalPages: result.totalPages,
     };

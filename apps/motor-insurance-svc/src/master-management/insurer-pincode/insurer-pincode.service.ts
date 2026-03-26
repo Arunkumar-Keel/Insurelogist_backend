@@ -13,16 +13,14 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 
 @Injectable()
 export class InsurerPincodeService {
-  private readonly repo: RepositoryService;
 
   constructor(
-    private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
+          private readonly repo: RepositoryService,
+
     @Inject("LOGGER") private readonly logger: Logger
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) { }
 
   private async enrichPincodeWithNames(pincode: any) {
     try {
@@ -94,15 +92,19 @@ export class InsurerPincodeService {
       );
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerPinCode',
           entityId: createInsurerPincode.id,
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: createInsurerPincode,
+          deltaData: createInsurerPincode,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => this.logger.error("Audit log failed", err));
       return {
@@ -121,11 +123,18 @@ export class InsurerPincodeService {
       );
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerPinCode',
           actionDesc: "CREATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
-          ...meta,
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => this.logger.error("Audit log failed", err));
       if (error.code === "P2002") {
@@ -181,115 +190,136 @@ export class InsurerPincodeService {
         { action: "GET_PINCODE_SUCCESS", pincodeId: id },
         "Fetched pincode successfully"
       );
-
-      await this.auditHelper
-        .log({
-          entityTypeId: "generalPincode",
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerPinCode',
           entityId: id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: pincode,
+          deltaData: pincode,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-      return await this.enrichPincodeWithNames(pincode);
+          .catch((err) => console.error("Audit log failed", err));
+      } return await this.enrichPincodeWithNames(pincode);
     } catch (error) {
       this.logger.error(
         { action: "GET_PINCODE_ERROR", pincodeId: id, error: error.message },
         "Error fetching pincode details"
       );
-
-      await this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerPinCode',
           entityId: id,
           actionDesc: "VIEW",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       throw error;
     }
   }
 
- async listPincode(
-  page: number = 1,
-  limit: number = 10,
-  filters: Record<string, any> = {},
-  sortBy: string = "code",
-  sortOrder: "asc" | "desc" = "asc",
-  searchTerm?: string,
-  dropdown = false
-) {
-  const parsedPage = Number(page);
-  const parsedLimit = Number(limit);
+  async listPincode(
+    page: number = 1,
+    limit: number = 10,
+    filters: Record<string, any> = {},
+    sortBy: string = "code",
+    sortOrder: "asc" | "desc" = "asc",
+    searchTerm?: string,
+    dropdown = false
+  ) {
+    try {
+      const parsedPage = Number(page);
+      const parsedLimit = Number(limit);
 
-  const enhancedFilters = {
-    ...filters,
-    city: { isDeleted: false }, 
-  };
+      const enhancedFilters = {
+        ...filters,
+        city: { isDeleted: false },
+      };
 
-  const { where, orderBy, take, skip } = buildQueryOptions({
-    entityName: "insurerPinCode",
-    filters: enhancedFilters,
-    sortBy,
-    sortOrder,
-    searchTerm,
-    page: parsedPage,
-    limit: parsedLimit,
-    dropdown,
-  });
+      const { where, orderBy, take, skip } = buildQueryOptions({
+        entityName: "insurerPinCode",
+        filters: enhancedFilters,
+        sortBy,
+        sortOrder,
+        searchTerm,
+        page: parsedPage,
+        limit: parsedLimit,
+        dropdown,
+      });
 
-  const finalWhere = {
-    ...where,
-    isDeleted: false,
-  };
+      const finalWhere = {
+        ...where,
+        isDeleted: false,
+      };
 
-  const [items, total] = await Promise.all([
-    this.repo.findAll("insurerPinCode", {
-      where: finalWhere,
-      orderBy,
-      take: dropdown ? undefined : take,
-      skip: dropdown ? 0 : skip,
-      select: dropdown ? {
-        id: true,
-        code: true,
-        iCityId: true,
-        gInsurerId: true,
-        gPincodeId: true,
-      } : undefined,
-      include: dropdown ? undefined : { 
-        city: true, 
-      },
-    }),
-    this.repo.count("insurerPinCode", finalWhere),
-  ]);
+      const [items, total] = await Promise.all([
+        this.repo.findAll("insurerPinCode", {
+          where: finalWhere,
+          orderBy,
+          take: dropdown ? undefined : take,
+          skip: dropdown ? 0 : skip,
+          select: dropdown ? {
+            id: true,
+            code: true,
+            iCityId: true,
+            gInsurerId: true,
+            gPincodeId: true,
+          } : undefined,
+          include: dropdown ? undefined : {
+            city: true,
+          },
+        }),
+        this.repo.count("insurerPinCode", finalWhere),
+      ]);
 
-  const enrichedItems = await Promise.all(
-    items.map((item) => this.enrichPincodeWithNames(item))
-  );
+      const enrichedItems = await Promise.all(
+        items.map((item) => this.enrichPincodeWithNames(item))
+      );
 
-  const validItems = enrichedItems.filter((item) => 
-    item.gInsurerName && item.gPincode
-  );
+      const validItems = enrichedItems.filter((item) =>
+        item.gInsurerName && item.gPincode
+      );
 
-  return {
-    items: validItems,
-    total,
-    currentPage: dropdown ? 1 : parsedPage,
-    totalPages: dropdown ? 1 : Math.ceil(total / parsedLimit),
-    limit: parsedLimit,
-  };
-}
+      return {
+        items: validItems,
+        total,
+        currentPage: dropdown ? 1 : parsedPage,
+        totalPages: dropdown ? 1 : Math.ceil(total / parsedLimit),
+        limit: parsedLimit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_INSURER_PINCODE_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
+        },
+        "Error occurred while listing insurer pincode"
+      );
+
+      throw error;
+    }
+  }
 
   async updatePincode(id: string, dto: UpdateInsurerPincodeDto, meta?: any) {
     try {
@@ -338,9 +368,10 @@ export class InsurerPincodeService {
       );
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerPinCode',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
           fullBeforeData: existing,
           fullAfterData: updateInsurerPincode,
@@ -348,6 +379,9 @@ export class InsurerPincodeService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
       return await this.enrichPincodeWithNames(updateInsurerPincode);
@@ -359,14 +393,19 @@ export class InsurerPincodeService {
       });
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerPinCode',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -396,6 +435,24 @@ export class InsurerPincodeService {
         { id: { in: idArray } },
         { isDeleted: true, isActive: false }
       );
+      await this.auditHelper
+        .log({
+          entityTypeId: 'insurerPinCode',
+          entityId: foundIds.join(','),
+          actionDesc: "DELETE",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          deltaData: { deletedIds: foundIds },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
+
     } catch (error) {
       this.logger.error({
         action: "DELETE_PINCODE_ERROR",
@@ -404,18 +461,26 @@ export class InsurerPincodeService {
       });
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerPinCode',
           entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
-          sourceService: "insurer-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
       throw error;
     }
   }
+
+
+
 }

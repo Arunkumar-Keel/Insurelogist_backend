@@ -1,3 +1,11 @@
+process.on("unhandledRejection", (reason) => {
+  console.error("[API_ENGINE] UNHANDLED REJECTION", reason);
+});
+
+process.on("uncaughtException", (error) => {
+  console.error("[API_ENGINE] UNCAUGHT EXCEPTION", error);
+});
+
 import { NestFactory } from "@nestjs/core";
 import { AuditSvcModule } from "./audit-svc.module";
 import { MicroserviceOptions, Transport } from "@nestjs/microservices";
@@ -24,12 +32,12 @@ async function bootstrap() {
           durable: true,
         },
       },
-    }
+    },
   );
 
   await app.listen();
   console.log(
-    "Audit Log Service is listening on RabbitMQ queue: audit_log_queue"
+    "Audit Log Service is listening on RabbitMQ queue: audit_log_queue",
   );
 }
 

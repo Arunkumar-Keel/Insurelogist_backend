@@ -7,19 +7,47 @@ import { GeneralCity } from './interface/city.interface';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { GeneralDistrict } from '../district/interface/district.interface';
-import { GeneralState } from '../state/interface/state.interface';
-import { GeneralCountry } from '../country/interface/country.interface';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 @Injectable()
 export class CityService {
-  private readonly repo: RepositoryService;
 
   constructor(private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
+  ) { }
+
+  private mapcity(item: any) {
+    return {
+      id: item?.id,
+      districtId: item?.districtId,
+      name: item?.name,
+      displayName: item?.displayName,
+      isActive: item.isActive,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      district: item?.district ? {
+        id: item?.district?.id,
+        name: item?.district?.name,
+        displayName: item?.district?.displayName,
+        state: item?.district?.state ? {
+          id: item?.district?.state?.id,
+          name: item?.district?.state?.name,
+          displayName: item?.district?.state?.displayName,
+          country: item?.district?.state?.country ? {
+            id: item?.district?.state?.id,
+            name: item?.district?.state?.name,
+            displayName: item?.district?.state?.displayName,
+          } : null
+
+        } : null
+
+      } : null,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+    }
+
   }
 
   async createGeneralCity(dto: CreateGeneralCityDto, meta?: any) {
@@ -71,18 +99,23 @@ export class CityService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalCity',
         entityId: newCity.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        performedByName: meta?.username,
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: newCity,
+        eventCategory: 'DOMAIN',
+        performedBy: meta?.createdBy,
+        deltaData: newCity,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
       }).catch(err => console.error('Audit log failed', err));
+      const mappedCity = this.mapcity(newCity);
 
-      return newCity;
+      return mappedCity;
     } catch (error) {
       this.logger.error(
         { action: 'CREATE_CITY_ERROR', error: error.message },
@@ -90,12 +123,16 @@ export class CityService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalCity',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
+        performedBy: meta?.createdBy,
+        performedByName: meta?.username,
+        eventCategory: 'DOMAIN',
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
       }).catch(err => console.error('Audit log failed', err));
@@ -104,14 +141,40 @@ export class CityService {
     }
   }
 
-
-
-
   async getCity(id: string, meta?: any) {
     try {
-      const city = await this.repo.findActiveById<GeneralCity>('generalCity',
-        id,
+      const city = await this.repo.findFirst<any>(
+        'generalCity',
+        {
+          id,
+          isDeleted: false,
+          district: {
+            isDeleted: false,
+            state: {
+              isDeleted: false,
+              country: {
+                isDeleted: false,
+              },
+            },
+          },
+        },
+        undefined,
+        {
+          district: {
+            include: {
+              state: {
+                include: {
+                  country: true,
+                },
+              },
+            },
+          },
+        }
       );
+
+
+
+
       if (!city) {
         this.logger.warn(
           { action: 'GET_CITY_NOT_FOUND', cityId: id },
@@ -121,97 +184,53 @@ export class CityService {
 
         return ResponseFactory.notFound(`City with ID ${id} not found`);
       }
-      const district = city.districtId
-        ? await this.repo.findFirst<GeneralDistrict>('generalDistrict', {
-          id: city.districtId,
-          isDeleted: false,
-        })
-        : undefined;
+      const mappedCity = this.mapcity(city);
 
-      const state = district?.stateId
-        ? await this.repo.findFirst<GeneralState>('generalState', {
-          id: district.stateId,
-          isDeleted: false,
-        })
-        : undefined;
-
-      const country = state?.countryId
-        ? await this.repo.findFirst<GeneralCountry>('generalCountry', {
-          id: state.countryId,
-          isDeleted: false,
-        })
-        : undefined;
-
-      const result = {
-        id: city.id,
-        districtId: city.districtId,
-        name: city.name,
-        displayName: city.displayName,
-        isActive: city.isActive,
-        createdBy: city.createdBy,
-        updatedBy: city.updatedBy,
-        createdAt: city.createdAt,
-        updatedAt: city.updatedAt,
-        district: district
-          ? {
-            id: district.id,
-            name: district.name,
-            displayName: district.displayName,
-            state: state
-              ? {
-                id: state.id,
-                name: state.name,
-                displayName: state.displayName,
-                country: country
-                  ? {
-                    id: country.id,
-                    name: country.name,
-                    displayName: country.displayName,
-                  }
-                  : null,
-              }
-              : null,
-          }
-          : null,
-      };
 
       this.logger.info(
         { action: 'GET_CITY_SUCCESS', cityId: id },
         `Fetched city details successfully`
       );
-
-      await this.auditHelper.log({
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'master-service',
-        severity: 'INFO',
-        fullAfterData: result,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
-
-      return result;
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalCity',
+          entityId: id,
+          actionDesc: 'VIEW',
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          deltaData: mappedCity,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        }).catch(err => console.error('Audit log failed', err));
+      }
+      return mappedCity;
     } catch (error) {
       this.logger.error(
         { action: 'GET_CITY_ERROR', error: error.message, cityId: id },
         'Error occurred while fetching city details'
       );
-
-      await this.auditHelper.log({
-        entityTypeId: 'generalCity',
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'master-service',
-        severity: 'ERROR',
-        metadata: { error: error.message },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalCity',
+          entityId: id,
+          actionDesc: 'VIEW',
+          performedBy: meta?.createdBy,
+          performedByName: meta?.username,
+          eventCategory: 'DOMAIN',
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        }).catch(err => console.error('Audit log failed', err));
+      }
       throw error;
     }
   }
@@ -232,116 +251,132 @@ export class CityService {
     totalPages?: number;
     limit?: number;
   }> {
-    if (dropdown) {
-      const { where, orderBy, select } = buildQueryOptions({
+    try {
+      if (dropdown) {
+
+        const { where: baseWhere, orderBy, select } = buildQueryOptions({
+          entityName: "city",
+          filters,
+          sortBy,
+          sortOrder,
+          searchTerm,
+          dropdown: true,
+        });
+        const where = structuredClone(baseWhere);
+
+        const items = await this.repo.findAll<GeneralCity>("generalCity", {
+          where,
+          orderBy,
+          select,
+        });
+
+        return {
+          items,
+          total: items.length,
+          currentPage: 0,
+          totalPages: 0,
+          limit: 0,
+        };
+      }
+
+      const parsedPage = page && page > 0 ? Number(page) : 1;
+      const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+      const skip = (parsedPage - 1) * parsedLimit;
+
+      const { where, orderBy } = buildQueryOptions({
         entityName: "city",
         filters,
         sortBy,
         sortOrder,
         searchTerm,
-        dropdown: true,
       });
 
-      const items = await this.repo.findAll<GeneralCity>("generalCity", {
-        where,
-        orderBy,
-        select,
-      });
+      // --- FILTERS ---
+      if (filters.countryId || filters.stateId) {
+        where.district = where.district || {};
+        where.district.state = where.district.state || {};
 
-      return {
-        items,
-        total: items.length,
-        currentPage: 0,
-        totalPages: 0,
-        limit: 0,
-      };
-    }
+        if (filters.countryId) {
+          where.district.state.countryId = filters.countryId;
+          delete where.countryId;
+        }
 
-    const parsedPage = page && page > 0 ? Number(page) : 1;
-    const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-    const skip = (parsedPage - 1) * parsedLimit;
-
-    const { where, orderBy } = buildQueryOptions({
-      entityName: "city",
-      filters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-    });
-
-    // --- FILTERS ---
-    if (filters.countryId || filters.stateId) {
-      where.district = where.district || {};
-      where.district.state = where.district.state || {};
-
-      if (filters.countryId) {
-        where.district.state.countryId = filters.countryId;
-        delete where.countryId;
+        if (filters.stateId) {
+          where.district.state.id = filters.stateId;
+          delete where.stateId;
+        }
       }
 
-      if (filters.stateId) {
-        where.district.state.id = filters.stateId;
-        delete where.stateId;
-      }
-    }
+      // --- FETCH DATA ---
+      const [items, total] = await Promise.all([
+        this.repo.findAll<GeneralCity>("generalCity", {
+          where,
+          orderBy,
+          skip,
+          take: parsedLimit,
+          select: {
+            id: true,
+            districtId: true,
+            name: true,
+            displayName: true,
+            isActive: true,
+            createdAt: true,
+            updatedAt: true,
+            district: {
+              select: {
+                id: true,
+                name: true,
+                displayName: true,
+                stateId: true,
+                state: {
+                  select: {
+                    id: true,
+                    name: true,
+                    displayName: true,
+                    countryId: true,
+                    country: {
+                      select: {
+                        id: true,
+                        name: true,
+                        displayName: true,
 
-    // --- FETCH DATA ---
-    const [items, total] = await Promise.all([
-      this.repo.findAll<GeneralCity>("generalCity", {
-        where,
-        orderBy,
-        skip,
-        take: parsedLimit,
-        select: {
-          id: true,
-          districtId: true,
-          name: true,
-          displayName: true,
-          isActive: true,
-          createdAt: true,
-          updatedAt: true,
-          district: {
-            select: {
-              id: true,
-              name: true,
-              displayName: true,
-              stateId: true,
-              state: {
-                select: {
-                  id: true,
-                  name: true,
-                  displayName: true,
-                  countryId: true,
-                  country: {
-                    select: {
-                      id: true,
-                      name: true,
-                      displayName: true,
-
+                      },
                     },
                   },
                 },
               },
             },
           },
+        }),
+        this.repo.count<GeneralCity>("generalCity", where),
+      ]);
+      const mappedItems = items?.map(item => this.mapcity(item)) ?? [];
+
+      const totalPages = Math.ceil(total / parsedLimit);
+
+      return {
+        items: mappedItems,
+        total,
+        currentPage: parsedPage,
+        totalPages,
+        limit: parsedLimit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_CITY_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
         },
-      }),
-      this.repo.count<GeneralCity>("generalCity", where),
-    ]);
+        "Error occurred while listing cities"
+      );
 
-    const totalPages = Math.ceil(total / parsedLimit);
-
-    return {
-      items,
-      total,
-      currentPage: parsedPage,
-      totalPages,
-      limit: parsedLimit,
-    };
+      throw error;
+    }
   }
-
-
-
 
 
   async updateCity(id: string, dto: UpdateGeneralCityDto, meta?: any) {
@@ -399,18 +434,24 @@ export class CityService {
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'generalCity',
         entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
         userAgent: meta?.userAgent,
+        eventCategory: 'DOMAIN',
+
       }).catch(err => console.error('Audit log failed', err));
-      return updated
+      const mappedCity = this.mapcity(updated);
+      return mappedCity
     } catch (error) {
 
       this.logger.error(
@@ -422,13 +463,16 @@ export class CityService {
         entityTypeId: 'generalCity',
         entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedBy: meta?.createdBy,
+        performedByName: meta?.username,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
@@ -481,15 +525,20 @@ export class CityService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'generalCity',
           entityId: foundIds.join(','),
           actionDesc: 'DELETE',
-          sourceService: 'master-service',
+          sourceService: 'master-management-svc',
           severity: 'INFO',
-          fullAfterData: { deletedIds: foundIds },
+          deltaData: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+
         })
         .catch(err => console.error('Audit log failed', err));
 
@@ -512,15 +561,20 @@ export class CityService {
         'Error while deleting cities'
       ); await this.auditHelper
         .log({
+          entityTypeId: 'generalCity',
           entityId: Array.isArray(ids) ? ids.join(',') : ids,
           actionDesc: 'DELETE',
-          sourceService: 'master-service',
+          sourceService: 'master-management-svc',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+
         })
         .catch(err => console.error('Audit log failed', err));
 
@@ -587,4 +641,5 @@ export class CityService {
   //       totalPages: Math.ceil(total / limit),
   //     };
   //   }
+
 }

@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { PincodeService } from './pincode.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateGeneralPincodeDto, ListGeneralPincodeDto, SearchGeneralPincodeDto, UpdateGeneralPincodeDto } from './dto/pincode.dto';
 import { GeneralPincodeValue } from '../interfaces/motor-general-pincode.interface';
@@ -8,11 +8,15 @@ import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller("reference")
+
 export class PincodeController {
   constructor(private readonly pincodeService: PincodeService) { }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/pincode")
   @ApiOperation({ summary: "Create a new Pincode" })
 
@@ -26,10 +30,10 @@ export class PincodeController {
   async createGeneralPincode(
     @Body() dto: CreateGeneralPincodeDto,
     @Req() req: ExpressRequest,
-    
+
   ): Promise<BaseResponse<GeneralPincodeValue>> {
     const meta = extractMeta(req);
-    const pincode = await this.pincodeService.createGeneralPincode(dto,meta);
+    const pincode = await this.pincodeService.createGeneralPincode(dto, meta);
     return ResponseFactory.created(pincode, ResponseMessages.GENERAL_PINCODE.CREATE_SUCCESS);
   }
 
@@ -49,8 +53,8 @@ export class PincodeController {
     @Req() req: ExpressRequest
 
   ): Promise<BaseResponse<GeneralPincodeValue>> {
-     const meta = extractMeta(req);
-    const PinCodeValue = await this.pincodeService.getPincode(id,meta);
+    const meta = extractMeta(req);
+    const PinCodeValue = await this.pincodeService.getPincode(id, meta);
     return ResponseFactory.success(PinCodeValue, ResponseMessages.GENERAL_PINCODE.FETCH_SUCCESS);
   }
 
@@ -119,6 +123,8 @@ export class PincodeController {
 
 
   // Update Pincode
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Put("general/pincode/:id")
   @ApiOperation({ summary: "Update a Pincode by ID" })
   @ApiResponse({
@@ -133,11 +139,13 @@ export class PincodeController {
 
   ): Promise<BaseResponse<GeneralPincodeValue>> {
     const meta = extractMeta(req);
-    const updated = await this.pincodeService.updatePincode({ ...dto, id },meta);
+    const updated = await this.pincodeService.updatePincode({ ...dto, id }, meta);
     return ResponseFactory.success(updated, ResponseMessages.GENERAL_PINCODE.UPDATE_SUCCESS);
   }
 
   // Delete Pincode
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("general/pincode-delete")
   @ApiOperation({ summary: "Delete a Pincode by ID" })
   @ApiResponse({
@@ -149,8 +157,8 @@ export class PincodeController {
     @Body() dto: DeleteDto,
     @Req() req: ExpressRequest
   ): Promise<BaseResponse<null>> {
-     const meta = extractMeta(req);
-    await this.pincodeService.deletePincode(dto,meta);
+    const meta = extractMeta(req);
+    await this.pincodeService.deletePincode(dto, meta);
     return ResponseFactory.success(null, ResponseMessages.GENERAL_PINCODE.DELETE_SUCCESS);
   }
 

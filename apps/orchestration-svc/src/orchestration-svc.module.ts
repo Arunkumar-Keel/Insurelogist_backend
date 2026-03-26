@@ -12,10 +12,18 @@ import { workFlowStepDepedencyModule } from './workFlow-stepDependency/workflow-
 import { WorkflowStepFieldMappingModule } from './workflow-step-field-mapping/workflow-step-field-mapping.module';
 import { WorkflowBindingModule } from './workflow-binding/workflow-binding.module';
 import { StatusModule } from './status/status.module';
+import { PrismaModule } from './prisma/prisma.module';
+import { VaahanModule } from './handlers/vaahan-fetch-handler/vaahan.module';
+import { GrpcHealthModule } from '@app/shared/health-check/health-check.module';
+import { ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
+import { OrchestrationGrpcModule } from './orchestration-grpc/orchestration-grpc.module';
+import { SchedulerModule } from './scheduler/scheduler.module';
 
 @Module({
   imports: [
-    ApiCallHandlerModule, AppConfigModule,
+    ApiCallHandlerModule,
+    AppConfigModule,
     workFlowDictionaryModule,
     OrchestrationKeyValueCategoryModule,
     AppLoggerModule,
@@ -25,9 +33,23 @@ import { StatusModule } from './status/status.module';
     workFlowStepDepedencyModule,
     WorkflowStepFieldMappingModule,
     WorkflowBindingModule,
-    StatusModule
-
+    StatusModule,
+    PrismaModule,
+    VaahanModule,
+    SchedulerModule, // ← Initialize scheduler
+    GrpcHealthModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        port: Number(config.getOrThrow("GRPC_ORCHESTRATION_SVC_PORT")),
+        serviceName: config.getOrThrow("GRPC_ORCHESTRATION_SVC_NAME"),
+        // checkIntervalMs: config.get<number>("GRPC_CHECK_INTERVAL"),
+        // maxFailures: config.get<number>("GRPC_MAX_FAILURES"),
+        // timeoutMs: config.get<number>("GRPC_TIMEOUT"),
+        // initialDelayMs: config.get<number>("GRPC_INITIAL_DELAY"),
+      }),
+    }),
+    OrchestrationGrpcModule
   ],
   providers: [PrismaService],
 })
-export class OrchestrationModule { }
+export class OrchestrationModule {}

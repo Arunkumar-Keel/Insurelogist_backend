@@ -14,7 +14,7 @@ export class CreateApiOperationDto {
     responseSchemaId?:string;
     notificationSchemaId?: string;
     headersConfig?: Record<string, any>;
-    payloadExample?: Record<string, any>;
+    reqTemplate?: string;
     version: string;
     isActive: boolean;
 

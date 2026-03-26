@@ -1,8 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { PrismaService } from "../../prisma/prisma.service";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import {
-  ApiCallError,
   ApiCallExecutionResult,
   IApiCallHandler,
 } from "./interfaces/api-call-handler.interface";
@@ -16,37 +14,52 @@ import { ResponseFactory } from "@app/shared";
 import { FieldMappingService } from "./field-mapping.service";
 import { HttpClientService } from "./http-client.service";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 
 @Injectable()
 export class ApiCallHandler implements IApiCallHandler {
   private readonly logger = new Logger(ApiCallHandler.name);
-  private readonly repo: RepositoryService;
 
   constructor(
-    private readonly prisma: PrismaService,
+      private readonly repo: RepositoryService,
     private readonly fieldMappingService: FieldMappingService,
     private readonly httpClient: HttpClientService,
-    private readonly grpcValidation: DynamicGrpcValidationService
+    private readonly grpcValidation: DynamicGrpcValidationService,
+    private readonly auditHelper: AuditPublisher,
+    
   ) {
-    this.repo = new RepositoryService(prisma);
   }
 
   async execute(
     workflowStepInstance: WorkflowStepInstance,
     workflowStep: WorkflowStep,
-    inputData: Record<string, any>
+    workFlowInPut: Record<string, any>,
+    metadata?: {
+      requestId?: string;
+      correlationId?: string;
+      ipAddress?: string;
+      userAgent?: string;
+    },
   ): Promise<ApiCallExecutionResult> {
     const startTime = Date.now();
     let retryCount = 0;
     let apiOperation: any = null;
-
     try {
+const workflowInstanceId =
+  workflowStepInstance.workflowInstanceId ||
+  workflowStep?.config?.executionContext?.workflowInstanceId;
+
       // Validate inputs
-      this.validateExecuteInputs(workflowStepInstance, workflowStep, inputData);
+      this.validateExecuteInputs(
+        workflowStepInstance,
+        workflowStep,
+        workFlowInPut
+      );
 
       this.logger.log(`Executing API call for step: ${workflowStep.stepCode}`, {
         stepInstanceId: workflowStepInstance.id,
         stepCode: workflowStep.stepCode,
+        workflowInstanceId,
       });
 
       // Step 1: Load WorkflowBinding
@@ -54,33 +67,64 @@ export class ApiCallHandler implements IApiCallHandler {
 
       // Step 2: Load API Operation
       apiOperation = await this.loadApiOperationFromBinding(binding);
-
+        console.log('apiOperationapiOperation', apiOperation);
+        
       // Step 3: Load API Endpoint
       const apiEndpoint = await this.loadApiEndpoint(
-        apiOperation.apiEndpointId
+        apiOperation.apiEndpointId,
       );
 
-      // Step 4: Resolve protocol and auth type
+      if(apiEndpoint.apiRegistryId !== apiOperation.apiRegistryId) {
+        this.logger.error("API registry ID mismatch between operation and endpoint", {
+          apiOperationId: apiOperation.id,  
+          apiEndpointId: apiEndpoint.id,
+          operationRegistryId: apiOperation.apiRegistryId,
+          endpointRegistryId: apiEndpoint.apiRegistryId,
+        });
+      }
+
+let apiRegistryData :  any;
+
+if (apiEndpoint.apiRegistryId) {
+  apiRegistryData = await this.grpcValidation.verify(
+    "api_engine",
+    "GetApiRegistry",
+    { id: apiEndpoint.apiRegistryId },
+    "API registry",
+    { returnData: true },
+  );
+}
+console.log('apiRegistryDataapiRegistryData',apiRegistryData);
+
+    // Step 4: Resolve protocol and auth type
       const protocolName = await this.resolveKeyValueName(
-        apiEndpoint.protocolId || apiOperation.protocolId
+        apiOperation.protocolId,
       );
-
+      
       const authTypeName = apiEndpoint.authTypeId
         ? await this.resolveKeyValueName(apiEndpoint.authTypeId)
         : undefined;
 
+
+      console.log("workFlowInPutworkFlowInPut", workFlowInPut);
+
       // Step 5: Transform Request
       const transformedRequest =
         await this.fieldMappingService.transformRequest(
-          inputData,
-          workflowStep?.config?.executionContext?.insurerRegistryId,
+          workFlowInPut,
+          apiOperation?.apiRegistry?.iRegistryId,
           apiOperation.apiCategoryId,
-          apiOperation.requestSchemaId ?? ""
+          apiOperation.requestSchemaId ?? "",
+          workflowInstanceId,
+          apiRegistryData.gSubProductId 
         );
 
+        this.logger.debug(`TransformeddddddddddddddddReqqqqqqqqqqqqqqqq`,  transformedRequest );
+
       this.logger.debug(`Transformed request`, {
-        inputKeys: Object.keys(inputData),
+        inputKeys: Object.keys(workFlowInPut),
         transformedKeys: Object.keys(transformedRequest),
+        workflowInstanceId
       });
 
       // // Step 6: Validate Request Schema (if defined)
@@ -98,8 +142,11 @@ export class ApiCallHandler implements IApiCallHandler {
         transformedRequest,
         apiEndpoint.retryPolicy,
         protocolName,
-        authTypeName
+        authTypeName,
       );
+
+      console.log('responseresponseresponse', response);
+      
 
       retryCount = response.retryCount || 0;
 
@@ -113,37 +160,62 @@ export class ApiCallHandler implements IApiCallHandler {
       if (apiOperation.responseSchemaId) {
         await this.validateResponseSchema(
           apiOperation.responseSchemaId,
-          response.body
+          response.body,
         );
       }
+      const insurerRegistryId =
+        apiOperation?.apiRegistry?.iRegistryId;
+      if (!insurerRegistryId) {
+        ResponseFactory.internalError(
+          "Insurer registry ID missing in workflow execution context",
+        );
+      } 
 
-      // Step 9: Transform Response
+      // console.log('response.body response.body',  JSON.stringify(response.body, null, 2));
+      
+      
+      // Step 9: Transform Response 
       const transformedResponse =
         await this.fieldMappingService.transformResponse(
           response.body,
-          apiOperation.apiRegistryId,
+          insurerRegistryId,
           apiOperation.apiCategoryId,
-          apiOperation.responseSchemaId ?? ""
+          apiOperation.responseSchemaId ?? "",
+          workflowInstanceId,
+          apiRegistryData?.gSubProductId
         );
+
+    
 
       this.logger.debug(`Transformed response`, {
         responseKeys: Object.keys(response.body),
         transformedKeys: Object.keys(transformedResponse),
       });
 
-      // Step 10: Store Audit Log
-      await this.storeAuditLog({
-        workflowStepInstanceId: workflowStepInstance.id,
-        apiOperationId: apiOperation.id,
-        insurerRegistryId: apiOperation.apiRegistryId,
-        requestData: transformedRequest,
-        responseData: response.body,
-        statusCode: response.statusCode,
-        duration: Date.now() - startTime,
-        retryCount,
-        success: response.statusCode >= 200 && response.statusCode < 300,
-      });
-
+      await this.auditHelper
+        .log({
+          actionDesc: "API_CALL_SUCCESS",
+          sourceService: "orchestration-svc",
+          severity: "INFO",
+          metadata: {
+            stepInstanceId: workflowStepInstance.id,
+            stepCode: workflowStep.stepCode,
+            apiOperationId: apiOperation.id,
+            apiOperationCode: apiOperation.operationCode,
+            insurerRegistryId: apiOperation.apiRegistryId,
+            statusCode: response.statusCode,
+            duration: Date.now() - startTime,
+            retryCount,
+            success: true,
+          },
+          requestId: metadata?.requestId,
+          correlationId: metadata?.correlationId,
+          ipAddress: metadata?.ipAddress,
+          userAgent: metadata?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
+        );
       return {
         success: true,
         outputData: transformedResponse,
@@ -155,25 +227,70 @@ export class ApiCallHandler implements IApiCallHandler {
         },
       };
     } catch (error) {
+      const validationErrors =
+        error.validationErrors || error.error?.errors || error.errors || [];
       this.logger.error(`API call failed`, {
         stepCode: workflowStep.stepCode,
+        stepInstanceId: workflowStepInstance.id,
         error: error.message,
+        errorName: error.name,
+        validationErrors: validationErrors,
         stack: error.stack,
       });
+      if (validationErrors.length > 0) {
+        this.logger.error(`Validation errors detected:`, {
+          stepCode: workflowStep.stepCode,
+          count: validationErrors.length,
+          errors: validationErrors.map((err: any) => ({
+            code: err.code,
+            message: err.message,
+            fieldPath: err.fieldPath || err.field,
+            stage: err.stage,
+            value: err.value,
+          })),
+        });
 
-      // Store error audit log
-      await this.storeAuditLog({
-        workflowStepInstanceId: workflowStepInstance.id,
-        apiOperationId: apiOperation?.id,
-        insurerRegistryId: apiOperation?.apiRegistryId,
-        requestData: inputData,
-        responseData: null,
-        statusCode: error.response?.status,
-        duration: Date.now() - startTime,
-        retryCount,
-        success: false,
-        errorMessage: error.message,
-      });
+        // Log as formatted JSON for easy reading
+        console.error(
+          "❌ Validation Errors:",
+          JSON.stringify(validationErrors, null, 2),
+        );
+      }
+
+      await this.auditHelper
+        .log({
+          actionDesc: "API_CALL_FAILED",
+          sourceService: "orchestration-svc",
+          severity: "ERROR",
+          metadata: {
+            stepInstanceId: workflowStepInstance.id,
+            stepCode: workflowStep.stepCode,
+            apiOperationId: apiOperation?.id,
+            apiOperationCode: apiOperation?.operationCode,
+            insurerRegistryId: apiOperation?.apiRegistryId,
+            statusCode: error.response?.status,
+            duration: Date.now() - startTime,
+            retryCount,
+            success: false,
+            error: error.message,
+            errorType: error.name,
+            // Include validation errors in audit
+            validationErrors: validationErrors,
+            validationErrorCount: validationErrors.length,
+            // Include input data keys for debugging
+            inputDataKeys: Object.keys(workFlowInPut),
+          },
+          requestId: metadata?.requestId,
+          correlationId: metadata?.correlationId,
+          ipAddress: metadata?.ipAddress,
+          userAgent: metadata?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: "AUDIT_LOG_FAILED",
+            error: err.message,
+          }),
+        );
 
       // Re-throw if it's already a formatted error
       if (error.name === "RpcException") {
@@ -184,11 +301,16 @@ export class ApiCallHandler implements IApiCallHandler {
         success: false,
         error: {
           code: "API_CALL_ERROR",
-          technicalMessage: error?.message || "Unhandled API call failure",
-          userMessage: "Something went wrong while processing the API call.",
+          message: error?.message || "Unhandled API call failure",
+          userMessage:
+            validationErrors.length > 0
+              ? `Validation failed: ${validationErrors.map((e: any) => e.message).join(", ")}`
+              : "Something went wrong while processing the API call.",
           retryable: error?.response?.status >= 500,
           details: {
             statusCode: error?.response?.status,
+            validationErrors: validationErrors,
+            errorType: error.name,
           },
         },
         metadata: {
@@ -204,7 +326,7 @@ export class ApiCallHandler implements IApiCallHandler {
   private validateExecuteInputs(
     workflowStepInstance: any,
     workflowStep: any,
-    inputData: Record<string, any>
+    workFlowInPut: Record<string, any>,
   ): void {
     const errors: any = [];
 
@@ -222,7 +344,7 @@ export class ApiCallHandler implements IApiCallHandler {
       });
     }
 
-    if (!inputData || typeof inputData !== "object") {
+    if (!workFlowInPut || typeof workFlowInPut !== "object") {
       errors.push({
         code: "INVALID_INPUT_DATA",
         message: "Input data must be a valid object",
@@ -242,15 +364,15 @@ export class ApiCallHandler implements IApiCallHandler {
         "orchestKeyValueStore",
         {
           code: "API_OPERATION",
-          category: { code: "BIND_TYPE" },
+          category: { code: "WO_BI_TY_004" },
           isActive: true,
           isDeleted: false,
-        }
+        },
       );
 
       if (!apiOperationBindingType) {
         ResponseFactory.internalError(
-          'Binding type "api_operation" not found in system configuration'
+          'Binding type "api_operation" not found in system configuration',
         );
       }
 
@@ -265,20 +387,64 @@ export class ApiCallHandler implements IApiCallHandler {
         undefined,
         {
           bindingType: true,
-          environment: true,
-        }
+        },
       );
-
       if (!binding) {
+        this.logger.error("Workflow binding not found", {
+          workflowStepId,
+          bindingTypeId: apiOperationBindingType.id,
+        });
         ResponseFactory.notFound(
-          `No API operation binding found for workflow step: ${workflowStepId}`
+          `No API operation binding found for workflow step: ${workflowStepId}`,
         );
       }
 
-      this.logger.debug(`Workflow binding loaded`, {
+      if (!binding.environmentId) {
+        this.logger.error("Environment ID missing in binding", {
+          workflowStepId,
+          bindingId: binding.id,
+        });
+        ResponseFactory.internalError(
+          `Environment ID is missing in workflow binding for step: ${workflowStepId}`,
+        );
+      }      
+      const environment = await this.grpcValidation.verify(
+        "api_engine",
+        "GetApiEngineKeyValueStore",
+        { id: binding.environmentId },
+        "environment",
+        { returnData: true },
+      );
+
+      if (!environment) {
+        this.logger.error("Environment not found", {
+          environmentId: binding.environmentId,
+          workflowStepId,
+        });
+        ResponseFactory.notFound(
+          `Environment not found for ID: ${binding.environmentId}`,
+        );
+      }
+
+      if (!environment.keyName) {
+        this.logger.error("Environment keyName missing", {
+          environmentId: binding.environmentId,
+          environment,
+        });
+        ResponseFactory.internalError(
+          `Environment keyName is missing for environment ID: ${binding.environmentId}`,
+        );
+      }
+
+      // Attach environment to binding object
+      binding.environment = environment;
+
+      this.logger.debug(`Workflow binding loaded successfully`, {
         bindingId: binding.bindingId,
         bindingType: binding.bindingType.keyName,
-        environment: binding.environment.keyName,
+        environmentId: environment.id,
+        environmentKeyName: environment.keyName,
+        environmentCode: environment.code,
       });
 
       return binding;
@@ -286,7 +452,8 @@ export class ApiCallHandler implements IApiCallHandler {
       if (error.name === "RpcException") {
         throw error;
       }
-
+      console.log('error.messageerror.message', error.message);
+      
       this.logger.error(`Failed to load workflow binding`, {
         workflowStepId,
         error: error.message,
@@ -294,13 +461,13 @@ export class ApiCallHandler implements IApiCallHandler {
       });
 
       ResponseFactory.internalError(
-        `Failed to load workflow binding: ${error.message}`
+        `Failed to load workflow binding: ${error.message}`,
       );
     }
   }
 
   private async loadApiOperationFromBinding(
-    binding: any
+    binding: any,
   ): Promise<ApiOperationConfig> {
     try {
       this.logger.debug(`Loading API operation from binding`, {
@@ -313,12 +480,14 @@ export class ApiCallHandler implements IApiCallHandler {
         "GetApiOperation",
         { id: binding.bindingId },
         "API operation",
-        { returnData: true }
+        { returnData: true },
       );
+      console.log('resultresultresult', result);
+      
 
       if (!result) {
         ResponseFactory.notFound(
-          `API operation not found for binding ID: ${binding.bindingId}`
+          `API operation not found for binding ID: ${binding.bindingId}`,
         );
       }
 
@@ -329,7 +498,7 @@ export class ApiCallHandler implements IApiCallHandler {
         !result.apiEndpointId
       ) {
         ResponseFactory.internalError(
-          "API operation configuration is incomplete"
+          "API operation configuration is incomplete",
         );
       }
 
@@ -341,6 +510,10 @@ export class ApiCallHandler implements IApiCallHandler {
 
       return result;
     } catch (error) {
+
+
+      console.log('i came inside errorrrrrrrrrrrrrrrrrrrrrrr', error);
+      
       if (error.name === "RpcException") {
         throw error;
       }
@@ -351,13 +524,13 @@ export class ApiCallHandler implements IApiCallHandler {
       });
 
       ResponseFactory.internalError(
-        `Failed to load API operation: ${error.message}`
+        `Failed to load API operation: ${error.message}`,
       );
     }
   }
 
   private async loadApiEndpoint(
-    apiEndpointId: string
+    apiEndpointId: string,
   ): Promise<ApiEndpointConfig> {
     try {
       this.logger.debug(`Loading API endpoint`, { apiEndpointId });
@@ -367,7 +540,7 @@ export class ApiCallHandler implements IApiCallHandler {
         "GetApiEndPoint",
         { id: apiEndpointId },
         "API endpoint",
-        { returnData: true }
+        { returnData: true },
       );
 
       if (!result) {
@@ -396,7 +569,7 @@ export class ApiCallHandler implements IApiCallHandler {
       });
 
       ResponseFactory.internalError(
-        `Failed to load API endpoint: ${error.message}`
+        `Failed to load API endpoint: ${error.message}`,
       );
     }
   }
@@ -448,7 +621,7 @@ export class ApiCallHandler implements IApiCallHandler {
 
   private async validateResponseSchema(
     schemaId: string,
-    data: Record<string, any>
+    data: Record<string, any>,
   ): Promise<void> {
     try {
       this.logger.debug(`Validating response schema`, { schemaId });
@@ -460,7 +633,7 @@ export class ApiCallHandler implements IApiCallHandler {
           schemaId,
           data,
           validationType: "response",
-        }
+        },
       );
 
       if (!result.isValid) {
@@ -486,7 +659,7 @@ export class ApiCallHandler implements IApiCallHandler {
       await this.grpcValidation.execute<any>(
         "api_engine",
         "CreateAuditLog",
-        auditData
+        auditData,
       );
 
       this.logger.debug(`Audit log stored successfully`);
@@ -503,14 +676,14 @@ export class ApiCallHandler implements IApiCallHandler {
       const result = await this.grpcValidation.execute<any>(
         "api_engine",
         "GetApiEngineKeyValueStore",
-        { id: kvId }
+        { id: kvId },
       );
 
-      if (!result || !result.keyName) {
+      if (!result || !result.code) {
         ResponseFactory.internalError(`Key-value entry not found: ${kvId}`);
       }
 
-      return result.keyName.toLowerCase();
+      return result.code;
     } catch (error) {
       this.logger.error(`Failed to resolve key-value name`, {
         kvId,
@@ -518,7 +691,7 @@ export class ApiCallHandler implements IApiCallHandler {
       });
 
       ResponseFactory.internalError(
-        `Failed to resolve configuration: ${error.message}`
+        `Failed to resolve configuration: ${error.message}`,
       );
     }
   }

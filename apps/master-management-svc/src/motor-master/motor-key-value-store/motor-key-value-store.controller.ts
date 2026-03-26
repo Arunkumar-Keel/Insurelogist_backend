@@ -57,29 +57,30 @@ async listKeyValueStorePaginated(payload: ListKeyValueStoreDto): Promise<{
    @GrpcMethod('MasterManagementService', 'UpdateKeyValueStore')
    async updateKeyValueStore(data: { id: string;meta?: any } & UpdateKeyValueStoreDto) {
     const { id,meta, ...dto } = data;
-    const result = await this.motorKeyValueStoreService.updateKeyValueStore(id, dto,meta);
-    return result;   }
+   return await this.motorKeyValueStoreService.updateKeyValueStore(id, dto,meta);
+    
+    }
    @GrpcMethod('MasterManagementService', 'DeleteKeyValueStore')
    async deletekeyValueStore(data: {  ids: string[],meta?: any  }) {
-    await  this.motorKeyValueStoreService.deletekeyValueStore(data.ids,data.meta); return {};
+    return await  this.motorKeyValueStoreService.deletekeyValueStore(data.ids,data.meta); return {};
    }
  
-   @GrpcMethod('MasterManagementService', 'KeyValueStoreSearch')
-   async keyValueStoreSearch({
-     page,
-     limit,
-     search,
-   }: {
-     page: number;
-     limit: number;
-     search?: string;
-   }) {
-     return this.motorKeyValueStoreService.keyValueStoreSearch({
-       page: page || 1,
-       limit: limit || 10,
-       search,
-     });
-   }
+  //  @GrpcMethod('MasterManagementService', 'KeyValueStoreSearch')
+  //  async keyValueStoreSearch({
+  //    page,
+  //    limit,
+  //    search,
+  //  }: {
+  //    page: number;
+  //    limit: number;
+  //    search?: string;
+  //  }) {
+  //    return this.motorKeyValueStoreService.keyValueStoreSearch({
+  //      page: page || 1,
+  //      limit: limit || 10,
+  //      search,
+  //    });
+  //  }
  
    
  

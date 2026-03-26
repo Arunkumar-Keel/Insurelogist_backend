@@ -14,10 +14,12 @@ export class MmvController {
 async createMake(data: CreateMakeDto & { meta?: any }) {
   const make = (await this.vehicleService.createMake(data)) as any;
 
+
   return {
     id: make.id,
     name: make.name,
     logo: make.logo ?? '',
+    motorCategoryId: make.motorCategoryId,
     isActive: make.isActive,
     createdAt: make.createdAt.toISOString(),
     updatedAt: make.updatedAt.toISOString(),
@@ -53,12 +55,13 @@ async listMakes(payload: ListMakesDto): Promise<{
     sortOrder,
     searchTerm,
     dropdown,
+    motorCategoryId,
   } = payload;
 
 const result = await this.vehicleService.listMakes({
   page: page ?? 0,      
   limit: limit ?? 0,    
-  filters: { isActive, createdBy, updatedBy },
+  filters: { isActive, createdBy, updatedBy, motorCategoryId },
   sortBy,
   sortOrder,
   searchTerm,

@@ -9,11 +9,9 @@ import { ResponseFactory } from '@app/shared';
 @Injectable()
 export class FormOverlayService {
   private readonly logger = new Logger(FormOverlayService.name);
-  private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService) {
-    this.repo = new RepositoryService(prisma);
-  }
+  constructor(private readonly prisma: PrismaService, private readonly repo: RepositoryService,
+  ) { }
 
   async createFormOverlay(dto: CreateFormOverlayDto) {
     const blueprintExists = await this.prisma.formBlueprint.findFirst({
@@ -25,7 +23,7 @@ export class FormOverlayService {
 
     if (!blueprintExists) {
       throw ResponseFactory.notFound(
-       `Form Blueprint with ID ${dto.blueprintId} not found`,
+        `Form Blueprint with ID ${dto.blueprintId} not found`,
       );
     }
 
@@ -39,7 +37,7 @@ export class FormOverlayService {
 
     if (!registryExists) {
       throw ResponseFactory.notFound(
-         `Insurer Registry with ID ${dto.iRegistryId} not found`,
+        `Insurer Registry with ID ${dto.iRegistryId} not found`,
       );
     }
 
@@ -73,7 +71,7 @@ export class FormOverlayService {
 
     if (!formOverlay) {
       throw ResponseFactory.notFound(
-      'Form Overlay not found',
+        'Form Overlay not found',
       );
     }
 
@@ -91,7 +89,7 @@ export class FormOverlayService {
 
     if (!existingOverlay) {
       throw ResponseFactory.notFound(
-         'Form Overlay not found',
+        'Form Overlay not found',
       );
     }
 
@@ -99,7 +97,7 @@ export class FormOverlayService {
       'formOverlay',
       { id: dto.id },
       {
-        overlaySchema: dto.overlaySchema ?? existingOverlay.overlaySchema ,
+        overlaySchema: dto.overlaySchema ?? existingOverlay.overlaySchema,
         overlayUiSchema: dto.overlayUiSchema ?? existingOverlay.overlayUiSchema ?? undefined,
         apiVersion: dto.apiVersion ?? existingOverlay.apiVersion,
         overlayType: dto.overlayType ?? existingOverlay.overlayType ?? undefined,
@@ -143,7 +141,7 @@ export class FormOverlayService {
     } = payload;
 
     const where: Record<string, any> = { isDeleted: false };
-    
+
     if (isActive !== undefined) where.isActive = isActive;
     if (blueprintId) where.blueprintId = blueprintId;
     if (iRegistryId) where.iRegistryId = iRegistryId;
@@ -199,7 +197,7 @@ export class FormOverlayService {
 
     if (!existingOverlays.length) {
       throw ResponseFactory.notFound(
-    `No active form overlays found for the given IDs.`,
+        `No active form overlays found for the given IDs.`,
       );
     }
 

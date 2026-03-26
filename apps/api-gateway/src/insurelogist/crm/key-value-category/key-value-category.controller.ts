@@ -1,13 +1,16 @@
-import { Body, Controller, Get, Param, Post, Put, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { KeyValueCategoryService } from './key-value-category.service';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import type { Request as ExpressRequest } from 'express';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { CreateKeyValueCategoryDto, ListKeyValueCategoryFilterDto, UpdateKeyValueCategoryDto } from './dto/key-value-category.dto';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../../auth/guards/jwt-auth.guard';
 
 @Controller('insurelogist')
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class KeyValueCategoryController {
   constructor(private readonly keyValueCategoryService: KeyValueCategoryService) {}
 

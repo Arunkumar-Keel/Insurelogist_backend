@@ -1,6 +1,5 @@
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { Inject, Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma-service/prisma.service';
 import { CreateSchemaBindingDto, UpdateSchemaBindingDto } from './dto/schema-binding.dto';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
@@ -11,15 +10,49 @@ import { buildQueryOptions } from '@app/shared/utils/query-utils';
 
 @Injectable()
 export class SchemaBindingService {
-  private readonly repo: RepositoryService;
-  constructor(private readonly prisma: PrismaService,
+  constructor(
     private readonly auditHelper: AuditPublisher,
+    private readonly repo: RepositoryService,
+
     @Inject('LOGGER') private readonly logger: Logger,
 
-  ) {
-    this.repo = new RepositoryService(prisma);
+  ) { }
+  private SchemaBindingResponse(item) {
+    return {
+      id: item?.id,
+      schemaId: item?.schemaId,
+      schema: item?.schema ? {
+        id: item?.schema?.id,
+        name: item?.schema?.name
+      } : null,
+      bindingContextId: item?.bindingContextId,
+      bindingTargetId: item?.bindingTargetId,
+      bindingTargetTypeId: item?.bindingTargetTypeId,
+      apiEngineKeyValueStoreId: item?.apiEngineKeyValueStoreId,
+      apiCategory: item?.apiCategory ? {
+        id: item?.apiCategory?.id,
+        keyName: item?.apiCategory?.keyName,
+      } : null,
+      environmentId: item?.environmentId,
+      versionPinned: item?.versionPinned,
+      isActive: item?.isActive,
+      createdBy: item?.createdBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      bindingContext: item?.bindingContext ? {
+        id: item?.bindingContext?.id,
+        keyName: item?.bindingContext?.keyName,
+      } : null,
+      bindingTargetType: item?.bindingTargetType ? {
+        id: item?.bindingTargetType?.id,
+        keyName: item?.bindingTargetType?.keyName,
+      } : null,
+      environment: item?.environment ? {
+        id: item?.environment?.id,
+        keyName: item?.environment?.keyName,
+      } : null,
+    }
   }
-
   async createSchemaBinding(payload: { meta?: any } & CreateSchemaBindingDto): Promise<any> {
     const { meta, ...dto } = payload;
 
@@ -103,32 +136,41 @@ export class SchemaBindingService {
 
       this.logger.info(`SchemaBinding created successfully: ${newSchemaBinding.id}`);
       await this.auditHelper.log({
+        entityTypeId: 'schemaBinding',
         entityId: newSchemaBinding.id,
         actionDesc: 'CREATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'INFO',
         fullBeforeData: null,
-        fullAfterData: newSchemaBinding,
+        deltaData: newSchemaBinding,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
-      return newSchemaBinding;
+      return this.SchemaBindingResponse(newSchemaBinding);
     } catch (error) {
       this.logger.error({ action: 'CREATE_SCHEMA_BINDING_ERROR', error: error.message, stack: error.stack });
 
       await this.auditHelper.log({
+        entityTypeId: 'schemaBinding',
         actionDesc: 'CREATE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
         fullBeforeData: null,
         fullAfterData: null,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
 
@@ -139,7 +181,7 @@ export class SchemaBindingService {
   async getSchemaBinding(id: string, meta?: any) {
     try {
 
-      const field = await this.repo.findActiveById<any>('schemaBinding', 
+      const field = await this.repo.findActiveById<any>('schemaBinding',
         id,
         undefined,
         {
@@ -171,39 +213,49 @@ export class SchemaBindingService {
         { action: 'GET_SCHEMA_BINDING_SUCCESS', id, },
         'Schema binding details fetched successfully'
       );
-
-      await this.auditHelper.log({
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'api-engine-service',
-        severity: 'INFO',
-        fullBeforeData: null,
-        fullAfterData: field,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-
-      return field;
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'schemaBinding',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'api-engine-svc',
+          severity: 'INFO',
+          fullBeforeData: null,
+          deltaData: field,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      }
+      return this.SchemaBindingResponse(field);
     } catch (error) {
       this.logger.error(
         { action: 'GET_SCHEMA_BINDING_ERROR', id, error: error.message, stack: error.stack },
         'Error while fetching binding'
       );
-
-      await this.auditHelper.log({
-        actionDesc: 'GET',
-        sourceService: 'api-engine-service',
-        severity: 'ERROR',
-        fullBeforeData: null,
-        fullAfterData: null,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'schemaBinding',
+          entityId: id,
+          actionDesc: 'GET',
+          sourceService: 'api-engine-svc',
+          severity: 'ERROR',
+          fullBeforeData: null,
+          fullAfterData: null,
+          requestId: meta?.requestId,
+          metadata: { error: error.message, stack: error.stack },
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
       throw error;
     }
   }
@@ -321,9 +373,10 @@ export class SchemaBindingService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'schemaBinding',
           entityId: id,
           actionDesc: 'UPDATE',
-          sourceService: 'api-engine-service',
+          sourceService: 'api-engine-svc',
           severity: 'INFO',
           fullBeforeData: existing,
           fullAfterData: updated,
@@ -331,10 +384,13 @@ export class SchemaBindingService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch(err => this.logger.error('Audit log failed', err));
 
-      return updated;
+      return this.SchemaBindingResponse(updated);
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_SCHEMA_BINDING_ERROR', error: error.message, stack: error.stack },
@@ -343,13 +399,19 @@ export class SchemaBindingService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'schemaBinding',
+          entityId: id,
           actionDesc: 'UPDATE',
-          sourceService: 'api-engine-service',
+          sourceService: 'api-engine-svc',
           severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch(err => this.logger.error('Audit log failed', err));
 
@@ -395,27 +457,38 @@ export class SchemaBindingService {
       this.logger.info({ action: 'DELETE_SCHEMA_BINDING_SUCCESS', deletedIds: foundIds });
 
       this.auditHelper.log({
+        entityTypeId: 'schemaBinding',
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'INFO',
         requestId: meta?.requestId,
+        deltaData: { deletedIds: foundIds },
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
     } catch (error) {
       this.logger.error({ action: 'DELETE_SCHEMA_BINDING_ERROR', error: error.message, stack: error.stack });
 
       await this.auditHelper.log({
+        entityTypeId: 'schemaBinding',
         actionDesc: 'DELETE',
-        sourceService: 'api-engine-service',
+        sourceService: 'api-engine-svc',
         severity: 'ERROR',
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+        metadata: { error: error.message, stack: error.stack },
+
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
@@ -432,64 +505,78 @@ export class SchemaBindingService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = pagination;
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'schemabinding',
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        searchTerm,
+        dropdown = false,
+      } = pagination;
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: 'schemabinding',
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
+      });
 
-    where.isDeleted = false;
-    const finalWhere = {
-      ...where,
-      schema: { isDeleted: false },
-      environment: { isDeleted: false },
-      bindingContext: { isDeleted: false },
-      bindingTargetType: { isDeleted: false },
+      where.isDeleted = false;
+      const finalWhere = {
+        ...where,
+        schema: { isDeleted: false },
+        environment: { isDeleted: false },
+        bindingContext: { isDeleted: false },
+        bindingTargetType: { isDeleted: false },
 
-    };
-    const query: any = {
-      where: finalWhere,
-      orderBy,
-      ...(take !== undefined && { take }),
-      ...(skip !== undefined && { skip }),
-    }; if (select && Object.keys(select).length > 0) query.select = select;
-    else query.include = { schema: true, environment: true, bindingContext: true, bindingTargetType: true };
+      };
+      const query: any = {
+        where: finalWhere,
+        orderBy,
+        ...(take !== undefined && { take }),
+        ...(skip !== undefined && { skip }),
+      }; if (select && Object.keys(select).length > 0) query.select = select;
+      else query.include = { schema: true, environment: true, bindingContext: true, bindingTargetType: true };
 
-    const disablePagination = !page || !limit || limit <= 0;
-    if (!dropdown && !disablePagination) {
-      query.take = take;
-      query.skip = skip;
+      const disablePagination = !page || !limit || limit <= 0;
+      if (!dropdown && !disablePagination) {
+        query.take = take;
+        query.skip = skip;
+      }
+
+
+      const [items, total] = await Promise.all([
+        this.repo.findAll<any>('schemaBinding', query),
+        this.repo.count<any>('schemaBinding', finalWhere),
+      ]);
+
+
+      return {
+        items: items.map(item => this.SchemaBindingResponse(item)),
+        total,
+        page,
+        totalPages: Math.ceil(total / (limit || 1)),
+        limit,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_SCHEMA_BINDING_ERROR",
+          error: error.message,
+          stack: error.stack,
+
+        },
+        "Error occurred while listing schema binding"
+      );
+
+      throw error;
     }
-
-
-    const [items, total] = await Promise.all([
-      this.repo.findAll<any>('schemaBinding', query),
-      this.repo.count<any>('schemaBinding', finalWhere),
-    ]);
-
-
-    return {
-      items: items,
-      total,
-      page,
-      totalPages: Math.ceil(total / (limit || 1)),
-      limit,
-    };
   }
 
 

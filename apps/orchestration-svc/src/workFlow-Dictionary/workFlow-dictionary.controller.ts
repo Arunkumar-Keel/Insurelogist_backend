@@ -7,14 +7,15 @@ export class WorkflowDictionaryGrpcController {
   constructor(private readonly workflowDictionaryService: WorkflowDictionaryService) {}
 
   @GrpcMethod('OrchestrationService', 'CreateWorkflowDictionary')
-  async createWorkflowDictionary(data: any) {   
+  async createWorkflowDictionary(data: any & { meta?: any }) {   
     const workflow_dictionary = await this.workflowDictionaryService.createWorkflowDictionary(data);
     return workflow_dictionary
   }
 
   @GrpcMethod('OrchestrationService', 'GetWorkflowDictionary')
-  async getWorkflowDictionary({ id }: { id: string }) {
-    const workflow = await this.workflowDictionaryService.getWorkflowDictionary(id);
+  async getWorkflowDictionary(payload: { id: string; meta?: any }) {
+        const { id, meta } = payload;
+    const workflow = await this.workflowDictionaryService.getWorkflowDictionary(id,meta);
     return  workflow
   }
    
@@ -24,9 +25,9 @@ export class WorkflowDictionaryGrpcController {
     return  workflowDefinition
   }
   @GrpcMethod('OrchestrationService', 'UpdateWorkflowDictionary')
-  async updateWorkflowDictionary(data: any) {
-    const { id, ...dto } = data;
-    const workflow = await this.workflowDictionaryService.updateWorkflowDictionary(id, dto);
+  async updateWorkflowDictionary(data: { id: string; meta?: any } & any) {
+    const { id,meta, ...dto } = data;
+    const workflow = await this.workflowDictionaryService.updateWorkflowDictionary(id, dto,meta);
     return  workflow
   }
 
@@ -84,9 +85,10 @@ async listWorkflowDictionaries(payload: any): Promise<{
 
 
   @GrpcMethod('OrchestrationService', 'DeleteWorkflowDictionaries')
-  async deleteWorkflowDictionaries(data: { ids: string[]; deleted_by?: string }) {
+  async deleteWorkflowDictionaries(data: { ids: string[]; meta?: any }) {
     const result = await this.workflowDictionaryService.deleteWorkflowDictionaries(
       data.ids,
+      data.meta
     );
     return result;
   }

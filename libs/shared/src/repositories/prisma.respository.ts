@@ -1,14 +1,22 @@
 // src/common/services/repository.service.ts
-import { Injectable } from "@nestjs/common";
 import {
   FindManyArgs,
   PaginationResult,
   BulkOperationResult,
 } from "../interfaces/prisma-repo.interface";
+import { Inject,Injectable } from "@nestjs/common";
+import type { PrismaAdapter } from "../prisma/prisma-adapter";
+import  { PRISMA_ADAPTER } from "../prisma/prisma.token";
 
 @Injectable()
 export class RepositoryService {
-  constructor(protected readonly prismaService: any) {}
+  constructor(
+    @Inject(PRISMA_ADAPTER)
+    protected readonly prismaService: PrismaAdapter
+  ) {}
+// @Injectable()
+// export class RepositoryService {
+//   constructor(protected readonly prismaService: any) {}
 
   getModel(modelName: string) {
     return this.prismaService[modelName];

@@ -1,139 +1,262 @@
-import { getValue, normalizeFieldPath } from "./utils/path-utils";
-import { validateDataType } from "./utils/datatype.handler";
+/**
+ * MAPPING HANDLER
+ * Applies field mappings to internal data
+ * Handles both scalar and array mappings
+ */
+
+import { getValue, normalizeFieldPath, setValue } from "./utils/path-utils";
 import { DataTransformerService } from "@app/shared/data-transformers/data-tranformer.service";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
-import { resolveByGenerationType } from "./utils/generation-type.resolver";
+import { resolveBySourceType } from "./utils/generation-type.resolver";
+import { ValidationHandler } from "../validation-handler/validation.handler";
+import { validateConstraints, isEmpty } from "./utils/datatype.handler";
 
 export class MappingHandler {
   constructor(
     private readonly dataTransformer: DataTransformerService,
-    private readonly grpcService: DynamicGrpcValidationService
+    private readonly grpcService: DynamicGrpcValidationService,
+    private readonly validator: ValidationHandler
   ) {}
 
- async applyMappings(internalData: any, mappingRes: any[], fieldDicts: any[], schema: any) {
-  const output: any = {};
-  
-  const schemaProperties = schema?.jsonSchema?.properties || {};
-  const allSchemaPaths = this.getAllSchemaPaths(schemaProperties);
-  
-  // Create a map of fieldId to fieldDictionary for quick lookup
-  const fieldDictMap = new Map();
-  for (const fd of fieldDicts) {
-    fieldDictMap.set(fd.id, fd);
-  }
-  
-  // Process ALL mapping records
-  for (const mappingRecord of mappingRes) {
-    const { fieldId, transformFnId } = mappingRecord;
-    let targetField: string;
-    let value: any;
-    
-    if (fieldId) {
-      const fd = fieldDictMap.get(fieldId);
-      if (!fd) continue;
-      
-      targetField = fd.name; 
-      const normalized = normalizeFieldPath(fd.name, internalData);
-      value = getValue(internalData, normalized);
-    } else {
-    
-      targetField =  mappingRecord.externalFieldPath;
-      
-      if (!targetField) continue;
-      const sourceField = targetField; 
-      const normalized = normalizeFieldPath(sourceField, internalData);
-      value = getValue(internalData, normalized);
-    }
-    
-    // Apply generation type resolution
-    value = await resolveByGenerationType(value, mappingRecord.mappingConfig, this.grpcService);
-    
-    let transformedValue = value;
 
-    // Apply transform function if available
-    if (transformFnId) {
-      const fnResp: any = await this.grpcService.verify(
-        "api_engine",
-        "getTransformFnDictionary",
-        { id: transformFnId },
-        "TransformFnDictionary",
-        { returnData: true }
-      );
-
-      const code = fnResp?.code;
-      const meta = await this.dataTransformer.transform(value, code, {});
-      transformedValue = meta;
+/**
+   * Extract value from internal data using multiple strategies
+   *
+   * If fieldId is present → resolve ONLY from fieldDict.name (deliberate mapping)
+   * If no fieldId → Strategy 1: Direct path, Strategy 2: Normalized path,
+   *                 Strategy 3: Field dict name, Strategy 4: Recursive search
+   */
+  private extractValue(
+    internalData: any,
+    externalFieldPath: string,
+    fieldDict?: any,
+    hasFieldId?: boolean
+  ): any {
+    // ── fieldId present: resolve ONLY from fieldDict.name ─────────────────
+    // Deliberate mapping — do NOT fall through to path/recursive search
+    // This prevents bleeding values across unrelated fields
+    if (hasFieldId) {
+      if (fieldDict?.name) {
+        const value = internalData[fieldDict.name];
+        if (value !== undefined) {
+          // console.log(
+          //   `[VALUE EXTRACTION] Found via fieldDict.name: ${fieldDict.name}`
+          // );
+        } else {
+          // console.log(
+          //   `[VALUE EXTRACTION] fieldDict.name key not found in internalData: ${fieldDict.name}`
+          // );
+        }
+        return value;
+      }
+      // console.log(
+      //   `[VALUE EXTRACTION] fieldId present but no fieldDict.name available`
+      // );
+      return undefined;
     }
 
-    // For records with fieldId, validate data type
-    if (fieldId) {
-      const fd = fieldDictMap.get(fieldId);
-      if (fd?.dataTypeId && !validateDataType(transformedValue, fd.dataTypeId)) {
-        transformedValue = null;
+    // ── No fieldId: multi-strategy extraction ─────────────────────────────
+
+    // Strategy 1: Direct path lookup
+    let value = getValue(internalData, externalFieldPath);
+    if (value !== undefined) {
+      // console.log(
+      //   `[VALUE EXTRACTION] Found via direct path: ${externalFieldPath}`
+      // );
+      return value;
+    }
+
+    // Strategy 2: Normalized path (case-insensitive fallback)
+    const normalizedPath = normalizeFieldPath(externalFieldPath, internalData);
+    if (normalizedPath !== externalFieldPath) {
+      value = getValue(internalData, normalizedPath);
+      if (value !== undefined) {
+        // console.log(
+        //   `[VALUE EXTRACTION] Found via normalized path: ${externalFieldPath} → ${normalizedPath}`
+        // );
+        return value;
       }
     }
-        this.setNestedValue(output, targetField, transformedValue ?? "");
+
+    // Strategy 3: Field dictionary name lookup
+    if (fieldDict?.name) {
+      value = internalData[fieldDict.name];
+      if (value !== undefined) {
+        // console.log(
+        //   `[VALUE EXTRACTION] Found via field dictionary name: ${fieldDict.name}`
+        // );
+        return value;
+      }
+    }
+
+    // Strategy 4: Recursive search by last key
+    const lastKey = externalFieldPath.split(".").at(-1) || "";
+    if (lastKey) {
+      value = this.findValueRecursive(internalData, lastKey);
+      if (value !== undefined) {
+       
+        return value;
+      }
+    }
+
+    return undefined;
   }
 
-  for (const path of allSchemaPaths) {
-    if (this.getValue(output, path) !== undefined) continue;
-    
-    const normalized = normalizeFieldPath(path, internalData);
-    const value = getValue(internalData, normalized);
-        if (value !== undefined) {
-      this.setNestedValue(output, path, value);
+
+  /**
+   * Recursively search for a key (case-insensitive) in nested object/array
+   */
+ private findValueRecursive(obj: any, key: string): any {
+    if (obj === null || obj === undefined) return undefined;
+
+    // Handle arrays — search each item
+    if (Array.isArray(obj)) {
+      for (const item of obj) {
+        const found = this.findValueRecursive(item, key);
+        if (found !== undefined) return found;
+      }
+      return undefined;
     }
+
+    // Handle objects
+    if (typeof obj === "object") {
+      // Case-insensitive exact key match
+      const exactKey = Object.keys(obj).find(
+        (k) => k.toLowerCase() === key.toLowerCase()
+      );
+      if (exactKey) return obj[exactKey];
+
+      // Recurse into nested values
+      for (const k of Object.keys(obj)) {
+        const found = this.findValueRecursive(obj[k], key);
+        if (found !== undefined) return found;
+      }
+    }
+
+    return undefined;
   }
 
-  return output;
-}
-private getAllSchemaPaths(properties: any, prefix: string = '', paths: string[] = []): string[] {
-  for (const key of Object.keys(properties)) {
-    const path = prefix ? `${prefix}.${key}` : key;
-    paths.push(path);
-    
-    const prop = properties[key];
-    if (prop.properties && typeof prop.properties === 'object') {
-      this.getAllSchemaPaths(prop.properties, path, paths);
-    }
-  }
-  return paths;
-}
-private setNestedValue(obj: any, path: string, value: any): void {
-  const parts = path.split('.');
-  let current = obj;
-  
-  for (let i = 0; i < parts.length; i++) {
-    const key = parts[i];
-    if (i === parts.length - 1) {
-      current[key] = value;
-    } else {
-      if (!current[key] || typeof current[key] !== 'object') {
+  /**
+   * Set value at nested path, creating intermediate objects
+   */
+ /**
+   * Set value at nested path, creating intermediate objects as needed
+   */
+  private setNestedValue(obj: any, path: string, value: any): void {
+    const parts = path.split(".");
+    let current = obj;
+
+    for (let i = 0; i < parts.length - 1; i++) {
+      const key = parts[i];
+      if (!current[key] || typeof current[key] !== "object") {
         current[key] = {};
       }
       current = current[key];
     }
+
+    current[parts[parts.length - 1]] = value;
   }
-}
-private getValue(obj: any, path: string): any {
-  if (!obj || !path) return undefined;
 
-  const normalized = path.replace(/\[(\d+)\]/g, '.$1');
-  const keys = normalized.split('.');
 
-  let current = obj;
-  for (const k of keys) {
-    if (current == null) return undefined;
-    if (Array.isArray(current)) {
-      const index = Number(k);
-      if (isNaN(index)) return undefined;
-      current = current[index];
-    } else {
-      current = current[k];
+  /**
+   * Apply all field mappings
+   * Processes both scalar and array mappings
+   */
+  async applyMappings(
+    internalData: any,
+    mappingRes: any[],
+    fieldDicts: any[]
+  ): Promise<any> {
+    const output: any = {};
+    const fieldDictMap = new Map<string, any>();
+
+    for (const fd of fieldDicts) {
+      fieldDictMap.set(fd.id, fd);
     }
+
+    console.log(`\n[MAPPING] Starting to apply ${mappingRes.length} mappings`);
+
+    for (const record of mappingRes) {
+      const { fieldId, externalFieldPath, transformFnId, mappingConfig } = record;
+
+      if (!externalFieldPath) {
+        // console.warn("[MAPPING] Skipping record with no externalFieldPath");
+        continue;
+      }
+
+      try {
+        const fieldDict = fieldDictMap.get(fieldId);
+        const targetPath = externalFieldPath;
+
+        // console.log(`\n[MAPPING] Processing: ${targetPath}${fieldId ? ` (fieldId: ${fieldId})` : ' (no fieldId)'}`);
+
+        // ===== EXTRACT VALUE =====
+        let value = this.extractValue(
+          internalData,
+          externalFieldPath,
+          fieldDict,
+          !!fieldId   // ← determines which extraction strategy to use
+        );
+
+        if (isEmpty(value)) {
+          // console.log(`[MAPPING] Value is empty for ${targetPath}`);
+        } else {
+          // ===== VALIDATE CONSTRAINTS =====
+          if (fieldDict?.constraints) {
+            const validation = validateConstraints(
+              value,
+              fieldDict.constraints,
+              fieldDict.label || fieldDict.name
+            );
+            if (!validation.valid) {
+              // console.warn(`[MAPPING] Validation failed for ${targetPath}: ${validation.error}`);
+              // Log and continue — do not fail entire mapping
+            }
+          }
+        }
+
+        // ===== RESOLVE BY SOURCE TYPE =====
+        // console.log(`[MAPPING] Resolving source type for ${targetPath}`);
+        value = await resolveBySourceType(
+          value,
+          mappingConfig,
+          this.grpcService,
+          this.validator,
+          targetPath,
+          internalData
+        );
+
+        // ===== APPLY TRANSFORMATION =====
+        if (transformFnId) {
+          // console.log(`[MAPPING] Applying transformation: ${transformFnId}`);
+          const fnResp: any = await this.grpcService.verify(
+            "api_engine",
+            "getTransformFnDictionary",
+            { id: transformFnId },
+            "TransformFnDictionary",
+            { returnData: true }
+          );
+
+          if (fnResp?.code) {
+            value = await this.dataTransformer.transform(value, fnResp.code, {});
+            // console.log(`[MAPPING] After transformation: ${JSON.stringify(value)}`);
+          }
+        }
+
+        // ===== SET IN OUTPUT =====
+this.setNestedValue(output, targetPath, value !== undefined ? value : "");
+        // console.log(`[MAPPING] Set value at ${targetPath}`);
+
+      } catch (error) {
+        console.error(
+          `[MAPPING ERROR] Failed to process ${record.externalFieldPath}:`,
+          error
+        );
+        // Continue processing other mappings — one failure should not block the rest
+      }
+    }
+
+    // console.log("\n[MAPPING] Completed successfully\n");
+    return output;
   }
-
-  return current;
-}
-
 }

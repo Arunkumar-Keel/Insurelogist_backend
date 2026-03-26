@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Body, Param, Query, Put, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Put, Req, UseGuards } from '@nestjs/common';
 import { InsurerCityService } from './insurer-city.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import {
   CreateInsurerCityDto,
@@ -11,8 +11,11 @@ import {
 import { CityValue } from './interface/insurer-city.interface';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller('reference')
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class InsurerCityController {
   constructor(private readonly insurerCityService: InsurerCityService) {}
 
@@ -65,18 +68,19 @@ export class InsurerCityController {
       sortBy,
       sortOrder,
       dropdown,
-      active,
+      isActive,
       gInsurerId,
+      iDistrictId
     } = query;
-
     const { items, total, currentPage, totalPages, limit: usedLimit } =
       await this.insurerCityService.listCity(
         {
           page: Number(page),
           limit: Number(limit),
           searchTerm,
-          active,
+          isActive,
           gInsurerId,
+          iDistrictId,
         },
         sortBy,
         sortOrder,

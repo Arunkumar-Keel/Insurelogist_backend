@@ -17,12 +17,12 @@ export class CreateWorkflowDto {
   workflowCode: string;
 
   @ApiPropertyOptional({ 
-    description: "Insurer Registry ID (optional - if not provided, uses base workflow)",
+    description: "Insurer ID (optional - if not provided, uses base workflow)",
     example: "ins-reg-123"
   })
   @IsString()
   @IsOptional()
-  insurerRegistryId?: string;
+  insurerId?: string;
 
   @ApiPropertyOptional({ 
     description: "Entity type for workflow tracking",
@@ -48,8 +48,8 @@ export class CreateWorkflowDto {
     }
   })
   @IsObject()
-  @IsNotEmpty({ message: "inputData must not be empty" })
-  inputData: Record<string, any>;
+  @IsNotEmpty({ message: "workFlowInPut must not be empty" })
+  workFlowInPut: Record<string, any>;
 
   @ApiPropertyOptional({ 
     description: "Additional metadata for workflow execution",

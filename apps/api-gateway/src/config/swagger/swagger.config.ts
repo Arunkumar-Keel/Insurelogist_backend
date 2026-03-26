@@ -5,6 +5,7 @@ import { MotorInsuranceModule } from "../../motor-insurance/motor-insurance.modu
 import { ApiEngineModule } from "../../api-engine/api-engine.module";
 import { InsurelogistModule } from "../../insurelogist/insurelogist.module";
 import { OrchestrationModule } from "../../orchestration/orchestration.module";
+import { ConfigService } from "@nestjs/config";
 
 export interface SwaggerConfig {
   title: string;
@@ -16,11 +17,11 @@ export interface SwaggerConfig {
 
 export class SwaggerDocumentationConfig {
   private static readonly BASE_PATH = "docs";
-  static readonly SERVERS = [
-    { url: "http://localhost:3000", description: "Local Development" },
-    { url: "https://ipldevbk.athithishala.com/", description: "Development" },
-    { url: "https://iplbk.keelistest.in/", description: "Testing" },
-  ];
+  // static readonly SERVERS = [
+  //   { url: "http://localhost:3000", description: "Local Development" },
+  //   { url: "https://ipldevbk.athithishala.com/", description: "Development" },
+  //   { url: "https://iplbk.keelistest.in/", description: "Testing" },
+  // ];
   private static readonly SERVICE_CONFIGS: SwaggerConfig[] = [
     {
       title: "Master Management Service",
@@ -59,35 +60,43 @@ export class SwaggerDocumentationConfig {
     },
   ];
 
-  static applyServers(builder: any): void {
-    for (const s of this.SERVERS) {
-      builder.addServer(s.url, s.description);
-    }
+  static applyServers(builder: any, configService: ConfigService): void {
+    builder
+      .addServer(configService.get('SWAGGER_LOCAL_URL'), 'Local Development')
+      .addServer(configService.get('SWAGGER_DEV_URL'), 'Development')
+      .addServer(configService.get('SWAGGER_TEST_URL'), 'Testing');
   }
 
-  static setupSwagger(app: INestApplication): void {
-    this.createMainDocumentation(app);
+  static setupSwagger(
+    app: INestApplication,
+    configService: ConfigService,
+  ): void {
+    this.createMainDocumentation(app, configService);
 
     this.SERVICE_CONFIGS.forEach((config) => {
-      this.createServiceDocumentation(app, config);
+      this.createServiceDocumentation(app, config, configService);
     });
   }
 
-  private static createMainDocumentation(app: INestApplication): void {
+  private static createMainDocumentation(
+    app: INestApplication,
+    configService: ConfigService,
+  ): void {
     const builder = new DocumentBuilder()
       .setTitle("IPL API Gateway")
       .setDescription("REST API → gRPC microservices")
       .setVersion("1.6")
       .addBearerAuth(
-    {
-      type: 'http',
-      scheme: 'bearer',
-      bearerFormat: 'JWT',
-    },
-    'access-token',
-  );
+        {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "JWT",
+        },
+        "access-token",
+      );
 
-    this.applyServers(builder);
+    this.applyServers(builder, configService);
+
     const config = builder.build();
 
     const mainDocument = SwaggerModule.createDocument(app, config);
@@ -112,22 +121,23 @@ export class SwaggerDocumentationConfig {
 
   private static createServiceDocumentation(
     app: INestApplication,
-    serviceConfig: SwaggerConfig
+    serviceConfig: SwaggerConfig,
+    configService: ConfigService,
   ): void {
     const builder = new DocumentBuilder()
       .setTitle(serviceConfig.title)
       .setDescription(serviceConfig.description)
       .setVersion(serviceConfig.version)
-        .addBearerAuth(
-    {
-      type: 'http',
-      scheme: 'bearer',
-      bearerFormat: 'JWT',
-    },
-    'access-token',
-  );
+      .addBearerAuth(
+        {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "JWT",
+        },
+        "access-token",
+      );
 
-    this.applyServers(builder);
+    this.applyServers(builder, configService);
     const config = builder.build();
 
     const serviceDocument = SwaggerModule.createDocument(app, config, {

@@ -16,7 +16,7 @@ async function main() {
     'generalInsurer','generalContact', 'generalKeyValueStore', 'generalAddon', 'generalCoverage',
     'generalDiscount','generalProductCoverageMap','generalProductAddonMap','generalProductDiscountMap', 'motorBodyType', 'motorBodyStyle', 'motorMake',
     'motorModel','motorCategoryRelation', 'motorKeyValueCategory', 'motorKeyValueStore', 'motorVariant',
-     'motorRto'
+     'motorRto', 'healthKeyValueCategory', 'healthKeyValueStore'
   ];
 
 const excelDir = path.join(__dirname, "..", "..", "..", "seeders", "master-management");  

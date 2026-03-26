@@ -1,15 +1,18 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Req, Query, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Req, Query, Put, UseGuards } from '@nestjs/common';
 import { KeyValueStoreService } from './key-value-store.service';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import { KeyValueStore } from './interface/key-value-store';
 import { CreateKeyValueStoreDto, ListKeyValueStoreDto, UpdateKeyValueStoreDto } from './dto/key-value-store.dto';
+import { JwtTokenGuard } from '../../../auth/guards/jwt-auth.guard';
 
 @Controller('insurelogist')
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class KeyValueStoreController {
   constructor(private readonly keyValueStoreService: KeyValueStoreService) {}
 

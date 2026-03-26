@@ -199,13 +199,158 @@ model Contact {
   @@map("contacts")
 }
 
+model RcVehicle {
+  id             String  @id @default(uuid())
+  registrationNo String  @map("registration_no")
+  rawRcId        String? @map("raw_rc_id")
+
+  // Owner & address
+  ownerName        String? @map("owner_name")
+  fatherName       String? @map("father_name")
+  permanentAddress String? @map("permanent_address")
+  presentAddress   String? @map("present_address")
+
+  // Registration & RTO
+  registrationDate     DateTime? @map("registration_date")
+  registrationLocation String?   @map("registration_location")
+  rtoCode              String?   @map("rto_code")
+  stateCode            String?   @map("state_code")
+  stateName            String?   @map("state_name")
+
+  // Vahan labels
+  makeNameVahan           String? @map("make_name_vahan")
+  modelNameVahan          String? @map("model_name_vahan")
+  bodyTypeDescription     String? @map("body_type_description")
+  fuelDescription         String? @map("fuel_description")
+  vehicleType             String? @map("vehicle_type")
+  vehicleCategory         String? @map("vehicle_category")
+  vehicleClassDescription String? @map("vehicle_class_description")
+  vehicleColor            String? @map("vehicle_color")
+
+  // Specs
+  manufactureMonth  Int? @map("manufacture_month")
+  manufactureYear   Int? @map("manufacture_year")
+  cubicCapacity     Int? @map("cubic_capacity")
+  grossWeight       Int? @map("gross_weight")
+  unladenWeight     Int? @map("unladen_weight")
+  wheelbase         Int? @map("wheelbase")
+  seatingCapacity   Int? @map("seating_capacity")
+  sleeperCapacity   Int? @map("sleeper_capacity")
+  standCapacity     Int? @map("stand_capacity")
+  numberOfCylinders Int? @map("number_of_cylinders")
+
+  // Engine / chassis
+  engineNumber  String? @map("engine_number")
+  chassisNumber String? @map("chassis_number")
+
+  // Insurance (from RC)
+  insuranceCompany      String?   @map("insurance_company")
+  insurancePolicyNumber String?   @map("insurance_policy_number")
+  insuranceExpiryDate   DateTime? @map("insurance_expiry_date")
+
+  // Fitness / PUCC
+  rcExpiryDate  DateTime? @map("rc_expiry_date")
+  rcFitUpto     DateTime? @map("rc_fit_upto")
+  pucNo         String?   @map("puc_no")
+  pucExpiryDate DateTime? @map("puc_expiry_date")
+
+  // Status / misc
+  rcStatus         String? @map("rc_status")
+  blacklistStatus  String? @map("blacklist_status")
+  vehicleAgeText   String? @map("vehicle_age_text")
+  normsDescription String? @map("norms_description")
+
+  financerName String? @map("financer_name")
+
+  // Normalized internal codes (from your masters) 
+  mRtoId           String? @map("m_rto_id")
+  gPrevInsuranceId String? @map("g_prev_insurance_id")
+  gFincancerId     String? @map("g_financer_id")
+  mMakeId          String? @map("m_make_id")
+  mModelId         String? @map("m_model_id")
+  mVariantId       String? @map("m_variant_id")
+
+  extra Json? @map("extra")
+
+  isActive  Boolean   @default(true) @map("is_active")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+  createdBy String?   @map("created_by")
+  updatedBy String?   @map("updated_by")
+  deletedBy String?   @map("deleted_by")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  rawRc RawRc? @relation(fields: [rawRcId], references: [id])
+
+  @@index([registrationNo])
+  @@index([mRtoId])
+  @@index([gPrevInsuranceId])
+  @@index([gFincancerId])
+  @@index([mMakeId])
+  @@index([mModelId])
+  @@index([mVariantId])
+  @@index([rtoCode, stateCode])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@map("rc_vehicle")
+}
+
+enum RcDataSource {
+  SUREPASS
+}
+
+model RawRc {
+  id             String       @id @default(uuid())
+  registrationNo String       @map("registration_no")
+  source         RcDataSource @default(SUREPASS) @map("source")
+  raw            Json         @map("raw")
+  isActive       Boolean      @default(true) @map("is_active")
+  isDeleted      Boolean      @default(false) @map("is_deleted")
+  createdBy      String?      @map("created_by")
+  updatedBy      String?      @map("updated_by")
+  deletedBy      String?      @map("deleted_by")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  deletedAt      DateTime?    @map("deleted_at")
+
+  rcVehicles RcVehicle[]
+
+  @@index([registrationNo])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@map("rc_raw")
+}
+
+enum MmvAliasSource {
+  VAHAN
+  AZLOGICS
+  SYSTEM
+}
+
+model MmvVariantAlias {
+  id         String          @id @default(uuid())
+  mVariantId String          @map("m_variant_id")
+  aliasText  String          @map("alias_text")
+  source     MmvAliasSource? @default(AZLOGICS)
+  confidence Decimal         @default(1.0)
+  isActive   Boolean         @default(true) @map("is_active")
+  isDeleted  Boolean         @default(false) @map("is_deleted")
+  createdAt  DateTime        @default(now()) @map("created_at")
+  updatedAt  DateTime        @updatedAt @map("updated_at")
+
+  @@index([mVariantId])
+  @@map("mmv_variant_alias")
+}
+
 model Lead {
   id              String    @id @default(uuid())
   firstName       String    @map("first_name")
   lastName        String    @map("last_name")
   dateOfBirth     DateTime? @map("date_of_birth")
   sourceTypeId    String    @map("source_type_id")
-  pospId          String?    @map("posp_id")
+  pospId          String?   @map("posp_id")
+  pospType        String?   @map("posp_type")
   statusId        String    @map("status_id")
   statusUpdatedAt DateTime? @map("status_updated_at")
   gProductId      String    @map("g_product_id")
@@ -253,6 +398,26 @@ model Lead {
   @@index([statusUpdatedAt])
   @@index([statusId, gProductId, gSubProductId])
   @@index([pospId, statusId])
+  @@index([pospId, pospType])
   @@index([statusId, createdAt])
   @@map("leads")
+}
+
+model Page {
+  id          String    @id @default(uuid())
+  pageName    String
+  pageCode    String
+  description String?
+  isActive    Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  @@index([isActive])
+  @@index([isDeleted])
+  @@map("pages")
 }

@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CreateRTODto, UpdateRTODto } from './dto/rto.dto';
-import { PrismaService } from '../../prisma/prisma.service';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { ResponseFactory } from '@app/shared';
@@ -11,14 +10,76 @@ import { MOTORRTO } from './interface/rto.interface';
 
 @Injectable()
 export class RtoService {
-  private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService,
+  constructor(
     private readonly auditHelper: AuditPublisher,
+    private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
+  ) { }
+
+  private rtoResponse(item: any) {
+    if (!item) return null;
+    return {
+      id: item?.id,
+      cityId: item?.cityId,
+      displayName: item?.displayName,
+      name: item?.name,
+      rtoCode: item?.rtoCode,
+      isActive: item?.isActive,
+      isDeleted: item?.isDeleted,
+      rtoRegionId: item?.rtoRegionId,
+      rtoZoneId: item?.rtoZoneId,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+
+      city: item.city
+        ? {
+          id: item.city.id,
+          name: item.city.name,
+          displayName: item.city.displayName,
+          district: item.city.district
+            ? {
+              id: item.city.district.id,
+              name: item.city.district.name,
+              displayName: item.city.district.displayName,
+              state: item.city.district.state
+                ? {
+                  id: item.city.district.state.id,
+                  name: item.city.district.state.name,
+                  displayName: item.city.district.state.displayName,
+                  country: item.city.district.state.country
+                    ? {
+                      id: item.city.district.state.country.id,
+                      name: item.city.district.state.country.name,
+                      displayName: item.city.district.state.country.displayName,
+                    }
+                    : null,
+                }
+                : null,
+            }
+            : null,
+        }
+        : null,
+
+      rtoRegion: item.rtoRegion
+        ? {
+          id: item.rtoRegion.id,
+          keyName: item.rtoRegion.keyName,
+        }
+        : null,
+
+      rtoZone: item.rtoZone
+        ? {
+          id: item.rtoZone.id,
+          keyName: item.rtoZone.keyName,
+        }
+        : null,
+    };
   }
+
+
   async createRTO(payload: { meta?: any } & CreateRTODto) {
     const { meta, ...dto } = payload;
     try {
@@ -50,62 +111,65 @@ export class RtoService {
         return ResponseFactory.conflict(ResponseMessages.MOTOR_RTO.ALREADY_EXISTS
         );
       }
-     
+
 
       const rto = await this.repo.create<MOTORRTO, Partial<MOTORRTO>>(
         'motorRto',
         {
           name: dto.name,
-        rtoCode: dto.rtoCode,
-        cityId: dto.cityId,
-        displayName: `${dto.name} - ${city.name}`,
-        rtoRegionId: dto.rtoRegionId,
-        rtoZoneId: dto.rtoZoneId,
-        isActive: dto.isActive ?? true,
-        createdBy:meta?.createdBy,
+          rtoCode: dto.rtoCode,
+          cityId: dto.cityId,
+          displayName: `${dto.name}- ${dto.rtoCode} - ${city.name}`,
+          rtoRegionId: dto.rtoRegionId,
+          rtoZoneId: dto.rtoZoneId,
+          isActive: dto.isActive ?? true,
+          createdBy: meta?.createdBy,
         }
       );
 
       this.logger.info({ action: 'CREATE_RTO_SUCCESS', rtoId: rto.id }, 'RTO created successfully');
       await this.auditHelper.log({
+        entityTypeId: 'motorRto',
         entityId: rto.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: rto,
+        deltaData: rto,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
-      return rto;
+      return this.rtoResponse(rto);
     } catch (error) {
       this.logger.error({ action: 'CREATE_RTO_ERROR', error: error.message }, 'Error creating RTO');
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorRto',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
     }
   }
 
-
-
-
-
   async getRTO(id: string, meta?: any) {
     try {
       const rto = await this.repo.findActiveById<any>(
         'motorRto',
-        id, 
+        id,
         {
           id: true,
           name: true,
@@ -156,101 +220,116 @@ export class RtoService {
         return ResponseFactory.notFound(ResponseMessages.MOTOR_RTO.NOT_FOUND);
       }
 
-      const result = {
-        id: rto.id,
-        name: rto.name,
-        displayName: rto.displayName,
-        rtocode: rto.rtoCode,
-        isActive: rto.isActive,
-        isDeleted: rto.isDeleted,
-        createdAt: rto.createdAt,
-        updatedAt: rto.updatedAt,
-        rtoRegionId: rto.rtoRegionId,
-        rtoZoneId: rto.rtoZoneId,
-        cityId: rto.cityId,
-
-        city: rto.city
-          ? {
-            id: rto.city.id,
-            name: rto.city.name,
-            displayName: rto.city.displayName,
-            district: rto.city.district
-              ? {
-                id: rto.city.district.id,
-                name: rto.city.district.name,
-                displayName: rto.city.district.displayName,
-                state: rto.city.district.state
-                  ? {
-                    id: rto.city.district.state.id,
-                    name: rto.city.district.state.name,
-                    displayName: rto.city.district.state.displayName,
-                    country: rto.city.district.state.country
-                      ? {
-                        id: rto.city.district.state.country.id,
-                        name: rto.city.district.state.country.name,
-                        displayName:
-                          rto.city.district.state.country.displayName,
-                      }
-                      : null,
-                  }
-                  : null,
-              }
-              : null,
-          }
-          : null,
-
-        rtoRegion: rto.rtoRegion
-          ? {
-            id: rto.rtoRegion.id,
-            keyName: rto.rtoRegion.keyName,
-          }
-          : null,
-
-        rtoZone: rto.rtoZone
-          ? {
-            id: rto.rtoZone.id,
-            keyName: rto.rtoZone.keyName,
-          }
-          : null,
-      };
+      const result = this.rtoResponse(rto);
       this.logger.info({ action: 'GET_RTO_SUCCESS', id });
-      await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
-        entityId: result.id,
-        actionDesc: 'VIEW',
-        sourceService: 'master-service',
-        severity: 'INFO',
-        fullAfterData: result,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
-      return result
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'motorRto',
+          entityId: result?.id,
+          actionDesc: 'VIEW',
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          deltaData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      } return result
     } catch (error) {
       this.logger.error(
         { action: 'VIEW_ERRoR', error: error.message },
         'Failed to create rto',
       );
-      await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
-        actionDesc: 'CREATE',
-        sourceService: 'master-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
-
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'motorRto',
+          actionDesc: 'CREATE',
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err => console.error('Audit log failed', err));
+      }
       throw error;
     }
   }
+ async getRTOByCode(code: string) {
+    try {
 
+      const rto = await this.repo.findFirst<any>(
+        'motorRto',
+       {rtoCode: code, isDeleted: false},
+        {
+          id: true,
+          name: true,
+          displayName: true,
+          rtoCode: true,
+          isActive: true,
+          isDeleted: true,
+          createdAt: true,
+          updatedAt: true,
+          rtoRegionId: true,
+          rtoZoneId: true,
+          cityId: true,
+          city: {
+            select: {
+              id: true,
+              name: true,
+              displayName: true,
+              district: {
+                select: {
+                  id: true,
+                  name: true,
+                  displayName: true,
+                  state: {
+                    select: {
+                      id: true,
+                      name: true,
+                      displayName: true,
+                      country: {
+                        select: {
+                          id: true,
+                          name: true,
+                          displayName: true,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          rtoRegion: { select: { id: true, keyName: true } },
+          rtoZone: { select: { id: true, keyName: true } },
+        }
+      );
+      if (!rto) {
+        this.logger.warn({ action: 'GET_RTO_NOT_FOUND', code });
+        return ResponseFactory.notFound(ResponseMessages.MOTOR_RTO.NOT_FOUND);
+      }
 
-
-
+      const result = this.rtoResponse(rto);
+      this.logger.info({ action: 'GET_RTO_SUCCESS', code });
+     return result
+    } catch (error) {
+      this.logger.error(
+        { action: 'VIEW_ERRoR', error: error.message },
+        'Failed to create rto',
+      );
+   
+      throw error;
+    }
+  }
   async listRTO(pagination: {
     page?: number;
     limit?: number;
@@ -260,55 +339,57 @@ export class RtoService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy,
-      sortOrder,
-      searchTerm,
-      dropdown = false,
-    } = pagination;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy,
+        sortOrder,
+        searchTerm,
+        dropdown = false,
+      } = pagination;
 
-    // Build query options
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'rto',
-      filters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      page,
-      limit,
-      dropdown,
-    });
+      // Build query options
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: 'rto',
+        filters,
+        sortBy,
+        sortOrder,
+        searchTerm,
+        page,
+        limit,
+        dropdown,
+      });
 
-    // Base query
-    const repoQuery: any = { where, orderBy };
+      // Base query
+      const repoQuery: any = { where, orderBy };
 
-    if (!dropdown) {
-      if (take) repoQuery.take = take;
-      if (skip) repoQuery.skip = skip;
-      repoQuery.include = {
-        city: {
-          select: {
-            id: true,
-            name: true,
-            displayName: true,
-            district: {
-              select: {
-                id: true,
-                name: true,
-                displayName: true,
-                state: {
-                  select: {
-                    id: true,
-                    name: true,
-                    displayName: true,
-                    country: {
-                      select: {
-                        id: true,
-                        name: true,
-                        displayName: true,
+      if (!dropdown) {
+        if (take) repoQuery.take = take;
+        if (skip) repoQuery.skip = skip;
+        repoQuery.include = {
+          city: {
+            select: {
+              id: true,
+              name: true,
+              displayName: true,
+              district: {
+                select: {
+                  id: true,
+                  name: true,
+                  displayName: true,
+                  state: {
+                    select: {
+                      id: true,
+                      name: true,
+                      displayName: true,
+                      country: {
+                        select: {
+                          id: true,
+                          name: true,
+                          displayName: true,
+                        },
                       },
                     },
                   },
@@ -316,96 +397,39 @@ export class RtoService {
               },
             },
           },
-        },
-        rtoRegion: { select: { id: true, keyName: true } },
-        rtoZone: { select: { id: true, keyName: true } },
-      };
-    } else if (select) {
-      repoQuery.select = select;
-    }
+          rtoRegion: { select: { id: true, keyName: true } },
+          rtoZone: { select: { id: true, keyName: true } },
+        };
+      } else if (select) {
+        repoQuery.select = select;
+      }
 
-    // Fetch data
-    const items = await this.repo.findAll<any>('motorRto', repoQuery);
-    const total = dropdown ? items.length : await this.repo.count('motorRto', where);
+      // Fetch data
+      const items = await this.repo.findAll<any>('motorRto', repoQuery);
+      const total = dropdown ? items.length : await this.repo.count('motorRto', where);
 
-    // Format response
-    const responseItems = items.map((rto) => {
-      if (dropdown) return rto;
-
+      // Format response
+      const responseItems = items.map(rto => (dropdown ? rto : this.rtoResponse(rto)));
       return {
-        id: rto.id,
-        displayName: rto.displayName,
-        name: rto.name,
-        rtoCode: rto.rtoCode,
-        isActive: rto.isActive,
-        deleted: rto.isDeleted,
-        iplRtoId: rto.iplRtoId,
-        iplCityId: rto.iplCityId,
-        rtoRegionId: rto.rtoRegionId,
-        rtoZoneId: rto.rtoZoneId,
-        createdBy: rto.createdBy,
-        updatedBy: rto.updatedBy,
-        createdAt: rto.createdAt,
-        updatedAt: rto.updatedAt,
-
-        city: rto.city
-          ? {
-            id: rto.city.id,
-            name: rto.city.name,
-            displayName: rto.city.displayName,
-            district: rto.city.district
-              ? {
-                id: rto.city.district.id,
-                name: rto.city.district.name,
-                displayName: rto.city.district.displayName,
-                state: rto.city.district.state
-                  ? {
-                    id: rto.city.district.state.id,
-                    name: rto.city.district.state.name,
-                    displayName: rto.city.district.state.displayName,
-                    country: rto.city.district.state.country
-                      ? {
-                        id: rto.city.district.state.country.id,
-                        name: rto.city.district.state.country.name,
-                        displayName:
-                          rto.city.district.state.country.displayName,
-                      }
-                      : null,
-                  }
-                  : null,
-              }
-              : null,
-          }
-          : null,
-
-        rtoRegion: rto.rtoRegion
-          ? {
-            id: rto.rtoRegion.id,
-            keyName: rto.rtoRegion.keyName,
-          }
-          : null,
-
-        rtoZone: rto.rtoZone
-          ? {
-            id: rto.rtoZone.id,
-            keyName: rto.rtoZone.keyName,
-          }
-          : null,
+        items: responseItems,
+        total,
+        page: dropdown ? 0 : page,
+        limit: dropdown ? items.length : limit,
       };
-    });
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_MOTOR_RTO_ERROR",
+          error: error.message,
+          stack: error.stack,
 
-    return {
-      items: responseItems,
-      total,
-      page: dropdown ? 0 : page,
-      limit: dropdown ? items.length : limit,
-    };
+        },
+        "Error occurred while listing motor rto"
+      );
+
+      throw error;
+    }
   }
-
-
-
-
-
 
   async updateRTO(id: string, dto: UpdateRTODto, meta?: any) {
     try {
@@ -426,7 +450,7 @@ export class RtoService {
         return ResponseFactory.notFound(ResponseMessages.GENERAL_CITY.NOT_FOUND);
       }
 
-      const updatedDisplayName = `${dto.name ?? existing.name} - ${city.name}`;
+      const updatedDisplayName = `${dto.name ?? existing.name} -${dto.rtoCode ?? existing.rtoCode} - ${city.name}`;
 
       const updateData: Partial<any> = {
         name: dto.name ?? existing.name,
@@ -434,10 +458,10 @@ export class RtoService {
         displayName: updatedDisplayName,
         cityId: cityIdToUse,
         isActive: dto.isActive ?? existing.isActive,
-         rtoRegionId: dto.rtoRegionId??existing.rtoRegionId,
-        rtoZoneId: dto.rtoZoneId??existing.rtoZoneId,
+        rtoRegionId: dto.rtoRegionId ?? existing.rtoRegionId,
+        rtoZoneId: dto.rtoZoneId ?? existing.rtoZoneId,
         updatedAt: new Date(),
-        updatedBy:meta?.createdBy,
+        updatedBy: meta?.createdBy,
       };
 
       const updatedRTO = await this.repo.update<any, Partial<any>>(
@@ -447,9 +471,10 @@ export class RtoService {
       );
       this.logger.info({ action: 'UPDATE_RTO_SUCCESS', id });
       await this.auditHelper.log({
+        entityTypeId: 'motorRto',
         entityId: updatedRTO.id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updatedRTO,
@@ -457,10 +482,13 @@ export class RtoService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
 
 
-      return updatedRTO
+      return this.rtoResponse(updatedRTO)
     }
     catch (error) {
       this.logger.error(
@@ -468,23 +496,23 @@ export class RtoService {
         'Failed to update rto',
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorRto',
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
     }
   }
-
-
-
 
   async deleteRTO(ids: string[] | string, meta?: any) {
     try {
@@ -514,7 +542,7 @@ export class RtoService {
           `RTOs with IDs ${notFoundIds.join(', ')} not found or already deleted`
         );
       }
-     
+
       await this.repo.updateMany(
         'motorRto',
         { id: { in: foundIds } },
@@ -530,16 +558,19 @@ export class RtoService {
         'RTO(s) marked as deleted successfully',
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorRto',
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        metadata: { deletedIds: foundIds },
+        deltaData: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
     } catch (error) {
       this.logger.error(
@@ -547,22 +578,23 @@ export class RtoService {
         'Error occurred while deleting insurer'
       );
       await this.auditHelper.log({
+        entityTypeId: 'motorRto',
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       throw error;
     }
   }
-
-
-
-
 
   //   async RTOSearch(dto: SearchGeneralRTODto) {
   //    const { page = 1, limit = 10, search } = dto;
@@ -631,6 +663,7 @@ export class RtoService {
 
   //    return { items, total, page, limit };
   //  }
+
 
 
 }

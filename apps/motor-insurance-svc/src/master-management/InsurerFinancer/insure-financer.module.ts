@@ -1,6 +1,5 @@
 import { Module } from "@nestjs/common";
 
-import { PrismaService } from "../../prisma/prisma.service";
 import { InsurerFinancerController } from "./insurer-financer.controller";
 import { InsurerFinancerService } from "./insurer-financer.service";
 import { AuditModule } from "@app/shared/audit-log/audit.module";
@@ -9,6 +8,6 @@ import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validatio
 @Module({
   imports: [GrpcValidationModule, AuditModule],
   controllers: [InsurerFinancerController],
-  providers: [InsurerFinancerService, PrismaService],
+  providers: [InsurerFinancerService],
 })
 export class InsurerFinancerModule {}

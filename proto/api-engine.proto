@@ -10,6 +10,8 @@ service ApiEngineService {
   rpc UpdateInsurerRegistry(UpdateInsurerRegistryRequest) returns (UpdateInsurerRegistryResponse);
   rpc DeleteInsurerRegistry(DeleteInsurerRegistryRequest) returns (DeleteInsurerRegistryResponse);
   rpc ListInsurerRegistries(ListPaginationRequest) returns (ListInsurerRegistriesResponse);
+  rpc GetIRegistryByInsurerId(GetInsurerRegistryByInsurerIdRequest) returns (GetInsurerRegistryByInsurerIdResponse);
+
 
   rpc CreateApiEngineKeyValueCategory(CreateKeyValueCategoryRequest) returns (CreateKeyValueCategoryResponse);
   rpc GetApiEngineKeyValueCategory (GetRequest) returns (CreateKeyValueCategoryResponse);
@@ -63,6 +65,7 @@ service ApiEngineService {
  rpc UpdateSchemaOverlay(UpdateSchemaOverlayRequest) returns (SchemaOverlayResponse);
 rpc DeleteSchemaOverlay(DeleteRequest) returns (Empty);
 rpc ListSchemaOverlay(ListSchemaOverlayRequest) returns(SchemaOverlayList);
+rpc GetSchemaOverlayTransform(GetSchemaTransformRequest) returns (SchemaOverlayResponse);
 
 rpc CreateSchemaDependency(createSchemaDependencyRequest) returns(SchemaDependencyResponse);
 rpc GetSchemaDependency(GetRequest)returns (SchemaDependencyResponse);
@@ -152,6 +155,13 @@ rpc ListWorkflowStepFieldMapping(ListWorkflowStepMappingRequest) returns(Workflo
 
   rpc GetTransformFnDictionary(GetRequest) returns (TransformFnDictionaryResponse);
   rpc ListTransformFnDictionary(ListTransformFnDictionaryRequest) returns(ListTransformFnDictionaryResponse);
+
+
+  rpc CreateApiAuthenticationConfig(CreateApiAuthenticationConfigRequest) returns (ApiAuthenticationConfigResponse);
+  rpc GetApiAuthenticationConfig(GetRequest) returns (ApiAuthenticationConfigResponse);
+  rpc UpdateApiAuthenticationConfig(UpdateApiAuthenticationConfigRequest) returns (ApiAuthenticationConfigResponse);
+  rpc DeleteApiAuthenticationConfig(DeleteRequest) returns (Empty);
+  rpc ListApiAuthenticationConfigs(ListApiAuthenticationConfigsRequest) returns (ApiAuthenticationConfigListResponse);
 }
 
 //-------------------Insurer-registry -----------------------
@@ -221,8 +231,9 @@ message CreateInsurerRegistryRequest {
   bool isActive = 3;
   string lastCheckedAt = 4;
   string createdBy = 5;
-}
+    RequestMetadata meta =6;
 
+}
 
 message CreateInsurerRegistryResponse {
   InsurerRegistryResponse insurer_registry = 1;
@@ -231,19 +242,35 @@ message Empty {}
 
 message GetInsurerRegistryRequest {
   string id = 1;
+    RequestMetadata meta =2;
+
 }
 
 message GetInsurerRegistryResponse {
   InsurerRegistryResponse insurer_registry = 1;
 }
 
+message GetInsurerRegistryByInsurerIdRequest{
+string gInsurerId = 1;
+  RequestMetadata meta =2;
+
+}
+
+message  GetInsurerRegistryByInsurerIdResponse {
+  InsurerRegistryResponse insurer_registry = 1;
+}
+
+
+
 message UpdateInsurerRegistryRequest {
   string id = 1;
-  string gInsurerId = 2;
+ optional string gInsurerId = 2;
   repeated ProductConfig products = 3;
-  bool isActive = 4;
-  google.protobuf.Timestamp lastCheckedAt = 5;
-  string updatedBy = 6;
+ optional bool isActive = 4;
+ optional string lastCheckedAt = 5;
+ optional string updatedBy = 6;
+  optional  RequestMetadata meta =7;
+
 }
 message UpdateInsurerRegistryResponse {
   InsurerRegistryResponse insurer_registry = 1;
@@ -251,7 +278,7 @@ message UpdateInsurerRegistryResponse {
 
 message DeleteInsurerRegistryRequest {
   repeated string ids = 1;
-  string deletedBy = 2;
+  RequestMetadata meta =2;
 }
 
 message DeleteInsurerRegistryResponse {
@@ -272,8 +299,11 @@ message CreateKeyValueCategoryRequest {
   optional bool isActive = 3;
   optional string parentCategoryId =4;
   optional string code=5;
+    RequestMetadata meta =6;
+
 }
-message GetApiEngineKeyValueCategoryRequest {string id = 1;}
+message GetApiEngineKeyValueCategoryRequest {string id = 1;  RequestMetadata meta =2;
+}
 
 
 message CreateKeyValueCategoryResponse {
@@ -289,6 +319,8 @@ message CreateKeyValueCategoryResponse {
   string parentCategoryId=10;
   CategoryParent parentCategory = 11;
   string code=12;
+    RequestMetadata meta =13;
+
     
 
 }
@@ -314,6 +346,8 @@ message CategoryKeyList {
 
 message DeleteKeyValueCategoryRequest { 
   string ids = 1; 
+    RequestMetadata meta =2;
+
 }
 
 message ListApiEngineKeyValueCategoryRequest {
@@ -337,6 +371,8 @@ message UpdateApiEngineKeyValueCategoryRequest {
   optional string parentCategoryId = 4;
   optional string code=5;
   optional bool isActive = 6;
+    RequestMetadata meta =7;
+
 }
 
 
@@ -360,6 +396,8 @@ optional string gProductId=11;
 optional string gSubProductId=12;
  optional string apiStatusId=13;
  optional string iRegistryId=14;
+   RequestMetadata meta =15;
+
 }
 
 message CreateKeyValueStoreRequest {
@@ -369,6 +407,8 @@ message CreateKeyValueStoreRequest {
   optional string parentKeyId = 4;
   optional string metadata = 5;
   optional  bool isActive = 6;
+    RequestMetadata meta =7;
+
 }
 
 message CreateKeyValueStoreResponse {
@@ -401,7 +441,7 @@ message ParentKeyValue {
   string keyName = 2;
 }
 message GetRequest {string id = 1; RequestMetadata meta =2;}
-message GetsRequest{string iRegistryId=1; string apiCategoryId=2;string dataDirectionId=3;}
+message GetsRequest{string iRegistryId=1; string apiCategoryId=2;string dataDirectionId=3;optional string gSubProductId=4;}
 message ListApiEngineKeyValueStoreRequest {optional int32 page = 1;optional int32 limit = 2; optional string categoryId = 3;optional string keyName = 4;optional bool isActive = 5;optional string createdBy = 6;optional string updatedBy = 7;optional bool isDeleted = 8;optional string sortBy=9;optional string sortOrder=10;optional bool dropdown=11;optional string parentKeyId=12;optional string searchTerm=13;optional bool parent=14;optional string code=15;optional string storeCode=16;}
 message ApiEngineKeyValueStoreList {
   repeated CreateKeyValueStoreResponse items = 1;
@@ -418,6 +458,8 @@ message UpdateKeyValueStoreRequest {
  optional bool isActive = 5;
  optional string metadata = 6;
  optional string code =7;
+   RequestMetadata meta =8;
+
 
 }
 
@@ -488,6 +530,7 @@ message CreateFieldDictionaryRequest {
  optional string gSubProductId=13;
  optional string dataSourceType=14;
  optional string dataSourceConfig=15;
+
 
 }
 
@@ -573,6 +616,8 @@ message FieldMappingResponse {
   apiCategory apiCategory=15;
   product dataDirection=16;
   optional bool isExternalOnlyField=17;
+    TransformFn transformFn = 18;
+
 
   
 }
@@ -609,8 +654,10 @@ message FieldDictionaryForConfig {
 }
 
 message TransformFn {
-  string code = 1;                 
-  string category = 2;
+  string id=1;
+  string code = 2;
+  string name=3;                 
+  string category = 4;
 }
 
 
@@ -623,6 +670,7 @@ message fieldDictionary{
 message insurerRegistry{
   string id =1;
   string gInsurerId=2;
+  string gInsurerName=3;
 }
 
 message apiCategory{
@@ -789,6 +837,8 @@ message CreateSchemaOverlayRequest {
   string effectiveFrom=9;  
   optional string effectiveTo=10;  
   int32 priority=11;
+    RequestMetadata meta =12;
+
 }
 message ListSchemaOverlayRequest {optional int32 page = 1;optional int32 limit = 2;optional bool isActive = 3;optional string createdBy = 4;optional string updatedBy = 5;optional bool isDeleted = 6;optional string sortBy=7;optional string sortOrder=8;optional bool dropdown=9;optional string searchTerm=10;optional string baseSchemaId=11;optional string iRegistryId=12;optional string overlayTypeId=13;}
 message SchemaOverlayList {
@@ -884,6 +934,15 @@ message UpdateSchemaOverlayRequest {
  optional string effectiveFrom=11;  
  optional string effectiveTo=12; 
  optional int32 priority=13; 
+   RequestMetadata meta =14;
+
+}
+
+message GetSchemaTransformRequest{
+  string baseSchemaId = 1;
+  string iRegistryId = 2;
+     RequestMetadata meta =3;
+
 }
 message SchemaOverlayResponse {
   string id = 1;                
@@ -983,6 +1042,8 @@ message createSchemaDependencyRequest {
   bool isRequired=5;
   optional bool isActive=6;
   string createdBy=7;
+    RequestMetadata meta =8;
+
 
 }
 message listSchemaDependencyRequest{
@@ -996,6 +1057,8 @@ message updateSchemaDependencyRequest{
  optional bool isRequired=6;
  optional bool isActive=7;
  optional string updatedBy=8;
+   RequestMetadata meta =9;
+
 }
 message SchemaDependencyResponse {
   string id=1;
@@ -1072,7 +1135,9 @@ message RequestMetadata {
   string userAgent = 4;
   string createdBy=5;
   string updatedBy=6;
-  map<string, string> additional = 7; 
+ string username=7;
+ string authorization=8;
+  map<string, string> additional = 9;  
 }
 message SchemaBindingListResponse {
   repeated SchemaBindingResponse items = 1;
@@ -1452,6 +1517,7 @@ message apiRegistry{
   string id=1;
   string name=2;
   string code=3;
+  string iRegistryId=4;
 }
 
 message updateApiEndPointRequest {
@@ -1496,15 +1562,14 @@ optional string requestSchemaId=10;
 optional string responseSchemaId=11;
 optional string notificationSchemaId=12;
 optional string headersConfig=13;
-optional string payloadExample=14;
+optional string reqTemplate=14;
 string version=15;
 optional bool isActive=16;
 optional string createdBy=17;
 optional string createdAt=18;
 RequestMetadata meta=19;
-
-
 }
+
 message updateApiOperationRequest{
   string id=1;
  optional string apiRegistryId=2;
@@ -1520,7 +1585,7 @@ optional string requestSchemaId=11;
 optional string responseSchemaId=12;
 optional string notificationSchemaId=13;
 optional string headersConfig=14;
-optional string payloadExample=15;
+optional string reqTemplate=15;
 optional string version=16;
 optional bool isActive=17;
 optional string updatedBy=18;
@@ -1549,7 +1614,7 @@ string requestSchemaId=14;
 string responseSchemaId=15;
 string notificationSchemaId=16;
 string headersConfig=17;
-string payloadExample=18;
+string reqTemplate=18;
 string version=19;
 bool isActive=20;
 string createdBy=21;
@@ -2010,7 +2075,7 @@ message ListWorkflowStepDependenciesRequest {
 
 message DeleteWorkflowStepDependenciesRequest {
   repeated string ids = 1;
-  optional string deleted_by = 2;
+  RequestMetadata meta =2;
 }
 
 // Response Messages
@@ -2090,3 +2155,98 @@ message GetKeyName{
   string keyName=1;
 }
 
+//authenticationConfig
+
+message CreateApiAuthenticationConfigRequest {
+  string apiRegistryId = 1;
+  string environmentId = 2;
+  string authSchemeId = 3;
+  string staticCredentials = 4;      // JSON string
+  optional string encryptionConfig = 5;  // JSON string
+  optional string keyRotationConfig = 6; // JSON string
+  optional bool isActive = 7;
+  string createdBy = 8;
+  RequestMetadata meta = 9;
+}
+
+message UpdateApiAuthenticationConfigRequest {
+  string id = 1;
+  optional string apiRegistryId = 2;
+  optional string environmentId = 3;
+  optional string authSchemeId = 4;
+  optional string staticCredentials = 5;
+  optional string encryptionConfig = 6;
+  optional string keyRotationConfig = 7;
+  optional bool isActive = 8;
+  optional string updatedBy = 9;
+  RequestMetadata meta = 10;
+}
+
+message ListApiAuthenticationConfigsRequest {
+  optional int32 page = 1;
+  optional int32 limit = 2;
+  optional bool isActive = 3;
+  optional string createdBy = 4;
+  optional string updatedBy = 5;
+  optional bool isDeleted = 6;
+  optional string sortBy = 7;
+  optional string sortOrder = 8;
+  optional bool dropdown = 9;
+  optional string searchTerm = 10;
+  optional string apiRegistryId = 11;
+  optional string environmentId = 12;
+  optional string authSchemeId = 13;
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// Response Messages
+// ──────────────────────────────────────────────────────────────────────────
+
+message ApiAuthenticationConfigResponse {
+  string id = 1;
+  string apiRegistryId = 2;
+  string environmentId = 3;
+  string authSchemeId = 4;
+  string staticCredentials = 5;      // JSON string
+  string encryptionConfig = 6;       // JSON string
+  string keyRotationConfig = 7;      // JSON string
+  bool isActive = 8;
+  bool isDeleted = 9;
+  string createdBy = 10;
+  string updatedBy = 11;
+  string createdAt = 12;
+  string updatedAt = 13;
+  
+  // Nested objects
+  ApiRegistryDetails apiRegistry = 14;
+  EnvironmentDetails environment = 15;
+  AuthSchemeDetails authScheme = 16;
+}
+
+message ApiRegistryDetails {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+  string baseUrlUat = 4;
+  string baseUrlProd = 5;
+  InsurerDetails insurerRegistry = 6;
+}
+
+message EnvironmentDetails {
+  string id = 1;
+  string keyName = 2;
+  string code = 3;
+}
+
+message AuthSchemeDetails {
+  string id = 1;
+  string keyName = 2;
+  string code = 3;
+}
+
+message ApiAuthenticationConfigListResponse {
+  repeated ApiAuthenticationConfigResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}

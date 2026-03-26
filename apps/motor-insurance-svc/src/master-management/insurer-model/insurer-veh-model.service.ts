@@ -7,18 +7,21 @@ import {
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 
 @Injectable()
 export class InsurerModelService {
   private readonly logger = new Logger(InsurerModelService.name);
   private readonly MAX_BATCH_SIZE = 50;
-  private readonly repo: RepositoryService;
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly grpcValidator: DynamicGrpcValidationService
+    private readonly repo: RepositoryService,
+
+    private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly auditHelper: AuditPublisher,
+
   ) {
-    this.repo = new RepositoryService(prisma);
   }
 
   private async fetchInsurersInBatch(ids: string[]): Promise<Map<string, any>> {
@@ -178,37 +181,157 @@ export class InsurerModelService {
     return chunks;
   }
 
-  async createModel(dto: CreateInsurerModelDto) {
-    try {
-      const { insurer, motorModel, insurerMake } =
-        await this.validateRelatedEntities(dto);
+ async createModel(dto: CreateInsurerModelDto, meta?: any) {
+  try {
+    const { insurer, motorModel, insurerMake } =
+      await this.validateRelatedEntities(dto);
 
-      const created: any = await this.repo.create("insurerModel", dto);
+    const existing = await this.repo.findFirst("insurerModel", {
+      gInsurerId: dto.gInsurerId,
+      mModelId: dto.mModelId,
+      isDeleted: false,
+    });
 
-      return {
+    if (existing) {
+      throw ResponseFactory.conflict(
+        "Insurer model already exists for this insurer and motor model"
+      );
+    }
+
+    const createData = {
+      gInsurerId: dto.gInsurerId,
+      mModelId: dto.mModelId,
+      iMakeId: dto.iMakeId,
+      code: dto.code,
+      name: dto.name,
+      isActive: dto.isActive,
+      createdBy: meta?.createdBy ?? null,
+    };
+
+    const created = await this.repo.create("insurerModel", createData) as any;
+
+    await this.auditHelper.log({
+      entityTypeId: 'insurerModel',
+      entityId: created.id,
+      actionDesc: "CREATE",
+      sourceService: "motor-insurance-svc",
+      severity: "INFO",
+      deltaData: {
         ...created,
         gInsurerName: insurer.companyName || null,
         mModelName: motorModel.name || null,
         iMakeName: insurerMake.name || null,
-        createdBy: insurerMake.createdBy || "user001",
-      };
+      },
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+      performedByName: meta?.username,
+      performedBy: meta?.createdBy,
+      eventCategory: 'DOMAIN',
+    }).catch(err => this.logger.error("Audit log failed", err));
+
+    return {
+      ...created,
+      gInsurerName: insurer.companyName || null,
+      mModelName: motorModel.name || null,
+      iMakeName: insurerMake.name || null,
+    };
+
+  } catch (error) {
+    await this.auditHelper.log({
+      entityTypeId: 'insurerModel',
+      actionDesc: "CREATE",
+      sourceService: "motor-insurance-svc",
+      severity: "ERROR",
+      metadata: { error: error.message, stack: error.stack },
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+      performedByName: meta?.username,
+      performedBy: meta?.createdBy,
+      eventCategory: 'DOMAIN',
+    }).catch(err => this.logger.error("Audit log failed", err));
+
+    throw error; 
+  }
+}
+
+
+  async getModel(id: string, meta?: any) {
+    try {
+      const model = await this.repo.findActiveById("insurerModel", id);
+      if (!model)
+        ResponseFactory.notFound(`Insurer Model with ID ${id} not found`);
+
+      const [enrichedModel] = await this.enrichItemsWithNames([model]);
+      if (!enrichedModel.gInsurerName || !enrichedModel.mModelName) {
+        return ResponseFactory.notFound(`Insurer Model with ID ${id} not found`);
+      }
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerModel',
+          entityId: id,
+          actionDesc: "VIEW",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          deltaData: enrichedModel,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+          .catch((err) => console.error("Audit log failed", err));
+      }
+      return enrichedModel;
     } catch (error) {
-      ResponseFactory.error(error.message);
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerModel',
+          entityId: id,
+          actionDesc: "VIEW",
+          sourceService: "motor-insurance-svc",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+          .catch((err) => console.error("Audit log failed", err));
+      }
+      throw error
     }
   }
 
-  async getModel(id: string) {
-    const model = await this.repo.findActiveById("insurerModel", id);
-    if (!model)
-      ResponseFactory.notFound(`Insurer Model with ID ${id} not found`);
+  async getByInsurerAndModelId(gInsurerId: string, modelId: string) {
+  try {
+    const model = await this.repo.findFirst("insurerModel", { gInsurerId, mModelId: modelId });
+    if (!model) {
+      return ResponseFactory.notFound(`Insurer Model with ID ${modelId} not found`);
+    }
 
+    // Enrich the model with names
     const [enrichedModel] = await this.enrichItemsWithNames([model]);
-     if (!enrichedModel.gInsurerName || !enrichedModel.mModelName) {
-      return ResponseFactory.notFound(`Insurer Model with ID ${id} not found`);
+
+    if (!enrichedModel?.gInsurerName || !enrichedModel?.mModelName) {
+      return ResponseFactory.notFound(`Enriched Insurer Model with ID ${modelId} not found`);
     }
-    
+
     return enrichedModel;
+
+  } catch (error) {
+    throw error;
   }
+}
+
 
   async listModel(filters: {
     page: number;
@@ -221,163 +344,178 @@ export class InsurerModelService {
     dropdown?: boolean;
     gInsurerId?: string;
   }) {
-    const {
-      page,
-      limit,
-      searchTerm,
-      sortBy = "createdAt",
-      sortOrder = "desc",
-      isActive,
-      isDeleted = false,
-      dropdown = false,
-      gInsurerId,
-    } = filters;
+    try {
+      const {
+        page,
+        limit,
+        searchTerm,
+        sortBy = "createdAt",
+        sortOrder = "desc",
+        isActive,
+        isDeleted = false,
+        dropdown = false,
+        gInsurerId,
+      } = filters;
 
-    const validatedPage = Math.max(1, page || 1);
-    const validatedLimit = Math.max(1, limit || 10);
-    const skip = (validatedPage - 1) * validatedLimit;
+      const validatedPage = Math.max(1, page || 1);
+      const validatedLimit = Math.max(1, limit || 10);
+      const skip = (validatedPage - 1) * validatedLimit;
 
-    const allowedSortFields = ["name", "createdAt", "updatedAt"];
-    const orderField = allowedSortFields.includes(sortBy)
-      ? sortBy
-      : "createdAt";
-    const orderDirection = sortOrder === "asc" ? "asc" : "desc";
+      const allowedSortFields = ["name", "createdAt", "updatedAt"];
+      const orderField = allowedSortFields.includes(sortBy)
+        ? sortBy
+        : "createdAt";
+      const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
-    const where: any = { isDeleted };
-    if (isActive !== undefined) where.isActive = isActive;
-    if (gInsurerId) where.gInsurerId = gInsurerId;
-    
-    if (searchTerm) {
-      where.OR = [
-        { name: { contains: searchTerm, mode: "insensitive" } },
-        { code: { contains: searchTerm, mode: "insensitive" } },
-      ];
-    }
+      const where: any = { isDeleted };
+      if (isActive !== undefined) where.isActive = isActive;
+      if (gInsurerId) where.gInsurerId = gInsurerId;
 
-    // ========== DROPDOWN MODE ==========
-    if (dropdown) {
-      const items = await this.repo.findAll("insurerModel", {
-        where,
-        orderBy: { [orderField]: orderDirection },
-        take: 50,
-        select: {
-          id: true,
-          name: true,
-          gInsurerId: true,
-          mModelId: true,
-          iMakeId: true,
-        },
-      });
+      if (searchTerm) {
+        where.OR = [
+          { name: { contains: searchTerm, mode: "insensitive" } },
+          { code: { contains: searchTerm, mode: "insensitive" } },
+        ];
+      }
 
-      // Validate and filter dropdown items
-      const processedItems = (
-        await Promise.all(
-          items.map(async (item: any) => {
-            try {
-              const [insurer, model, make] = await Promise.all([
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetInsurer",
-                  { id: item.gInsurerId },
-                  "insurer master",
-                  { returnData: true }
-                ).catch(() => null),
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetModel",
-                  { id: item.mModelId },
-                  "motor model",
-                  { returnData: true }
-                ).catch(() => null),
-                item.iMakeId
-                  ? this.repo.findFirst("insurerMake", {
+      // ========== DROPDOWN MODE ==========
+      if (dropdown) {
+        const items = await this.repo.findAll("insurerModel", {
+          where,
+          orderBy: { [orderField]: orderDirection },
+          take: 50,
+          select: {
+            id: true,
+            name: true,
+            gInsurerId: true,
+            mModelId: true,
+            iMakeId: true,
+          },
+        });
+
+        // Validate and filter dropdown items
+        const processedItems = (
+          await Promise.all(
+            items.map(async (item: any) => {
+              try {
+                const [insurer, model, make] = await Promise.all([
+                  this.grpcValidator.verify(
+                    "masters",
+                    "GetInsurer",
+                    { id: item.gInsurerId },
+                    "insurer master",
+                    { returnData: true }
+                  ).catch(() => null),
+                  this.grpcValidator.verify(
+                    "masters",
+                    "GetModel",
+                    { id: item.mModelId },
+                    "motor model",
+                    { returnData: true }
+                  ).catch(() => null),
+                  item.iMakeId
+                    ? this.repo.findFirst("insurerMake", {
                       id: item.iMakeId,
                       isDeleted: false,
                     })
-                  : null,
-              ]);
+                    : null,
+                ]);
 
-              // Check essential dependencies
-              if (!insurer || !model) {
+                // Check essential dependencies
+                if (!insurer || !model) {
+                  this.logger.debug(
+                    {
+                      action: "SKIP_MODEL_DROPDOWN",
+                      modelId: item.id,
+                      hasInsurer: !!insurer,
+                      hasModel: !!model,
+                    },
+                    "Skipping model with missing essential dependencies"
+                  );
+                  return null;
+                }
+
+                // Check make if exists
+                if (item.iMakeId && !make) {
+                  this.logger.debug(
+                    {
+                      action: "SKIP_MODEL_DROPDOWN",
+                      modelId: item.id,
+                      reason: "missing_make",
+                    },
+                    "Skipping model with missing make"
+                  );
+                  return null;
+                }
+
+                return { id: item.id, name: item.name };
+              } catch (error: any) {
                 this.logger.debug(
                   {
-                    action: "SKIP_MODEL_DROPDOWN",
+                    action: "SKIP_MODEL_DROPDOWN_ERROR",
                     modelId: item.id,
-                    hasInsurer: !!insurer,
-                    hasModel: !!model,
+                    error: error.message,
                   },
-                  "Skipping model with missing essential dependencies"
+                  "Skipping model due to validation error"
                 );
                 return null;
               }
+            })
+          )
+        ).filter(Boolean);
 
-              // Check make if exists
-              if (item.iMakeId && !make) {
-                this.logger.debug(
-                  {
-                    action: "SKIP_MODEL_DROPDOWN",
-                    modelId: item.id,
-                    reason: "missing_make",
-                  },
-                  "Skipping model with missing make"
-                );
-                return null;
-              }
+        return {
+          items: processedItems,
+          totalItems: processedItems.length,
+          totalPages: 0,
+          currentPage: 0,
+        };
+      }
 
-              return { id: item.id, name: item.name };
-            } catch (error: any) {
-              this.logger.debug(
-                {
-                  action: "SKIP_MODEL_DROPDOWN_ERROR",
-                  modelId: item.id,
-                  error: error.message,
-                },
-                "Skipping model due to validation error"
-              );
-              return null;
-            }
-          })
-        )
-      ).filter(Boolean);
+      // ========== NON-DROPDOWN MODE ==========
+      // Fetch all items first
+      const allItems = await this.repo.findAll("insurerModel", {
+        where,
+        orderBy: { [orderField]: orderDirection },
+      });
+
+      // Enrich and filter ALL items
+      const allEnrichedItems = await this.enrichItemsWithNames(allItems);
+
+      // Filter out items with missing essential data
+      const filteredItems = allEnrichedItems.filter(item =>
+        item.gInsurerName && item.mModelName
+      );
+
+      // Apply pagination on filtered items
+      const totalItems = filteredItems.length;
+      const startIndex = skip;
+      const endIndex = skip + validatedLimit;
+      const paginatedItems = filteredItems.slice(startIndex, endIndex);
 
       return {
-        items: processedItems,
-        totalItems: processedItems.length,
-        totalPages: 0,
-        currentPage: 0,
+        items: paginatedItems,
+        totalItems,
+        totalPages: Math.ceil(totalItems / validatedLimit),
+        currentPage: validatedPage,
       };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_INSURER_MODEL_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+
+        },
+        "Error occurred while listing insurer model"
+      );
+
+      throw error;
     }
-
-    // ========== NON-DROPDOWN MODE ==========
-    // Fetch all items first
-    const allItems = await this.repo.findAll("insurerModel", {
-      where,
-      orderBy: { [orderField]: orderDirection },
-    });
-
-    // Enrich and filter ALL items
-    const allEnrichedItems = await this.enrichItemsWithNames(allItems);
-    
-    // Filter out items with missing essential data
-    const filteredItems = allEnrichedItems.filter(item => 
-      item.gInsurerName && item.mModelName
-    );
-
-    // Apply pagination on filtered items
-    const totalItems = filteredItems.length;
-    const startIndex = skip;
-    const endIndex = skip + validatedLimit;
-    const paginatedItems = filteredItems.slice(startIndex, endIndex);
-
-    return {
-      items: paginatedItems,
-      totalItems,
-      totalPages: Math.ceil(totalItems / validatedLimit),
-      currentPage: validatedPage,
-    };
   }
 
-  async updateModel(id: string, dto: UpdateInsurerModelDto) {
+  async updateModel(id: string, dto: UpdateInsurerModelDto, meta?: any) {
     const existing = await this.repo.findUnique("insurerModel", {
       where: { id },
     });
@@ -389,7 +527,24 @@ export class InsurerModelService {
         await this.validateRelatedEntities(dto);
 
       const updated = await this.repo.update("insurerModel", { id }, dto);
-
+      await this.auditHelper
+        .log({
+          entityTypeId: 'insurerModel',
+          entityId: id,
+          actionDesc: "UPDATE",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          fullBeforeData: existing,
+          fullAfterData: updated,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
       return {
         ...updated,
         gInsurerName: insurer?.companyName || null,
@@ -397,31 +552,82 @@ export class InsurerModelService {
         iMakeName: insurerMake?.name || null,
       };
     } catch (error) {
+      await this.auditHelper
+        .log({
+          entityTypeId: 'insurerModel',
+          entityId: id,
+          actionDesc: "UPDATE",
+          sourceService: "motor-insurance-svc",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
       ResponseFactory.error(error.message);
     }
   }
 
-  async deleteModel(ids: string[]) {
-    const existing: any = await this.repo.findAll("insurerModel", {
-      where: { id: { in: ids } },
-      select: { id: true },
-    });
-
-    if (existing.length !== ids.length) {
+  async deleteModel(ids: string[], meta?: any) {
+    try {
+      const existing: any = await this.repo.findAll("insurerModel", {
+        where: { id: { in: ids } },
+        select: { id: true },
+      });
       const foundIds = existing.map((item) => item.id);
-      const notFound = ids.filter((id) => !foundIds.includes(id));
-      throw ResponseFactory.notFound(
-        `Insurer Model(s) with ID(s) ${notFound.join(", ")} not found`
+
+      if (existing.length !== ids.length) {
+        const notFound = ids.filter((id) => !foundIds.includes(id));
+        throw ResponseFactory.notFound(
+          `Insurer Model(s) with ID(s) ${notFound.join(", ")} not found`
+        );
+      }
+
+      const result = await this.repo.updateMany(
+        "insurerModel",
+        { id: { in: ids } },
+        { isDeleted: true }
       );
+      await this.auditHelper.log({
+        entityTypeId: 'insurerModel',
+        entityId: foundIds.join(','),
+        actionDesc: 'DELETE',
+        sourceService: 'motor-insurance-svc',
+        severity: 'INFO',
+        deltaData: { deletedIds: foundIds },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+      return { deleted: result.count, ids };
+    } catch (error) {
+      await this.auditHelper.log({
+        entityTypeId: 'insurerModel',
+        entityId: Array.isArray(ids) ? ids.join(",") : ids,
+        actionDesc: 'DELETE',
+        sourceService: 'motor-insurance-svc',
+        severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      throw error
     }
-
-    const result = await this.repo.updateMany(
-      "insurerModel",
-      { id: { in: ids } },
-      { isDeleted: true }
-    );
-
-    return { deleted: result.count, ids };
   }
 
   // ============================================================================
@@ -455,4 +661,7 @@ export class InsurerModelService {
 
     return results;
   }
+
+
+
 }

@@ -31,7 +31,7 @@ export class WorkflowBindingController {
     const workflowbinding = await this.workflowBindingService.getWorkflowBinding(id, meta);
     return {
       ...workflowbinding,
-      bindingConfig: JSON.stringify(workflowbinding.bindingConfig),
+      bindingConfig: JSON.stringify(workflowbinding?.bindingConfig),
 
     };
   };
@@ -47,10 +47,12 @@ export class WorkflowBindingController {
     };
 
     const workflowbinding = await this.workflowBindingService.updateWorkflowBinding(id, parsedDto, meta);
-
+    if (!workflowbinding) {
+      return null;
+    }
     return {
       ...workflowbinding,
-      bindingConfig: typeof workflowbinding.bindingConfig === 'object' ? JSON.stringify(workflowbinding.bindingConfig) : workflowbinding.bindingConfig,
+      bindingConfig: typeof workflowbinding?.bindingConfig === 'object' ? JSON.stringify(workflowbinding.bindingConfig) : workflowbinding.bindingConfig,
 
     };
   }
@@ -84,7 +86,7 @@ export class WorkflowBindingController {
 
     } = payload;
 
-    const filters = { isActive, createdBy, updatedBy, workflowStepId, bindingId,environmentId,bindingTypeId };
+    const filters = { isActive, createdBy, updatedBy, workflowStepId, bindingId, environmentId, bindingTypeId };
 
     const result = await this.workflowBindingService.listWorkflowBinding({
       page,
@@ -99,7 +101,7 @@ export class WorkflowBindingController {
 
     const items = result.items.map((workflowbinding) => ({
       ...workflowbinding,
-      bindingConfig: JSON.stringify(workflowbinding.bindingConfig),
+      bindingConfig: JSON.stringify(workflowbinding?.bindingConfig),
 
     }));
     return {
@@ -109,5 +111,38 @@ export class WorkflowBindingController {
       totalPages: result.totalPages,
     };
   }
+
+
+  @GrpcMethod('OrchestrationService', 'GetWorkflowBindingData')
+async getWorkflowBindingData(payload: { 
+  bindingTypeId: string,
+  page?: number,
+  limit?: number,
+  sortBy?: string,
+  sortOrder?: 'asc' | 'desc',
+  searchTerm?: string,
+  dropdown?: boolean
+}) {
+  const { bindingTypeId, page = 1, limit = 10, sortBy, sortOrder, searchTerm, dropdown = false } = payload;
+
+  const workflowBinding = await this.workflowBindingService.getWorkflowBindingData(bindingTypeId, {
+    page,
+    limit,
+    sortBy,
+    sortOrder,
+    searchTerm,
+    dropdown,
+  });
+
+  return {
+    bindingTypeId: workflowBinding.bindingTypeId,
+    code: workflowBinding.code,
+    items: workflowBinding.items,
+    total: workflowBinding.total,
+    page: workflowBinding.page,
+    limit: workflowBinding.limit,
+    totalPages: workflowBinding.totalPages,
+  };
+}
 
 }

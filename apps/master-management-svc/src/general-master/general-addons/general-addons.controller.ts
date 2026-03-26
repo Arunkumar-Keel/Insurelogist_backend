@@ -18,7 +18,7 @@ export class GeneralAddonsController {
   @GrpcMethod('MasterManagementService', 'GetGeneralAddons')
   async getGeneralAddons(payload: { id: string; meta?: any }) {
     const { id, meta } = payload;
-    const addon = await this.generalAddonsService.getGeneralAddons(id,meta);
+    const addon = await this.generalAddonsService.getGeneralAddons(id, meta);
     return { addon };
   }
 
@@ -70,7 +70,6 @@ export class GeneralAddonsController {
       searchTerm,
       dropdown
     );
-
 
     return {
       items: result.items || [],

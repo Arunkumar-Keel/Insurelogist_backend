@@ -1,11 +1,14 @@
-import { Controller, Get, Post, Body, Param, Delete, Put, Query } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Delete, Put, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateFormBindingDto, DeleteFormBindingDto, ListFormBindingDto, UpdateFormBindingDto } from '../dtos/form-binding.dto';
 import { FormBindingService } from './form-binding.service';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @ApiTags('Form Binding')
 @Controller('masters')
+ @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class FormBindingController {
   constructor(private readonly formBindingService: FormBindingService) {}
 

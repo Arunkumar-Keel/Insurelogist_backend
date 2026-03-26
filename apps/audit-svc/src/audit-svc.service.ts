@@ -3,25 +3,21 @@ import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { CreateAuditLogDto, CreateThirdpartyAuditDto } from './dto/audit-log.dto';
 import { AuditEventType, AuditLog } from './interface/audit-svc.interface';
-import { PrismaService } from './prisma/prisma.service';
 
 @Injectable()
 export class AuditSvcService {
-  private readonly repo: RepositoryService;
 
   constructor(
-    private readonly prisma: PrismaService,
     @InjectPinoLogger(AuditSvcService.name)
     private readonly logger: PinoLogger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+    private readonly repo: RepositoryService,
+
+  ) {}
 
   async createAuditLog(dto: CreateAuditLogDto) {
     try {
       const action = dto.actionDesc?.toUpperCase() || 'UNKNOWN';
       let eventTypeId = dto.eventTypeId;
-
       if (!eventTypeId) {
         const eventTypeName = action;
 
@@ -55,6 +51,7 @@ export class AuditSvcService {
         eventTypeId: BigInt(eventTypeId),
         entityId: dto.entityId,
         entityTypeId: dto.entityTypeId,
+        eventCategory:dto.eventCategory,
         actionDesc: dto.actionDesc,
         sourceService: dto.sourceService,
         severity: dto.severity,

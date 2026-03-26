@@ -374,3 +374,106 @@ model InsurerWorkflowConfig {
   @@index([iRegistryId, workflowId])
   @@map("insurer_workflow_config")
 }
+
+enum ScheduledJobStatus {
+  success
+  failed
+  skipped
+  running
+}
+
+model ScheduledJob {
+  id                   String              @id @default(uuid())
+  jobName              String              @map("job_name")
+  jobType              String              @map("job_type")
+  // Values: "key_rotation", "token_refresh", "data_sync", "cleanup", etc.
+
+  scheduleExpression   String              @map("schedule_expression")
+  // Cron expression e.g. "5 5 * * *" for 05:05 AM daily
+
+  // Cross-database references to api-engine (stored as strings)
+  targetApiRegistryId  String?             @map("target_api_registry_id")
+  targetAuthConfigId   String?             @map("target_auth_config_id")
+
+  // Additional job-specific configuration
+  jobConfig            Json?               @map("job_config")
+  // Example: {"operations": ["getCurrentPubKey", "getNextPubKey"], "delayBetweenMs": 3000}
+
+  // Execution tracking
+  lastRunAt            DateTime?           @map("last_run_at")
+  nextRunAt            DateTime?           @map("next_run_at")
+  lastRunStatus        ScheduledJobStatus? @map("last_run_status")
+  lastRunDurationMs    Int?                @map("last_run_duration_ms")
+  lastErrorMessage     String?             @map("last_error_message")
+
+  // Retry configuration
+  retryCount           Int                 @default(0) @map("retry_count")
+  maxRetries           Int                 @default(3) @map("max_retries")
+  retryBackoffMs       Int?                @default(60000) @map("retry_backoff_ms")
+  // 1 minute default backoff
+
+  isActive             Boolean             @default(true) @map("is_active")
+  isDeleted            Boolean             @default(false) @map("is_deleted")
+  createdBy            String?             @map("created_by")
+  updatedBy            String?             @map("updated_by")
+  deletedBy            String?             @map("deleted_by")
+  createdAt            DateTime            @default(now()) @map("created_at")
+  updatedAt            DateTime            @updatedAt @map("updated_at")
+  deletedAt            DateTime?           @map("deleted_at")
+
+  @@index([jobType, nextRunAt], name: "idx_scheduled_job_type_next_run")
+  @@index([nextRunAt], name: "idx_scheduled_job_next_run")
+  @@index([isActive, isDeleted])
+  @@index([targetApiRegistryId], name: "idx_scheduled_job_target_registry")
+  @@map("scheduled_jobs")
+}
+
+enum KeyType {
+  rsa_public
+  rsa_private
+  aes_symmetric
+  signing_key
+}
+
+enum KeyOwner {
+  self     // Your platform's keys
+  provider // Insurer's keys (e.g., GHI's public keys)
+}
+
+
+model CryptoKeyStore {
+  id            String    @id @default(uuid())
+  authConfigId  String    @map("auth_config_id")
+  keyOwner      KeyOwner  @map("key_owner")
+  keyType       KeyType   @map("key_type")
+  keyRole       String    @map("key_role")
+  // Values: "current", "previous", "next" (for GHI's A/B/C and X/Y/Z rotation)
+
+  // Key material (PEM format, encrypted at rest; store vault ref in production)
+  keyMaterial   String    @map("key_material")
+
+  // Validity period
+  validFrom     DateTime  @map("valid_from")
+  validUntil    DateTime? @map("valid_until")
+
+  // Metadata
+  metadata      Json?
+  // Example: {"algorithm": "RSA-OAEP", "bits": 2048, "generatedBy": "key-rotation-job"}
+
+  isActive      Boolean   @default(true) @map("is_active")
+  isDeleted     Boolean   @default(false) @map("is_deleted")
+  createdBy     String?   @map("created_by")
+  updatedBy     String?   @map("updated_by")
+  deletedBy     String?   @map("deleted_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  @@index([authConfigId], name: "idx_key_store_auth_config")
+  @@index([keyOwner, keyRole, validFrom], name: "idx_key_store_owner_role")
+  @@index([validFrom, validUntil], name: "idx_key_store_validity")
+  @@index([isActive, isDeleted])
+  @@map("crypto_key_store")
+}
+
+

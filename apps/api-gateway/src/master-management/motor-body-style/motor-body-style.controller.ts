@@ -1,19 +1,22 @@
 
-import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { MotorBodyStyleService } from './motor-body-style.service';
 import { BodyStyleListDto, CreateBodyStyleDto, UpdateBodyStyleDto } from '../dtos/motor-body-style.dto';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @ApiTags("Vehicle Body Style")
 @Controller("reference")
+
 export class MotorBodyStyleController {
   constructor(private readonly vehicleService: MotorBodyStyleService) { }
 
-
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("motor/bodystyle")
   @ApiOperation({ summary: "Create a new body style" })
   @ApiResponse({ status: 201, description: "Body style created successfully", type: BaseResponse<CreateBodyStyleDto> })
@@ -22,7 +25,7 @@ export class MotorBodyStyleController {
     const bodyStyle = await this.vehicleService.createBodyStyle(dto, meta);
     return ResponseFactory.created(bodyStyle, "Body style created successfully");
   }
-
+ 
   @Get("motor/bodystyle/:id")
   @ApiOperation({ summary: "Get a body style by ID" })
   @ApiTags('Vehicle Body Style')
@@ -34,6 +37,8 @@ export class MotorBodyStyleController {
     return ResponseFactory.success(bodyStyle, "Body style retrieved successfully");
   }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Put("motor/bodystyle/:id")
   @ApiOperation({ summary: "Update a body style by ID" })
   @ApiTags('Vehicle Body Style')
@@ -68,7 +73,8 @@ export class MotorBodyStyleController {
     );
   }
 
-
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("motor/bodystyle-delete")
   @ApiOperation({ summary: "Delete a body style by ID" })
   @ApiTags('Vehicle Body Style')

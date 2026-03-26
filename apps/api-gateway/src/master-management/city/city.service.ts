@@ -28,6 +28,7 @@ export class CityService {
     this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
   }    
   async createGeneralCity(dto: CreateGeneralCityDto,meta?: Record<string, any>) {
+    
       const payload = { ...dto, meta };  
      return await firstValueFrom(this.grpcService.createGeneralCity(payload));
    }

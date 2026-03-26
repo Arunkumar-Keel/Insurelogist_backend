@@ -25,6 +25,15 @@ service InsurelogistService  {
   rpc SendVerification (SendVerificationRequest) returns (SendVerificationResponse);
   rpc OtpVerification  (OtpVerificationRequest)  returns (Empty);
   rpc ResendOtp (ResendOtp) returns (SendVerificationResponse);
+
+  rpc CreateRto(CreateRtoRequest) returns (RawRcResponse);
+  rpc GetRcVehicle (GetRcVehicleRequest) returns (GetRcVehicleResponse);
+
+  rpc CreatePage(CreatePageRequest) returns (PageResponse);
+  rpc GetPage(GetRequest) returns (PageResponse);
+  rpc UpdatePage(UpdatePageRequest)returns (PageResponse);
+  rpc DeletePage(DeleteRequest)returns (PageResponse);
+  rpc ListPage(ListPageRequest) returns (ListPageResponse);
 }
 
 
@@ -82,8 +91,9 @@ message RequestMetadata {
   string userAgent = 4;
   string createdBy=5;
   string updatedBy=6;
-  string authorization=7;
-  map<string, string> additional = 8; 
+ string username=7;
+ string authorization=8;
+  map<string, string> additional = 9;  
 }
 message ListKeyValueCategoryRequest {
   optional int32 page = 1;
@@ -96,6 +106,8 @@ message ListKeyValueCategoryRequest {
   optional string sortBy = 8;
   optional string sortOrder = 9;
   optional string parentCategoryId=10;
+    RequestMetadata meta =11;
+
 }
 
 message KeyValueCategoryList {repeated CreateKeyValueCategoryResponse items = 1;int32 total = 2;int32 page = 3;int32 limit = 4;}
@@ -106,6 +118,8 @@ message UpdateKeyValueCategoryRequest {
   optional string parentCategoryId = 4;
   optional string code=5;
   optional bool isActive = 6;
+    RequestMetadata meta =7;
+
 }
 
 message CreateKeyValueStoreRequest {
@@ -115,6 +129,8 @@ message CreateKeyValueStoreRequest {
   optional string metadata = 4;
   optional  bool isActive = 5;
   optional string code=6;
+    RequestMetadata meta =7;
+
 }
 
 message CreateKeyValueStoreResponse {
@@ -169,6 +185,8 @@ message CreateLeadRequest {
   LeadResponse lead = 1;
   repeated Address addresses = 2;
   repeated Contact contacts = 3;
+    RequestMetadata meta =4;
+
 }
 
 
@@ -197,6 +215,8 @@ optional  string authToken = 20;
   RequestMetadata meta =21;
   repeated Contact contacts = 23;
   posp posp=24;
+    optional string pospType=25;
+
   
 }
 message posp{
@@ -255,6 +275,8 @@ message UpdateLeadRequest {
   LeadResponse lead = 1;
   repeated Address addresses = 2;
   repeated Contact contacts = 3;
+    RequestMetadata meta =4;
+
 }
 
 message UpdateLeadResponse {
@@ -322,4 +344,222 @@ message OtpVerificationRequest {
 }
 
 
+message CreateRtoRequest {
+  string registrationNo = 1;
+ optional string raw = 2;     
+  bool isActive = 3;
+  RequestMetadata meta = 4;
+}
+
+message RawRcResponse {
+  string id = 1;
+  string registrationNo = 2;
+  string source = 3;
+  string raw = 4;    
+  bool isActive = 5;
+  string createdAt = 6;
+   // RcVehicle info
+  string vehicleId = 7;
+  string rawRcId = 8;
+
+  // Owner & Address
+  string ownerName = 9;
+  string fatherName = 10;
+  string permanentAddress = 11;
+  string presentAddress = 12;
+
+  // Registration & RTO
+  string registrationLocation = 13;
+  string rtoCodeExternal = 14;
+  string stateCode = 15;
+  string stateName = 16;
+  string registrationDate = 17;
+
+  
+
+  // Vahan labels (from RC)
+  string makeNameVahan = 21;
+  string modelNameVahan = 22;
+  string bodyTypeDescription = 23;
+  string fuelDescription = 24;
+  string vehicleType = 25;
+  string vehicleCategory = 26;
+  string vehicleClassDescription = 27;
+  string vehicleColor = 28;
+
+  // Vehicle Specs
+  int32 manufactureMonth = 29;
+  int32 manufactureYear = 30;
+  int32 cubicCapacity = 31;
+  int32 grossWeight = 32;
+  int32 unladenWeight = 33;
+  int32 wheelbase = 34;
+  int32 seatingCapacity = 35;
+  int32 sleeperCapacity = 36;
+  int32 standCapacity = 37;
+  int32 numberOfCylinders = 38;
+
+  // Engine / chassis
+  string engineNumber = 39;
+  string chassisNumber = 40;
+
+  // Insurance
+  string insuranceCompany = 41;
+  string insurancePolicyNumber = 42;
+  string insuranceExpiryDate = 43;
+
+  // Fitness / PUCC
+  string rcExpiryDate = 44;
+  string rcFitUpto = 45;
+  string pucNo = 46;
+  string pucExpiryDate = 47;
+
+  // Status / misc
+  string rcStatus = 48;
+  string normsDescription = 49;
+  string financerName = 50;
+  string vehicleAgeText = 51;
+
+  // Extra
+  string extra = 52; 
+  string mMakeId = 53;
+  string mModelId = 54;
+  string mVariantId = 55;
+  string mRtoId=56;
+variant variant=57;
+  variant rto =58;
+  variant model=59;
+  variant make=60;
+
+
+}
+
+message variant{
+  string id=1;
+  string name=2;
+}
+
+
+message GetRcVehicleRequest {
+  string registrationNo = 1; 
+}
+
+message GetRcVehicleResponse {
+  string id = 1;
+  string registrationNo = 2;
+  string ownerName = 3;
+  string fatherName = 4;
+  string permanentAddress = 5;
+  string presentAddress = 6;
+
+  string registrationLocation = 7;
+  string rtoCodeExternal = 8;
+  string stateCode = 9;
+  string stateName = 10;
+
+  string mMakeName = 11;
+  string mModelName = 12;
+  string mVariantName = 13;
+
+  string makeNameVahan = 14;
+  string modelNameVahan = 15;
+  string bodyTypeDescription = 16;
+  string fuelDescription = 17;
+  string vehicleType = 18;
+  string vehicleCategory = 19;
+  string vehicleClassDescription = 20;
+  string vehicleColor = 21;
+
+  int32 manufactureMonth = 22;
+  int32 manufactureYear = 23;
+  int32 cubicCapacity = 24;
+  int32 grossWeight = 25;
+  int32 unladenWeight = 26;
+  int32 wheelbase = 27;
+  int32 seatingCapacity = 28;
+  int32 sleeperCapacity = 29;
+  int32 standCapacity = 30;
+  int32 numberOfCylinders = 31;
+
+  string engineNumber = 32;
+  string chassisNumber = 33;
+
+  string insuranceCompany = 34;
+  string insurancePolicyNumber = 35;
+  string rcStatus = 36;
+  string vehicleAgeText = 37;
+  string registrationDate = 40;
+  string financerName = 38;
+  string createdAt = 41;
+
+  string error = 39; 
+  string mVariantId=42;
+  string mModelId=43;
+  string mMakeId=44;
+  string mRtoId=45;
+}
+message UpdatePageRequest{
+  optional string id=1;
+  optional string pageName=2;
+ optional string pageCode=3;
+  optional string description=4;
+  optional bool isActive=5;
+  optional bool isDeleted=6;
+  optional string updatedBy=7;
+  optional string updatedAt=8;
+}
+message CreatePageRequest{
+  string pageName=1;
+  string pageCode=2;
+  optional string description=3;
+  optional bool isActive=4;
+  optional bool isDeleted=5;
+  string createdBy=6;
+  string updatedBy=7;
+  optional string deletedBy=8;
+  string createdAt=9;
+  string updatedAt=10;
+  string deletedAt=11;
+
+}
+
+message PageResponse{
+  string id=1;
+  string pageName=2;
+  string pageCode=3;
+  string description=4;
+  bool isActive=5;
+  bool isDeleted=6;
+  string createdBy=7;
+  string updatedBy=8;
+  string deletedBy=9;
+  string createdAt=10;
+  string updatedAt=11;
+  string deletedAt=12;
+
+}
+
+message ListPageRequest {
+  optional int32 page = 1;
+ optional int32 limit = 2;
+ optional bool isActive = 3;
+  optional string createdBy = 4;
+  optional string updatedBy = 5;
+  optional bool dropdown = 6;
+  optional string searchTerm = 7;
+  optional string sortBy = 8;
+  optional string sortOrder = 9;
+  optional string pageCode=10;
+    RequestMetadata meta =11;
+    optional string pageName=12;
+
+}
+
+
+message ListPageResponse {
+  repeated PageResponse items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
 

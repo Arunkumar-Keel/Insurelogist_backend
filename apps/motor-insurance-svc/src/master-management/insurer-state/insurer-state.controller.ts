@@ -20,6 +20,16 @@ export class InsurerStateController {
     const state = await this.insurerStateService.getState(id,meta);
     return { state : state };
   }
+
+  @GrpcMethod('MotorInsuranceService', 'GetStateByInsurer')
+async getStateByInsurerId(payload: { gInsurerId: string; gStateId: string}) {
+  const { gInsurerId, gStateId } = payload;
+  const state = await this.insurerStateService.getStateByInsurerId(
+    gInsurerId,
+    gStateId,
+  );
+  return { state };
+}
     
 @GrpcMethod('MotorInsuranceService', 'ListInsurerStates')
 async listState(data: { 

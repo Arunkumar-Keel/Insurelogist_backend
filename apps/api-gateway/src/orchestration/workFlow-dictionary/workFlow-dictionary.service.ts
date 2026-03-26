@@ -8,16 +8,16 @@ import {
 } from './dto/workFlow-dictionary.dto';
 
 interface WorkflowDictionaryGrpc {
-  CreateWorkflowDictionary(data: any): Observable<any>;
-  GetWorkflowDictionary(data: any): Observable<any>;
-  UpdateWorkflowDictionary(data: any): Observable<any>;
+  CreateWorkflowDictionary(data: any, meta?: Record<string, any>): Observable<any>;
+  GetWorkflowDictionary(data: any, meta?: Record<string, any>): Observable<any>;
+  UpdateWorkflowDictionary(data: any, meta?: Record<string, any>): Observable<any>;
   ListWorkflowDictionaries(data: { page: number; limit: number }): Observable<{
-          items: any[];
-          totalItems: number;
-          currentPage: number;
-          totalPages: number;
-        }>;
-  DeleteWorkflowDictionaries(data: any): Observable<any>;
+    items: any[];
+    totalItems: number;
+    currentPage: number;
+    totalPages: number;
+  }>;
+  DeleteWorkflowDictionaries(data: any, meta?: Record<string, any>): Observable<any>;
 }
 
 @Injectable()
@@ -30,19 +30,19 @@ export class WorkflowDictionaryService implements OnModuleInit {
     this.grpcService = this.client.getService<WorkflowDictionaryGrpc>('OrchestrationService');
   }
 
-  async createWorkflowDictionary(dto: CreateWorkflowDictionaryDto) {
-    const workflow_dictionary = await firstValueFrom(this.grpcService.CreateWorkflowDictionary(dto));
+  async createWorkflowDictionary(dto: CreateWorkflowDictionaryDto, meta?: Record<string, any>) {
+    const workflow_dictionary = await firstValueFrom(this.grpcService.CreateWorkflowDictionary(dto, meta));
     return workflow_dictionary;
   }
 
-  async getWorkflowDictionary(id: string) {
-    const response = await firstValueFrom(this.grpcService.GetWorkflowDictionary({ id }));
+  async getWorkflowDictionary(id: string, meta?: Record<string, any>) {
+    const response = await firstValueFrom(this.grpcService.GetWorkflowDictionary({ id, meta }));
     return response
 
   }
 
-  async updateWorkflowDictionary(dto: UpdateWorkflowDictionaryDto & { id: string }) {
-    const response = await firstValueFrom(this.grpcService.UpdateWorkflowDictionary({ ...dto }));
+  async updateWorkflowDictionary(dto: UpdateWorkflowDictionaryDto & { id: string }, meta?: Record<string, any>) {
+    const response = await firstValueFrom(this.grpcService.UpdateWorkflowDictionary({ ...dto, meta }));
     return response
   }
 
@@ -75,10 +75,10 @@ export class WorkflowDictionaryService implements OnModuleInit {
       dropdown,
       ...filters,
     };
-     const res:any = await firstValueFrom(
+    const res: any = await firstValueFrom(
       this.grpcService.ListWorkflowDictionaries(grpcPayload)
     );
-        const total = res.total ?? res.totalItems ?? res.items?.length ?? 0;
+    const total = res.total ?? res.totalItems ?? res.items?.length ?? 0;
     return {
       items: res.items || [],
       total: total,
@@ -88,10 +88,11 @@ export class WorkflowDictionaryService implements OnModuleInit {
     };
   }
 
-  async deleteWorkflowDictionaries(dto: DeleteWorkFlowDictionary) {
+  async deleteWorkflowDictionaries(dto: DeleteWorkFlowDictionary, meta?: Record<string, any>) {
     const response = await firstValueFrom(
       this.grpcService.DeleteWorkflowDictionaries({
         ids: dto.ids,
+        meta
       }),
     );
 
@@ -102,5 +103,5 @@ export class WorkflowDictionaryService implements OnModuleInit {
     };
   }
 
- 
+
 }

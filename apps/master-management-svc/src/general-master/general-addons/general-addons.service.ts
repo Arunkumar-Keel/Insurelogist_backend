@@ -1,29 +1,121 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CreateAddonsDto, UpdateAddonsDto } from './dto/general-addon.dto';
-import { PrismaService } from '../../prisma/prisma.service';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { GeneralAddon, GeneralProductAddonMap } from '../general-coverage/interface/general-addon.interface';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { GeneralKeyValueStore } from '../general-key-value-store/interface/general-key-value-store.interface';
-import { GeneralKeyValueCategory } from '../general-key-value-category/interface/general-key-value-category.interface';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
 
 @Injectable()
 export class GeneralAddonsService {
-  private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService,
+  constructor(
+    private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
+  ) { }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Private Helpers
+  // ─────────────────────────────────────────────────────────────────────────────
+
+
+
+  private async getRawAddonById(addonId: string) {
+    return this.repo.findFirst(
+      'generalAddon',
+      { id: addonId, isDeleted: false },
+      undefined,
+      {
+        productMappings: {
+          where: { isDeleted: false },
+          include: {
+            product: { include: { category: true } },
+            policyType: true,
+          },
+        },
+      }
+    );
   }
+
+
+  private mapAddons(item: any) {
+    return {
+      id: item?.id,
+      name: item?.name,
+      description: item?.description,
+      autoApply: item?.autoApply,
+      mandatory: item?.mandatory,
+      sortOrder: item?.sortOrder,
+      isActive: item?.isActive,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updatedBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+
+      // ── Arrays instead of single values ──────────────────────────────
+      productIds: item?.productIds ?? [],
+      policyTypeIds: item?.policyTypeIds ?? [],
+      products: item?.products ?? [],
+      policyTypes: item?.policyTypes ?? [],
+    };
+  }
+
+  private normalizeAddon(rawAddon: any) {
+    const mappings: any[] = rawAddon?.productMappings ?? [];
+
+    return {
+      ...rawAddon,
+      productIds: [...new Set(mappings.map((m) => m.productId))],
+      policyTypeIds: [...new Set(mappings.map((m) => m.policyTypeId))],
+
+      // ── Products deduplicated with category ──────────────────────────
+      products: Object.values(
+        mappings.reduce((acc, m) => {
+          if (m.product && !acc[m.product.id]) {
+            acc[m.product.id] = {
+              id: m.product.id,
+              keyName: m.product.keyName,
+              categoryId: m.product.categoryId,
+              category: m.product.category
+                ? {
+                  id: m.product.category.id,
+                  categoryName: m.product.category.categoryName,
+                  description: m.product.category.description,
+                  isActive: m.product.category.isActive,
+                }
+                : null,
+            };
+          }
+          return acc;
+        }, {} as Record<string, any>)
+      ),
+
+      // ── PolicyTypes deduplicated ─────────────────────────────────────
+      policyTypes: Object.values(
+        mappings.reduce((acc, m) => {
+          if (m.policyType && !acc[m.policyType.id]) {
+            acc[m.policyType.id] = {
+              id: m.policyType.id,
+              keyName: m.policyType.keyName,
+            };
+          }
+          return acc;
+        }, {} as Record<string, any>)
+      ),
+    };
+  }
+  // ─────────────────────────────────────────────────────────────────────────────
+  // CREATE
+  // ─────────────────────────────────────────────────────────────────────────────
+
   async createGeneralAddons(payload: { meta?: any } & CreateAddonsDto) {
     const { meta, ...dto } = payload;
     try {
 
+      // ── Duplicate check ──────────────────────────────────────────────────────
       const existingAddon = await this.repo.findFirst<GeneralAddon>(
         'generalAddon',
         { name: dto.name, isDeleted: false }
@@ -34,92 +126,117 @@ export class GeneralAddonsService {
           { action: 'CREATE_ADDON_DUPLICATE', addonName: dto.name },
           'Addon already exists'
         );
-
-        await this.auditHelper.log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
-          entityId: existingAddon.id,
-          actionDesc: 'CREATE',
-          sourceService: 'master-service',
-          severity: 'WARN',
-          metadata: { name: dto.name },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-        return ResponseFactory.conflict(
-          ResponseMessages.GENERAL_ADDON.ALREADY_EXISTS
-        );
+        return ResponseFactory.conflict(ResponseMessages.GENERAL_ADDON.ALREADY_EXISTS);
       }
 
-      if (!dto.productId) {
-        return ResponseFactory.badRequest('Missing required field: productId');
+      // ── Validate productIds ──────────────────────────────────────────────────
+      if (!dto.productIds?.length) {
+        return ResponseFactory.badRequest('Missing required field: productIds');
       }
 
-      const product = await this.repo.findFirst<GeneralKeyValueStore>(
+      const products = await this.repo.findAll<GeneralKeyValueStore>(
         'generalKeyValueStore',
-        { id: dto.productId, isDeleted: false }
+        { where: { id: { in: dto.productIds }, isDeleted: false } }
       );
 
-      if (!product) {
-        return ResponseFactory.notFound(
-          ResponseMessages.GENERAL_ADDON.PRODUCT_NOT_FOUND
+      if (products.length !== dto.productIds.length) {
+        const missingIds = dto.productIds.filter(
+          (id) => !products.map((p) => p.id).includes(id)
         );
+        this.logger.warn(
+          { action: 'CREATE_ADDON_PRODUCT_NOT_FOUND', missingIds },
+          'One or more products not found'
+        );
+        return ResponseFactory.notFound(ResponseMessages.GENERAL_ADDON.PRODUCT_NOT_FOUND);
       }
 
-      if (!dto.policyTypeId) {
-        return ResponseFactory.badRequest('Missing required field: policyTypeId');
+      // ── Validate policyTypeIds ───────────────────────────────────────────────
+      if (!dto.policyTypeIds?.length) {
+        return ResponseFactory.badRequest('Missing required field: policyTypeIds');
       }
 
-      const policyType = await this.repo.findFirst<GeneralKeyValueStore>(
+      const policyTypes = await this.repo.findAll<GeneralKeyValueStore>(
         'generalKeyValueStore',
-        { id: dto.policyTypeId, isDeleted: false }
+        { where: { id: { in: dto.policyTypeIds }, isDeleted: false } }
       );
 
-      if (!policyType) {
-        return ResponseFactory.notFound(
-          ResponseMessages.GENERAL_ADDON.POLICY_NOTFOUND
+      if (policyTypes.length !== dto.policyTypeIds.length) {
+        const missingIds = dto.policyTypeIds.filter(
+          (id) => !policyTypes.map((p) => p.id).includes(id)
         );
+        this.logger.warn(
+          { action: 'CREATE_ADDON_POLICY_NOT_FOUND', missingIds },
+          'One or more policy types not found'
+        );
+        return ResponseFactory.notFound(ResponseMessages.GENERAL_ADDON.POLICY_NOTFOUND);
       }
 
-      const addon = await this.repo.create<GeneralAddon, Partial<GeneralAddon>>(
-        'generalAddon',
-        {
-          name: dto.name,
-          description: dto.description,
-          autoApply: dto.autoApply ?? false,
-          mandatory: dto.mandatory ?? false,
-          isActive: dto.isActive ?? true,
-        }
-      );
+      // ── Create addon + mappings inside a transaction ─────────────────────────
+      const createdAddon = await this.repo.runInTransaction(async (prisma) => {
+        // 1. Create the addon
+        const addon = await prisma.generalAddon.create({
+          data: {
+            name: dto.name,
+            description: dto.description,
+            autoApply: dto.autoApply ?? false,
+            mandatory: dto.mandatory ?? false,
+            isActive: dto.isActive ?? true,
+          },
+        });
 
-      await this.repo.create<GeneralProductAddonMap, Partial<GeneralProductAddonMap>>(
-        'generalProductAddonMap',
-        {
-          productId: product.id,
-          addonId: addon.id,
-          policyTypeId: policyType.id,
-        }
-      );
+        // 2. Build all productId × policyTypeId combinations
+        const mappingEntries = dto.productIds.flatMap((productId) =>
+          dto.policyTypeIds.map((policyTypeId) => ({
+            productId,
+            addonId: addon.id,
+            policyTypeId,
+          }))
+        );
+
+        // 3. Bulk insert all mappings
+        await prisma.generalProductAddonMap.createMany({
+          data: mappingEntries,
+          skipDuplicates: true,
+        });
+
+        return addon; // ← return from transaction, assigned to createdAddon
+      }) as GeneralAddon;
+
       this.logger.info(
-        { action: 'CREATE_ADDON_SUCCESS', addonId: addon.id, name: addon.name },
+        {
+          action: 'CREATE_ADDON_SUCCESS',
+          addonId: createdAddon.id,
+          name: createdAddon.name,
+          productIds: dto.productIds,
+          policyTypeIds: dto.policyTypeIds,
+          mappingsCreated: dto.productIds.length * dto.policyTypeIds.length,
+        },
         'Addon created successfully'
       );
 
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
-        entityId: addon.id,
+        entityTypeId: 'generalAddon',
+        entityId: createdAddon.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: addon,
+        deltaData: {
+          ...createdAddon,
+          productIds: dto.productIds,
+          policyTypeIds: dto.policyTypeIds,
+        },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch((err) =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+      );
 
-      return addon
+      return this.mapAddons(createdAddon);
 
     } catch (error) {
       this.logger.error(
@@ -128,160 +245,105 @@ export class GeneralAddonsService {
       );
 
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
-        actionDesc: 'CREATE_ERROR',
-        sourceService: 'master-service',
+        entityTypeId: 'generalAddon',
+        actionDesc: 'CREATE',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch((err) =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+      );
 
       throw error;
     }
   }
 
+  // ─────────────────────────────────────────────────────────────────────────────
+  // GET BY ID
+  // ─────────────────────────────────────────────────────────────────────────────
+
   async getGeneralAddons(id: string, meta?: any) {
     try {
-      const addon = await this.repo.findActiveById<GeneralAddon>('generalAddon',
-        id,
-      );
+      const addon = await this.getRawAddonById(id);
 
       if (!addon) {
-        this.logger.warn(
-          { action: 'VIEW', addonId: id },
-          `Addon with ID ${id} not found`
-        );
+        this.logger.warn({ action: 'VIEW', addonId: id }, `Addon with ID ${id} not found`);
+        return ResponseFactory.notFound(`Addon with ID ${id} not found`);
+      }
 
+      const response = this.mapAddons(this.normalizeAddon(addon));
+
+      this.logger.info(
+        { action: 'GET_ADDON_SUCCESS', addonId: addon.id },
+        'Fetched addon successfully'
+      );
+
+      if (meta?.authorization) {
         await this.auditHelper.log({
-          // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+          entityTypeId: 'generalAddon',
           entityId: id,
           actionDesc: 'VIEW',
-          sourceService: 'master-service',
-          severity: 'WARN',
-          metadata: { message: `Addon with ID ${id} not found` },
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          deltaData: response,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-        });
-
-        return ResponseFactory.notFound(`Addon with ID ${id} not found`);
-      }
-      const mapping = await this.repo.findFirst<GeneralProductAddonMap>(
-        'generalProductAddonMap',
-        { addonId: id }
-      );
-
-      let product: any = null;
-      let category: any = null;
-      if (mapping?.productId) {
-        product = await this.repo.findFirst<GeneralKeyValueStore>(
-          'generalKeyValueStore',
-          { id: mapping.productId, isDeleted: false }
-        );
-
-        if (product?.categoryId) {
-          category = await this.repo.findFirst<GeneralKeyValueCategory>(
-            'generalKeyValueCategory',
-            { id: product.categoryId, isDeleted: false }
-          );
-        }
-      }
-
-      let policyType: any = null;
-      if (mapping?.policyTypeId) {
-        policyType = await this.repo.findFirst<GeneralKeyValueStore>(
-          'generalKeyValueStore',
-          { id: mapping.policyTypeId, isDeleted: false }
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
         );
       }
-
-      const response = {
-        id: addon.id,
-        name: addon.name,
-        description: addon.description,
-        autoApply: addon.autoApply,
-        mandatory: addon.mandatory,
-        isActive: addon.isActive,
-        createdBy: addon.createdBy,
-        updatedBy: addon.updatedBy,
-        createdAt: addon.createdAt,
-        updatedAt: addon.updatedAt,
-        productId: mapping?.productId || null,
-        policyTypeId: mapping?.policyTypeId || null,
-        product: product
-          ? {
-            id: product.id,
-            keyName: product.keyName,
-            categoryId: product.categoryId,
-            category: category
-              ? {
-                id: category.id,
-                categoryName: category.categoryName,
-                description: category.description,
-                keyValues: category.keyValues,
-              }
-              : null,
-          }
-          : null,
-        policyType: policyType
-          ? {
-            id: policyType.id,
-            keyName: policyType.keyName,
-          }
-          : null,
-      };
-      this.logger.info(
-        { action: 'GET_ADDON_SUCCESS', addonId: addon.id },
-        `Fetched addon successfully`
-      );
-
-      await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
-        entityId: addon.id,
-        actionDesc: 'VIEW',
-        sourceService: 'master-service',
-        severity: 'INFO',
-        fullAfterData: response,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       return response;
-    } catch (error) {
-      this.logger.error(
-        { action: 'VIEW', addonId: id, error: error.message, },
-      );
 
-      await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
-        actionDesc: 'VIEW',
-        sourceService: 'master-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+    } catch (error) {
+      this.logger.error({ action: 'VIEW', addonId: id, error: error.message });
+
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalAddon',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedBy: meta?.createdBy,
+          performedByName: meta?.username,
+          eventCategory: 'DOMAIN',
+        }).catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+        );
+      }
 
       throw error;
     }
   }
 
-
+  // ─────────────────────────────────────────────────────────────────────────────
+  // LIST
+  // ─────────────────────────────────────────────────────────────────────────────
 
   async listGeneralAddons(
     page?: number,
     limit?: number,
     filters: Record<string, any> = {},
-    sortBy: string = "name",
-    sortOrder: "asc" | "desc" = "asc",
+    sortBy: string = 'name',
+    sortOrder: 'asc' | 'desc' = 'asc',
     searchTerm?: string,
     dropdown: boolean | string = false
   ): Promise<{
@@ -291,94 +353,90 @@ export class GeneralAddonsService {
     totalPages?: number;
     limit?: number;
   }> {
-    dropdown = dropdown === true || dropdown === "true";
+    try {
+      dropdown = dropdown === true || dropdown === 'true';
 
-    const parsedPage = page && page > 0 ? Number(page) : 1;
-    const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
-    const skip = (parsedPage - 1) * parsedLimit;
+      const parsedPage = page && page > 0 ? Number(page) : 1;
+      const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
+      const skip = (parsedPage - 1) * parsedLimit;
 
-    const { productId, policyTypeId, ...otherFilters } = filters;
+      const { productId, policyTypeId, ...otherFilters } = filters;
 
-    const where: any = {
-      ...otherFilters,
-      isDeleted: false,
-    };
+      const where: any = { ...otherFilters, isDeleted: false };
 
-    if (searchTerm) {
-      where.name = { contains: searchTerm, mode: "insensitive" };
-    }
+      if (searchTerm) {
+        where.name = { contains: searchTerm, mode: 'insensitive' };
+      }
 
-    if (productId || policyTypeId) {
-      where.productMappings = {
-        some: {
-          isDeleted: false,
-          ...(productId ? { productId } : {}),
-          ...(policyTypeId ? { policyTypeId } : {}),
-        },
-      };
-    }
+      if (productId || policyTypeId) {
+        where.productMappings = {
+          some: {
+            isDeleted: false,
+            ...(productId ? { productId } : {}),
+            ...(policyTypeId ? { policyTypeId } : {}),
+          },
+        };
+      }
 
-    if (dropdown) {
-      const items = await this.repo.findAll<any>('generalAddon', {
+      if (dropdown) {
+        const items = await this.repo.findAll<any>('generalAddon', {
+          where,
+          orderBy: { [sortBy]: sortOrder },
+          select: { id: true, name: true },
+        });
+
+        return { items, total: items.length, currentPage: 0, totalPages: 0, limit: 0 };
+      }
+
+      const total = await this.repo.getModel('generalAddon').count({ where });
+
+      const paginatedAddons = await this.repo.findAll<any>('generalAddon', {
         where,
         orderBy: { [sortBy]: sortOrder },
-        select: { id: true, name: true },
+        skip,
+        take: parsedLimit,
+        include: {
+          productMappings: {
+            where: { isDeleted: false },
+            include: {
+              product: { include: { category: true } },
+              policyType: true
+            },
+          },
+        },
       });
+
+      const items = paginatedAddons.map((addon) =>
+        this.mapAddons(this.normalizeAddon(addon))
+      );
 
       return {
         items,
-        total: items.length,
-        currentPage: 0,
-        totalPages: 0,
-        limit: 0,
+        total,
+        currentPage: parsedPage,
+        totalPages: Math.ceil(total / parsedLimit),
+        limit: parsedLimit,
       };
-    }
 
-    const total = await this.repo.getModel('generalAddon').count({
-      where,
-    });
-    const paginatedAddons = await this.repo.findAll<any>('generalAddon', {
-      where,
-      orderBy: { [sortBy]: sortOrder },
-      skip,
-      take: parsedLimit,
-      include: {
-        productMappings: {
-          where: { isDeleted: false },
-          include: { product: true, policyType: true },
+    } catch (error) {
+      this.logger.error(
+        {
+          action: 'LIST_ADDONS_ERROR',
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
         },
-      },
-    });
-
-    const items = paginatedAddons.map(addon => {
-      const mapping = addon.productMappings[0];
-      return {
-        id: addon.id,
-        name: addon.name,
-        description: addon.description,
-        autoApply: addon.autoApply,
-        mandatory: addon.mandatory,
-        isActive: addon.isActive,
-        createdBy: addon.createdBy,
-        updatedBy: addon.updatedBy,
-        createdAt: addon.createdAt,
-        updatedAt: addon.updatedAt,
-        productId: mapping?.productId ?? null,
-        policyTypeId: mapping?.policyTypeId ?? null,
-        product: mapping?.product ?? null,
-        policyType: mapping?.policyType ?? null,
-      };
-    });
-
-    return {
-      items,
-      total,
-      currentPage: parsedPage,
-      totalPages: Math.ceil(total / parsedLimit),
-      limit: parsedLimit,
-    };
+        'Error occurred while listing Addons'
+      );
+      throw error;
+    }
   }
 
+  // ─────────────────────────────────────────────────────────────────────────────
+  // UPDATE
+  // ─────────────────────────────────────────────────────────────────────────────
 
   async updateGeneralAddons(id: string, dto: UpdateAddonsDto, meta?: any) {
     try {
@@ -392,10 +450,10 @@ export class GeneralAddonsService {
           { action: 'UPDATE_ADDON_NOT_FOUND', addonId: id },
           `Addon with ID ${id} not found`
         );
-
-       
         return ResponseFactory.notFound(ResponseMessages.GENERAL_ADDON.NOT_FOUND);
       }
+
+      // ── Duplicate name check ─────────────────────────────────────────────────
       if (dto.name && dto.name !== existing.name) {
         const duplicate = await this.repo.findFirst<GeneralAddon>('generalAddon', {
           name: dto.name,
@@ -404,17 +462,16 @@ export class GeneralAddonsService {
 
         if (duplicate) {
           this.logger.warn(
-            { action: 'UPDATE', addonId: id, duplicateId: duplicate.id },
+            { action: 'UPDATE_DUPLICATE', addonId: id, duplicateId: duplicate.id },
             `Addon name '${dto.name}' already exists`
           );
-
-         
-
           return ResponseFactory.conflict(
             `Addon name '${dto.name}' already exists. Please choose a different name.`
           );
         }
       }
+
+      // ── Update addon fields ──────────────────────────────────────────────────
       const updatedAddon = await this.repo.update<GeneralAddon, Partial<GeneralAddon>>(
         'generalAddon',
         { id },
@@ -425,72 +482,119 @@ export class GeneralAddonsService {
           mandatory: dto.mandatory ?? existing.mandatory,
           isActive: dto.isActive ?? existing.isActive,
           updatedAt: new Date(),
-          updatedBy:meta.createdBy
+          updatedBy: meta?.createdBy,
         }
       );
-      if (dto.productId || dto.policyTypeId) {
-        const mapping = await this.repo.findFirst<GeneralProductAddonMap>(
-          'generalProductAddonMap',
-          { addonId: id }
-        );
 
-        if (!mapping) {
-          return ResponseFactory.notFound(ResponseMessages.GENERAL_ADDON.PRODUCT_NOT_FOUND);
-        }
+      // ── Replace mappings if productIds or policyTypeIds provided ────────────
+      if (dto.productIds?.length || dto.policyTypeIds?.length) {
 
-        const dataToUpdate: Partial<GeneralProductAddonMap> = {};
-
-        if (dto.productId) {
-          const product = await this.repo.findFirst<GeneralKeyValueStore>(
+        // Validate new productIds if provided
+        if (dto.productIds?.length) {
+          const products = await this.repo.findAll<GeneralKeyValueStore>(
             'generalKeyValueStore',
-            { id: dto.productId, isDeleted: false }
+            { where: { id: { in: dto.productIds }, isDeleted: false } }
           );
-          if (!product) {
-            return ResponseFactory.notFound(
-              ResponseMessages.GENERAL_ADDON.PRODUCT_NOT_FOUND
+
+          if (products.length !== dto.productIds.length) {
+            const missingIds = dto.productIds.filter(
+              (pid) => !products.map((p) => p.id).includes(pid)
             );
+            this.logger.warn(
+              { action: 'UPDATE_ADDON_PRODUCT_NOT_FOUND', missingIds },
+              'One or more products not found'
+            );
+            return ResponseFactory.notFound(ResponseMessages.GENERAL_ADDON.PRODUCT_NOT_FOUND);
           }
-          dataToUpdate.productId = product.id;
         }
 
-        if (dto.policyTypeId) {
-          const policyType = await this.repo.findFirst<GeneralKeyValueStore>(
+        // Validate new policyTypeIds if provided
+        if (dto.policyTypeIds?.length) {
+          const policyTypes = await this.repo.findAll<GeneralKeyValueStore>(
             'generalKeyValueStore',
-            { id: dto.policyTypeId, isDeleted: false }
+            { where: { id: { in: dto.policyTypeIds }, isDeleted: false } }
           );
-          if (!policyType) {
-            return ResponseFactory.notFound(
-              ResponseMessages.GENERAL_ADDON.POLICY_NOTFOUND
+
+          if (policyTypes.length !== dto.policyTypeIds.length) {
+            const missingIds = dto.policyTypeIds.filter(
+              (pid) => !policyTypes.map((p) => p.id).includes(pid)
             );
+            this.logger.warn(
+              { action: 'UPDATE_ADDON_POLICY_NOT_FOUND', missingIds },
+              'One or more policy types not found'
+            );
+            return ResponseFactory.notFound(ResponseMessages.GENERAL_ADDON.POLICY_NOTFOUND);
           }
-          dataToUpdate.policyTypeId = policyType.id;
         }
 
-        await this.repo.update<GeneralProductAddonMap, Partial<GeneralProductAddonMap>>(
-          'generalProductAddonMap',
-          { id: mapping.id },
-          dataToUpdate
-        );
+        await this.repo.runInTransaction(async (prisma) => {
+          // Fetch current active mappings to resolve missing side
+          const existingMappings: GeneralProductAddonMap[] =
+            await prisma.generalProductAddonMap.findMany({
+              where: { addonId: id, isDeleted: false },
+            });
+
+          // Resolve which IDs to use — keep current if not provided
+          const resolvedProductIds = dto.productIds?.length
+            ? dto.productIds
+            : [...new Set(existingMappings.map((m) => m.productId))];
+
+          const resolvedPolicyTypeIds = dto.policyTypeIds?.length
+            ? dto.policyTypeIds
+            : [...new Set(existingMappings.map((m) => m.policyTypeId))];
+
+          // Soft-delete all current mappings
+          await prisma.generalProductAddonMap.updateMany({
+            where: { addonId: id, isDeleted: false },
+            data: {
+              isDeleted: true,
+              updatedAt: new Date(),
+              updatedBy: meta?.createdBy,
+            },
+          });
+
+          // Insert new combination mappings
+          const newMappings = resolvedProductIds.flatMap((productId) =>
+            resolvedPolicyTypeIds.map((policyTypeId) => ({
+              productId,
+              addonId: id,
+              policyTypeId,
+            }))
+          );
+
+          await prisma.generalProductAddonMap.createMany({
+            data: newMappings,
+            skipDuplicates: true,
+          });
+        });
       }
+
       this.logger.info(
         { action: 'UPDATE_ADDON_SUCCESS', addonId: id },
         'Addon updated successfully'
       );
 
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        entityTypeId: 'generalAddon',
         entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullBeforeData: existing,
         fullAfterData: updatedAddon,
+        fullBeforeData: existing,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return updatedAddon;
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch((err) =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+      );
+
+      return this.mapAddons(updatedAddon);
+
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_ADDON_ERROR', addonId: id, error: error.message, stack: error.stack },
@@ -498,24 +602,30 @@ export class GeneralAddonsService {
       );
 
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        entityTypeId: 'generalAddon',
         entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch((err) =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+      );
 
       throw error;
     }
   }
 
-
-
+  // ─────────────────────────────────────────────────────────────────────────────
+  // DELETE
+  // ─────────────────────────────────────────────────────────────────────────────
 
   async deleteGeneralAddons(ids: string[] | string, meta?: any) {
     try {
@@ -530,50 +640,60 @@ export class GeneralAddonsService {
         return ResponseFactory.notFound('No active addons found for the given IDs.');
       }
 
-      const foundIds = existingAddons.map(a => a.id);
-      const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+      const foundIds = existingAddons.map((a) => a.id);
+      const notFoundIds = idArray.filter((id) => !foundIds.includes(id));
 
       if (notFoundIds.length > 0) {
         this.logger.warn(
           { action: 'DELETE_ADDON_NOT_FOUND', notFoundIds },
           'Some addon IDs not found or already deleted'
         );
-
-       
         return ResponseFactory.notFound(
           `Addons with IDs ${notFoundIds.join(', ')} not found or already deleted.`
         );
       }
 
+      // Soft-delete mappings then addons
       await this.repo.updateMany(
         'generalProductAddonMap',
         { addonId: { in: foundIds } },
-        { isDeleted: true, isActive: false, deletedAt: new Date(),deletedBy: meta?.createdBy, }
+        {
+          isDeleted: true,
+          isActive: false,
+          deletedAt: new Date(),
+          deletedBy: meta?.createdBy,
+        }
       );
-
 
       await this.repo.updateMany(
         'generalAddon',
         { id: { in: foundIds } },
         { isDeleted: true, isActive: false, updatedAt: new Date() }
       );
+
       this.logger.info(
         { action: 'DELETE_ADDON_SUCCESS', deletedIds: foundIds },
         `Deleted ${foundIds.length} addons successfully`
       );
 
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        entityTypeId: 'generalAddon',
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: { deletedIds: foundIds },
+        deltaData: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch((err) =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+      );
+
       return ResponseFactory.success(
         { deletedAddons: foundIds.length },
         'Addons deleted successfully.'
@@ -586,47 +706,24 @@ export class GeneralAddonsService {
       );
 
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalAddon'),
+        entityTypeId: 'generalAddon',
         entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch((err) =>
+        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+      );
 
       throw error;
     }
   }
-
-
-
-
-  //   async GeneralAddonsSearch(dto: SearchAddonsDto) {
-  //   const { page = 1, limit = 10, search } = dto;
-  //   const skip = (page - 1) * limit;
-  //   const where: any = { deleted: false };
-
-  //   if (search && search.trim() !== '') {
-  //     const term = search.trim();
-  //     where.OR = [
-  //       { name: { contains: term, mode: 'insensitive' } },
-  //     ];
-  //   }
-
-  //   const [items, total] = await this.prisma.$transaction([
-  //     this.prisma.generalAddon.findMany({
-  //       skip,
-  //       take: limit,
-  //       where,
-  //       orderBy: { createdAt: 'desc' },
-  //     }),
-  //     this.prisma.generalAddon.count({ where }),
-  //   ]);
-
-  //   return { items, total, page, limit };
-  // }
 }

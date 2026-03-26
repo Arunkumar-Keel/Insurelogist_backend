@@ -2,6 +2,7 @@
 export class CreateAuditLogDto {
   entityTypeId:string;
   entityId?: string;
+  eventCategory?:string;
   actionDesc: string;
   sourceService: string;
   severity: string;

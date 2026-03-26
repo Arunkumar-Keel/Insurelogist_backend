@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
 import { CreateKeyValueCategoryDto, UpdateKeyValueCategoryDto } from './dto/motor-key-value-category.dto';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
@@ -13,15 +12,41 @@ import { ResponseFactory } from '@app/shared';
 
 @Injectable()
 export class MotorKeyValueCategoryService {
-  private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService,
+  constructor(
     private readonly auditHelper: AuditPublisher,
+    private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) { }
 
+  private keyvaluecategoryToResponse(item: any): any {
+    return {
+      id: item?.id,
+      categoryName: item?.categoryName,
+      code: item?.code,
+      description: item?.description,
+      isActive: item?.isActive,
+      parentCategoryId: item?.parentCategoryId,
+      parent: item?.parent ? {
+        id: item?.parent?.id,
+        categoryName: item?.parent?.categoryName,
+        description: item?.parent?.description,
+        isActive: item?.parent?.isActive
+
+      } : null,
+      parentCategory: item?.parent ? {
+        id: item?.parent?.id,
+        categoryName: item?.parent?.categoryName,
+        description: item?.parent?.description,
+        isActive: item?.parent?.isActive
+
+      } : null,
+      createdBy: item?.createdBy,
+      updatedBy: item?.updateBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt
+    };
+  }
 
   async createCategory(payload: { meta?: any } & CreateKeyValueCategoryDto) {
     const { meta, ...dto } = payload;
@@ -51,7 +76,7 @@ export class MotorKeyValueCategoryService {
           code: dto.code,
           description: dto.description,
           isActive: dto.isActive ?? true,
-          createdBy:meta?.createdBy,
+          createdBy: meta?.createdBy,
         }
       );
       this.logger.info(
@@ -126,23 +151,26 @@ export class MotorKeyValueCategoryService {
             childCategoryId: newCategory.id,
             parentCategoryId: dto.parentCategoryId,
             isActive: true,
-            createdBy:meta?.createdby
+            createdBy: meta?.createdby
           }
         );
       }
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+        entityTypeId: 'motorKeyValueCategory',
         entityId: newCategory.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: newCategory,
+        deltaData: newCategory,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
-      return newCategory
+      return this.keyvaluecategoryToResponse(newCategory);
     }
     catch (error) {
       this.logger.error(
@@ -150,15 +178,18 @@ export class MotorKeyValueCategoryService {
         'Failed to create category',
       );
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
+        entityTypeId: 'motorKeyValueCategory',
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
       throw error;
     }
@@ -168,7 +199,7 @@ export class MotorKeyValueCategoryService {
     try {
       const category = await this.repo.findActiveById<MotorKeyValueCategory>(
         'motorKeyValueCategory',
-         id
+        id
       );
 
       if (!category) {
@@ -176,7 +207,7 @@ export class MotorKeyValueCategoryService {
           ResponseMessages.CATEGORY.NOT_FOUND);
       }
 
-      const childRelations = await this.repo.findAll<MotorCategoryRelation>(
+      const parentRelation = await this.repo.findAll<MotorCategoryRelation>(
         'motorCategoryRelation',
         {
           where: {
@@ -188,8 +219,8 @@ export class MotorKeyValueCategoryService {
       );
       let parentCategory: MotorKeyValueCategory | null = null;
 
-      if (childRelations.length > 0) {
-        const validRelation = childRelations.find(
+      if (parentRelation.length > 0) {
+        const validRelation = parentRelation.find(
           (cr) => cr.parentCategoryId !== id
         );
 
@@ -200,39 +231,33 @@ export class MotorKeyValueCategoryService {
           );
         }
       }
-      const result = {
-        id: category.id,
-        categoryName: category.categoryName,
-        description: category.description,
-        code: category.code,
-        isActive: category.isActive,
-        isDeleted: category.isDeleted,
-        createdAt: category.createdAt?.toISOString?.() || '',
-        updatedAt: category.updatedAt?.toISOString?.() || '',
+      const item = {
+        ...category,
         parentCategoryId: parentCategory?.id || null,
-        parentCategory: parentCategory
-          ? {
-            id: parentCategory.id,
-            categoryName: parentCategory.categoryName,
-          }
-          : null,
+        parent: parentCategory || null,
       };
+      const result = this.keyvaluecategoryToResponse(item);
       this.logger.info({
         action: 'GET_MOTOR_KEY_VALUE_CATEGORY_SUCCESS',
         categoryId: id,
       }, 'Successfully fetched motor key value category details');
-      await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalKeyValueCategory'),
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'master-service',
-        severity: 'INFO',
-        fullAfterData: result,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      });
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'motorKeyValueCategory',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          deltaData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        });
+      }
       return result;
     } catch (error) {
       this.logger.error({
@@ -241,17 +266,23 @@ export class MotorKeyValueCategoryService {
         error: error.message,
         stack: error.stack,
       }, 'Error fetching motor key value category details');
-      await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalFinancerList'),
-        actionDesc: 'VIEW',
-        sourceService: 'master-service',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      });
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'motorKeyValueCategory',
+          entityId: id,
+          actionDesc: 'VIEW',
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        });
+      }
       throw error;
     }
   }
@@ -265,148 +296,183 @@ export class MotorKeyValueCategoryService {
     searchTerm?: string;
     dropdown?: boolean;
   }) {
-    const {
-      page = 1,
-      limit = 10,
-      filters = {},
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-      searchTerm,
-      dropdown = false,
-    } = pagination;
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = 'createdAt',
+        sortOrder = 'desc',
+        searchTerm,
+        dropdown = false,
+      } = pagination;
 
-    const { parentCategoryId, ...childFilters } = filters;
-    let childIds: string[] | undefined;
+      const { parentCategoryId, ...childFilters } = filters;
 
-    if (parentCategoryId) {
-      const parentRelations = await this.repo.findAll<MotorCategoryRelation>(
+      let childIds: string[] | undefined;
+
+      if (parentCategoryId) {
+        const relations = await this.repo.findAll<MotorCategoryRelation>(
+          'motorCategoryRelation',
+          {
+            where: {
+              parentCategoryId,
+              isActive: true,
+              isDeleted: false,
+            },
+          }
+        );
+
+        childIds = relations.map(r => r.childCategoryId);
+
+        if (!childIds.length) {
+          return {
+            items: [],
+            total: 0,
+            currentPage: page,
+            totalPages: 0,
+            limit,
+          };
+        }
+      }
+
+      const options = buildQueryOptions({
+        entityName: 'motorKeyValueCategory',
+        filters: childFilters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
+      });
+
+      const where: any = {
+        ...(options.where || {}),
+        isDeleted: false,
+        ...(childIds ? { id: { in: childIds } } : {}),
+      };
+
+      const query: any = {
+        where,
+        orderBy: options.orderBy,
+      };
+
+      if (options.select) query.select = options.select;
+      if (!dropdown) {
+        if (options.take) query.take = options.take;
+        if (options.skip) query.skip = options.skip;
+      }
+
+      const [items, total] = await Promise.all([
+        this.repo.findAll<MotorKeyValueCategory>('motorKeyValueCategory', query),
+        this.repo.count<MotorKeyValueCategory>('motorKeyValueCategory', where),
+      ]);
+
+      if (dropdown) {
+        return {
+          items: items.map(i => ({
+            id: i.id,
+            categoryName: i.categoryName,
+          })),
+          total,
+          currentPage: page,
+          totalPages: Math.ceil(total / limit),
+          limit,
+        };
+      }
+
+      const relations = await this.repo.findAll<MotorCategoryRelation>(
         'motorCategoryRelation',
         {
           where: {
-            parentCategoryId,
+            childCategoryId: { in: items.map(i => i.id) },
             isActive: true,
             isDeleted: false,
           },
         }
       );
 
-      childIds = parentRelations.map(r => r.childCategoryId);
-      if (childIds.length === 0) {
-        return { items: [], total: 0, currentPage: page, totalPages: 0, limit };
-      }
-    }
+      const parentIds = [...new Set(relations.map(r => r.parentCategoryId))];
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: 'MotorKeyValueCategory',
-      filters: childFilters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
+      const parents = parentIds.length
+        ? await this.repo.findAll<MotorKeyValueCategory>('motorKeyValueCategory', {
+          where: { id: { in: parentIds }, isDeleted: false },
+        })
+        : [];
 
-    where.isDeleted = false;
-    if (childIds) where.id = { in: childIds };
+      const parentMap = new Map(parents.map(p => [p.id, p]));
+      const relationMap = new Map(
+        relations.map(r => [r.childCategoryId, r.parentCategoryId])
+      );
 
-    const query: any = { where, orderBy };
-    if (select) query.select = select;
-    if (!dropdown) {
-      if (take) query.take = take;
-      if (skip) query.skip = skip;
-    }
+      const finalItems = items.map(item => {
+        const parentId = relationMap.get(item.id);
+        const parent = parentId ? parentMap.get(parentId) : null;
 
-    const [items, total] = await Promise.all([
-      this.repo.findAll<MotorKeyValueCategory>('motorKeyValueCategory', query),
-      this.repo.count<MotorKeyValueCategory>('motorKeyValueCategory', where),
-    ]);
-
-    if (dropdown) {
-      const simplified = items.map(i => ({
-        id: i.id,
-        categoryName: i.categoryName,
-      }));
+        return this.keyvaluecategoryToResponse({
+          ...item,
+          parentCategoryId: parent?.id || null,
+          parent: parent || null,
+        });
+      });
 
       return {
-        items: simplified,
+        items: finalItems,
         total,
         currentPage: page,
         totalPages: Math.ceil(total / limit),
         limit,
       };
-    }
-
-    const parentRelations = await this.repo.findAll<MotorCategoryRelation>(
-      'motorCategoryRelation',
-      {
-        where: {
-          childCategoryId: { in: items.map(i => i.id) },
-          isActive: true,
-          isDeleted: false,
+    } catch (error) {
+      this.logger.error(
+        {
+          action: 'LIST_MOTOR_KEY_VALUE_CATEGORY_ERROR',
+          error: error.message,
+          stack: error.stack,
         },
-      }
-    );
-
-    const parentIds = parentRelations.map(r => r.parentCategoryId);
-
-    const parentCategories = parentIds.length
-      ? await this.repo.findAll<MotorKeyValueCategory>('motorKeyValueCategory', {
-        where: { id: { in: parentIds }, isDeleted: false },
-      })
-      : [];
-
-    const parentMap = Object.fromEntries(parentCategories.map(p => [p.id, p]));
-
-    const itemsWithParent = items.map(item => {
-      const relation = parentRelations.find(r => r.childCategoryId === item.id);
-      const parent = relation ? parentMap[relation.parentCategoryId] : null;
-
-      return {
-        ...item,
-        parentCategoryId: parent?.id || null,
-        parentCategory: parent
-          ? { id: parent.id, categoryName: parent.categoryName }
-          : null,
-      };
-    });
-
-    return {
-      items: itemsWithParent,
-      total,
-      currentPage: page,
-      totalPages: Math.ceil(total / limit),
-      limit,
-    };
+        'Error occurred while listing motor key value category'
+      );
+      throw error;
+    }
   }
 
 
-
-
-  async updateCategoryKeyValue(id: string, dto: UpdateKeyValueCategoryDto, meta?: any) {
+  async updateCategoryKeyValue(
+    id: string,
+    dto: UpdateKeyValueCategoryDto,
+    meta?: any
+  ) {
     try {
-      const existingCategory = await this.repo.findFirst<MotorKeyValueCategory>(
-        'motorKeyValueCategory',
-        { id, isDeleted: false }
-      );
+      const existingCategory =
+        await this.repo.findFirst<MotorKeyValueCategory>(
+          'motorKeyValueCategory',
+          { id, isDeleted: false }
+        );
 
       if (!existingCategory) {
-        this.logger.warn({
-          action: 'UPDATE_MOTOR_KEY_VALUE_CATEGORY_NOT_FOUND',
-          financerId: id,
-        }, 'Motor key value category not found for update');
+        this.logger.warn(
+          {
+            action: 'UPDATE_MOTOR_KEY_VALUE_CATEGORY_NOT_FOUND',
+            financerId: id,
+          },
+          'Motor key value category not found for update'
+        );
         return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
       }
+
+      /* ---------- DUPLICATE NAME CHECK ---------- */
       if (dto.categoryName) {
-        const existingWithName = await this.repo.findFirst<MotorKeyValueCategory>(
-          'motorKeyValueCategory',
-          {
-            categoryName: dto.categoryName,
-            isDeleted: false,
-            id: { not: id } as any,
-          }
-        );
+        const existingWithName =
+          await this.repo.findFirst<MotorKeyValueCategory>(
+            'motorKeyValueCategory',
+            {
+              categoryName: dto.categoryName,
+              isDeleted: false,
+              id: { not: id } as any,
+            }
+          );
 
         if (existingWithName) {
           throw new RpcException({
@@ -416,36 +482,43 @@ export class MotorKeyValueCategoryService {
         }
       }
 
+      /* ---------- PARENT CATEGORY HANDLING ---------- */
       if (dto.parentCategoryId) {
         if (dto.parentCategoryId === id) {
-          this.logger.warn(
-            { action: 'UPDATE_CATEGORY_SELF_PARENT', categoryId: id },
-            'Category cannot be its own parent'
+          return ResponseFactory.conflict(
+            ResponseMessages.CATEGORY.SELF_PARENT
           );
-          return ResponseFactory.conflict(ResponseMessages.CATEGORY.SELF_PARENT);
         }
 
-        const parentExists = await this.repo.findFirst<MotorKeyValueCategory>(
-          'motorKeyValueCategory',
-          { id: dto.parentCategoryId, isDeleted: false }
-        );
+        const parentExists =
+          await this.repo.findFirst<MotorKeyValueCategory>(
+            'motorKeyValueCategory',
+            { id: dto.parentCategoryId, isDeleted: false }
+          );
 
         if (!parentExists) {
-          this.logger.warn(
-            { action: 'UPDATE_CATEGORY_PARENT_NOT_FOUND', parentCategoryId: dto.parentCategoryId },
-            'Parent category not found'
+          return ResponseFactory.notFound(
+            ResponseMessages.CATEGORY.NOT_FOUND
           );
-          return ResponseFactory.notFound(ResponseMessages.CATEGORY.NOT_FOUND);
         }
 
+        /* ---------- CIRCULAR CHECK (UNCHANGED) ---------- */
         const queue = [id];
         const descendants: string[] = [];
-        while (queue.length > 0) {
+
+        while (queue.length) {
           const currentId = queue.shift()!;
-          const children = await this.repo.findAll<MotorCategoryRelation>(
-            'motorCategoryRelation',
-            { where: { parentCategoryId: currentId, isActive: true } }
-          );
+          const children =
+            await this.repo.findAll<MotorCategoryRelation>(
+              'motorCategoryRelation',
+              {
+                where: {
+                  parentCategoryId: currentId,
+                  isActive: true,
+                },
+              }
+            );
+
           for (const child of children) {
             if (!descendants.includes(child.childCategoryId)) {
               descendants.push(child.childCategoryId);
@@ -455,101 +528,131 @@ export class MotorKeyValueCategoryService {
         }
 
         if (descendants.includes(dto.parentCategoryId)) {
-          this.logger.error(
-            { action: 'UPDATE_CATEGORY_CIRCULAR_RELATION', categoryId: id },
-            'Circular relation detected between category and parent'
+          return ResponseFactory.conflict(
+            ResponseMessages.CATEGORY.CIRCULAR_RELATION
           );
-          return ResponseFactory.conflict(ResponseMessages.CATEGORY.CIRCULAR_RELATION);
-
         }
 
-        const existingRelation = await this.repo.findFirst<MotorCategoryRelation>(
-          'motorCategoryRelation',
-          { childCategoryId: id, isActive: true }
-        );
+        /* ---------- RELATION UPSERT LOGIC ---------- */
+        const existingRelation =
+          await this.repo.findFirst<MotorCategoryRelation>(
+            'motorCategoryRelation',
+            { childCategoryId: id, isActive: true }
+          );
 
         if (existingRelation) {
-          await this.repo.update<MotorCategoryRelation, Partial<MotorCategoryRelation>>(
+          // 🔧 FIX: updateMany instead of update
+          await this.repo.updateMany<
+            MotorCategoryRelation,
+            Partial<MotorCategoryRelation>
+          >(
             'motorCategoryRelation',
-            { childCategoryId: existingRelation.childCategoryId, parentCategoryId: existingRelation.parentCategoryId }, // composite key
+            { childCategoryId: id, isActive: true },
             { parentCategoryId: dto.parentCategoryId }
           );
         } else {
-          await this.repo.create<MotorCategoryRelation, Partial<MotorCategoryRelation>>(
-            'motorCategoryRelation',
-            { childCategoryId: id, parentCategoryId: dto.parentCategoryId, isActive: true, }
-          );
+          await this.repo.create<
+            MotorCategoryRelation,
+            Partial<MotorCategoryRelation>
+          >('motorCategoryRelation', {
+            childCategoryId: id,
+            parentCategoryId: dto.parentCategoryId,
+            isActive: true,
+          });
         }
       } else {
-        const activeRelations = await this.repo.findAll<MotorCategoryRelation>(
-          'motorCategoryRelation',
-          { where: { childCategoryId: id, isActive: true } }
-        );
-        for (const relation of activeRelations) {
-          await this.repo.update<MotorCategoryRelation, Partial<MotorCategoryRelation>>(
+        /* ---------- REMOVE PARENT (DEACTIVATE RELATIONS) ---------- */
+        const activeRelations =
+          await this.repo.findAll<MotorCategoryRelation>(
             'motorCategoryRelation',
-            { childCategoryId: relation.childCategoryId, parentCategoryId: relation.parentCategoryId },
-            { isActive: false }
-          );
-          this.logger.info(
             {
-              action: 'CREATE_CATEGORY_RELATION_SUCCESS',
-              childCategoryId: id,
-              parentCategoryId: dto.parentCategoryId,
+              where: { childCategoryId: id, isActive: true },
+            }
+          );
+
+        for (const relation of activeRelations) {
+          // 🔧 FIX: updateMany because where is NOT unique
+          await this.repo.updateMany<
+            MotorCategoryRelation,
+            Partial<MotorCategoryRelation>
+          >(
+            'motorCategoryRelation',
+            {
+              childCategoryId: relation.childCategoryId,
+              parentCategoryId: relation.parentCategoryId,
             },
-            'Created new parent-child category relation'
+            { isActive: false }
           );
         }
       }
-      const updatedCategory = await this.repo.update<MotorKeyValueCategory, Partial<MotorKeyValueCategory>>(
-        'motorKeyValueCategory',
-        { id },
-        {
-          categoryName: dto.categoryName ?? existingCategory.categoryName,
-          code: dto.code ?? existingCategory.code,
-          description: dto.description ?? existingCategory.description,
-          isActive: typeof dto.isActive === 'boolean' ? dto.isActive : existingCategory.isActive,
-          updatedAt: new Date(),
-          updatedBy:meta?.createdBy
-        }
-      );
-      this.logger.info(
-        { action: 'UPDATE_CATEGORY_SUCCESS', categoryId: updatedCategory.id },
-        `Category "${updatedCategory.categoryName}" updated successfully`
-      );
+
+      /* ---------- UPDATE CATEGORY ---------- */
+      const updatedCategory =
+        await this.repo.update<
+          MotorKeyValueCategory,
+          Partial<MotorKeyValueCategory>
+        >(
+          'motorKeyValueCategory',
+          { id },
+          {
+            categoryName:
+              dto.categoryName ?? existingCategory.categoryName,
+            code: dto.code ?? existingCategory.code,
+            description:
+              dto.description ?? existingCategory.description,
+            isActive:
+              typeof dto.isActive === 'boolean'
+                ? dto.isActive
+                : existingCategory.isActive,
+            updatedAt: new Date(),
+            updatedBy: meta?.createdBy,
+          }
+        );
+
       await this.auditHelper.log({
+        entityTypeId: 'motorKeyValueCategory',
         entityId: updatedCategory.id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existingCategory,
-        fullAfterData: {
-          ...updatedCategory,
-        },
+        fullAfterData: updatedCategory,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
-      return updatedCategory;
+
+      return this.keyvaluecategoryToResponse(updatedCategory);
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_CATEGORY_ERROR', error: error.message },
         'Failed to update category'
       );
+
       await this.auditHelper.log({
+        entityTypeId: 'motorKeyValueCategory',
+        entityId: id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
+
       throw error;
     }
   }
+
 
   async deleteCategorykeyValue(ids: string[] | string, meta?: any) {
     try {
@@ -619,7 +722,7 @@ export class MotorKeyValueCategoryService {
           isDeleted: true,
           isActive: false,
           deletedAt: new Date(),
-          deletedBy:meta?.createdBy,
+          deletedBy: meta?.createdBy,
         }
       );
 
@@ -637,33 +740,40 @@ export class MotorKeyValueCategoryService {
         deletedIds: foundIds,
       }, 'Motor key value category(s) soft deleted successfully');
       await this.auditHelper.log({
-        // entityTypeId: await this.entityTypeService.getEntityTypeId('generalDiscount'),
+        entityTypeId: 'motorKeyValueCategory',
         entityId: foundIds.join(','),
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        metadata: { deletedIds: foundIds },
+        deltaData: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
     } catch (error) {
       await this.auditHelper.log({
+        entityTypeId: 'motorKeyValueCategory',
+        entityId: Array.isArray(ids) ? ids.join(',') : ids,
         actionDesc: 'DELETE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
       throw error;
     }
 
   }
-
 
 
 

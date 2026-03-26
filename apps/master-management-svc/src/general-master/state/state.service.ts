@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
 import { CreateGeneralStateDto, UpdateGeneralStateDto } from './dto/state.dto';
 import { buildQueryOptions, DROPDOWN_FIELDS } from '@app/shared/utils/query-utils';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
@@ -12,14 +11,35 @@ import type { Logger } from 'pino';
 
 @Injectable()
 export class StateService {
-  private readonly repo: RepositoryService;
 
-  constructor(private readonly prisma: PrismaService,
+  constructor(
     private readonly auditHelper: AuditPublisher,
+    private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {
-    this.repo = new RepositoryService(prisma);
+  ) { }
+
+  private mapState(state: any) {
+    return {
+      id: state.id,
+      countryId: state.countryId,
+      name: state.name,
+      code: state.code,
+      displayName: state.displayName,
+      isActive: state.isActive,
+      createdAt: state.createdAt,
+      updatedAt: state.updatedAt,
+      country: state.country
+        ? {
+          id: state.country.id,
+          name: state.country.name,
+          code: state.country.code,
+          displayName: state.country.displayName,
+          isActive: state.country.isActive,
+        }
+        : null,
+    };
   }
+
 
   async createGeneralState(dto: CreateGeneralStateDto, meta?: any) {
     try {
@@ -69,131 +89,111 @@ export class StateService {
         entityTypeId: 'generalState',
         entityId: newState.id,
         actionDesc: 'CREATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
-        fullAfterData: newState,
+        deltaData: newState,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
       this.logger.info(
         { action: 'CREATE_STATE_SUCCESS', stateId: newState.id, name: newState.name },
         'State created successfully'
       );
+      const response = this.mapState(newState);
 
-      return newState;
+      return response;
     } catch (error) {
       if (error.code === 'P2002' && error.meta?.target?.includes('code')) {
         return ResponseFactory.conflict('State code already exists in this country');
       }
       this.logger.error({ action: 'CREATE_STATE_ERROR', error: error.message }, 'Error creating state');
       this.auditHelper.log({
-        actionDesc: 'CREATE_ERROR',
-        sourceService: 'master-service',
+        entityTypeId: 'generalState',
+        actionDesc: 'CREATE',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => console.error('Audit log failed', err));
 
       throw error;
     }
   }
 
-
-
-
   async getState(id: string, meta?: any) {
     try {
-      const state = await this.repo.findActiveById<GeneralState>('generalState',
-        id,
+      const state = await this.repo.findFirst<any>(
+        'generalState',
+        {
+          id,
+          isDeleted: false,
+          country: {
+            is: {
+              isDeleted: false,
+            },
+          },
+        },
+        undefined,
+        {
+          country: true,
+        }
       );
+
       if (!state) {
         this.logger.warn(
           { action: 'VIEW', stateId: id },
           'State not found'
         );
+        return ResponseFactory.notFound(ResponseMessages.GENERAL_STATE.NOT_FOUND);
+      }
 
-        this.auditHelper.log({
+      const response = this.mapState(state);
+
+      this.logger.info(
+        { action: 'VIEW_STATE_SUCCESS', stateId: id },
+        'State fetched successfully'
+      );
+
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'generalState',
           entityId: id,
           actionDesc: 'VIEW',
-          sourceService: 'master-service',
-          severity: 'WARN',
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          deltaData: response,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-        }).catch(err => console.error('Audit log failed', err));
-        return ResponseFactory.notFound(ResponseMessages.GENERAL_STATE.NOT_FOUND);
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        }).catch(err =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+        );
       }
-      const country = state.countryId
-        ? await this.repo.findFirst<GeneralCountry>('generalCountry', {
-          id: state.countryId,
-          isDeleted: false,
-        })
-        : undefined;
-
-      const formattedCountry = country && {
-        id: country.id,
-        name: country.name,
-        code: country.code,
-        displayName: country.displayName,
-        isActive: country.isActive,
-      };
-
-      const response = {
-        id: state.id,
-        countryId: state.countryId,
-        name: state.name,
-        code: state.code,
-        displayName: state.displayName,
-        isActive: state.isActive,
-        createdAt: state.createdAt,
-        updatedAt: state.updatedAt,
-        country: formattedCountry,
-      };
-
-      this.logger.info(
-        { action: 'CREATE_STATE_SUCCESS', stateId: id },
-        'State fetched successfully'
-      );
-
-      this.auditHelper.log({
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'master-service',
-        severity: 'INFO',
-        fullAfterData: response,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
 
       return response;
-    }
-    catch (error) {
+    } catch (error) {
       this.logger.error(
-        { action: 'VIEW', stateId: id, error: error.message },
+        { action: 'VIEW_STATE_ERROR', stateId: id, error: error.message },
         'Error fetching state'
       );
-
-      this.auditHelper.log({
-        entityId: id,
-        actionDesc: 'VIEW',
-        sourceService: 'master-service',
-        severity: 'ERROR',
-        metadata: { error: error.message },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-      }).catch(err => console.error('Audit log failed', err));
-
       throw error;
     }
   }
-
 
 
   async listState(
@@ -211,90 +211,124 @@ export class StateService {
     totalPages: number;
     limit: number;
   }> {
-    const queryOptions = buildQueryOptions({
-      entityName: 'state',
-      filters,
-      searchTerm,
-      sortBy,
-      sortOrder,
-      page,
-      limit,
-      dropdown,
-      deletedField: 'isDeleted',
-    });
-
-    const { dropdown: _unused, ...repoQuery } = queryOptions;
-
-    const selectFields = dropdown
-      ? Object.fromEntries((DROPDOWN_FIELDS['state'] || []).map(f => [f, true]))
-      : repoQuery.select ?? {
-        id: true,
-        countryId: true,
-        name: true,
-        code: true,
-        displayName: true,
-        isActive: true,
-        createdAt: true,
-        updatedAt: true,
-      };
-
-    if (dropdown) {
-      const items = await this.repo.findAll<GeneralState>('generalState', {
-        where: repoQuery.where,
-        orderBy: repoQuery.orderBy,
-        select: selectFields,
+    try {
+      const queryOptions = buildQueryOptions({
+        entityName: 'state',
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown,
+        deletedField: 'isDeleted',
       });
 
-      return {
-        items: items.map(s => {
-          const obj: Record<string, any> = {};
-          Object.keys(selectFields).forEach(key => {
-            obj[key] = (s as any)[key];
-          });
-          return obj;
-        }),
-        total: items.length,
-        currentPage: 1,
-        totalPages: 1,
-        limit: items.length,
+      const { dropdown: _unused, ...repoQuery } = queryOptions;
+
+      repoQuery.where = {
+        ...repoQuery.where,
+        country: {
+          is: { isDeleted: false },
+        },
       };
+
+      const selectFields = dropdown
+        ? Object.fromEntries(
+          (DROPDOWN_FIELDS['state'] || []).map(f => [f, true])
+        )
+        : {
+          id: true,
+          countryId: true,
+          name: true,
+          code: true,
+          displayName: true,
+          isActive: true,
+          createdAt: true,
+          updatedAt: true,
+        };
+
+
+      if (dropdown) {
+        const items = await this.repo.findAll<GeneralState>('generalState', {
+          where: repoQuery.where,
+          orderBy: repoQuery.orderBy,
+          select: selectFields,
+        });
+
+        return {
+          items: items.map(s => {
+            const obj: Record<string, any> = {};
+            Object.keys(selectFields).forEach(key => {
+              obj[key] = (s as any)[key];
+            });
+            return obj;
+          }),
+          total: items.length,
+          currentPage: 1,
+          totalPages: 1,
+          limit: items.length,
+        };
+      }
+
+
+      const [items, total] = await this.repo.runInTransaction(async () => [
+        await this.repo.findAll<any>('generalState', {
+          where: {
+            ...repoQuery.where,
+            country: {
+              is: {
+                isDeleted: false,
+              },
+            },
+          },
+          skip: repoQuery.skip,
+          take: repoQuery.take,
+          orderBy: repoQuery.orderBy,
+          include: {
+            country: true, // ✅ NO where inside include
+          },
+        }),
+        await this.repo.count<GeneralState>('generalState', {
+          ...repoQuery.where,
+          country: {
+            is: {
+              isDeleted: false,
+            },
+          },
+        }),
+      ]);
+
+
+      const mappedItems = items.map(item => this.mapState(item));
+
+      const totalPages = repoQuery.take
+        ? Math.ceil(total / repoQuery.take)
+        : 1;
+
+      return {
+        items: mappedItems,
+        total,
+        currentPage: page,
+        totalPages,
+        limit,
+      };
+
+    } catch (error) {
+      this.logger.error(
+        {
+          action: 'LIST_STATE_ERROR',
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
+        },
+        'Error occurred while listing general state'
+      );
+      throw error;
     }
-
-    const [items, total] = await this.repo.runInTransaction(async () => [
-      await this.repo.findAll<GeneralState>('generalState', {
-        where: repoQuery.where,
-        skip: repoQuery.skip,
-        take: repoQuery.take,
-        orderBy: repoQuery.orderBy,
-        select: selectFields,
-      }),
-      await this.repo.count<GeneralState>('generalState', repoQuery.where),
-    ]);
-
-    const countryIds = Array.from(new Set(items.map(s => s.countryId).filter(Boolean)));
-    const countries = await this.repo.findAll<GeneralCountry>('generalCountry', {
-      where: { id: { in: countryIds }, isDeleted: false },
-      select: Object.fromEntries((DROPDOWN_FIELDS['country'] || []).map(f => [f, true])),
-    });
-
-    const mappedItems = items.map(s => ({
-      ...s,
-      createdAt: s.createdAt?.toISOString() ?? null,
-      updatedAt: s.updatedAt?.toISOString() ?? null,
-      country: s.countryId ? countries.find(c => c.id === s.countryId) ?? null : null,
-    }));
-
-    const totalPages = repoQuery.take ? Math.ceil(total / repoQuery.take) : 1;
-
-    return {
-      items: mappedItems,
-      total,
-      currentPage: page,
-      totalPages,
-      limit,
-    };
   }
-
 
 
   async updateState(id: string, dto: UpdateGeneralStateDto, meta?: any) {
@@ -352,7 +386,7 @@ export class StateService {
         entityTypeId: 'generalState',
         entityId: updated.id,
         actionDesc: 'UPDATE',
-        sourceService: 'master-service',
+        sourceService: 'master-management-svc',
         severity: 'INFO',
         fullBeforeData: existing,
         fullAfterData: updated,
@@ -360,8 +394,13 @@ export class StateService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      return updated;
+      const response = this.mapState(updated);
+
+      return response;
     }
     catch (error) {
       this.logger.error(
@@ -372,14 +411,17 @@ export class StateService {
       await this.auditHelper.log({
         entityTypeId: 'generalState',
         entityId: id,
-        actionDesc: 'UPDATE_ERROR',
-        sourceService: 'master-service',
+        actionDesc: 'UPDATE',
+        sourceService: 'master-management-svc',
         severity: 'ERROR',
-        metadata: { error: error.message },
+        metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
@@ -439,15 +481,19 @@ export class StateService {
       );
       await this.auditHelper
         .log({
+          entityTypeId: 'generalState',
           entityId: foundIds.join(','),
           actionDesc: 'DELETE',
-          sourceService: 'master-service',
+          sourceService: 'master-management-svc',
           severity: 'INFO',
-          fullAfterData: { deletedIds: foundIds },
+          deltaData: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch(err => console.error('Audit log failed', err));
     } catch (error) {
@@ -462,17 +508,20 @@ export class StateService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'generalState',
           entityId: Array.isArray(ids) ? ids.join(',') : ids,
           actionDesc: 'DELETE',
-          sourceService: 'master-service',
+          sourceService: 'master-management-svc',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
-          fullBeforeData: null,
-          fullAfterData: null,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+
         })
         .catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
     }
@@ -540,4 +589,7 @@ export class StateService {
   //       totalPages: Math.ceil(total / limit)
   //     };
   //   }
+
+
+
 }

@@ -1,27 +1,24 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ArrayNotEmpty, IsArray, IsBoolean, IsOptional, IsString } from 'class-validator';
+import { PaginationDto } from '@app/shared/dtos/pagination.dto';
 
-export class CreateInsVehBodyTypeDto {
-  @ApiProperty({ example: 'uuid-insurer-1234', description: 'Global insurer reference ID (g_insurer_id)' })
+export class CreateInsVehBodyTypeDto extends PaginationDto {
+  @ApiProperty({ description: 'Global insurer reference ID (g_insurer_id)', required:false })
+  @IsOptional()
   @IsString()
   gInsurerId: string;
 
-  @ApiProperty({ example: 'uuid-bodytype-master-1234', description: 'Reference to master body type ID (m_body_type_id)' })
+  @ApiProperty({ description: 'Reference to master body type ID (m_body_type_id)', required:false})
+  @IsOptional()
   @IsString()
   mBodyTypeId: string;
 
-  @ApiProperty({ example: 'BT0001', description: 'Unique code for insurer body type' })
+  @ApiProperty({  description: 'Unique code for insurer body type',required:false })
+  @IsOptional()
   @IsString()
   code: string;
 
-  @ApiProperty({ example: 'Sedan', description: 'Name of the body type' })
-  @IsString()
-  name: string;
 
-  @ApiPropertyOptional({ example: true, description: 'Whether active', default: true })
-  @IsOptional()
-  @IsBoolean()
-  isActive?: boolean = true;
 }
 
 export class UpdateInsVehBodyTypeDto {
@@ -53,7 +50,7 @@ export class UpdateInsVehBodyTypeDto {
 }
 
 export class DeleteInsVehBodyTypeDto {
-   @ApiProperty({
+  @ApiProperty({
     description: 'List of IDs to delete',
     example: ['id1', 'id2', 'id3'],
     type: [String],

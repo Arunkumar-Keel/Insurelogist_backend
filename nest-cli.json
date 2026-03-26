@@ -84,6 +84,15 @@
         "tsConfigPath": "apps/orchestration-svc/tsconfig.app.json"
       }
     },
+    "queue-svc": {
+      "type": "application",
+      "root": "apps/queue-svc",
+      "entryFile": "main",
+      "sourceRoot": "apps/queue-svc/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/queue-svc/tsconfig.app.json"
+      }
+    },
     "shared": {
       "type": "library",
       "root": "libs/shared",

@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Body, Param, Query, Put, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Put, Req, UseGuards } from '@nestjs/common';
 import { OrchestrationKeyValueCategoryService } from './orchestration-key-value-category.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
@@ -8,7 +8,11 @@ import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { CreateOrchestrationKeyValueCategoryDto, ListOrchestrationKeyValueCategoryFilterDto, UpdateOrchestrationKeyValueCategoryDto } from './dto/orchestration-key-value-category.dto';
 import { OrchestrationKeyValueStore } from '../orchestration-key-value-store/interface/orchestration-key-value-store.interface';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
+
 @Controller()
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class OrchestrationKeyValueCategoryController {
   constructor(private readonly orchestrationKeyValueCategoryService: OrchestrationKeyValueCategoryService) { }
 

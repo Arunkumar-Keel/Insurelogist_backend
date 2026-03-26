@@ -8,16 +8,16 @@ import {
 } from './dto/workFlow-steps.dto';
 
 interface WorkflowStepGrpc {
-  CreateWorkflowStep(data: any): Observable<any>;
-  GetWorkflowStep(data: any): Observable<any>;
-  UpdateWorkflowStep(data: any): Observable<any>;
+  CreateWorkflowStep(data: any, meta?: Record<string, any>): Observable<any>;
+  GetWorkflowStep(data: any, meta?: Record<string, any>): Observable<any>;
+  UpdateWorkflowStep(data: any, meta?: Record<string, any>): Observable<any>;
   ListWorkflowSteps(data: { page: number; limit: number }): Observable<{
     items: any[];
     totalItems: number;
     currentPage: number;
     totalPages: number;
   }>;
-  DeleteWorkflowSteps(data: any): Observable<any>;
+  DeleteWorkflowSteps(data: any, meta?: Record<string, any>): Observable<any>;
 }
 
 @Injectable()
@@ -30,10 +30,11 @@ export class WorkflowStepService implements OnModuleInit {
     this.grpcService = this.client.getService<WorkflowStepGrpc>('OrchestrationService');
   }
 
-  async createWorkflowStep(dto: CreateWorkflowStepDto) {
+  async createWorkflowStep(dto: CreateWorkflowStepDto, meta?: Record<string, any>) {
     const payload = {
       ...dto,
       config: JSON.stringify(dto.config),
+      meta
     };
 
     return await firstValueFrom(
@@ -43,17 +44,17 @@ export class WorkflowStepService implements OnModuleInit {
 
   }
 
-  async getWorkflowStep(id: string) {
+  async getWorkflowStep(id: string, meta?: Record<string, any>) {
     return await firstValueFrom(
-      this.grpcService.GetWorkflowStep({ id })
+      this.grpcService.GetWorkflowStep({ id, meta })
     );
   }
 
-  async updateWorkflowStep(dto: UpdateWorkflowStepDto & { id: string }) {
+  async updateWorkflowStep(dto: UpdateWorkflowStepDto & { id: string }, meta?: Record<string, any>) {
     const payload = {
       ...dto,
       config: JSON.stringify(dto.config),
-
+      meta
     };
     const response = await firstValueFrom(
       this.grpcService.UpdateWorkflowStep(payload)
@@ -104,11 +105,11 @@ export class WorkflowStepService implements OnModuleInit {
   }
 
 
-  async deleteWorkflowSteps(dto: DeleteWorkflowStepDto) {
+  async deleteWorkflowSteps(dto: DeleteWorkflowStepDto, meta?: Record<string, any>) {
     const response = await firstValueFrom(
       this.grpcService.DeleteWorkflowSteps({
         ids: dto.ids,
-        deleted_by: dto.deletedBy || 'user001',
+        meta
       })
     );
 

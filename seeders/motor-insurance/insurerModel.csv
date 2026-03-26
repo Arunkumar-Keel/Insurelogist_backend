@@ -1,0 +1,7 @@
+id,gInsurerId,mModelId,code,name,iMakeId,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+b747e07c-6e35-4b00-b606-89bf0e6de2df,f23a0720-4b87-4c41-a344-5a45c1ad52ef,9b325e9f-06f8-42e7-b0c4-5afc1244030d,HS0547,Nexon,1fd7229b-046b-406e-b7d7-a6f8ccb72bb7,TRUE,FALSE,,,,"""2026-01-01 06:45:45.26""","""2026-01-01 06:45:45.26""",
+b747e07c-6e35-4b00-b606-89bf0e6de213,3db5afb8-3f7f-4977-a7b4-d0e2c1128de5,9b325e9f-06f8-42e7-b0c4-5afc1244030d,"27781",Nexon,1fd7229b-046b-406e-b7d7-a6f8ccb72bb7,TRUE,FALSE,,,,"""2026-01-01 06:45:45.26""","""2026-01-01 06:45:45.26""",
+b747e07c-6e35-4b00-b606-89bf0e6de214,eba73a84-bfb1-4fee-9c00-8e67d14b35d10,9b325e9f-06f8-42e7-b0c4-5afc1244030d,"3892",Nexon,1fd7229b-046b-406e-b7d7-a6f8ccb72bb7,TRUE,FALSE,,,,"""2026-01-01 06:45:45.26""","""2026-01-01 06:45:45.26""",
+b747e07c-6e35-4b00-b606-89bf0e6de215,eba73a84-bfb1-4fee-9c00-8e67d14b35d11,9b325e9f-06f8-42e7-b0c4-5afc1244030d,"Nexon",Nexon,1fd7229b-046b-406e-b7d7-a6f8ccb72bb7,TRUE,FALSE,,,,"""2026-01-01 06:45:45.26""","""2026-01-01 06:45:45.26""",
+b747e07c-6e35-4b00-b606-89bf0e6de216,eba73a84-bfb1-4fee-9c00-8e67d14b35d11,9b325e9f-06f8-42e7-b0c4-5afc1244031d,"ACTIVA",ACTIVA,1fd7229b-046b-406e-b7d7-a6f8ccb72bb7,TRUE,FALSE,,,,"""2026-01-01 06:45:45.26""","""2026-01-01 06:45:45.26""",
+b6ad2848-62a5-4266-bbbb-6477522fde6f,eba73a84-bfb1-4fee-9c00-8e67d14b35d12,9b325e9f-06f8-42e7-b0c4-5afc1244030d,"Nexon",Nexon,1fd7229b-046b-406e-b7d7-a6f8ccb72bb7,TRUE,FALSE,,,,"""2026-01-01 06:45:45.26""","""2026-01-01 06:45:45.26""",

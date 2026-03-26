@@ -1,14 +1,17 @@
-import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { OrchestrationKeyValueStore } from './interface/orchestration-key-value-store.interface';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { OrchestrationKeyValueStoreService } from './orchestration-key-value-store.service';
 import { CreateOrchestrationKeyValueStoreDto, ListOrchestrationKeyValueStoreDto, UpdateOrchestrationKeyValueStoreDto } from './dto/key-value-store.dto';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 @Controller()
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class OrchestrationKeyValueStoreController {
   constructor(private readonly OrchestrationKeyValueStoreService: OrchestrationKeyValueStoreService) { }
 

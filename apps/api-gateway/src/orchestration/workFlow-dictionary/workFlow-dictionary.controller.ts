@@ -1,5 +1,5 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Put, Query, UseGuards, Req } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 
 import {
@@ -9,9 +9,13 @@ import {
   WorkflowDictionaryFilterDto,
 } from './dto/workFlow-dictionary.dto';
 import { WorkflowDictionaryService } from './workFlow-dictionary.service';
-
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
+import type { Request as ExpressRequest } from 'express';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 @ApiTags('WorkFlow Dictionary')
 @Controller('orchestration')
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class WorkflowDictionaryController {
   constructor(
     private readonly workflowDictionaryService: WorkflowDictionaryService,
@@ -26,8 +30,10 @@ export class WorkflowDictionaryController {
   })
   async createWorkFlowDictionary(
     @Body() dto: CreateWorkflowDictionaryDto,
+        @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
-    const data = await this.workflowDictionaryService.createWorkflowDictionary(dto);
+            const meta = extractMeta(req);
+    const data = await this.workflowDictionaryService.createWorkflowDictionary(dto,meta);
     const response = ResponseFactory.created(
       data,
       'Workflow dictionary created successfully',
@@ -44,8 +50,10 @@ export class WorkflowDictionaryController {
   })
   async getWorkFlowDictionary(
     @Param('id') id: string,
+            @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
-    const data = await this.workflowDictionaryService.getWorkflowDictionary(id);
+            const meta = extractMeta(req);
+    const data = await this.workflowDictionaryService.getWorkflowDictionary(id,meta);
     const response = ResponseFactory.success(
       data,
       'Workflow dictionary retrieved successfully',
@@ -63,11 +71,13 @@ export class WorkflowDictionaryController {
   async updateWorkFlowDictionary(
     @Param('id') id: string,
     @Body() dto: UpdateWorkflowDictionaryDto,
+            @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
+            const meta = extractMeta(req);
     const data = await this.workflowDictionaryService.updateWorkflowDictionary({
       ...dto,
       id,
-    });
+    },meta);
     const response = ResponseFactory.success(
       data,
       'Workflow dictionary updated successfully',
@@ -129,9 +139,11 @@ export class WorkflowDictionaryController {
   })
   async deleteWorkFlowDictionary(
     @Body() dto: DeleteWorkFlowDictionary,
+            @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
+        const meta = extractMeta(req);
     const result = await this.workflowDictionaryService.deleteWorkflowDictionaries(
-      dto,
+      dto,meta
     );
     const response = ResponseFactory.success(
       result,

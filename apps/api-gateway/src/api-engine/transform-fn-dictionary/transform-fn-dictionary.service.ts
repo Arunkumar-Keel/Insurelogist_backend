@@ -5,7 +5,7 @@ import type { ClientGrpc } from '@nestjs/microservices';
 
 
 interface IApiEngineServiceGrpc {
-   getTransformFnDictionary(data: { id: string }): Observable<transformFnDictionary>;
+   getTransformFnDictionary(data: { id: string ,meta?: Record<string, any>}): Observable<transformFnDictionary>;
     listTransformFnDictionary(data: { page: number; limit: number }): Observable<{
        items: transformFnDictionary[];
        total: number;
@@ -25,8 +25,8 @@ export class TransformFnDictionaryService {
     }
   
   
-  async getTransformFnDictionary(id: string) {
-      return await firstValueFrom(this.grpcService.getTransformFnDictionary({ id}));
+  async getTransformFnDictionary(id: string,meta?: Record<string, any>) {
+      return await firstValueFrom(this.grpcService.getTransformFnDictionary({ id,meta}));
     }
 
      async listTransformFnDictionary(pagination: {

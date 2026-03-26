@@ -9,8 +9,7 @@ import {
   CreateApiRegistryDto,
   UpdateApiRegistryDto,
 } from "./dto/api-registry.dto";
-import { ApiRegistry } from "./interface/api-registry.interface";
-import { InsurerRegistry } from "./interface/api-registry.interface";
+import { ApiRegistry, InsurerRegistry } from "./interface/api-registry.interface";
 import { buildQueryOptions } from "@app/shared/utils/query-utils";
 import { ApiEngineKeyValueStore } from "../api-engine-key-value-store/interface/api-engine-key-value-store.interface";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
@@ -18,14 +17,57 @@ import { safe } from "@app/shared/utils/safe-execute";
 
 @Injectable()
 export class ApiRegistryService {
-  private readonly repo: RepositoryService;
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
+    private readonly repo: RepositoryService,
+
     @Inject("LOGGER") private readonly logger: Logger
-  ) {
-    this.repo = new RepositoryService(prisma);
+  ) { }
+
+  private mapApiRegistry(item: any) {
+    if (!item) return null;
+
+    return {
+      id: item?.id,
+      iRegistryId: item?.iRegistryId,
+      name: item?.name,
+      code: item?.code,
+      description: item?.description,
+      gProductId: item?.gProductId,
+      gSubProductId: item?.gSubProductId,
+      apiStatusId: item?.apiStatusId,
+      isActive: item?.isActive,
+      createdBy: item?.createdBy,
+      createdAt: item?.createdAt,
+      updatedAt: item?.updatedAt,
+      insurerRegistry: item?.insurerRegistry
+        ? {
+          id: item?.insurerRegistry?.id,
+          name: item?.insurerRegistry?.name,
+          code: item?.insurerRegistry?.code,
+        }
+        : null,
+
+      productDetails: item.productDetails
+        ? {
+          id: item?.productDetails?.id,
+          keyName: item?.productDetails?.keyName,
+        }
+        : null,
+      apiStatus: item?.apiStatus ? {
+        id: item?.apiStatus?.id,
+        keyName: item?.apiStatus?.keyName
+
+      } : null,
+      subproductDetails: item?.subproductDetails
+        ? {
+          id: item?.subproductDetails?.id,
+          keyName: item?.subproductDetails?.keyName,
+        }
+        : null,
+    };
   }
 
   async createApiRegistry(
@@ -33,95 +75,96 @@ export class ApiRegistryService {
   ): Promise<any> {
     const { meta, ...dto } = payload;
     try {
-      const insurer = await this.repo.findFirst<InsurerRegistry>(
-        "insurerRegistry",
-        { id: dto.iRegistryId, isDeleted: false }
-      );
+      const [insurer, productData, subproductData, keyvaluestore, existingRegistry] =
+        await Promise.all([
+          this.repo.findFirst<InsurerRegistry>("insurerRegistry", {
+            id: dto.iRegistryId,
+            isDeleted: false,
+          }),
+          this.grpcValidator.verify(
+            "masters",
+            "GetGeneralKeyValueStore",
+            { id: dto.gProductId },
+            "product",
+            { returnData: true }
+          ),
+          dto.gSubProductId
+            ? this.grpcValidator.verify(
+              "masters",
+              "GetGeneralKeyValueStore",
+              { id: dto.gSubProductId },
+              "subproduct",
+              { returnData: true }
+            )
+            : Promise.resolve(null),
+          this.repo.findFirst<ApiEngineKeyValueStore>("apiEngineKeyValueStore", {
+            id: dto.apiStatusId,
+            isDeleted: false,
+          }),
+          this.repo.findFirst<ApiRegistry>("apiRegistry", {
+            code: dto.code,
+            iRegistryId: dto.iRegistryId,
+            isDeleted: false,
+          }),
+        ]);
 
-      if (!insurer) {
-        return ResponseFactory.notFound(
-          ResponseMessages.API_REGISTRY.INSURER_NOT_FOUND
-        );
-      }
-      const productData = await this.grpcValidator.verify(
-        "masters",
-        "GetGeneralKeyValueStore",
-        { id: dto.gProductId },
-        "product",
-        { returnData: true }
-      );
+      // ✅ Validate results
+      if (!insurer)
+        throw ResponseFactory.notFound(ResponseMessages.API_REGISTRY.INSURER_NOT_FOUND);
 
-      if (!productData) {
-        return ResponseFactory.notFound(
-          ResponseMessages.API_REGISTRY.PRODUCT_NOT_FOUND
-        );
-      }
-      const subproductData = await this.grpcValidator.verify(
-        "masters",
-        "GetGeneralKeyValueStore",
-        { id: dto.gSubProductId },
-        "subproduct",
-        { returnData: true }
-      );
+      if (!productData)
+        throw ResponseFactory.notFound(ResponseMessages.API_REGISTRY.PRODUCT_NOT_FOUND);
 
-      if (!subproductData) {
-        return ResponseFactory.notFound(
-          ResponseMessages.API_REGISTRY.PRODUCT_NOT_FOUND
-        );
-      }
-      const keyvaluestore = await this.repo.findFirst<ApiEngineKeyValueStore>(
-        "apiEngineKeyValueStore",
-        { id: dto.apiStatusId, isDeleted: false }
-      );
+      if (dto.gSubProductId && !subproductData)
+        throw ResponseFactory.notFound(ResponseMessages.API_REGISTRY.PRODUCT_NOT_FOUND);
 
-      if (!keyvaluestore) {
-        return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
-      }
-      const existingRegistry = await this.repo.findFirst<ApiRegistry>(
+      if (!keyvaluestore)
+        throw ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
+
+      if (existingRegistry)
+        throw ResponseFactory.conflict(ResponseMessages.API_REGISTRY.ALREADY_EXISTS);
+
+      const apiRegistry = await this.repo.create<ApiRegistry, Partial<ApiRegistry>>(
         "apiRegistry",
-        { code: dto.code, iRegistryId: dto.iRegistryId, isDeleted: false }
+        {
+          iRegistryId: dto.iRegistryId,
+          name: dto.name,
+          code: dto.code,
+          gProductId: dto.gProductId,
+          gSubProductId: dto.gSubProductId ?? undefined,
+          description: dto.description,
+          apiStatusId: dto.apiStatusId,
+          isActive: dto.isActive ?? true,
+          createdBy: meta?.createdBy,
+        }
       );
 
-      if (existingRegistry) {
-        return ResponseFactory.conflict(
-          ResponseMessages.API_REGISTRY.ALREADY_EXISTS
-        );
-      }
-      const newSchemaBinding = await this.repo.create<
-        ApiRegistry,
-        Partial<ApiRegistry>
-      >("apiRegistry", {
-        iRegistryId: dto.iRegistryId,
-        name: dto.name,
-        code: dto.code,
-        gProductId: dto.gProductId,
-        gSubProductId: dto.gSubProductId,
-        description: dto.description,
-        apiStatusId: dto.apiStatusId,
-        isActive: dto.isActive ?? true,
-        createdBy: meta?.createdBy,
-      });
+      this.logger.info(`Api Registry created successfully: ${apiRegistry.id}`);
 
-      this.logger.info(
-        `Api Registry created successfully: ${newSchemaBinding.id}`
-      );
       await this.auditHelper
         .log({
-          entityId: newSchemaBinding.id,
+          entityTypeId: "apiRegistry",
+          entityId: apiRegistry.id,
           actionDesc: "CREATE",
-          sourceService: "api-engine-service",
+          sourceService: "api-engine-svc",
           severity: "INFO",
           fullBeforeData: null,
-          fullAfterData: newSchemaBinding,
+          deltaData: apiRegistry,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: "DOMAIN",
         })
         .catch((err) => console.error("Audit log failed", err));
 
-      return newSchemaBinding;
+      return this.mapApiRegistry(apiRegistry);
+
     } catch (error) {
+      if (error?.statusCode || error?.status) throw error;
+
       this.logger.error({
         action: "CREATE_API_REGISTRY_ERROR",
         error: error.message,
@@ -130,8 +173,9 @@ export class ApiRegistryService {
 
       await this.auditHelper
         .log({
+          entityTypeId: "apiRegistry",
           actionDesc: "CREATE",
-          sourceService: "api-engine-service",
+          sourceService: "api-engine-svc",
           severity: "ERROR",
           fullBeforeData: null,
           fullAfterData: null,
@@ -139,45 +183,49 @@ export class ApiRegistryService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          metadata: { error: error.message, stack: error.stack },
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: "DOMAIN",
         })
         .catch((err) => console.error("Audit log failed", err));
 
-      throw error;
+      throw ResponseFactory.internalError(error.message);
     }
   }
 
   async getApiRegistry(id: string, meta?: any) {
     try {
-      const registry = await this.repo.findActiveById<any>("apiRegistry", 
+      const registry = await this.repo.findActiveById<any>("apiRegistry",
         id,
-       undefined,
-        { insurerRegistry: true ,apiStatus:true}
+        undefined,
+        { insurerRegistry: true, apiStatus: true }
       );
 
-      if (!registry|| registry.insurerRegistry?.isDeleted|| registry.apiStatus?.isDeleted) {
+      if (!registry || registry.insurerRegistry?.isDeleted || registry.apiStatus?.isDeleted) {
         return ResponseFactory.notFound(
           ResponseMessages.API_REGISTRY.NOT_FOUND
         );
       }
-    
-      const[ productData,subproductData] = await Promise.all([
-      registry.gProductId?safe  (this.grpcValidator.verify(
+
+      const [productData, subproductData] = await Promise.all([
+        registry.gProductId ? safe(this.grpcValidator.verify(
           "masters",
           "GetGeneralKeyValueStore",
           { id: registry.gProductId },
           "product",
           { returnData: true }
-        )) :null,
-      registry.gSubProductId ? safe
-        ( this.grpcValidator.verify(
-          "masters",
-          "GetGeneralKeyValueStore",
-          { id: registry.gSubProductId },
-          "subproduct",
-          { returnData: true }
-        )) :null,
+        )) : null,
+        registry.gSubProductId ? safe
+          (this.grpcValidator.verify(
+            "masters",
+            "GetGeneralKeyValueStore",
+            { id: registry.gSubProductId },
+            "subproduct",
+            { returnData: true }
+          )) : null,
       ]);
-       if (registry.gProductId && !productData) {
+      if (registry.gProductId && !productData) {
         return ResponseFactory.notFound(
           ResponseMessages.API_REGISTRY.NOT_FOUND
         );
@@ -192,33 +240,39 @@ export class ApiRegistryService {
         productDetails: productData ?? null,
         subproductDetails: subproductData ?? null,
       };
-      await this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'apiRegistry',
           entityId: registry.id,
           actionDesc: "VIEW",
-          sourceService: "api-engine-service",
+          sourceService: 'api-engine-svc',
           severity: "INFO",
           fullBeforeData: null,
-          fullAfterData: responseData,
+          deltaData: responseData,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
-      return responseData;
+          .catch((err) => console.error("Audit log failed", err));
+      }
+      const mappedApiRegistry = this.mapApiRegistry(responseData);
+      return mappedApiRegistry;
     } catch (error) {
       this.logger.error({
         action: "GET_API_REGISTRY_ERROR",
         error: error.message,
         stack: error.stack,
       });
-
-      await this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'apiRegistry',
+          entityId: id,
           actionDesc: "VIEW",
-          sourceService: "api-engine-service",
+          sourceService: 'api-engine-svc',
           severity: "ERROR",
           fullBeforeData: null,
           fullAfterData: null,
@@ -226,9 +280,13 @@ export class ApiRegistryService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          metadata: { error: error.message, stack: error.stack },
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch((err) => console.error("Audit log failed", err));
-
+          .catch((err) => console.error("Audit log failed", err));
+      }
       throw error;
     }
   }
@@ -334,9 +392,10 @@ export class ApiRegistryService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'apiRegistry',
           entityId: updatedRegistry.id,
           actionDesc: "UPDATE",
-          sourceService: "api-engine-service",
+          sourceService: 'api-engine-svc',
           severity: "INFO",
           fullBeforeData: existingRegistry,
           fullAfterData: updatedRegistry,
@@ -344,10 +403,14 @@ export class ApiRegistryService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
+      const mappedApiRegistry = this.mapApiRegistry(updatedRegistry);
 
-      return updatedRegistry;
+      return mappedApiRegistry;
     } catch (error) {
       this.logger.error({
         action: "UPDATE_API_REGISTRY_ERROR",
@@ -357,8 +420,10 @@ export class ApiRegistryService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'apiRegistry',
+          entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "api-engine-service",
+          sourceService: 'api-engine-svc',
           severity: "ERROR",
           fullBeforeData: null,
           fullAfterData: null,
@@ -366,6 +431,10 @@ export class ApiRegistryService {
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          metadata: { error: error.message, stack: error.stack },
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) => console.error("Audit log failed", err));
 
@@ -374,152 +443,164 @@ export class ApiRegistryService {
   }
 
 
-async listApiRegistry(pagination: {
-  page?: number;
-  limit?: number;
-  filters?: Record<string, any>;
-  sortBy?: string;
-  sortOrder?: "asc" | "desc";
-  searchTerm?: string;
-  dropdown?: boolean;
-}) {
-  const {
-    page = 1,
-    limit = 10,
-    filters = {},
-    sortBy = "createdAt",
-    sortOrder = "desc",
-    searchTerm,
-    dropdown = false,
-  } = pagination;
+  async listApiRegistry(pagination: {
+    page?: number;
+    limit?: number;
+    filters?: Record<string, any>;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
+    searchTerm?: string;
+    dropdown?: boolean;
+  }) {
+    try {
+      const {
+        page = 1,
+        limit = 10,
+        filters = {},
+        sortBy = "createdAt",
+        sortOrder = "desc",
+        searchTerm,
+        dropdown = false,
+      } = pagination;
 
-  const { where, orderBy, take, skip } = buildQueryOptions({
-    entityName: "apiRegistry",
-    filters,
-    searchTerm,
-    sortBy,
-    sortOrder,
-    page,
-    limit,
-    dropdown: false, 
-    deletedField: "isDeleted",
-  });
+      const { where, orderBy, take, skip } = buildQueryOptions({
+        entityName: "apiRegistry",
+        filters,
+        searchTerm,
+        sortBy,
+        sortOrder,
+        page,
+        limit,
+        dropdown: false,
+        deletedField: "isDeleted",
+      });
 
-  where.isDeleted = false;
+      where.isDeleted = false;
 
-  const query: any = {
-    where,
-    orderBy,
-    include: {
-      insurerRegistry: true,
-      apiStatus: true,
-    },
-  };
+      const query: any = {
+        where,
+        orderBy,
+        include: {
+          insurerRegistry: true,
+          apiStatus: true,
+        },
+      };
 
-  const disablePagination = !page || !limit || limit <= 0;
-  if (!dropdown && !disablePagination) {
-    query.take = take;
-    query.skip = skip;
-  }
-
-  const items = await this.repo.findAll<any>("apiRegistry", query);
-
- const validatedItems = (
-  await Promise.all(
-    items.map(async (item: any) => {
-      if (
-        !item.insurerRegistry ||
-        item.insurerRegistry.isDeleted ||
-        !item.apiStatus ||
-        item.apiStatus.isDeleted
-      ) {
-        return null;
+      const disablePagination = !page || !limit || limit <= 0;
+      if (!dropdown && !disablePagination) {
+        query.take = take;
+        query.skip = skip;
       }
 
-      let product: any = null;
-      let subproduct: any = null;
+      const items = await this.repo.findAll<any>("apiRegistry", query);
 
-      try {
-        if (item.gProductId) {
-          product = await this.grpcValidator.verify(
-            "masters",
-            "GetGeneralKeyValueStore",
-            { id: item.gProductId },
-            "product",
-            { returnData: true }
-          );
-        }
+      const validatedItems = (
+        await Promise.all(
+          items.map(async (item: any) => {
+            if (
+              !item.insurerRegistry ||
+              item.insurerRegistry.isDeleted ||
+              !item.apiStatus ||
+              item.apiStatus.isDeleted
+            ) {
+              return null;
+            }
 
-        if (item.gSubProductId) {
-          subproduct = await this.grpcValidator.verify(
-            "masters",
-            "GetGeneralKeyValueStore",
-            { id: item.gSubProductId },
-            "subproduct",
-            { returnData: true }
-          );
-        }
-      } catch {
-        return null;
-      }
+            let product: any = null;
+            let subproduct: any = null;
 
-      if ((item.gProductId && !product) || (item.gSubProductId && !subproduct)) {
-        return null;
-      }
+            try {
+              if (item.gProductId) {
+                product = await this.grpcValidator.verify(
+                  "masters",
+                  "GetGeneralKeyValueStore",
+                  { id: item.gProductId },
+                  "product",
+                  { returnData: true }
+                );
+              }
 
-      return { item, product, subproduct };
-    })
-  )
-).filter(Boolean) as { item: any; product: any; subproduct: any }[]; 
+              if (item.gSubProductId) {
+                subproduct = await this.grpcValidator.verify(
+                  "masters",
+                  "GetGeneralKeyValueStore",
+                  { id: item.gSubProductId },
+                  "subproduct",
+                  { returnData: true }
+                );
+              }
+            } catch {
+              return null;
+            }
 
-  const responseItems = dropdown
-    ? validatedItems.map(({ item }) => ({
-        id: item.id,
-        name: item.name,
-        code: item.code,
-      }))
-    : validatedItems.map(({ item, product, subproduct }) => ({
-        id: item.id,
-        name: item.name,
-        code: item.code,
-        description: item.description,
-        iRegistryId: item.iRegistryId,
-        gProductId: item.gProductId,
-        gSubProductId: item.gSubProductId,
-        apiStatusId: item.apiStatusId,
-        isActive: item.isActive,
-        createdBy: item.createdBy,
-        createdAt: item.createdAt,
-        updatedAt: item.updatedAt,
-        insurerRegistry: item.insurerRegistry
-          ? {
+            if ((item.gProductId && !product) || (item.gSubProductId && !subproduct)) {
+              return null;
+            }
+
+            return { item, product, subproduct };
+          })
+        )
+      ).filter(Boolean) as { item: any; product: any; subproduct: any }[];
+
+      const responseItems = dropdown
+        ? validatedItems.map(({ item }) => ({
+          id: item.id,
+          name: item.name,
+          code: item.code,
+        }))
+        : validatedItems.map(({ item, product, subproduct }) => ({
+          id: item.id,
+          name: item.name,
+          code: item.code,
+          description: item.description,
+          iRegistryId: item.iRegistryId,
+          gProductId: item.gProductId,
+          gSubProductId: item.gSubProductId,
+          apiStatusId: item.apiStatusId,
+          isActive: item.isActive,
+          createdBy: item.createdBy,
+          createdAt: item.createdAt,
+          updatedAt: item.updatedAt,
+          insurerRegistry: item.insurerRegistry
+            ? {
               id: item.insurerRegistry.id,
               gInsurerId: item.insurerRegistry.gInsurerId,
               lastCheckedAt: item.insurerRegistry.lastCheckedAt,
             }
-          : null,
-        apiStatus: item.apiStatus
-          ? {
+            : null,
+          apiStatus: item.apiStatus
+            ? {
               id: item.apiStatus.id,
               keyName: item.apiStatus.keyName,
             }
-          : null,
-        productDetails: product ? { id: product.id, keyName: product.keyName } : null,
-        subproductDetails: subproduct ? { id: subproduct.id, keyName: subproduct.keyName } : null,
-      }));
+            : null,
+          productDetails: product ? { id: product.id, keyName: product.keyName } : null,
+          subproductDetails: subproduct ? { id: subproduct.id, keyName: subproduct.keyName } : null,
+        }));
 
-  const total = responseItems.length;
+      const total = responseItems.length;
+      const mappedItems = responseItems?.map(item => this.mapApiRegistry(item)) ?? [];
+      return {
+        items: mappedItems,
+        total,
+        page,
+        limit,
+        totalPages: limit > 0 ? Math.ceil(total / limit) : 1,
+      };
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_API_REGISTRY_ERROR",
+          error: error.message,
+          stack: error.stack,
 
-  return {
-    items: responseItems,
-    total,
-    page,
-    limit,
-    totalPages: limit > 0 ? Math.ceil(total / limit) : 1,
-  };
-}
+        },
+        "Error occurred while listing api registry"
+      );
 
-
+      throw error;
+    }
+  }
 
   async deleteApiRegistry(ids: string[] | string, meta?: any) {
     try {
@@ -564,15 +645,19 @@ async listApiRegistry(pagination: {
         });
 
         await this.auditHelper.log({
+          entityTypeId: 'apiRegistry',
           entityId: foundIds.join(","),
           actionDesc: "DELETE",
-          sourceService: "api-engine-service",
+          sourceService: 'api-engine-svc',
           severity: "INFO",
-          fullAfterData: { deletedIds: foundIds },
+          deltaData: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         });
       });
 
@@ -593,15 +678,19 @@ async listApiRegistry(pagination: {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'apiRegistry',
           entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
-          sourceService: "api-engine-service",
+          sourceService: 'api-engine-svc',
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -610,4 +699,6 @@ async listApiRegistry(pagination: {
       throw error;
     }
   }
+
+
 }

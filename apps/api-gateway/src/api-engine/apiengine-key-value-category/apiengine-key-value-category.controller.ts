@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Body, Param, Query, Put, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Put, Req, UseGuards } from '@nestjs/common';
 import { ApiengineKeyValueCategoryService } from './apiengine-key-value-category.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateApiEngineKeyValueCategoryDto, ListApiEngineKeyValueCategoryFilterDto, UpdateApiEngineKeyValueCategoryDto } from './dto/apiengine-key-value-category.dto';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
@@ -8,7 +8,11 @@ import { ResponseMessages } from '@app/shared/utils/response-messages';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { ApiEnginekeyValueCategory } from './interface/api-engine-key-value-category.interface';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
+
 @Controller()
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class ApiengineKeyValueCategoryController {
   constructor(private readonly apiengineKeyValueCategoryService: ApiengineKeyValueCategoryService) { }
 

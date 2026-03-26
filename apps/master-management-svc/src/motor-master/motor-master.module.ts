@@ -6,9 +6,10 @@ import { MotorKeyValueStoreModule } from './motor-key-value-store/motor-key-valu
 import { MmvModule } from './mmv/mmv.module';
 import { BodyTypeModule } from './body-type/body-type.module';
 import { BodyStyleModule } from './body-style/body-style.module';
+import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
-imports:[MotorKeyValueCategoryModule,MotorKeyValueStoreModule,MmvModule, BodyTypeModule, BodyStyleModule],
+imports:[MotorKeyValueCategoryModule,MotorKeyValueStoreModule,MmvModule, BodyTypeModule, BodyStyleModule,PrismaModule],
   // imports: [BulkUploadModule],
   providers: [ PrismaService],  
 })

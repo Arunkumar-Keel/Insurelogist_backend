@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { MotorKeyValueCategoryService } from './motor-key-value-category.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import {  CreateMotorKeyValueCategoryDto, ListCategoryFilterDto, UpdateMotorKeyValueCategoryDto } from './dto/motor-key-value-category.dto';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
@@ -8,12 +8,16 @@ import { CategorykeyValue } from '../interfaces/motor-category-key-value.interfa
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller("reference")
+
 export class MotorKeyValueCategoryController {
   constructor(private readonly motorKeyValueCategoryService: MotorKeyValueCategoryService) { }
 
 
+  @ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
   @Post("motor/key-value-category")
   @ApiOperation({ summary: "Create a new category" })
   @ApiResponse({
@@ -50,6 +54,7 @@ export class MotorKeyValueCategoryController {
     return ResponseFactory.success(category, ResponseMessages.CATEGORY.FETCH_SUCCESS);
   }
 
+  
   @Get("motor/key-value-category")
   @ApiOperation({ summary: "List Category key Values with filters, pagination and sort" })
   @ApiResponse({
@@ -89,7 +94,8 @@ export class MotorKeyValueCategoryController {
     );
   }
 
-
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
   @Put("motor/key-value-category/:id")
   @ApiOperation({ summary: "Update a Category Key Value by ID" })
   @ApiResponse({
@@ -115,7 +121,8 @@ export class MotorKeyValueCategoryController {
     );
   }
 
-
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
   @Post("motor/key-value-category-delete")
   @ApiOperation({ summary: "Delete a Category Key Value by ID" })
   @ApiResponse({

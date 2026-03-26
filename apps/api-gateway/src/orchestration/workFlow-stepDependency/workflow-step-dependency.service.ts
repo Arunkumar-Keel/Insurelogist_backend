@@ -6,103 +6,102 @@ import {
   CreateWorkflowStepDependencyDto,
   UpdateWorkflowStepDependencyDto,
   DeleteWorkflowStepDependencyDto,
-  WorkflowStepDependencyFilterDto,
 } from './dto/workflow-StepDependency.dto';
 
 interface WorkflowStepDependencyGrpc {
-  CreateWorkflowStepDependency(data: any): Observable<any>;
-  GetWorkflowStepDependency(data: any): Observable<any>;
-  UpdateWorkflowStepDependency(data: any): Observable<any>;
+  CreateWorkflowStepDependency(data: any, meta?: Record<string, any>): Observable<any>;
+  GetWorkflowStepDependency(data: any, meta?: Record<string, any>): Observable<any>;
+  UpdateWorkflowStepDependency(data: any, meta?: Record<string, any>): Observable<any>;
   ListWorkflowStepDependencies(data: { page: number; limit: number }): Observable<{
-          items: any[];
-          total: number;
-          currentPage: number;
-          page: number;
-      }>;
-  DeleteWorkflowStepDependencies(data: any): Observable<any>;
+    items: any[];
+    total: number;
+    currentPage: number;
+    page: number;
+  }>;
+  DeleteWorkflowStepDependencies(data: any, meta?: Record<string, any>): Observable<any>;
 }
 
 @Injectable()
 export class WorkflowStepDependencyService implements OnModuleInit {
   private grpcService: WorkflowStepDependencyGrpc;
 
-  constructor(@Inject('ORCHESTRATION_SVC') private readonly client: ClientGrpc) {}
+  constructor(@Inject('ORCHESTRATION_SVC') private readonly client: ClientGrpc) { }
 
   onModuleInit() {
     this.grpcService = this.client.getService<WorkflowStepDependencyGrpc>('OrchestrationService');
   }
 
-  async createWorkflowStepDependency(dto: CreateWorkflowStepDependencyDto) {
+  async createWorkflowStepDependency(dto: CreateWorkflowStepDependencyDto, meta?: Record<string, any>) {
     const response = await firstValueFrom(
-      this.grpcService.CreateWorkflowStepDependency(dto)
+      this.grpcService.CreateWorkflowStepDependency(dto, meta)
     );
     return response
   }
 
-  async getWorkflowStepDependency(id: string) {
+  async getWorkflowStepDependency(id: string, meta?: Record<string, any>) {
     const response = await firstValueFrom(
-      this.grpcService.GetWorkflowStepDependency({ id })
+      this.grpcService.GetWorkflowStepDependency({ id, meta })
     );
-    
+
     return response;
   }
 
-  async updateWorkflowStepDependency(dto: UpdateWorkflowStepDependencyDto & { id: string }) {
-   
+  async updateWorkflowStepDependency(dto: UpdateWorkflowStepDependencyDto & { id: string }, meta?: Record<string, any>) {
+
     const response = await firstValueFrom(
-      this.grpcService.UpdateWorkflowStepDependency(dto)
+      this.grpcService.UpdateWorkflowStepDependency({ ...dto, meta })
     );
-    
+
     return response
   }
 
   async listWorkflowStepDependencies(pagination: {
-        page: number;
-        limit: number;
-        filters?: Record<string, any>;
-        sortBy?: string;
-        sortOrder?: "asc" | "desc";
-        searchTerm?: string;
-        dropdown?: boolean;
-    }) {
-        const {
-            page = 1,
-            limit = 10,
-            filters = {},
-            sortBy = "createdAt",
-            sortOrder = "desc",
-            searchTerm,
-            dropdown = false,
-        } = pagination;
+    page: number;
+    limit: number;
+    filters?: Record<string, any>;
+    sortBy?: string;
+    sortOrder?: "asc" | "desc";
+    searchTerm?: string;
+    dropdown?: boolean;
+  }) {
+    const {
+      page = 1,
+      limit = 10,
+      filters = {},
+      sortBy = "createdAt",
+      sortOrder = "desc",
+      searchTerm,
+      dropdown = false,
+    } = pagination;
 
-        const grpcPayload: any = {
-            page,
-            limit,
-            sortBy,
-            sortOrder,
-            searchTerm,
-            dropdown,
-            ...filters,
-        };
+    const grpcPayload: any = {
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      searchTerm,
+      dropdown,
+      ...filters,
+    };
     const res = await firstValueFrom(
       this.grpcService.ListWorkflowStepDependencies(grpcPayload)
     );
 
     const total = res.total ?? 0;
-        return {
-            items: res.items || [],
-            total: total,
-            currentPage: res.currentPage ?? page,
-            totalPages: res.page ?? (limit ? Math.ceil(total / limit) : 0),
-            limit,
-        };
-    }
+    return {
+      items: res.items || [],
+      total: total,
+      currentPage: res.currentPage ?? page,
+      totalPages: res.page ?? (limit ? Math.ceil(total / limit) : 0),
+      limit,
+    };
+  }
 
-  async deleteWorkflowStepDependencies(dto: DeleteWorkflowStepDependencyDto) {
+  async deleteWorkflowStepDependencies(dto: DeleteWorkflowStepDependencyDto, meta?: Record<string, any>) {
     const response = await firstValueFrom(
       this.grpcService.DeleteWorkflowStepDependencies({
         ids: dto.ids,
-        deleted_by: dto.deletedBy || 'user001',
+        meta
       })
     );
 

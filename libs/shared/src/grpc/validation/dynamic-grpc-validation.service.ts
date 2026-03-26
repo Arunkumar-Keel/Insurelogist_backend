@@ -3,6 +3,8 @@ import { status } from '@grpc/grpc-js';
 import { RpcException } from '@nestjs/microservices';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { GRPC_REGISTRATIONS } from '../client/grpc-registrations';
+import { IExecuteStepRequest, IExecuteStepResponse } from '@app/shared/interfaces/grpc-interface';
+// import { IExecuteStepRequest, IExecuteStepResponse } from '@app/shared/interfaces/grpc-interface';
 
 interface VerifyOptions {
   returnData?: boolean;
@@ -329,5 +331,90 @@ export class DynamicGrpcValidationService implements OnModuleInit {
 
   isServiceAvailable(serviceName: string): boolean {
     return this.grpcServices.has(serviceName);
+  }
+
+  /**
+   * ========================================
+   * ORCHESTRATION-SPECIFIC METHODS
+   * ========================================
+   */
+
+  /**
+   * Execute workflow step via gRPC
+   */
+  async executeWorkflowStep(
+    request: IExecuteStepRequest,
+  ): Promise<IExecuteStepResponse> {
+    this.logger.debug('Calling orchestration.ExecuteWorkflowStep', {
+      stepCode: request.stepCode,
+      stepInstanceId: request.stepInstanceId,
+    });
+
+    try {
+      const response = await this.execute<IExecuteStepResponse>(
+        'orchestration',
+        'ExecuteWorkflowStep',
+        request,
+      );
+
+      this.logger.debug('ExecuteWorkflowStep response received', {
+        stepCode: request.stepCode,
+        success: response.success,
+      });
+
+      return response;
+    } catch (error) {
+      this.logger.error('ExecuteWorkflowStep failed', {
+        stepCode: request.stepCode,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Get workflow step status
+   */
+  async getStepStatus(stepInstanceId: string): Promise<any> {
+    this.logger.debug('Calling orchestration.GetStepStatus', {
+      stepInstanceId,
+    });
+
+    try {
+      return await this.execute(
+        'orchestration',
+        'GetStepStatus',
+        { stepInstanceId },
+      );
+    } catch (error) {
+      this.logger.error('GetStepStatus failed', {
+        stepInstanceId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Get workflow status
+   */
+  async getWorkflowStatus(workflowInstanceId: string): Promise<any> {
+    this.logger.debug('Calling orchestration.GetWorkflowStatus', {
+      workflowInstanceId,
+    });
+
+    try {
+      return await this.execute(
+        'orchestration',
+        'GetWorkflowStatus',
+        { workflowInstanceId },
+      );
+    } catch (error) {
+      this.logger.error('GetWorkflowStatus failed', {
+        workflowInstanceId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
   }
 }

@@ -14,3 +14,22 @@ export enum WorkflowStepStatus {
   skipped = 'skipped',
   cancelled = 'cancelled',
 }
+
+export enum ScheduledJobStatus {
+  success = 'success',
+  failed = 'failed',
+  skipped = 'skipped',
+  running = 'running',
+}
+
+export enum KeyType {
+  rsa_public = 'rsa_public',
+  rsa_private = 'rsa_private',
+  aes_symmetric = 'aes_symmetric',
+  signing_key = 'signing_key',
+}
+
+export enum KeyOwner {
+  self = 'self',
+  provider = 'provider',
+}

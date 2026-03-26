@@ -53,7 +53,9 @@ export class CreateLeadDto {
   @IsOptional()
   @IsDateString()
   dateOfBirth?: Date;
-
+ @ApiProperty({ example: 'posp' })
+  @IsString()
+  pospType: string;
   // -------- Meta --------
   @ApiProperty()
   @IsOptional()
@@ -126,7 +128,10 @@ export class UpdateLeadDto {
   @IsOptional()
   @IsDateString()
   dateOfBirth?: Date;
-
+ @ApiPropertyOptional({ example: 'posp' })
+  @IsOptional()
+  @IsString()
+  pospType: string;
   // -------- Meta --------
   @ApiPropertyOptional()
   @IsString()

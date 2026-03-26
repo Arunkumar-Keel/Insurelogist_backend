@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { RpcException } from "@nestjs/microservices";
 import { PrismaService } from "../../prisma/prisma.service";
 import {
@@ -8,19 +8,22 @@ import {
 import { ResponseFactory } from "@app/shared";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
+import type { Logger } from "pino";
 
 @Injectable()
 export class InsurerBankBranchService {
-  private readonly repo: RepositoryService;
 
   constructor(
-    private readonly prisma: PrismaService,
-    private readonly grpcValidator: DynamicGrpcValidationService
+    private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly auditHelper: AuditPublisher,
+    private readonly repo: RepositoryService,
+
+    @Inject("LOGGER") private readonly logger: Logger
   ) {
-    this.repo = new RepositoryService(prisma);
   }
 
-  async createBankBranch(dto: CreateInsurerBankBranchDto) {
+  async createBankBranch(dto: CreateInsurerBankBranchDto, meta?: any) {
     try {
       // Validate iBankId and check if gInsurerId matches
       const insurerBank: any = await this.repo.findUnique("insurerBank", {
@@ -33,18 +36,6 @@ export class InsurerBankBranchService {
         );
       }
 
-      if (insurerBank?.gInsurerId !== dto.gInsurerId) {
-        throw ResponseFactory.validationError(
-          [
-            {
-              code: "INSURER_MISMATCH",
-              message: `gInsurerId ${dto.gInsurerId} does not match with the insurerId ${insurerBank?.gInsurerId} of the selected Insurer Bank`,
-              field: "gInsurerId",
-            },
-          ],
-          "Validation failed: Insurer ID mismatch"
-        );
-      }
 
       const [gInsurer, gBranch] = await Promise.all([
         this.grpcValidator.verify(
@@ -62,6 +53,48 @@ export class InsurerBankBranchService {
           { returnData: true }
         ),
       ]);
+      const duplicate: any = await this.repo.findFirst("insurerBankBranch", {
+        gInsurerId: dto.gInsurerId,
+        isDeleted: false,
+        OR: [
+          { gBankBranchId: dto.gBankBranchId },
+          { code: dto.code },
+          { name: dto.name },
+          ...(dto.branchCode ? [{ branchCode: dto.branchCode }] : []),
+        ],
+      });
+
+      if (duplicate) {
+        if (duplicate.gBankBranchId === dto.gBankBranchId) {
+          throw ResponseFactory.conflict(
+            "Bank branch already mapped to this insurer"
+          );
+        }
+
+        if (duplicate.code === dto.code) {
+          throw ResponseFactory.conflict(
+            "Branch code already exists for this insurer"
+          );
+        }
+
+        if (
+          duplicate.name?.trim().toLowerCase() ===
+          dto.name?.trim().toLowerCase()
+        ) {
+          throw ResponseFactory.conflict(
+            "Branch name already exists for this insurer"
+          );
+        }
+
+        if (
+          dto.branchCode &&
+          duplicate.branchCode === dto.branchCode
+        ) {
+          throw ResponseFactory.conflict(
+            "Branch IFSC / branchCode already exists for this insurer"
+          );
+        }
+      }
 
       const create: any = await this.repo.create("insurerBankBranch", {
         gInsurerId: dto.gInsurerId,
@@ -74,6 +107,23 @@ export class InsurerBankBranchService {
         isDeleted: false,
         createdBy: dto.createdBy,
       });
+      await this.auditHelper
+        .log({
+          entityTypeId: 'insurerBankBranch',
+          entityId: create.id,
+          actionDesc: "CREATE",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          deltaData: create,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
 
       return ResponseFactory.created(
         {
@@ -84,39 +134,95 @@ export class InsurerBankBranchService {
         },
         "Bank branch created successfully"
       );
+
     } catch (error) {
       if (error instanceof RpcException) {
         throw error;
       }
+      await this.auditHelper
+        .log({
+          entityTypeId: 'insurerBankBranch',
+          actionDesc: "CREATE",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
+
       ResponseFactory.internalError(
         `Failed to create bank branch: ${error.message}`
       );
     }
   }
 
-  async getBankBranch(id: string) {
-    const bankBranch = await this.repo.findUnique("insurerBankBranch", {
+  async getBankBranch(id: string, meta?: any) {
+    try {
+      const bankBranch = await this.repo.findUnique("insurerBankBranch", {
+        where: { id, isDeleted: false },
+      });
+
+      if (!bankBranch) {
+        throw ResponseFactory.notFound(`Bank Branch with ID ${id} not found`);
+      }
+
+      const enriched = await this.enrichWithNames(bankBranch);
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerBankBranch',
+          entityId: bankBranch.id,
+          actionDesc: "VIEW",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          deltaData: enriched,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+          .catch((err) => console.error("Audit log failed", err));
+      }
+      return enriched
+
+    } catch (error) {
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerBankBranch',
+          entityId: id,
+          actionDesc: "VIEW",
+          sourceService: "motor-insurance-svc",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+          .catch((err) => console.error("Audit log failed", err));
+      }
+      throw error
+    }
+  }
+
+  async updateBankBranch(id: string, dto: UpdateInsurerBankBranchDto, meta?: any) {
+    const existing: any = await this.repo.findUnique("insurerBankBranch", {
       where: { id, isDeleted: false },
     });
 
-    if (!bankBranch) {
-      throw ResponseFactory.notFound(`Bank Branch with ID ${id} not found`);
-    }
-
-    const enriched = await this.enrichWithNames(bankBranch);
-    return ResponseFactory.success(
-      enriched,
-      "Bank branch retrieved successfully"
-    );
-  }
-
-  async updateBankBranch(dto: { id: string } & UpdateInsurerBankBranchDto) {
-    const existing: any = await this.repo.findUnique("insurerBankBranch", {
-      where: { id: dto.id, isDeleted: false },
-    });
-
     if (!existing) {
-      throw ResponseFactory.notFound(`Bank Branch with ID ${dto.id} not found`);
+      throw ResponseFactory.notFound(`Bank Branch with ID ${id} not found`);
     }
 
     try {
@@ -170,7 +276,7 @@ export class InsurerBankBranchService {
 
       const updated = await this.repo.update(
         "insurerBankBranch",
-        { id: dto.id },
+        { id },
         {
           gInsurerId: dto.gInsurerId ?? existing?.gInsurerId,
           gBankBranchId: dto.gBankBranchId ?? existing?.gBankBranchId,
@@ -185,11 +291,48 @@ export class InsurerBankBranchService {
       );
 
       const enriched = await this.enrichWithNames(updated);
+      await this.auditHelper
+        .log({
+          entityTypeId: 'insurerBankBranch',
+          entityId: updated.id,
+          actionDesc: "UPDATE",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          fullAfterData: updated,
+          fullBeforeData: existing,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
+
       return ResponseFactory.success(
         enriched,
         "Bank branch updated successfully"
       );
     } catch (error) {
+      await this.auditHelper
+        .log({
+          entityTypeId: 'insurerBankBranch',
+          entityId: id,
+          actionDesc: "UPDATE",
+          sourceService: "motor-insurance-svc",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
+
       if (error instanceof RpcException) {
         throw error;
       }
@@ -205,8 +348,14 @@ export class InsurerBankBranchService {
     searchTerm?: string;
     sortBy?: string;
     sortOrder?: "asc" | "desc";
-    active?: boolean;
+    isActive?: boolean;
     dropdown?: boolean;
+    gInsurerId?: string;
+    gBankBranchId?: string;
+    iBankId?: string;
+    code?: string;
+    name?: string;
+    branchCode?: string;
   }) {
     try {
       const {
@@ -215,8 +364,14 @@ export class InsurerBankBranchService {
         searchTerm,
         sortBy = "createdAt",
         sortOrder = "desc",
-        active,
+        isActive,
         dropdown = false,
+        gInsurerId,
+        gBankBranchId,
+        iBankId,
+        code,
+        name,
+        branchCode,
       } = filters;
       const skip = (page - 1) * limit;
 
@@ -234,7 +389,15 @@ export class InsurerBankBranchService {
 
       const where: any = { isDeleted: false };
 
-      if (active !== undefined) where.isActive = active;
+      if (isActive !== undefined) where.isActive = isActive;
+      if (gInsurerId) where.gInsurerId = gInsurerId;
+      if (gBankBranchId) where.gBankBranchId = gBankBranchId;
+      if (iBankId) where.iBankId = iBankId;
+      if (code) where.code = { contains: code, mode: "insensitive" };
+      if (name) where.name = { contains: name, mode: "insensitive" };
+      if (branchCode)
+        where.branchCode = { contains: branchCode, mode: "insensitive" };
+
       if (searchTerm) {
         where.OR = [
           { name: { contains: searchTerm, mode: "insensitive" } },
@@ -246,63 +409,63 @@ export class InsurerBankBranchService {
       const [items, totalItems]: any = await Promise.all([
         dropdown
           ? this.repo.findAll("insurerBankBranch", {
-              skip,
-              take: limit,
-              where,
-              orderBy: { [orderField]: orderDirection },
-              select: {
-                id: true,
-                gInsurerId: true,
-                gBankBranchId: true,
-                code: true,
-                name: true,
-                branchCode: true,
-                iBankId: true,
-                insurerBank: {
-                  select: {
-                    id: true,
-                    name: true,
-                  },
+            skip,
+            take: limit,
+            where,
+            orderBy: { [orderField]: orderDirection },
+            select: {
+              id: true,
+              gInsurerId: true,
+              gBankBranchId: true,
+              code: true,
+              name: true,
+              branchCode: true,
+              iBankId: true,
+              insurerBank: {
+                select: {
+                  id: true,
+                  name: true,
                 },
               },
-            })
+            },
+          })
           : this.repo.findAll("insurerBankBranch", {
-              skip,
-              take: limit,
-              where,
-              orderBy: { [orderField]: orderDirection },
-              include: {
-                insurerBank: {
-                  select: {
-                    id: true,
-                    name: true,
-                  },
+            skip,
+            take: limit,
+            where,
+            orderBy: { [orderField]: orderDirection },
+            include: {
+              insurerBank: {
+                select: {
+                  id: true,
+                  name: true,
                 },
               },
-            }),
+            },
+          }),
         this.repo.count("insurerBankBranch", where),
       ]);
 
       // Enrich items with names if not dropdown
       const enrichedItems = dropdown
         ? items.map((item) => ({
-            id: item.id,
-            gInsurerId: item.gInsurerId,
-            gBankBranchId: item.gBankBranchId,
-            code: item.code,
-            name: item.name,
-            branchCode: item.branchCode,
-            iBankId: item.iBankId,
-            iBankName: item.insurerBank?.name || null,
-          }))
+          id: item.id,
+          gInsurerId: item.gInsurerId,
+          gBankBranchId: item.gBankBranchId,
+          code: item.code,
+          name: item.name,
+          branchCode: item.branchCode,
+          iBankId: item.iBankId,
+          iBankName: item.insurerBank?.name || null,
+        }))
         : await Promise.all(
-            items.map((item) =>
-              this.enrichWithNames({
-                ...item,
-                iBankName: item.insurerBank?.name || null,
-              })
-            )
-          );
+          items.map((item) =>
+            this.enrichWithNames({
+              ...item,
+              iBankName: item.insurerBank?.name || null,
+            })
+          )
+        );
 
       return { items: enrichedItems, totalItems };
     } catch (error) {
@@ -312,7 +475,8 @@ export class InsurerBankBranchService {
     }
   }
 
-  async deleteBankBranch(ids: string[]) {
+  async deleteBankBranch(ids: string[], meta?: any) {
+
     const existing: any = await this.repo.findAll("insurerBankBranch", {
       where: {
         id: { in: ids },
@@ -320,9 +484,9 @@ export class InsurerBankBranchService {
       },
       select: { id: true },
     });
+    const foundIds = existing.map((item) => item.id);
 
     if (existing.length !== ids.length) {
-      const foundIds = existing.map((item) => item.id);
       const notFoundIds = ids.filter((id) => !foundIds.includes(id));
       throw ResponseFactory.notFound(
         `Bank Branch(es) with ID(s) ${notFoundIds.join(", ")} not found or already deleted`
@@ -338,9 +502,44 @@ export class InsurerBankBranchService {
           deletedAt: new Date(),
         }
       );
+      await this.auditHelper
+        .log({
+          entityTypeId: 'insurerBankBranch',
+          entityId: foundIds.join(','),
+          actionDesc: 'DELETE',
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          deltaData: { deletedIds: foundIds },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
 
       return { deleted: ids.length, ids };
     } catch (error) {
+      await this.auditHelper
+        .log({
+          entityTypeId: 'insurerBankBranch',
+          entityId: Array.isArray(ids) ? ids.join(",") : ids,
+          actionDesc: "DELETE",
+          sourceService: "motor-insurance-svc",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error("Audit log failed", err));
+
       ResponseFactory.internalError(
         `Failed to delete bank branches: ${error.message}`
       );
@@ -397,4 +596,7 @@ export class InsurerBankBranchService {
       };
     }
   }
+
+
+
 }

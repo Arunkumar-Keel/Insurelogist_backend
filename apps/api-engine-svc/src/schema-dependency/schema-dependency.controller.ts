@@ -8,7 +8,7 @@ export class SchemaDependencyController {
   constructor(private readonly schemaDependencyService: SchemaDependencyService) {}
 
    @GrpcMethod('ApiEngineService', 'CreateSchemaDependency')
-     async createSchemaDependency(data: CreateSchemaDependencyDto) {
+     async createSchemaDependency(data: CreateSchemaDependencyDto & { meta?: any }) {
  
    const newschema= await this.schemaDependencyService.createSchemaDependency(data,
      );
@@ -17,20 +17,21 @@ export class SchemaDependencyController {
      }
 
        @GrpcMethod('ApiEngineService', 'GetSchemaDependency')
-         async getSchemaDependency({ id }: { id: string }) {
-           const mapping = await this.schemaDependencyService.getSchemaDependency(id);
+         async getSchemaDependency(payload: { id: string; meta?: any }) {
+            const { id, meta } = payload;
+           const mapping = await this.schemaDependencyService.getSchemaDependency(id,meta);
            return mapping;
          }
        
          @GrpcMethod('ApiEngineService', 'UpdateSchemaDependency')
-         async updateSchemaDependency(data: { id: string } & UpdateSchemaDependencyDto) {
+         async updateSchemaDependency(data: { id: string;meta?:any } & UpdateSchemaDependencyDto) {
            const { id, ...dto } = data;
            const field = await this.schemaDependencyService.updateSchemaDependency(id, dto);
          return field;
          }
        
          @GrpcMethod('ApiEngineService', 'DeleteSchemaDependency')
-         async deleteSchemaDependency(data: { ids: string[] }) {
+         async deleteSchemaDependency(data: { ids: string[],meta?:any }) {
            await this.schemaDependencyService.deleteSchemaDependency(data.ids); return {};
          }
        

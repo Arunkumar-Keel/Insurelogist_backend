@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Param, Post, Put, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiEndpointsService } from './api-endpoints.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ApiEndPoint } from './interface/api-endpoints.interface';
@@ -8,8 +8,11 @@ import { CreateApiEndPointDto, ListApiEndPointDto, UpdateApiEndPointDto } from '
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @Controller()
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class ApiEndpointsController {
   constructor(private readonly apiEndpointsService: ApiEndpointsService) { }
   @Post("api-engine/api-endpoint")

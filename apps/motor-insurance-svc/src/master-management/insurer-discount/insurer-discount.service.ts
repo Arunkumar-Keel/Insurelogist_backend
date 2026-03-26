@@ -13,16 +13,14 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 
 @Injectable()
 export class InsurerDiscountService {
-  private readonly repo: RepositoryService;
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly repo: RepositoryService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
     @Inject("LOGGER") private readonly logger: Logger
-  ) {
-    this.repo = new RepositoryService(prisma);
-  }
+  ) { }
 
   async createInsurerDiscount(
     payload: { meta?: any } & CreateInsurerDiscountDto
@@ -89,15 +87,19 @@ export class InsurerDiscountService {
 
         await this.auditHelper
           .log({
+            entityTypeId: 'insurerDiscount',
             entityId: create.id,
             actionDesc: "CREATE",
-            sourceService: "master-service",
+            sourceService: "motor-insurance-svc",
             severity: "INFO",
-            fullAfterData: { ...create, mapping: discountMap },
+            deltaData: { ...create, mapping: discountMap },
             requestId: meta?.requestId,
             correlationId: meta?.correlationId,
             ipAddress: meta?.ipAddress,
             userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: 'DOMAIN',
           })
           .catch((err) =>
             this.logger.error({
@@ -130,14 +132,18 @@ export class InsurerDiscountService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerDiscount',
           actionDesc: "CREATE",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -187,22 +193,26 @@ export class InsurerDiscountService {
       if (enriched.gDiscountId && !enriched.gDiscountName) {
         return ResponseFactory.notFound(`Discount with ID ${id} not found`);
       }
-      await this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerDiscount',
           entityId: discount.id,
           actionDesc: "VIEW",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          fullAfterData: discount,
+          deltaData: discount,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
-
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       return this.enrichWithNames(discount);
     } catch (error) {
       this.logger.error({
@@ -211,22 +221,26 @@ export class InsurerDiscountService {
         meta,
         error: error.message,
       });
-
-      await this.auditHelper
-        .log({
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerDiscount',
+          entityId: id,
           actionDesc: "VIEW",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
-
+          .catch((err) =>
+            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          );
+      }
       throw error;
     }
   }
@@ -240,123 +254,178 @@ export class InsurerDiscountService {
     searchTerm?: string,
     dropdown = false
   ) {
-    const validatedPage = Math.max(1, Number(page) || 1);
-    const validatedLimit = Math.max(1, Number(limit) || 10);
+    try {
+      const validatedPage = Math.max(1, Number(page) || 1);
+      const validatedLimit = Math.max(1, Number(limit) || 10);
 
-    const { where, orderBy, take, skip, select } = buildQueryOptions({
-      entityName: "insurerdiscount",
-      filters,
-      sortBy,
-      sortOrder,
-      searchTerm,
-      page: validatedPage,
-      limit: dropdown ? 50 : validatedLimit,
-      dropdown,
-    });
+      const { where, orderBy, take, skip, select } = buildQueryOptions({
+        entityName: "insurerdiscount",
+        filters,
+        sortBy,
+        sortOrder,
+        searchTerm,
+        page: validatedPage,
+        limit: dropdown ? 50 : validatedLimit,
+        dropdown,
+      });
 
-    const finalWhere = {
-      ...where,
-      isDeleted: false,
-    };
+      const finalWhere = {
+        ...where,
+        isDeleted: false,
+      };
 
-    if (dropdown) {
-      const queryOptions: any = {
+      if (dropdown) {
+        const queryOptions: any = {
+          where: finalWhere,
+          orderBy,
+          skip,
+          take,
+        };
+
+        if (select) {
+          queryOptions.select = {
+            ...select,
+            mappings: {
+              where: { isDeleted: false },
+              take: 1,
+              select: {
+                gProductId: true,
+                gPolicyTypeId: true,
+              },
+            },
+          };
+        } else {
+          queryOptions.select = {
+            id: true,
+            name: true,
+            gInsurerId: true,
+            gDiscountId: true,
+            mappings: {
+              where: { isDeleted: false },
+              take: 1,
+              select: {
+                gProductId: true,
+                gPolicyTypeId: true,
+              },
+            },
+          };
+        }
+
+        const items = await this.prisma.insurerDiscount.findMany(queryOptions);
+
+        const processedItems = (
+          await Promise.all(
+            items.map(async (item: any) => {
+              try {
+                const mapping = item.mappings?.[0];
+
+                const validations = await Promise.all([
+                  this.grpcValidator.verify(
+                    "masters",
+                    "GetInsurer",
+                    { id: item.gInsurerId },
+                    "insurer master",
+                    { returnData: true }
+                  ).catch(() => null),
+
+                  this.grpcValidator.verify(
+                    "masters",
+                    "GetGeneralDiscount",
+                    { id: item.gDiscountId },
+                    "general discount",
+                    { returnData: true }
+                  ).catch(() => null),
+
+                  mapping?.gProductId
+                    ? this.grpcValidator.verify(
+                      "masters",
+                      "GetGeneralKeyValueStore",
+                      { id: mapping.gProductId },
+                      "product",
+                      { returnData: true }
+                    ).catch(() => null)
+                    : Promise.resolve(null),
+
+                  mapping?.gPolicyTypeId
+                    ? this.grpcValidator.verify(
+                      "masters",
+                      "GetGeneralKeyValueStore",
+                      { id: mapping.gPolicyTypeId },
+                      "policy type",
+                      { returnData: true }
+                    ).catch(() => null)
+                    : Promise.resolve(null),
+                ]);
+
+                const [insurer, discount, product, policyType] = validations;
+
+                if (!insurer || !discount) {
+                  return null;
+                }
+
+                if (mapping?.gProductId && !product) {
+                  return null;
+                }
+
+                if (mapping?.gPolicyTypeId && !policyType) {
+                  return null;
+                }
+
+                return { id: item.id, name: item.name };
+              } catch {
+                return null;
+              }
+            })
+          )
+        ).filter(Boolean);
+
+        return {
+          items: processedItems,
+          total: processedItems.length,
+          currentPage: 0,
+          totalPages: 0,
+        };
+      }
+
+
+      const queryOptions = {
         where: finalWhere,
         orderBy,
         skip,
         take,
+        include: {
+          mappings: {
+            where: { isDeleted: false },
+            take: 1,
+          },
+        },
       };
 
-      if (select) {
-        queryOptions.select = {
-          ...select,
-          mappings: {
-            where: { isDeleted: false },
-            take: 1,
-            select: {
-              gProductId: true,
-              gPolicyTypeId: true,
-            },
-          },
-        };
-      } else {
-        queryOptions.select = {
-          id: true,
-          name: true,
-          gInsurerId: true,
-          gDiscountId: true,
-          mappings: {
-            where: { isDeleted: false },
-            take: 1,
-            select: {
-              gProductId: true,
-              gPolicyTypeId: true,
-            },
-          },
-        };
-      }
+      const [items, totalCount] = await this.prisma.$transaction([
+        this.prisma.insurerDiscount.findMany(queryOptions),
+        this.prisma.insurerDiscount.count({ where: finalWhere }),
+      ]);
 
-      const items = await this.prisma.insurerDiscount.findMany(queryOptions);
-
+      // Enrich and filter the fetched page
       const processedItems = (
         await Promise.all(
           items.map(async (item: any) => {
             try {
-              const mapping = item.mappings?.[0];
+              const enriched = await this.enrichWithNames(item);
 
-              const validations = await Promise.all([
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetInsurer",
-                  { id: item.gInsurerId },
-                  "insurer master",
-                  { returnData: true }
-                ).catch(() => null),
-
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetGeneralDiscount",
-                  { id: item.gDiscountId },
-                  "general discount",
-                  { returnData: true }
-                ).catch(() => null),
-
-                mapping?.gProductId
-                  ? this.grpcValidator.verify(
-                    "masters",
-                    "GetGeneralKeyValueStore",
-                    { id: mapping.gProductId },
-                    "product",
-                    { returnData: true }
-                  ).catch(() => null)
-                  : Promise.resolve(null),
-
-                mapping?.gPolicyTypeId
-                  ? this.grpcValidator.verify(
-                    "masters",
-                    "GetGeneralKeyValueStore",
-                    { id: mapping.gPolicyTypeId },
-                    "policy type",
-                    { returnData: true }
-                  ).catch(() => null)
-                  : Promise.resolve(null),
-              ]);
-
-              const [insurer, discount, product, policyType] = validations;
-
-              if (!insurer || !discount) {
+              if (!enriched?.gInsurerName || !enriched?.gDiscountName) {
                 return null;
               }
 
-              if (mapping?.gProductId && !product) {
+              if (enriched.gProductId && !enriched.gProductName) {
                 return null;
               }
 
-              if (mapping?.gPolicyTypeId && !policyType) {
+              if (enriched.gPolicyTypeId && !enriched.gPolicyTypeName) {
                 return null;
               }
 
-              return { id: item.id, name: item.name };
+              return enriched;
             } catch {
               return null;
             }
@@ -364,67 +433,28 @@ export class InsurerDiscountService {
         )
       ).filter(Boolean);
 
+      const total = processedItems.length;
       return {
         items: processedItems,
-        total: processedItems.length,
-        currentPage: 0,
-        totalPages: 0,
+        total,
+        currentPage: validatedPage,
+        totalPages: Math.ceil(totalCount / validatedLimit),
       };
-    }
-
-   
-    const queryOptions = {
-      where: finalWhere,
-      orderBy,
-      skip,
-      take,
-      include: {
-        mappings: {
-          where: { isDeleted: false },
-          take: 1,
+    } catch (error) {
+      this.logger.error(
+        {
+          action: "LIST_INSURER_DISCOUNTS_ERROR",
+          error: error.message,
+          stack: error.stack,
+          filters,
+          page,
+          limit,
         },
-      },
-    };
+        "Error occurred while listing insurer discount"
+      );
 
-    const [items, totalCount] = await this.prisma.$transaction([
-      this.prisma.insurerDiscount.findMany(queryOptions),
-      this.prisma.insurerDiscount.count({ where: finalWhere }),
-    ]);
-
-    // Enrich and filter the fetched page
-    const processedItems = (
-      await Promise.all(
-        items.map(async (item: any) => {
-          try {
-            const enriched = await this.enrichWithNames(item);
-
-            if (!enriched?.gInsurerName || !enriched?.gDiscountName) {
-              return null;
-            }
-
-            if (enriched.gProductId && !enriched.gProductName) {
-              return null;
-            }
-
-            if (enriched.gPolicyTypeId && !enriched.gPolicyTypeName) {
-              return null;
-            }
-
-            return enriched;
-          } catch {
-            return null;
-          }
-        })
-      )
-    ).filter(Boolean);
-
-    const total = processedItems.length;
-    return {
-      items: processedItems,
-      total,
-      currentPage: validatedPage,
-      totalPages: Math.ceil(totalCount / validatedLimit),
-    };
+      throw error;
+    }
   }
 
   async updateInsurerDiscount(
@@ -432,15 +462,21 @@ export class InsurerDiscountService {
     dto: UpdateInsurerDiscountDto,
     meta?: any
   ) {
-    const existing: any = await this.repo.findFirst("insurerDiscount", {
-      where: { id, isDeleted: false },
-      include: {
+    const existing = await this.repo.findFirst<any>(
+      "insurerDiscount",
+      {
+        id,
+        isDeleted: false,
+      },
+      undefined,
+      {
         mappings: {
           where: { isDeleted: false },
           take: 1,
         },
-      },
-    });
+      }
+    );
+
 
     if (!existing) {
       throw ResponseFactory.notFound(`Discount with ID ${id} not found`);
@@ -490,16 +526,17 @@ export class InsurerDiscountService {
       dto.name &&
       dto.name.trim().toLowerCase() !== existing.name.trim().toLowerCase()
     ) {
-      const duplicate: any = await this.repo.findFirst("insurerDiscount", {
-        where: {
+      const duplicate = await this.repo.findFirst<any>(
+        "insurerDiscount",
+        {
           name: {
             equals: dto.name,
             mode: "insensitive",
           },
           isDeleted: false,
           id: { not: id },
-        },
-      });
+        }
+      );
 
       if (duplicate) {
         throw ResponseFactory.conflict(
@@ -570,9 +607,10 @@ export class InsurerDiscountService {
 
         await this.auditHelper
           .log({
+            entityTypeId: 'insurerDiscount',
             entityId: id,
             actionDesc: "UPDATE",
-            sourceService: "master-service",
+            sourceService: "motor-insurance-svc",
             severity: "INFO",
             fullBeforeData: existing,
             fullAfterData: { ...updated, mapping: updatedMapping },
@@ -580,6 +618,9 @@ export class InsurerDiscountService {
             correlationId: meta?.correlationId,
             ipAddress: meta?.ipAddress,
             userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: 'DOMAIN',
           })
           .catch((err) =>
             this.logger.error({
@@ -608,15 +649,19 @@ export class InsurerDiscountService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerDiscount',
           entityId: id,
           actionDesc: "UPDATE",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -688,15 +733,19 @@ export class InsurerDiscountService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerDiscount',
           entityId: foundIds.join(","),
           actionDesc: "DELETE",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "INFO",
-          metadata: { deletedIds: foundIds },
+          deltaData: { deletedIds: foundIds },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -715,14 +764,19 @@ export class InsurerDiscountService {
 
       await this.auditHelper
         .log({
+          entityTypeId: 'insurerDiscount',
+          entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
-          sourceService: "master-service",
+          sourceService: "motor-insurance-svc",
           severity: "ERROR",
-          metadata: { error: error.message },
+          metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
         })
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
@@ -831,4 +885,6 @@ export class InsurerDiscountService {
       };
     }
   }
+
+
 }

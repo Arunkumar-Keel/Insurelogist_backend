@@ -16,54 +16,144 @@ export class LeadService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
-    private readonly httpService: HttpService
+    private readonly httpService: HttpService,
   ) {
     this.repo = new RepositoryService(prisma);
   }
+  private getPospUrl(pospType: string, pospId: string): string {
+    const baseUrl = process.env.POSP_API_URL;
 
-  async getPospData(pospId?: string, token?: string) {
-    if (!pospId) return null;
+    switch (pospType) {
+      case "posp":
+        return `${baseUrl}/posp/${pospId}/`;
 
-    const url = `${process.env.POSP_API_URL}/${pospId}/`;
+      case "insposp":
+        return `${baseUrl}/parent/${pospId}/`;
+
+      case "inschildposp":
+        return `${baseUrl}/child/${pospId}/`;
+
+      default:
+        throw ResponseFactory.badRequest(`Invalid pospType: ${pospType}`);
+    }
+  }
+
+  async getPospData(pospId?: string, pospType?: string, token?: string) {
+    if (!pospId || !pospType) return null;
+
+    const url = this.getPospUrl(pospType, pospId);
+
     try {
       const response = await lastValueFrom(
         this.httpService.get(url, {
           headers: token ? { Authorization: token } : undefined,
-        })
+        }),
       );
+
       return response?.data?.data ?? null;
     } catch (error) {
       return null;
     }
   }
 
-  async validatePospId(pospId?: string, token?: string) {
-    if (!pospId) return;
+  async validatePospId(pospId?: string, pospType?: string, token?: string) {
+    if (!pospId || !pospType) return;
 
-    const url = `${process.env.POSP_API_URL}/${pospId}/`;
+    const url = this.getPospUrl(pospType, pospId);
+
     try {
       const response = await lastValueFrom(
         this.httpService.get(url, {
           headers: token ? { Authorization: token } : undefined,
-        })
+        }),
       );
+
       const posp = response?.data?.data;
       if (!posp?.id) {
-        return ResponseFactory.notFound(`POSP ID ${pospId} not found`);
+        return ResponseFactory.notFound(
+          `${pospType.toUpperCase()} ID ${pospId} not found`,
+        );
       }
 
       return response.data;
     } catch (error) {
-      throw ResponseFactory.badRequest(`Failed to validate POSP ID ${pospId}`);
+      throw ResponseFactory.badRequest(
+        `Failed to validate ${pospType.toUpperCase()} ID ${pospId}`,
+      );
+    }
+  }
+
+  // private mapPosp(posps: any, pospType: string) {
+  //   if (!posps) return null;
+
+  //   return {
+  //     id: posps.id,
+  //     code: posps.code || posps.parent_id || posps.child_id,
+  //     name:
+  //       [posps.first_name, posps.last_name].filter(Boolean).join(" ") ||
+  //       posps.branch_name ||
+  //       posps.institution_name,
+  //     email:
+  //       posps.email || posps.reporting_to_details?.email || posps.email_address,
+  //     mobile:
+  //       posps.mobile ||
+  //       posps.reporting_to_details?.contact_number ||
+  //       posps.contact_number,
+  //   };
+  // }
+
+  private mapPosp(posps: any, pospType: string) {
+    if (!posps) return null;
+
+    // console.log("Mapping POSP:", posps, pospType);
+
+    switch (pospType) {
+      case "posp":
+        return {
+          id: String(posps.id),
+          code: posps.code,
+          name: [posps.first_name, posps.last_name].filter(Boolean).join(" "),
+          email: posps.email ?? "",
+          mobile: posps.mobile ?? "",
+        };
+
+      case "insposp":
+        return {
+          id: String(posps.id),
+          code: posps.parent_id,
+          name: posps.institution_name,
+          email: posps.email_address,
+          mobile: posps.contact_number,
+        };
+
+      case "inschildposp":
+        return {
+          id: String(posps.id),
+          code: posps.child_id,
+          name: posps.branch_name,
+          email: "",
+          mobile: "",
+        };
+
+      default:
+        return {
+          id: String(posps.id),
+          code: posps.code ?? "",
+          name: "",
+          email: "",
+          mobile: "",
+        };
     }
   }
 
   async createLead(dto: any, meta?: any) {
     try {
-      if (dto.pospId) {
-        await this.validatePospId(dto.pospId, dto.authToken);
+      // if (dto.pospId) {
+      //   await this.validatePospId(dto.pospId, dto.authToken);
+      // }
+      if (dto.pospId && dto.pospType) {
+        await this.validatePospId(dto.pospId, dto.pospType, dto.authToken);
       }
-
       let statusId = dto.statusId;
       let sourceTypeId = dto.sourceTypeId;
 
@@ -81,7 +171,7 @@ export class LeadService {
       if (!statusId) {
         const statusKv = await this.repo.findFirst<KeyValueStore>(
           "keyValueStore",
-          { code: "NEW", isDeleted: false }
+          { code: "NEW", isDeleted: false },
         );
         if (!statusKv) {
           return ResponseFactory.notFound("Default Status key value not found");
@@ -110,7 +200,7 @@ export class LeadService {
           "GetGeneralKeyValueStore",
           { id: dto.gProductId },
           "general Key Value Store",
-          { returnData: false }
+          { returnData: false },
         );
       }
 
@@ -120,7 +210,7 @@ export class LeadService {
           "GetGeneralKeyValueStore",
           { id: dto.gSubProductId },
           "general Key Value Store",
-          { returnData: false }
+          { returnData: false },
         );
       }
 
@@ -135,8 +225,8 @@ export class LeadService {
                 "GetGeneralCity",
                 { id: addr.gCityId },
                 "general city",
-                { returnData: false }
-              )
+                { returnData: false },
+              ),
             );
           }
 
@@ -147,8 +237,8 @@ export class LeadService {
                 "GetGeneralPincode",
                 { id: addr.gPincodeId },
                 "general pincode",
-                { returnData: false }
-              )
+                { returnData: false },
+              ),
             );
           }
           let addressType: any = null;
@@ -158,11 +248,11 @@ export class LeadService {
               {
                 id: addr.addressTypeId,
                 isDeleted: false,
-              }
+              },
             );
             if (!addressType) {
               return ResponseFactory.notFound(
-                `Address Type with id ${addr.addressTypeId} not found`
+                `Address Type with id ${addr.addressTypeId} not found`,
               );
             }
           }
@@ -179,6 +269,7 @@ export class LeadService {
           : null,
         sourceTypeId,
         pospId: dto.pospId,
+        pospType: dto.pospType,
         statusId,
         gProductId: dto.gProductId,
         gSubProductId: dto.gSubProductId,
@@ -216,7 +307,7 @@ export class LeadService {
               latitude: parseFloat(addr.latitude),
               longitude: parseFloat(addr.longitude),
               createdBy: meta?.createdBy,
-            }
+            },
           );
 
           await this.repo.create("addressMapping", {
@@ -275,7 +366,7 @@ export class LeadService {
       if (!statusId) {
         const statusKv = await this.repo.findFirst<KeyValueStore>(
           "keyValueStore",
-          { code: "NEW", isDeleted: false }
+          { code: "NEW", isDeleted: false },
         );
         if (!statusKv) {
           return ResponseFactory.notFound("Default Status key value not found");
@@ -304,7 +395,7 @@ export class LeadService {
           "GetGeneralKeyValueStore",
           { id: dto.gProductId },
           "general Key Value Store",
-          { returnData: false }
+          { returnData: false },
         );
       }
 
@@ -314,7 +405,7 @@ export class LeadService {
           "GetGeneralKeyValueStore",
           { id: dto.gSubProductId },
           "general Key Value Store",
-          { returnData: false }
+          { returnData: false },
         );
       }
 
@@ -329,8 +420,8 @@ export class LeadService {
                 "GetGeneralCity",
                 { id: addr.gCityId },
                 "general city",
-                { returnData: false }
-              )
+                { returnData: false },
+              ),
             );
           }
 
@@ -341,8 +432,8 @@ export class LeadService {
                 "GetGeneralPincode",
                 { id: addr.gPincodeId },
                 "general pincode",
-                { returnData: false }
-              )
+                { returnData: false },
+              ),
             );
           }
 
@@ -358,6 +449,7 @@ export class LeadService {
           : null,
         sourceTypeId,
         pospId: dto.pospId,
+        pospType: dto.pospType,
         statusId,
         gProductId: dto.gProductId,
         gSubProductId: dto.gSubProductId,
@@ -394,7 +486,7 @@ export class LeadService {
               latitude: parseFloat(addr.latitude),
               longitude: parseFloat(addr.longitude),
               createdBy: meta?.createdBy,
-            }
+            },
           );
 
           await this.repo.create("addressMapping", {
@@ -442,7 +534,13 @@ export class LeadService {
       });
       if (!existingLead) return ResponseFactory.notFound("Lead not found");
 
-      if (dto.pospId) await this.validatePospId(dto.pospId, dto.authToken);
+      // if (dto.pospId) await this.validatePospId(dto.pospId, dto.authToken);
+      const finalPospId = dto.pospId ?? existingLead.pospId;
+      const finalPospType = dto.pospType ?? existingLead.pospType;
+
+      if (finalPospId && finalPospType) {
+        await this.validatePospId(finalPospId, finalPospType, dto.authToken);
+      }
 
       if (dto.dispositionId) {
         const disposition = await this.repo.findFirst("keyValueStore", {
@@ -478,7 +576,7 @@ export class LeadService {
               "GetGeneralCity",
               { id: addr.gCityId },
               "general city",
-              { returnData: false }
+              { returnData: false },
             );
           }
           if (addr.gPincodeId) {
@@ -487,7 +585,7 @@ export class LeadService {
               "GetGeneralPincode",
               { id: addr.gPincodeId },
               "general pincode",
-              { returnData: false }
+              { returnData: false },
             );
           }
           if (addr.addressTypeId) {
@@ -497,7 +595,7 @@ export class LeadService {
             });
             if (!addressType) {
               return ResponseFactory.notFound(
-                `Address Type ${addr.addressTypeId} not found`
+                `Address Type ${addr.addressTypeId} not found`,
               );
             }
           }
@@ -515,6 +613,7 @@ export class LeadService {
             : existingLead.dateOfBirth,
           sourceTypeId: dto.sourceTypeId ?? existingLead.sourceTypeId,
           pospId: dto.pospId ?? existingLead.pospId,
+          pospType: dto.pospType ?? existingLead.pospType,
           statusId: dto.statusId ?? existingLead.statusId,
           gProductId: dto.gProductId ?? existingLead.gProductId,
           gSubProductId: dto.gSubProductId ?? existingLead.gSubProductId,
@@ -523,7 +622,7 @@ export class LeadService {
           isActive: dto.isActive ?? existingLead.isActive,
           updatedAt: new Date(),
           updatedBy: meta?.createdBy,
-        }
+        },
       );
 
       const updatedAddresses: any[] = [];
@@ -557,7 +656,7 @@ export class LeadService {
             address = await this.repo.update(
               "address",
               { id: addr.id },
-              updateData
+              updateData,
             );
           } else {
             address = await this.repo.create("address", {
@@ -580,7 +679,7 @@ export class LeadService {
               entityId: id,
               entityTypeId,
               isDeleted: false,
-            }
+            },
           );
 
           if (!mappingExists) {
@@ -611,7 +710,7 @@ export class LeadService {
                 isActive: c.isActive ?? true,
                 updatedAt: new Date(),
                 updatedBy: meta?.createdBy,
-              }
+              },
             );
           } else {
             contact = await this.repo.create("contact", {
@@ -641,27 +740,19 @@ export class LeadService {
 
   async getLead(id: string, meta?: any) {
     try {
-      const lead = await this.repo.findActiveById<any>("lead", 
-        id,
-      );
+      const lead = await this.repo.findActiveById<any>("lead", id);
 
       if (!lead) {
         return ResponseFactory.notFound("Lead not found");
       }
-
       const posps = lead.pospId
-        ? await this.getPospData(lead.pospId, meta?.authorization)
+        ? await this.getPospData(
+            lead.pospId,
+            lead.pospType,
+            meta?.authorization,
+          )
         : null;
-
-      const posp = posps
-        ? {
-            id: posps.id,
-            code: posps.code,
-            name: [posps.first_name, posps.last_name].filter(Boolean).join(" "),
-            email: posps.email,
-            mobile: posps.mobile,
-          }
-        : null;
+      const posp = this.mapPosp(posps, lead.pospType);
 
       const [sourceType, status, disposition] = await Promise.all([
         lead.sourceTypeId
@@ -678,7 +769,7 @@ export class LeadService {
           : null,
         lead.dispositionId
           ? this.repo.findFirst<any>("keyValueStore", {
-              id: lead.statusId,
+              id: lead.dispositionId,
               isDeleted: false,
             })
           : null,
@@ -693,8 +784,8 @@ export class LeadService {
                 "GetGeneralKeyValueStore",
                 { id: lead.gProductId },
                 "product",
-                { returnData: true }
-              )
+                { returnData: true },
+              ),
             )
           : null,
         lead.gSubProductId
@@ -704,8 +795,8 @@ export class LeadService {
                 "GetGeneralKeyValueStore",
                 { id: lead.gSubProductId },
                 "product",
-                { returnData: true }
-              )
+                { returnData: true },
+              ),
             )
           : null,
       ]);
@@ -740,8 +831,8 @@ export class LeadService {
                   "GetGeneralCity",
                   { id: addr.gCityId },
                   "city",
-                  { returnData: true }
-                )
+                  { returnData: true },
+                ),
               )
             : null,
           addr.gPincodeId
@@ -751,8 +842,8 @@ export class LeadService {
                   "GetGeneralPincode",
                   { id: addr.gPincodeId },
                   "pincode",
-                  { returnData: true }
-                )
+                  { returnData: true },
+                ),
               )
             : null,
           addr.addressTypeId
@@ -868,7 +959,7 @@ export class LeadService {
          ADDRESS VALIDATION (COMMON FOR DROPDOWN & NORMAL)
       ===================================================== */
         const leadAddresses = addressMappings.filter(
-          (m) => m.entityId === lead.id && m.address
+          (m) => m.entityId === lead.id && m.address,
         );
 
         let invalidLead = false;
@@ -883,7 +974,7 @@ export class LeadService {
                 "GetGeneralCity",
                 { id: addr.gCityId },
                 "city",
-                { returnData: false }
+                { returnData: false },
               );
             }
 
@@ -893,7 +984,7 @@ export class LeadService {
                 "GetGeneralPincode",
                 { id: addr.gPincodeId },
                 "pincode",
-                { returnData: false }
+                { returnData: false },
               );
             }
           } catch {
@@ -914,7 +1005,7 @@ export class LeadService {
               "GetGeneralKeyValueStore",
               { id: lead.gProductId },
               "product",
-              { returnData: false }
+              { returnData: false },
             );
           }
 
@@ -924,7 +1015,7 @@ export class LeadService {
               "GetGeneralKeyValueStore",
               { id: lead.gSubProductId },
               "sub product",
-              { returnData: false }
+              { returnData: false },
             );
           }
         } catch {
@@ -976,8 +1067,8 @@ export class LeadService {
                   "GetGeneralKeyValueStore",
                   { id: lead.gProductId },
                   "product",
-                  { returnData: true }
-                )
+                  { returnData: true },
+                ),
               )
             : null,
 
@@ -988,8 +1079,8 @@ export class LeadService {
                   "GetGeneralKeyValueStore",
                   { id: lead.gSubProductId },
                   "sub product",
-                  { returnData: true }
-                )
+                  { returnData: true },
+                ),
               )
             : null,
         ]);
@@ -1000,9 +1091,14 @@ export class LeadService {
             })
           : [];
 
-        const posps = lead.pospId
-          ? await this.getPospData(lead.pospId, meta?.authorization)
-          : null;
+        const posps =
+          lead.pospId && lead.pospType
+            ? await this.getPospData(
+                lead.pospId,
+                lead.pospType,
+                meta?.authorization,
+              )
+            : null;
 
         const validAddresses: any[] = [];
 
@@ -1017,8 +1113,8 @@ export class LeadService {
                     "GetGeneralCity",
                     { id: addr.gCityId },
                     "city",
-                    { returnData: true }
-                  )
+                    { returnData: true },
+                  ),
                 )
               : null,
             addr.gPincodeId
@@ -1028,8 +1124,8 @@ export class LeadService {
                     "GetGeneralPincode",
                     { id: addr.gPincodeId },
                     "pincode",
-                    { returnData: true }
-                  )
+                    { returnData: true },
+                  ),
                 )
               : null,
             addr.addressTypeId
@@ -1056,6 +1152,10 @@ export class LeadService {
           });
         }
 
+        const posp =
+          posps && lead.pospType ? this.mapPosp(posps, lead.pospType) : null;
+
+
         validItems.push({
           ...lead,
           sourceType,
@@ -1065,17 +1165,7 @@ export class LeadService {
           gSubProduct,
           addresses: validAddresses,
           contacts,
-          posp: posps
-            ? {
-                id: posps.id,
-                code: posps.code,
-                name: [posps.first_name, posps.last_name]
-                  .filter(Boolean)
-                  .join(" "),
-                email: posps.email,
-                mobile: posps.mobile,
-              }
-            : null,
+          posp: posp
         });
       }
 
@@ -1111,7 +1201,7 @@ export class LeadService {
 
       if (!existingLeads.length) {
         return ResponseFactory.notFound(
-          `Leads with IDs ${idArray.join(", ")} not found or already deleted`
+          `Leads with IDs ${idArray.join(", ")} not found or already deleted`,
         );
       }
 
@@ -1120,7 +1210,7 @@ export class LeadService {
 
       if (notFoundIds.length > 0) {
         return ResponseFactory.notFound(
-          `Leads with IDs ${notFoundIds.join(", ")} not found or already deleted`
+          `Leads with IDs ${notFoundIds.join(", ")} not found or already deleted`,
         );
       }
 
@@ -1132,12 +1222,12 @@ export class LeadService {
           deletedAt: new Date(),
           deletedBy: meta?.createdBy,
           updatedAt: new Date(),
-        }
+        },
       );
 
       return ResponseFactory.success(
         { deletedIds: foundIds },
-        "Lead deleted successfully"
+        "Lead deleted successfully",
       );
     } catch (error) {
       throw error;

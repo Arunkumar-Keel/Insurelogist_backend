@@ -1,127 +1,1118 @@
-id,name,gProductId,gSubProductId,apiCategoryId,schemaTypeId,version,jsonSchema,compatibilityModeId,effectiveFrom,effectiveTo,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
-6bd4be51-236a-4e2d-ae8d-00476ffaebab,ICIC_QUOTE_REQ,683ce302-7eae-404c-ae21-21059d07a283,,d283fa5d-2809-498a-8f13-d92085ff8288,0f06904f-307c-4acf-bc0f-28c094be30c3,"""1.0""","{
-  ""title"": ""ICIC_QUOTE_REQ"",
+id,name,gProductId,apiCategoryId,version,jsonSchema,effectiveFrom,effectiveTo,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,compatibilityModeId,schemaTypeId,gSubProductId
+00b398d1-abd4-498b-aed8-a4250ec8888c,FG_QUOTE_RES,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
   ""type"": ""object"",
+  ""required"": [
+    ""GetQuoteResult""
+  ],
   ""properties"": {
-    ""CorrelationId"": {
-      ""type"": ""string"",
-      ""description"": ""UUID V4 format (GUID) only. Unique transaction identifier""
-    },
-    ""BusinessType"": {
-      ""type"": ""string"",
-      ""description"": ""Type of Business; accepted values: New Business, Roll Over, Used"",
-      ""enum"": [""New Business"", ""Roll Over"", ""Used""]
-    },
-    ""DealId"": {
-      ""type"": ""string"",
-      ""description"": ""Valid Deal ID for a plan""
-    },
-    ""VehicleMakeCode"": {
-      ""type"": ""integer"",
-      ""description"": ""IL Code of Vehicle Make""
-    },
-    ""VehicleModelCode"": {
-      ""type"": ""integer"",
-      ""description"": ""IL Code of Vehicle Model""
-    },
-    ""RTOLocationCode"": {
-      ""type"": ""integer"",
-      ""description"": ""IL Code of Vehicle RTO Location""
-    },
-    ""ExShowRoomPrice"": {
-      ""type"": ""number"",
-      ""format"": ""double"",
-      ""description"": ""Ex-showroom price; should be between minimum and maximum price of vehicle from IL Master Table""
-    },
-    ""IsNoPrevInsurance"": {
-      ""type"": ""boolean"",
-      ""description"": ""Does customer not have previous insurance?""
-    },
-    ""ManufacturingYear"": {
-      ""type"": ""integer"",
-      ""description"": ""Year of manufacture of vehicle""
-    },
-    ""DeliveryOrRegistrationDate"": {
-      ""type"": ""string"",
-      ""format"": ""date"",
-      ""description"": ""Delivery or registration date""
+    ""GetQuoteResult"": {
+      ""type"": ""object"",
+      ""required"": [
+        ""Root""
+      ],
+      ""properties"": {
+        ""Root"": {
+          ""type"": ""object"",
+          ""required"": [
+            ""Client"",
+            ""Receipt"",
+            ""Policy""
+          ],
+          ""properties"": {
+            ""Client"": {
+              ""type"": ""object"",
+              ""required"": [
+                ""Status"",
+                ""ClientId"",
+                ""QuotationNo""
+              ],
+              ""properties"": {
+                ""Status"": {
+                  ""type"": ""string""
+                },
+                ""ClientId"": {
+                  ""type"": [
+                    ""string"",
+                    ""number""
+                  ]
+                },
+                ""QuotationNo"": {
+                  ""type"": [
+                    ""string"",
+                    ""number""
+                  ]
+                },
+                ""ErrorMessage"": {
+                  ""type"": ""string""
+                }
+              },
+              ""additionalProperties"": false
+            },
+            ""Policy"": {
+              ""type"": ""object"",
+              ""required"": [
+                ""Status"",
+                ""ErrorMessage""
+              ],
+              ""properties"": {
+                ""Status"": {
+                  ""type"": ""string""
+                },
+                ""PolicyNo"": {
+                  ""type"": ""string""
+                },
+                ""NewDataSet"": {
+                  ""type"": ""object"",
+                  ""required"": [
+                    ""Table"",
+                    ""Table1""
+                  ],
+                  ""properties"": {
+                    ""Table"": {
+                      ""type"": ""object"",
+                      ""properties"": {
+                        ""PolNo"": {
+                          ""type"": ""string""
+                        },
+                        ""LdrErrLvl"": {
+                          ""type"": [
+                            ""string"",
+                            ""number""
+                          ]
+                        }
+                      },
+                      ""additionalProperties"": false
+                    },
+                    ""Table1"": {
+                      ""type"": ""array"",
+                      ""items"": {
+                        ""type"": ""object"",
+                        ""required"": [
+                          ""RskNo"",
+                          ""Code"",
+                          ""Description"",
+                          ""Type"",
+                          ""BOValue"",
+                          ""DBValue""
+                        ],
+                        ""properties"": {
+                          ""Code"": {
+                            ""type"": ""string""
+                          },
+                          ""Type"": {
+                            ""type"": ""string""
+                          },
+                          ""RskNo"": {
+                            ""type"": [
+                              ""string"",
+                              ""number""
+                            ]
+                          },
+                          ""BOValue"": {
+                            ""type"": ""number""
+                          },
+                          ""DBValue"": {
+                            ""type"": ""number""
+                          },
+                          ""Description"": {
+                            ""type"": ""string""
+                          }
+                        },
+                        ""additionalProperties"": false
+                      }
+                    }
+                  },
+                  ""additionalProperties"": false
+                },
+                ""VehicleIDV"": {
+                  ""type"": [
+                    ""string"",
+                    ""number""
+                  ]
+                },
+                ""ErrorMessage"": {
+                  ""type"": ""string""
+                },
+                ""ProductUINNo"": {
+                  ""type"": ""string""
+                },
+                ""AppliedDiscount"": {
+                  ""type"": ""string""
+                }
+              },
+              ""additionalProperties"": false
+            },
+            ""Receipt"": {
+              ""type"": ""object"",
+              ""required"": [
+                ""Status""
+              ],
+              ""properties"": {
+                ""Status"": {
+                  ""type"": ""string""
+                },
+                ""ReceiptNo"": {
+                  ""type"": ""string""
+                },
+                ""ErrorMessage"": {
+                  ""type"": ""string""
+                }
+              },
+              ""additionalProperties"": false
+            }
+          },
+          ""additionalProperties"": false
+        }
+      }
     }
   },
-  ""required"": [
-    ""CorrelationId"",
-    ""BusinessType"",
-    ""DealId"",
-    ""VehicleMakeCode"",
-    ""VehicleModelCode"",
-    ""RTOLocationCode"",
-    ""ExShowRoomPrice"",
-    ""ManufacturingYear"",
-    ""DeliveryOrRegistrationDate""
-  ],
   ""additionalProperties"": false
-}",,"""2025-12-04T15:03:05.709Z""",,TRUE,FALSE,,,,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",
-00b398d1-abd4-498b-aed8-a4250ec8888c,ICIC_QUOTE_RES,683ce302-7eae-404c-ae21-21059d07a283,,d283fa5d-2809-498a-8f13-d92085ff8288,871436f3-2fc6-4fa1-a265-26b2b91f4540,"""1.0""","{
-  ""title"": ""ICIC_QUOTE_RES"",
+}","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,871436f3-2fc6-4fa1-a265-26b2b91f4540,
+6bd4be51-236a-4e2d-ae8d-00476ffaebab,FG_QUOTE_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
   ""type"": ""object"",
+  ""title"": ""FG_SOAP_QUOTE_REQUEST"",
+  ""required"": [
+    ""Root""
+  ],
   ""properties"": {
-    ""correlationId"": {
-      ""type"": ""string"",
-      ""description"": ""A unique GUID (UUID V4 format)""
-    },
-    ""generalInformation"": {
+    ""Root"": {
       ""type"": ""object"",
+      ""required"": [
+        ""Client"",
+        ""Receipt"",
+        ""Policy""
+      ],
       ""properties"": {
-        ""vehicleModel"": {
-          ""type"": ""string"",
-          ""description"": ""Model""
+        ""Client"": {
+          ""type"": ""object"",
+          ""required"": [
+            ""Status"",
+            ""ClientId"",
+            ""QuotationNo""
+          ],
+          ""properties"": {
+            ""Status"": {
+              ""type"": ""string""
+            },
+            ""ClientId"": {
+              ""type"": ""string""
+            },
+            ""QuotationNo"": {
+              ""type"": ""string""
+            },
+            ""ErrorMessage"": {
+              ""type"": ""string""
+            }
+          },
+          ""additionalProperties"": false
         },
-        ""manufacturerName"": {
-          ""type"": ""string"",
-          ""description"": ""Manufacturer Name""
+        ""Policy"": {
+          ""type"": ""object"",
+          ""required"": [
+            ""Status"",
+            ""ErrorMessage""
+          ],
+          ""properties"": {
+            ""Status"": {
+              ""type"": ""string""
+            },
+            ""PolicyNo"": {
+              ""type"": ""string""
+            },
+            ""NewDataSet"": {
+              ""type"": ""object"",
+              ""required"": [
+                ""Summary"",
+                ""PremiumBreakup""
+              ],
+              ""properties"": {
+                ""Summary"": {
+                  ""type"": ""object"",
+                  ""properties"": {
+                    ""PolNo"": {
+                      ""type"": ""string""
+                    },
+                    ""LdrErrLvl"": {
+                      ""type"": ""string""
+                    }
+                  },
+                  ""additionalProperties"": false
+                },
+                ""PremiumBreakup"": {
+                  ""type"": ""array"",
+                  ""items"": {
+                    ""type"": ""object"",
+                    ""required"": [
+                      ""RiskNo"",
+                      ""Code"",
+                      ""Description"",
+                      ""Type"",
+                      ""BOValue"",
+                      ""DBValue""
+                    ],
+                    ""properties"": {
+                      ""Code"": {
+                        ""type"": ""string""
+                      },
+                      ""Type"": {
+                        ""type"": ""string""
+                      },
+                      ""RiskNo"": {
+                        ""type"": ""string""
+                      },
+                      ""BOValue"": {
+                        ""type"": ""number""
+                      },
+                      ""DBValue"": {
+                        ""type"": ""number""
+                      },
+                      ""Description"": {
+                        ""type"": ""string""
+                      }
+                    },
+                    ""additionalProperties"": false
+                  }
+                }
+              },
+              ""additionalProperties"": false
+            },
+            ""VehicleIDV"": {
+              ""type"": ""string""
+            },
+            ""ErrorMessage"": {
+              ""type"": ""string""
+            },
+            ""ProductUINNo"": {
+              ""type"": ""string""
+            },
+            ""AppliedDiscount"": {
+              ""type"": ""string""
+            }
+          },
+          ""additionalProperties"": false
         },
-        ""vehicleDescription"": {
-          ""type"": ""string"",
-          ""description"": ""Vehicle Description""
-        },
-        ""rtoLocation"": {
-          ""type"": ""string"",
-          ""description"": ""RTO Location""
-        },
-        ""showRoomPrice"": {
-          ""type"": ""number"",
-          ""description"": ""Show Room Price""
-        },
-        ""policyInceptionDate"": {
-          ""type"": ""string"",
-          ""description"": ""Policy Inception Date""
-        },
-        ""policyEndDate"": {
-          ""type"": ""string"",
-          ""description"": ""Policy end date in dd/mm/yyyy format""
-        },
-        ""manufacturingYear"": {
-          ""type"": ""string"",
-          ""description"": ""Year of manufacture""
-        },
-        ""transactionType"": {
-          ""type"": ""string"",
-          ""description"": ""Transaction Type""
+        ""Receipt"": {
+          ""type"": ""object"",
+          ""required"": [
+            ""Status""
+          ],
+          ""properties"": {
+            ""Status"": {
+              ""type"": ""string""
+            },
+            ""ReceiptNo"": {
+              ""type"": ""string""
+            },
+            ""ErrorMessage"": {
+              ""type"": ""string""
+            }
+          },
+          ""additionalProperties"": false
         }
       },
-      ""required"": [
-        ""vehicleModel"",
-        ""manufacturerName"",
-        ""vehicleDescription"",
-        ""rtoLocation"",
-        ""showRoomPrice"",
-        ""policyInceptionDate"",
-        ""policyEndDate"",
-        ""manufacturingYear"",
-        ""transactionType""
-      ],
       ""additionalProperties"": false
     }
   },
-  ""required"": [""correlationId"", ""generalInformation""],
   ""additionalProperties"": false
-}",,"""2025-12-04T15:03:05.709Z""",,TRUE,FALSE,,,,2025-12-04T15:03:05.709Z,2025-12-04T15:03:05.709Z,
+}","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+00b398d1-abd4-498b-aed8-a4250ec8889c,CHOLA_QUOTE_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
+  ""type"": ""object"",
+  ""title"": ""CHOLA_QUOTE_REQUEST"",
+  ""required"": [
+    ""user_code"",
+    ""make"",
+    ""vehicle_model_code"",
+    ""rto_location_code"",
+    ""mobile_no"",
+    ""date_of_reg"",
+    ""product_id"",
+    ""sel_policy_type""
+  ],
+  ""properties"": {
+    ""user_code"": {
+      ""type"": ""string""
+    },
+    ""make"": {
+      ""type"": ""string""
+    },
+    ""vehicle_model_code"": {
+      ""type"": ""string""
+    },
+    ""rto_location_code"": {
+      ""type"": ""string""
+    },
+    ""frm_rto"": {
+      ""type"": ""string""
+    },
+    ""mobile_no"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[0-9]{10}$""
+    },
+    ""phone_no"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[0-9]{10}$""
+    },
+    ""email_id"": {
+      ""type"": ""string"",
+      ""format"": ""email""
+    },
+    ""authorizeChk"": {
+      ""type"": ""boolean""
+    },
+    ""YOR"": {
+      ""type"": [""number"", ""string""]
+    },
+    ""date_of_reg"": {
+      ""type"": [""number"", ""string""]
+    },
+    ""IMDState"": {
+      ""type"": ""string""
+    },
+    ""place_of_reg"": {
+      ""type"": ""string""
+    },
+    ""fuel_type"": {
+      ""type"": ""string"",
+      ""enum"": [""Petrol"", ""Diesel"", ""CNG"", ""Electric""]
+    },
+    ""cubic_capacity"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""Customertype"": {
+      ""type"": ""string"",
+      ""enum"": [""Individual"", ""Corporate""]
+    },
+    ""first_name"": {
+      ""type"": ""string""
+    },
+    ""fullName"": {
+      ""type"": ""string""
+    },
+    ""sel_policy_type"": {
+      ""type"": ""string"",
+      ""enum"": [""Long Term"", ""Short Term"", ""Comprehensive"", ""Third Party""]
+    },
+    ""product_id"": {
+      ""type"": ""string""
+    },
+    ""idv_input"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""city_of_reg"": {
+      ""type"": ""string""
+    },
+    ""state"": {
+      ""type"": ""string""
+    },
+    ""hypothecated"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""no_previous_insurer_chk"": {
+      ""type"": ""boolean""
+    },
+    ""no_prev_ins"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""covid19_addon"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""covid19_dcb_addon"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""covid19_lossofjob_addon"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""NilDepselected"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""consumables_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""hydrostatic_lock_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""key_replacement_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""personal_belonging_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""rsa_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""ncb_protect_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""vehicle_replacement_advantage_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""externally_fitted_cng_lpg_opted"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""externally_fitted_cng_lpg_idv"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""non_elec_acc_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""elec_acc_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""non_elec_acc_idv"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""elec_acc_idv"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""pa_lt_dropdown"": {
+      ""type"": ""integer"",
+      ""enum"": [1, 2, 3]
+    }
+  },
+  ""additionalProperties"": true
+}","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+00b398d1-abd4-498b-aed8-a4250ec88891,CHOLA_IDV_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8289,"""1.0""","{
+  ""type"": ""object"",
+  ""required"": [
+    ""user_code"",
+    ""make"",
+    ""model_variant"",
+    ""vehicle_model_code"",
+    ""rto_location_code"",
+    ""mobile_no"",
+    ""date_of_reg"",
+    ""product_id"",
+    ""sel_policy_type""
+  ],
+  ""properties"": {
+    ""user_code"": {
+      ""type"": ""string""
+    },
+    ""make"": {
+      ""type"": ""string""
+    },
+    ""model_variant"": {
+      ""type"": ""string""
+    },
+    ""vehicle_model_code"": {
+      ""type"": ""string""
+    },
+    ""frm_model_variant"": {
+      ""type"": ""string""
+    },
+    ""rto_location_code"": {
+      ""type"": ""string""
+    },
+    ""frm_rto"": {
+      ""type"": ""string""
+    },
+    ""mobile_no"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[0-9]{10}$""
+    },
+    ""date_of_reg"": {
+      ""type"": ""string"",
+      ""pattern"": ""^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$""
+    },
+    ""product_id"": {
+      ""type"": ""string""
+    },
+    ""sel_policy_type"": {
+      ""type"": ""string""
+    },
+    ""no_previous_insurer_chk"": {
+      ""type"": ""boolean""
+    },
+    ""no_prev_ins"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""IMDShortcode_Dev"": {
+      ""type"": ""string""
+    }
+  },
+  ""additionalProperties"": false
+}","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+00b398d1-abd4-498b-aed8-a4250ec88892,CHOLA_PREMIMUM_CALC,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8299,"""1.0""","{
+  ""title"": ""CHOLA_PREMIMUM_REQUEST"",
+  ""type"": ""object"",
+  ""required"": [
+    ""user_code"",
+    ""make"",
+    ""vehicle_model_code"",
+    ""rto_location_code"",
+    ""mobile_no"",
+    ""product_id"",
+    ""sel_policy_type""
+  ],
+  ""properties"": {
+    ""user_code"": {
+      ""type"": ""string""
+    },
+    ""make"": {
+      ""type"": ""string""
+    },
+    ""vehicle_model_code"": {
+      ""type"": ""string""
+    },
+    ""rto_location_code"": {
+      ""type"": ""string""
+    },
+    ""frm_rto"": {
+      ""type"": ""string""
+    },
+    ""mobile_no"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[0-9]{10}$""
+    },
+    ""phone_no"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[0-9]{10}$""
+    },
+    ""email_id"": {
+      ""type"": ""string"",
+      ""format"": ""email""
+    },
+    ""authorizeChk"": {
+      ""type"": ""boolean""
+    },
+    ""YOR"": {
+      ""type"": ""number""
+    },
+    ""date_of_reg"": {
+      ""type"": ""number""
+    },
+    ""IMDState"": {
+      ""type"": ""string""
+    },
+    ""place_of_reg"": {
+      ""type"": ""string""
+    },
+    ""place_of_reg_short_code"": {
+      ""type"": ""string""
+    },
+    ""state"": {
+      ""type"": ""string""
+    },
+    ""fuel_type"": {
+      ""type"": ""string""
+    },
+    ""cubic_capacity"": {
+      ""type"": ""string""
+    },
+    ""Customertype"": {
+      ""type"": ""string"",
+      ""enum"": [""Individual"", ""Corporate""]
+    },
+    ""first_name"": {
+      ""type"": ""string""
+    },
+    ""fullName"": {
+      ""type"": ""string""
+    },
+    ""idv_input"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""product_id"": {
+      ""type"": ""string""
+    },
+    ""sel_policy_type"": {
+      ""type"": ""string""
+    },
+    ""city_of_reg"": {
+      ""type"": ""string""
+    },
+    ""no_previous_insurer_chk"": {
+      ""type"": ""boolean""
+    },
+    ""no_prev_ins"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""hypothecated"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""covid19_addon"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""covid19_dcb_addon"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""covid19_lossofjob_addon"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""PAAddon"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""unnamed_cover_opted"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""NilDepselected"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""consumables_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""hydrostatic_lock_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""key_replacement_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""personal_belonging_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""rsa_cover_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""ncb_protect_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""vehicle_replacement_advantage_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""non_elec_acc_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""elec_acc_app"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No""]
+    },
+    ""externally_fitted_cng_lpg_opted"": {
+      ""type"": ""string"",
+      ""enum"": [""Yes"", ""No"", ""no""]
+    },
+    ""externally_fitted_cng_lpg_idv"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""non_elec_acc_idv"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""non_elec_acc_max_idv"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""elec_acc_idv"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""elec_acc_max_idv"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""pa_lt_dropdown"": {
+      ""type"": ""integer"",
+      ""enum"": [1, 2, 3]
+    }
+  },
+  ""additionalProperties"": true
+}","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+00b398d1-abd4-498b-aed8-a4250ec88893,RELIANCE_MOTOR_COVERAGE,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8299,"""1.0""","{
+  ""title"": ""RELIANCE_QUOTE_REQUEST"",
+  ""type"": ""object"",
+  ""required"": [
+    ""PolicyDetails""
+  ],
+  ""properties"": {
+    ""PolicyDetails"": {
+      ""type"": ""object"",
+      ""properties"": {
+
+        ""ClientDetails"": {
+          ""type"": ""object"",
+          ""properties"": {
+            ""ClientType"": { ""type"": ""string"" },
+            ""IsExistingRGICustomer"": { ""type"": [""boolean"",""null""] }
+          }
+        },
+
+        ""Policy"": {
+          ""type"": ""object"",
+          ""properties"": {
+            ""BusinessType"": { ""type"": ""string"" },
+            ""Cover_From"": { ""type"": ""string"" },
+            ""Cover_To"": { ""type"": ""string"" },
+            ""Branch_Code"": { ""type"": ""string"" },
+            ""AgentName"": { ""type"": ""string"" },
+            ""productcode"": { ""type"": ""string"" },
+            ""OtherSystemName"": { ""type"": ""string"" },
+            ""isMotorQuote"": { ""type"": ""boolean"" },
+            ""isMotorQuoteFlow"": { ""type"": ""boolean"" },
+            ""PolicyTenure"": { ""type"": ""number"" }
+          }
+        },
+
+        ""Risk"": {
+          ""type"": ""object"",
+          ""properties"": {
+            ""VehicleMakeID"": { ""type"": ""string"" },
+            ""VehicleModelID"": { ""type"": ""string"" },
+            ""IsBHVehicle"": { ""type"": ""boolean"" },
+            ""RTOLocationID"": { ""type"": ""string"" },
+            ""ExShowroomPrice"": { ""type"": ""number"" },
+            ""DateOfPurchase"": { ""type"": ""string"" },
+            ""ManufactureMonth"": { ""type"": ""string"" },
+            ""ManufactureYear"": { ""type"": ""string"" },
+            ""IsVehicleHypothicated"": { ""type"": ""boolean"" },
+            ""VehicleVariant"": { ""type"": ""string"" },
+            ""StateOfRegistrationID"": { ""type"": ""string"" }
+          }
+        },
+
+        ""Vehicle"": {
+          ""type"": ""object"",
+          ""properties"": {
+            ""Registration_Number"": { ""type"": ""string"" },
+            ""Registration_date"": { ""type"": ""string"" },
+            ""TypeOfFuel"": { ""type"": ""string"" },
+            ""MiscTypeOfVehicleID"": { ""type"": ""string"" },
+            ""ISNewVehicle"": { ""type"": ""boolean"" }
+          }
+        },
+
+        ""PreviousInsuranceDetails"": {
+          ""type"": ""object"",
+          ""properties"": {
+            ""IsPreviousPolicyDetailsAvailable"": { ""type"": ""boolean"" },
+            ""IsNCBApplicable"": { ""type"": ""string"" },
+            ""PrevYearPolicyNo"": { ""type"": ""string"" },
+            ""PrevYearPolicyType"": { ""type"": ""string"" },
+            ""PrevYearPolicyStartDate"": { ""type"": ""string"" },
+            ""PrevYearPolicyEndDate"": { ""type"": ""string"" },
+            ""IsClaimedLastYear"": { ""type"": ""boolean"" }
+          }
+        },
+
+        ""NCBEligibility"": {
+          ""type"": ""object"",
+          ""properties"": {
+            ""NCBEligibilityCriteria"": { ""type"": ""string"" },
+            ""NCBReservingLetter"": { ""type"": ""string"" },
+            ""PreviousNCB"": { ""type"": ""number"" }
+          }
+        },
+
+        ""ProductCode"": { ""type"": ""string"" },
+
+        ""ValidateFlag"": { ""type"": ""boolean"" },
+
+        ""UserID"": { ""type"": ""string"" },
+
+        ""SourceSystemID"": { ""type"": ""string"" },
+
+        ""AuthToken"": { ""type"": ""string"" }
+
+      },
+      ""additionalProperties"": true
+    }
+  }
+}","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+00b398d1-abd4-498b-aed8-a4250ec88894,SHRIRAM_QUOTE_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
+    ""type"": ""object"",
+    ""title"": ""SHRIRAM_QUOTE_REQUEST"",
+    ""required"": [""objPolicyEntryETT""],
+    ""properties"": {
+      ""objPolicyEntryETT"": {
+        ""type"": ""object"",
+        ""required"": [""ProdCode"", ""VehicleCode"", ""VehicleType"", ""PolicyFromDt"", ""PolicyToDt"", ""PolicyType"", ""ProposalType"", ""FirstRegDt"", ""RTOCode""],
+        ""properties"": {
+          ""ReferenceNo"": {""type"": ""string""},
+          ""ProdCode"": {""type"": ""string""},
+          ""VehicleCode"": {""type"": ""string""},
+          ""VehicleType"": {""type"": ""string""},
+          ""ChassisNo"": {""type"": ""string""},
+          ""EngineNo"": {""type"": ""string""},
+          ""PAYEAR"": {""type"": ""string""},
+          ""PolicyFromDt"": {""type"": ""string""},
+          ""PolicyToDt"": {""type"": ""string""},
+          ""PolicyIssueDt"": {""type"": ""string""},
+          ""InsuredPrefix"": {""type"": ""string""},
+          ""InsuredName"": {""type"": ""string""},
+          ""PolicyType"": {""type"": ""string""},
+          ""ProposalType"": {""type"": ""string""},
+          ""FirstRegDt"": {""type"": ""string""},
+          ""RegNo1"": {""type"": ""string""},
+          ""RegNo2"": {""type"": ""string""},
+          ""RegNo3"": {""type"": ""string""},
+          ""RegNo4"": {""type"": ""string""},
+          ""RTOCode"": {""type"": ""string""},
+          ""PreviousPolicyNo"": {""type"": ""string""},
+          ""PreviousInsurer"": {""type"": ""string""},
+          ""PreviousPolicyFromDt"": {""type"": ""string""},
+          ""PreviousPolicyToDt"": {""type"": ""string""},
+          ""PreviousPolicyClaimYN"": {""type"": ""string""},
+          ""PreviousPolicyNCBPerc"": {""type"": ""string""},
+          ""IDV_of_Vehicle"": {""type"": ""string""},
+          ""MobileNo"": {""type"": ""string""},
+          ""EMailID"": {""type"": ""string""},
+          ""State"": {""type"": ""string""},
+          ""City"": {""type"": ""string""},
+          ""PinCode"": {""type"": ""string""},
+          ""Gender"": {""type"": ""string""},
+          ""DateOfBirth"": {""type"": ""string""},
+          ""LLtoPaidDriverYN"": {""type"": ""string""},
+          ""NoEmpCoverLL"": {""type"": ""string""},
+          ""BreakIn"": {""type"": ""string""},
+          ""AntiTheftYN"": {""type"": ""string""},
+          ""NilDepreciationCoverYN"": {""type"": ""string""},
+          ""RSACover"": {""type"": ""string""},
+          ""Consumables"": {""type"": ""string""},
+          ""Eng_Protector"": {""type"": ""string""},
+          ""KeyReplacementYN"": {""type"": ""string""},
+          ""HypothecationType"": {""type"": ""string""},
+          ""HypothecationBankName"": {""type"": ""string""}
+        },
+        ""additionalProperties"": true
+      }
+    }
+  }","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+00b398d1-abd4-498b-aed8-a4250ec8546b,Reliance Health Infinity Quote,286e0c4f-47b5-41e6-a841-d780cf7c1edd,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{""type"": ""object"", ""required"": [""ClientDetails"", ""InsuredDetailsList"", ""Policy"", ""RiskDetails"", ""AuthToken""], ""properties"": {""Policy"": {""type"": ""object"", ""properties"": {""Tenure"": {""type"": ""string""}, ""ProductCode"": {""type"": ""string""}, ""PolicyStartDate"": {""type"": ""string""}}}, ""AuthToken"": {""type"": ""string""}, ""ClientDetails"": {""type"": ""object"", ""required"": [""FirstName"", ""LastName"", ""Email"", ""MobileNo"", ""DOB""], ""properties"": {""DOB"": {""type"": ""string"", ""pattern"": ""^[0-9]{2}/[0-9]{2}/[0-9]{4}$""}, ""Email"": {""type"": ""string"", ""format"": ""email""}, ""PanNo"": {""type"": ""string"", ""pattern"": ""^[A-Z]{5}[0-9]{4}[A-Z]{1}$""}, ""LastName"": {""type"": ""string""}, ""MobileNo"": {""type"": ""string"", ""pattern"": ""^[0-9]{10}$""}, ""FirstName"": {""type"": ""string""}, ""ClientAddress"": {""type"": ""object"", ""properties"": {""PermanentAddress"": {""type"": ""object"", ""properties"": {""Address"": {""$ref"": ""#/definitions/address""}}}, ""CommunicationAddress"": {""$ref"": ""#/definitions/address""}}}}}, ""InsuredDetailsList"": {""type"": ""array"", ""items"": {""type"": ""object"", ""required"": [""FirstName"", ""LastName"", ""RelationshipWithProposerID""], ""properties"": {""Age"": {""type"": ""string""}, ""FirstName"": {""type"": ""string""}, ""InsureQuestionsList"": {""type"": ""array"", ""items"": {""type"": ""object"", ""properties"": {""IsSelected"": {""type"": ""string""}, ""QuestionId"": {""type"": ""string""}, ""QuestionDetails"": {""type"": ""object""}}}}}}}}, ""definitions"": {""address"": {""type"": ""object"", ""properties"": {""CityID"": {""type"": ""integer""}, ""Pincode"": {""type"": ""integer""}, ""StateID"": {""type"": ""integer""}, ""Address1"": {""type"": ""string""}}}}}","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+00b398d1-abd4-498b-aed8-a4250ec88895,GODIGIT_QUOTE_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""",{,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+,,,,, ,,,,,,,,,,,,,
+,,,,,"  ""type"": ""object"",",,,,,,,,,,,,,
+,,,,,"""title"": ""GODIGIT_QUOTE_REQUEST"",",,,,,,,,,,,,,
+,,,,,"""required"": [""enquiryId"", ""contract"", ""vehicle"", ""persons""],",,,,,,,,,,,,,
+,,,,,"  ""properties"": {",,,,,,,,,,,,,
+,,,,,"    ""enquiryId"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,"    ""contract"": {",,,,,,,,,,,,,
+,,,,,"      ""type"": ""object"",",,,,,,,,,,,,,
+,,,,,"      ""properties"": {",,,,,,,,,,,,,
+,,,,,"        ""insuranceProductCode"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"        ""subInsuranceProductCode"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"        ""startDate"": { ""type"": ""string"", ""format"": ""date"" },",,,,,,,,,,,,,
+,,,,,"        ""endDate"": { ""type"": [""string"", ""null""], ""format"": ""date"" },",,,,,,,,,,,,,
+,,,,,"        ""policyHolderType"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"        ""quotationDate"": { ""type"": [""string"", ""null""], ""format"": ""date"" },",,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,"        ""coverages"": {",,,,,,,,,,,,,
+,,,,,"          ""type"": ""object"",",,,,,,,,,,,,,
+,,,,,"          ""properties"": {",,,,,,,,,,,,,
+,,,,,"            ""thirdPartyLiability"": {",,,,,,,,,,,,,
+,,,,,"              ""type"": ""object"",",,,,,,,,,,,,,
+,,,,,"              ""properties"": {",,,,,,,,,,,,,
+,,,,,"                ""netPremium"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"                ""isTPPD"": { ""type"": ""boolean"" }",,,,,,,,,,,,,
+,,,,,              },,,,,,,,,,,,,
+,,,,,"            },",,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,"            ""ownDamage"": {",,,,,,,,,,,,,
+,,,,,"              ""type"": ""object"",",,,,,,,,,,,,,
+,,,,,"              ""properties"": {",,,,,,,,,,,,,
+,,,,,"                ""netPremium"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"                ""traiffPremium"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"                ""withZeroDepNetPremium"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"                ""ncbDiscountWithZeroDep"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"                ""policyNetPremiumWithZeroDep"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"                ""policyGrossPremiumWithZeroDep"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"                ""withoutZeroDepNetPremium"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"                ""ncbDiscountWithoutZeroDep"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"                ""policyNetPremiumWithoutZeroDep"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"                ""policyGrossPremiumWithoutZeroDep"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,"                ""discount"": {",,,,,,,,,,,,,
+,,,,,"                  ""type"": ""object"",",,,,,,,,,,,,,
+,,,,,"                  ""properties"": {",,,,,,,,,,,,,
+,,,,,"                    ""userSpecialDiscountPercent"": { ""type"": ""number"" },",,,,,,,,,,,,,
+,,,,,"                    ""defaultSpecialDiscountPercent"": { ""type"": ""number"" },",,,,,,,,,,,,,
+,,,,,"                    ""effectiveSpecialDiscountPercent"": { ""type"": ""number"" },",,,,,,,,,,,,,
+,,,,,"                    ""effectiveSpecialDiscountPercentWithZeroDep"": { ""type"": ""number"" },",,,,,,,,,,,,,
+,,,,,"                    ""effectiveSpecialDiscountPercentWithoutZeroDep"": { ""type"": ""number"" },",,,,,,,,,,,,,
+,,,,,"                    ""minSpecialDiscountPercent"": { ""type"": ""number"" },",,,,,,,,,,,,,
+,,,,,"                    ""maxSpecialDiscountPercent"": { ""type"": ""number"" },",,,,,,,,,,,,,
+,,,,,"                    ""discounts"": { ""type"": ""array"", ""items"": {} },",,,,,,,,,,,,,
+,,,,,"                    ""discountsWithZeroDep"": { ""type"": [""array"", ""null""], ""items"": {} },",,,,,,,,,,,,,
+,,,,,"                    ""discountsWithoutZeroDep"": { ""type"": [""array"", ""null""], ""items"": {} }",,,,,,,,,,,,,
+,,,,,                  },,,,,,,,,,,,,
+,,,,,                },,,,,,,,,,,,,
+,,,,,              },,,,,,,,,,,,,
+,,,,,"            },",,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,"            ""personalAccident"": {",,,,,,,,,,,,,
+,,,,,"              ""type"": ""object"",",,,,,,,,,,,,,
+,,,,,"              ""properties"": {",,,,,,,,,,,,,
+,,,,,"                ""selection"": { ""type"": ""boolean"" },",,,,,,,,,,,,,
+,,,,,"                ""coverTerm"": { ""type"": ""number"" },",,,,,,,,,,,,,
+,,,,,"                ""coverAvailability"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"                ""netPremium"": { ""type"": [""string"", ""null""] }",,,,,,,,,,,,,
+,,,,,              },,,,,,,,,,,,,
+,,,,,"            },",,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,"            ""addons"": {",,,,,,,,,,,,,
+,,,,,"              ""type"": ""object"",",,,,,,,,,,,,,
+,,,,,"              ""properties"": {",,,,,,,,,,,,,
+,,,,,"                ""partsDepreciation"": {",,,,,,,,,,,,,
+,,,,,"                  ""type"": [""object"", ""null""],",,,,,,,,,,,,,
+,,,,,"                  ""properties"": {",,,,,,,,,,,,,
+,,,,,"                    ""claimsCovered"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"                    ""selection"": { ""type"": ""boolean"" },",,,,,,,,,,,,,
+,,,,,"                    ""coverAvailability"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"                    ""netPremium"": { ""type"": ""string"" }",,,,,,,,,,,,,
+,,,,,                  },,,,,,,,,,,,,
+,,,,,"                },",,,,,,,,,,,,,
+,,,,,"                ""roadSideAssistance"": {",,,,,,,,,,,,,
+,,,,,"                  ""type"": [""object"", ""null""],",,,,,,,,,,,,,
+,,,,,"                  ""properties"": {",,,,,,,,,,,,,
+,,,,,"                    ""selection"": { ""type"": ""boolean"" },",,,,,,,,,,,,,
+,,,,,"                    ""coverAvailability"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"                    ""netPremium"": { ""type"": ""string"" }",,,,,,,,,,,,,
+,,,,,                  },,,,,,,,,,,,,
+,,,,,"                },",,,,,,,,,,,,,
+,,,,,"                ""engineProtection"": { ""type"": [""object"", ""null""] },",,,,,,,,,,,,,
+,,,,,"                ""returnToInvoice"": { ""type"": [""object"", ""null""] },",,,,,,,,,,,,,
+,,,,,"                ""consumables"": { ""type"": [""object"", ""null""] }",,,,,,,,,,,,,
+,,,,,              },,,,,,,,,,,,,
+,,,,,            },,,,,,,,,,,,,
+,,,,,          },,,,,,,,,,,,,
+,,,,,        },,,,,,,,,,,,,
+,,,,,      },,,,,,,,,,,,,
+,,,,,"    },",,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,"    ""vehicle"": {",,,,,,,,,,,,,
+,,,,,"      ""type"": ""object"",",,,,,,,,,,,,,
+,,,,,"      ""properties"": {",,,,,,,,,,,,,
+,,,,,"        ""isVehicleNew"": { ""type"": ""boolean"" },",,,,,,,,,,,,,
+,,,,,"        ""vehicleMaincode"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"        ""licensePlateNumber"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"        ""vehicleIdentificationNumber"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"        ""engineNumber"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"        ""manufactureDate"": { ""type"": ""string"", ""format"": ""date"" },",,,,,,,,,,,,,
+,,,,,"        ""registrationDate"": { ""type"": ""string"", ""format"": ""date"" },",,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,"        ""vehicleIDV"": {",,,,,,,,,,,,,
+,,,,,"          ""type"": ""object"",",,,,,,,,,,,,,
+,,,,,"          ""properties"": {",,,,,,,,,,,,,
+,,,,,"            ""idv"": { ""type"": ""number"" }",,,,,,,,,,,,,
+,,,,,          },,,,,,,,,,,,,
+,,,,,"        },",,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,"        ""trailers"": { ""type"": [""array"", ""null""], ""items"": {} },",,,,,,,,,,,,,
+,,,,,"        ""make"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"        ""model"": { ""type"": [""string"", ""null""] }",,,,,,,,,,,,,
+,,,,,      },,,,,,,,,,,,,
+,,,,,"    },",,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,"    ""persons"": {",,,,,,,,,,,,,
+,,,,,"      ""type"": ""array"",",,,,,,,,,,,,,
+,,,,,"      ""items"": {",,,,,,,,,,,,,
+,,,,,"        ""type"": ""object"",",,,,,,,,,,,,,
+,,,,,"        ""properties"": {",,,,,,,,,,,,,
+,,,,,"          ""addresses"": {",,,,,,,,,,,,,
+,,,,,"            ""type"": ""array"",",,,,,,,,,,,,,
+,,,,,"            ""items"": {",,,,,,,,,,,,,
+,,,,,"              ""type"": ""object"",",,,,,,,,,,,,,
+,,,,,"              ""properties"": {",,,,,,,,,,,,,
+,,,,,"                ""addressType"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"                ""city"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"                ""country"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"                ""district"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"                ""flatNumber"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"                ""pincode"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"                ""state"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"                ""street"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"                ""streetNumber"": { ""type"": [""string"", ""null""] }",,,,,,,,,,,,,
+,,,,,              },,,,,,,,,,,,,
+,,,,,            },,,,,,,,,,,,,
+,,,,,"          },",,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,"          ""communications"": {",,,,,,,,,,,,,
+,,,,,"            ""type"": ""array"",",,,,,,,,,,,,,
+,,,,,"            ""items"": {",,,,,,,,,,,,,
+,,,,,"              ""type"": ""object"",",,,,,,,,,,,,,
+,,,,,"              ""properties"": {",,,,,,,,,,,,,
+,,,,,"                ""communicationId"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"                ""communicationType"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"                ""isPrefferedCommunication"": { ""type"": ""boolean"" }",,,,,,,,,,,,,
+,,,,,              },,,,,,,,,,,,,
+,,,,,            },,,,,,,,,,,,,
+,,,,,"          },",,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,"          ""dateOfBirth"": { ""type"": ""string"", ""format"": ""date"" },",,,,,,,,,,,,,
+,,,,,"          ""firstName"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"          ""gender"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"          ""identificationDocuments"": { ""type"": ""array"", ""items"": {} },",,,,,,,,,,,,,
+,,,,,"          ""isDriver"": { ""type"": ""boolean"" },",,,,,,,,,,,,,
+,,,,,"          ""isInsuredPerson"": { ""type"": ""boolean"" },",,,,,,,,,,,,,
+,,,,,"          ""isPolicyHolder"": { ""type"": ""boolean"" },",,,,,,,,,,,,,
+,,,,,"          ""isVehicleOwner"": { ""type"": ""boolean"" },",,,,,,,,,,,,,
+,,,,,"          ""lastName"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"          ""middleName"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"          ""personType"": { ""type"": ""string"" }",,,,,,,,,,,,,
+,,,,,        },,,,,,,,,,,,,
+,,,,,      },,,,,,,,,,,,,
+,,,,,"    },",,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,"    ""nominee"": { ""type"": [""object"", ""null""] },",,,,,,,,,,,,,
+,,,,,"    ""netPremium"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"    ""grossPremium"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,"    ""previousInsurer"": {",,,,,,,,,,,,,
+,,,,,"      ""type"": ""object"",",,,,,,,,,,,,,
+,,,,,"      ""properties"": {",,,,,,,,,,,,,
+,,,,,"        ""previousInsurerCode"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"        ""previousPolicyNumber"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"        ""previousPolicyExpiryDate"": { ""type"": [""string"", ""null""], ""format"": ""date"" },",,,,,,,,,,,,,
+,,,,,"        ""previousNoClaimBonus"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"        ""previousPolicyType"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"        ""originalPreviousPolicyType"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"        ""previousNoClaimBonusValue"": { ""type"": [""number"", ""null""] },",,,,,,,,,,,,,
+,,,,,"        ""currentThirdPartyPolicy"": { ""type"": [""object"", ""null""] },",,,,,,,,,,,,,
+,,,,,"        ""isPreviousInsurerKnown"": { ""type"": ""boolean"" },",,,,,,,,,,,,,
+,,,,,"        ""isClaimInLastYear"": { ""type"": [""boolean"", ""null""] }",,,,,,,,,,,,,
+,,,,,      },,,,,,,,,,,,,
+,,,,,"    },",,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,"    ""motorQuestions"": {",,,,,,,,,,,,,
+,,,,,"      ""type"": ""object"",",,,,,,,,,,,,,
+,,,,,"      ""properties"": {",,,,,,,,,,,,,
+,,,,,"        ""furtherAgreement"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"        ""selfInspection"": { ""type"": ""boolean"" },",,,,,,,,,,,,,
+,,,,,"        ""financer"": { ""type"": ""string"" }",,,,,,,,,,,,,
+,,,,,      },,,,,,,,,,,,,
+,,,,,"    },",,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+,,,,,"    ""kyc"": {",,,,,,,,,,,,,
+,,,,,"      ""type"": ""object"",",,,,,,,,,,,,,
+,,,,,"      ""properties"": {",,,,,,,,,,,,,
+,,,,,"        ""isKYCDone"": { ""type"": ""boolean"" },",,,,,,,,,,,,,
+,,,,,"        ""ckycReferenceDocId"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"        ""ckycReferenceNumber"": { ""type"": ""string"" },",,,,,,,,,,,,,
+,,,,,"        ""dateOfBirth"": { ""type"": ""string"", ""format"": ""date"" },",,,,,,,,,,,,,
+,,,,,"        ""photo"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"        ""idVerificationDocType"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"        ""idVerificationDoc"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"        ""addressVerificationDocType"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"        ""addressVerificationDoc"": { ""type"": [""string"", ""null""] },",,,,,,,,,,,,,
+,,,,,"        ""isPartnerKYCVerified"": { ""type"": ""boolean"" }",,,,,,,,,,,,,
+,,,,,      },,,,,,,,,,,,,
+,,,,,    },,,,,,,,,,,,,
+,,,,,  },,,,,,,,,,,,,
+,,,,,},,,,,,,,,,,,,

@@ -1,6 +1,6 @@
 
-import { Controller, Get, Post, Body, Param, Put, Query, Req } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { PaginationDto } from '../dtos/pagination.dto';
 import { MotorBodyTypeService } from './motor-body-type.service';
@@ -9,12 +9,16 @@ import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 import type { Request as ExpressRequest } from 'express';
 import { extractMeta } from '@app/shared/utils/request-meta.util';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @ApiTags("Vehicle Body Type")
 @Controller("reference")
+
 export class MotorBodyTypeController {
   constructor(private readonly vehicleService: MotorBodyTypeService) { }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("motor/body-type")
   @ApiOperation({ summary: "Create a new body type" })
   @ApiTags('Vehicle Body Type')
@@ -28,6 +32,7 @@ export class MotorBodyTypeController {
     return ResponseFactory.created(bodyType, ResponseMessages.BODY_TYPE.CREATE_SUCCESS);
   }
 
+
   @Get("motor/body-type/:id")
   @ApiOperation({ summary: "Get a body type by ID" })
   @ApiTags('Vehicle Body Type')
@@ -39,6 +44,8 @@ export class MotorBodyTypeController {
     return ResponseFactory.success(bodyType, ResponseMessages.BODY_TYPE.FETCH_SUCCESS);
   }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Put("motor/body-type/:id")
   @ApiOperation({ summary: "Update a body style by ID" })
   @ApiTags('Vehicle Body Type')
@@ -76,6 +83,8 @@ export class MotorBodyTypeController {
     );
   }
 
+  @ApiBearerAuth('access-token')
+  @UseGuards(JwtTokenGuard)
   @Post("motor/body-type-delete")
   @ApiOperation({ summary: "Delete a body type by ID" })
   @ApiTags('Vehicle Body Type')

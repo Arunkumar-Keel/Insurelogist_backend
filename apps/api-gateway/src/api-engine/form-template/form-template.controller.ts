@@ -1,11 +1,14 @@
-import { Controller, Get, Post, Body, Param, Put, Query } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Put, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { CreateFormTemplateDto, DeleteFormTemplateDto, ListFormTemplateDto, UpdateFormTemplateDto } from '../dtos/form-template.dto';
 import { FormTemplateGatewayService } from './form-template.service';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @ApiTags('Form Template')
 @Controller('api-engine')
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 export class FormTemplateGatewayController {
   constructor(private readonly formTemplateService: FormTemplateGatewayService) {}
 

@@ -1,177 +1,354 @@
 import { ResponseFactory } from '@app/shared';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { Logger } from 'pino';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import { resolveNextAction } from '@app/shared/utils/resolve-next-action';
-import { WorkflowCancel, WorkflowComplete, WorkflowPause, WorkflowResume } from './dto/workflow-pause.dto';
+import { GetWorkflowResultResponse, WorkflowCancel, WorkflowComplete, WorkflowError, WorkflowMetadata, WorkflowPause, WorkflowResume, WorkflowStepResult } from './dto/workflow-pause.dto';
+import { WorkflowErrorMapper } from './mappers/workflow-error.mapper';
+import { WorkflowExecutorService } from '../orchestrator-module/WorkflowExecutor.service';
 
 @Injectable()
 export class StatusService {
-  private readonly repo: RepositoryService;
-  constructor(private readonly prisma: PrismaService,
+  constructor(
     private readonly auditHelper: AuditPublisher,
+    private readonly repo: RepositoryService,
     @Inject('LOGGER') private readonly logger: Logger,
+    private readonly errorMapper: WorkflowErrorMapper,
+    private readonly workflowExecutor: WorkflowExecutorService
   ) {
-    this.repo = new RepositoryService(prisma);
   }
 
+  // async getStatus(instanceId: string, meta: any) {
+  //   try {
+  //     const instance = await this.repo.findActiveById<any>(
+  //       'workflowInstance',
+  //       instanceId
+  //     );
+
+  //     if (!instance) {
+  //       this.logger.warn({ instanceId, meta }, 'Workflow instance not found');
+
+
+  //       return ResponseFactory.notFound('Workflow instance not found');
+  //     }
+
+  //     const workflowDictionary = await this.repo.findActiveById<any>(
+  //       'workflowDictionary',
+  //       instance.workflowDictionaryId,
+  //       { code: true }
+  //     );
+
+  //     const workflowStatus = instance?.workflowStatus;
+
+  //     const steps = await this.repo.findAll<any>(
+  //       'workflowStep',
+  //       {
+  //         where: { workflowDictionaryId: instance.workflowDictionaryId, isDeleted: false },
+  //         select: { id: true, stepCode: true, stepName: true, stepOrder: true },
+  //         orderBy: { stepOrder: 'asc' },
+  //       }
+  //     );
+
+  //     let currentStepInstance = await this.repo.findFirst<any>(
+  //       'workflowStepInstance',
+  //       {
+  //         workflowInstanceId: instanceId,
+  //         stepStatus: 'running',
+  //         isDeleted: false,
+  //       },
+  //       {
+  //         step: { select: { id: true, stepCode: true, stepName: true, stepOrder: true } },
+  //         stepStatus: true,
+  //         outputData: true,
+  //       }
+  //     );
+
+  //     if (!currentStepInstance) {
+  //       [currentStepInstance] = await this.repo.findAll<any>(
+  //         'workflowStepInstance',
+  //         {
+  //           where: {
+  //             workflowInstanceId: instanceId,
+  //             stepStatus: 'completed',
+  //             isDeleted: false,
+  //           },
+  //           orderBy: { step: { stepOrder: 'desc' } },
+  //           take: 1,
+  //           include: {
+  //             step: { select: { id: true, stepCode: true, stepName: true, stepOrder: true } },
+  //           },
+  //         }
+  //       );
+  //     }
+
+  //     const currentStep = currentStepInstance?.step ?? null;
+
+  //     const upcomingStep = currentStep
+  //       ? steps.find((s) => s.stepOrder === currentStep.stepOrder + 1) ?? null
+  //       : null;
+
+  //     const completedSteps = currentStep && currentStep.stepOrder > 1
+  //       ? currentStep.stepOrder - 1
+  //       : 0;
+
+  //     const totalSteps = steps.length;
+  //     const completionPercentage =
+  //       totalSteps > 0 ? Math.round((completedSteps / totalSteps) * 100) : 0;
+
+  //     const now = new Date();
+  //     const elapsedMs = instance.startedAt
+  //       ? now.getTime() - new Date(instance.startedAt).getTime()
+  //       : 0;
+
+  //     const avgStepTimeMs = completedSteps > 0 ? elapsedMs / completedSteps : 0;
+  //     const remainingSteps = Math.max(totalSteps - completedSteps, 0);
+  //     const estimatedRemainingMs = completedSteps > 0 ? avgStepTimeMs * remainingSteps : 0;
+
+  //     const nextAction = resolveNextAction(workflowStatus ?? null, currentStep, upcomingStep);
+
+  //     const result = {
+  //       workflowInstanceId: instanceId,
+  //       workflowCode: workflowDictionary?.code ?? null,
+  //       workflowStatus: workflowStatus ?? null,
+  //       workflowStatusCode: workflowStatus?.code ?? null,
+  //       currentStepCode: currentStep?.stepCode ?? null,
+  //       currentStepOrder: currentStep?.stepOrder ?? null,
+  //       currentStepStatus: currentStepInstance?.stepStatus ?? null,
+  //       completionPercentage,
+  //       elapsedTime: elapsedMs,
+  //       estimatedTime: estimatedRemainingMs,
+  //       currentStep: currentStep
+  //         ? {
+  //           stepCode: currentStep.stepCode,
+  //           stepName: currentStep.stepName,
+  //           stepOrder: currentStep.stepOrder,
+  //           stepStatus: currentStepInstance?.stepStatus ?? null,
+  //           outputData: currentStepInstance?.outputData ?? null,
+  //         }
+  //         : null,
+  //       nextAction,
+  //       totalSteps,
+  //       steps,
+  //       errors: instance.errorMessage ?? null,
+  //     };
+
+  //     this.logger.info({ instanceId, result }, 'Workflow status retrieved successfully');
+
+  //     await this.auditHelper
+  //       .log({
+  //         entityId: instanceId,
+  //         entityTypeId: 'getStatus',
+  //         actionDesc: 'VIEW',
+  //         sourceService: 'orchestration-svc',
+  //         severity: 'INFO',
+  //         deltaData: result,
+  //         requestId: meta?.requestId,
+  //         correlationId: meta?.correlationId,
+  //         ipAddress: meta?.ipAddress,
+  //         userAgent: meta?.userAgent,
+  //         performedByName: meta?.username,
+  //         performedBy: meta?.createdBy,
+  //         eventCategory: 'DOMAIN',
+  //       })
+  //       .catch((err) =>
+  //         this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+  //       );
+  //     return result;
+  //   } catch (error) {
+  //     this.logger.error({ instanceId, err: error }, 'getStatus failed');
+
+  //     await this.auditHelper
+  //       .log({
+  //         entityTypeId: 'getStatus',
+  //         entityId: instanceId,
+  //         actionDesc: 'VIEW',
+  //         sourceService: 'orchestration-svc',
+  //         severity: 'ERROR',
+  //         metadata: { error: error.message, stack: error.stack, instanceId },
+  //         requestId: meta?.requestId,
+  //         correlationId: meta?.correlationId,
+  //         ipAddress: meta?.ipAddress,
+  //         userAgent: meta?.userAgent,
+  //         performedByName: meta?.username,
+  //         performedBy: meta?.createdBy,
+  //         eventCategory: 'DOMAIN',
+  //       })
+  //       .catch((err) =>
+  //         this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+  //       );
+
+  //     throw error;
+  //   }
+  // }
   async getStatus(instanceId: string, meta: any) {
     try {
-      const instance = await this.repo.findActiveById<any>(
-        'workflowInstance',
-        instanceId
-      );
-
+      const instance = await this.repo.findActiveById<any>('workflowInstance', instanceId);
       if (!instance) {
         this.logger.warn({ instanceId, meta }, 'Workflow instance not found');
-
-
         return ResponseFactory.notFound('Workflow instance not found');
       }
 
       const workflowDictionary = await this.repo.findActiveById<any>(
-        'workflowDictionary',
-        instance.workflowDictionaryId,
-        { code: true }
+        'workflowDictionary', instance.workflowDictionaryId, { code: true }
       );
-
       const workflowStatus = instance?.workflowStatus;
 
-      const steps = await this.repo.findAll<any>(
-        'workflowStep',
-        {
-          where: { workflowDictionaryId: instance.workflowDictionaryId, isDeleted: false },
-          select: { id: true, stepCode: true, stepName: true, stepOrder: true },
-          orderBy: { stepOrder: 'asc' },
-        }
-      );
+      // ── All defined steps (ordered) ──────────────────────────────────────
+      const steps = await this.repo.findAll<any>('workflowStep', {
+        where: { workflowDictionaryId: instance.workflowDictionaryId, isDeleted: false },
+        select: { id: true, stepCode: true, stepName: true, stepOrder: true },
+        orderBy: { stepOrder: 'asc' },
+      });
 
-      let currentStepInstance = await this.repo.findFirst<any>(
-        'workflowStepInstance',
-        {
-          workflowInstanceId: instanceId,
-          stepStatus: 'running',
-          isDeleted: false,
-        },
-        {
+      // ── All step INSTANCES for this workflow run ──────────────────────────
+      const stepInstances = await this.repo.findAll<any>('workflowStepInstance', {
+        where: { workflowInstanceId: instanceId, isDeleted: false },
+        include: {
           step: { select: { id: true, stepCode: true, stepName: true, stepOrder: true } },
-          stepStatus: true,
-        }
-      );
+        },
+        orderBy: { step: { stepOrder: 'asc' } },
+      });
 
-      if (!currentStepInstance) {
-        [currentStepInstance] = await this.repo.findAll<any>(
-          'workflowStepInstance',
-          {
-            where: {
-              workflowInstanceId: instanceId,
-              stepStatus: 'completed',
-              isDeleted: false,
-            },
-            orderBy: { step: { stepOrder: 'desc' } },
-            take: 1,
-            include: {
-              step: { select: { id: true, stepCode: true, stepName: true, stepOrder: true } },
-            },
-          }
-        );
+      // ── Build step status map keyed by stepCode ───────────────────────────
+      const stepStatusMap = new Map<string, any>();
+      for (const si of stepInstances) {
+        if (si?.step?.stepCode) {
+          stepStatusMap.set(si.step.stepCode, si);
+        }
       }
 
-      const currentStep = currentStepInstance?.step ?? null;
+      // ── Merge defined steps with runtime status ───────────────────────────
+      // outputData is serialized to JSON string — proto StepStatus.outputData is `string`
+      const allStepsDetail = steps.map((step: any) => {
+        const si = stepStatusMap.get(step.stepCode);
+        const rawOutput = si?.outputData ?? null;
+        return {
+          stepCode: step.stepCode,
+          stepName: step.stepName,
+          stepOrder: step.stepOrder,
+          status: si?.stepStatus ?? 'pending',
+          startedAt: si?.startedAt ?? null,
+          completedAt: si?.completedAt ?? null,
+          outputData: rawOutput !== null ? JSON.stringify(rawOutput) : null,
+          errorMessage: si?.errorMessage ?? null,
+        };
+      });
 
-      const upcomingStep = currentStep
-        ? steps.find((s) => s.stepOrder === currentStep.stepOrder + 1) ?? null
+      // ── Aggregate counts ──────────────────────────────────────────────────
+      const completedSteps = allStepsDetail.filter((s) => s.status === 'completed');
+      const failedSteps = allStepsDetail.filter((s) => s.status === 'failed');
+      const runningSteps = allStepsDetail.filter((s) => s.status === 'running');
+      const pendingSteps = allStepsDetail.filter((s) => s.status === 'pending');
+
+      const completedCount = completedSteps.length;
+      const totalSteps = steps.length;
+
+      // ── Current step ──────────────────────────────────────────────────────
+      const currentStepDetail =
+        runningSteps[0] ??
+        completedSteps[completedSteps.length - 1] ??
+        null;
+
+      const upcomingStep = currentStepDetail
+        ? steps.find((s: any) => s.stepOrder === currentStepDetail.stepOrder + 1) ?? null
         : null;
 
-      const completedSteps = currentStep && currentStep.stepOrder > 1
-        ? currentStep.stepOrder - 1
-        : 0;
-
-      const totalSteps = steps.length;
+      // ── Progress & timing ─────────────────────────────────────────────────
       const completionPercentage =
-        totalSteps > 0 ? Math.round((completedSteps / totalSteps) * 100) : 0;
+        totalSteps > 0 ? Math.round((completedCount / totalSteps) * 100) : 0;
 
       const now = new Date();
       const elapsedMs = instance.startedAt
-        ? now.getTime() - new Date(instance.startedAt).getTime()
-        : 0;
+        ? now.getTime() - new Date(instance.startedAt).getTime() : 0;
+      const avgStepTimeMs = completedCount > 0 ? elapsedMs / completedCount : 0;
+      const remainingSteps = Math.max(totalSteps - completedCount, 0);
+      const estimatedRemainingMs = completedCount > 0 ? avgStepTimeMs * remainingSteps : 0;
 
-      const avgStepTimeMs = completedSteps > 0 ? elapsedMs / completedSteps : 0;
-      const remainingSteps = Math.max(totalSteps - completedSteps, 0);
-      const estimatedRemainingMs = completedSteps > 0 ? avgStepTimeMs * remainingSteps : 0;
+      // ── Quote / streaming fields ──────────────────────────────────────────
+      const stepsWithOutput = completedSteps
+        .filter((s) => s.outputData !== null)
+        .sort((a, b) => a.stepOrder - b.stepOrder);
 
-      const nextAction = resolveNextAction(workflowStatus ?? null, currentStep, upcomingStep);
+      const readyQuoteCount = stepsWithOutput.length;
+      const lastResultSequence = stepsWithOutput.at(-1)?.stepOrder ?? 0;
+      const totalExpectedQuotes = totalSteps;
+
+      // ── Overall status ────────────────────────────────────────────────────
+      let overallStatus: 'running' | 'completed' | 'failed' =
+        workflowStatus?.code ?? workflowStatus ?? 'running';
+      if (!overallStatus) {
+        if (failedSteps.length > 0) overallStatus = 'failed';
+        else if (completedCount === totalSteps) overallStatus = 'completed';
+        else overallStatus = 'running';
+      }
+
+      const nextAction = resolveNextAction(workflowStatus ?? null, currentStepDetail, upcomingStep);
 
       const result = {
+        // ── Backward-compat flat fields (existing gRPC consumer reads these) ─
         workflowInstanceId: instanceId,
-        workflowCode: workflowDictionary?.code ?? null,
         workflowStatus: workflowStatus ?? null,
-        workflowStatusCode: workflowStatus?.code ?? null,
-        currentStepCode: currentStep?.stepCode ?? null,
-        currentStepOrder: currentStep?.stepOrder ?? null,
-        currentStepStatus: currentStepInstance?.stepStatus ?? null,
+        workflowStatusCode: workflowStatus?.code ?? overallStatus,
+        currentStepCode: currentStepDetail?.stepCode ?? null,
+        currentStepName: currentStepDetail?.stepName ?? null,  // proto field 14
+        currentStepOrder: currentStepDetail?.stepOrder ?? null,
+        currentStepStatus: currentStepDetail?.status ?? null,
+
+        // ── New enriched / streaming fields ──────────────────────────────────
+        instanceId,
+        workflowCode: workflowDictionary?.code ?? null,
+        overallStatus,                   // proto field 16
+        totalExpectedQuotes,             // proto field 17
+        readyQuoteCount,                 // proto field 18
+        lastResultSequence,              // proto field 19
         completionPercentage,
         elapsedTime: elapsedMs,
         estimatedTime: estimatedRemainingMs,
-        currentStep: currentStep
-          ? {
-            stepCode: currentStep.stepCode,
-            stepName: currentStep.stepName,
-            stepOrder: currentStep.stepOrder,
-            stepStatus: currentStepInstance?.stepStatus ?? null,
-          }
-          : null,
-        nextAction,
         totalSteps,
-        steps,
+
+        stepSummary: {                   // proto field 21
+          completed: completedCount,
+          running: runningSteps.length,
+          failed: failedSteps.length,
+          pending: pendingSteps.length,
+        },
+
+        currentStep: currentStepDetail ?? null,   // proto field 15 — outputData already string
+        nextAction,
+        steps: allStepsDetail,          // proto field 8
         errors: instance.errorMessage ?? null,
       };
 
       this.logger.info({ instanceId, result }, 'Workflow status retrieved successfully');
 
-      await this.auditHelper
-        .log({
-          entityId: instanceId,
-          actionDesc: 'VIEW',
-          sourceService: 'orchestration-service',
-          severity: 'INFO',
-          fullAfterData: result,
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        })
-        .catch((err) =>
-          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
-        );
-
+      await this.auditHelper.log({
+        entityId: instanceId, entityTypeId: 'getStatus', actionDesc: 'VIEW',
+        sourceService: 'orchestration-svc', severity: 'INFO', deltaData: result,
+        requestId: meta?.requestId, correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress, userAgent: meta?.userAgent,
+        performedByName: meta?.username, performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch((err) => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
       return result;
+
     } catch (error) {
       this.logger.error({ instanceId, err: error }, 'getStatus failed');
 
-      await this.auditHelper
-        .log({
-          actionDesc: 'VIEW',
-          sourceService: 'orchestration-service',
-          severity: 'ERROR',
-          metadata: { error: error.message, stack: error.stack, instanceId },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-        })
-        .catch((err) =>
-          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
-        );
+      await this.auditHelper.log({
+        entityTypeId: 'getStatus', entityId: instanceId, actionDesc: 'VIEW',
+        sourceService: 'orchestration-svc', severity: 'ERROR',
+        metadata: { error: error.message, stack: error.stack, instanceId },
+        requestId: meta?.requestId, correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress, userAgent: meta?.userAgent,
+        performedByName: meta?.username, performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
+      }).catch((err) => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
 
       throw error;
     }
   }
-
-
-
   async getCurrentStep(instanceId: string, meta: any) {
     try {
       const instance = await this.repo.findActiveById<any>(
@@ -256,101 +433,217 @@ export class StatusService {
         totalSteps,
         steps,
       };
+      await this.auditHelper
+        .log({
+          entityTypeId: 'getCurrentstep',
+          entityId: instanceId,
+          actionDesc: 'VIEW',
+          sourceService: 'orchestration-svc',
+          severity: 'INFO',
+          deltaData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
 
       this.logger.info({ instanceId, result }, 'Current running step retrieved successfully');
       return result;
     } catch (error) {
+      await this.auditHelper
+        .log({
+          entityTypeId: 'getCurrentstep',
+          entityId: instanceId,
+          actionDesc: 'VIEW',
+          sourceService: 'orchestration-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack, instanceId },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
+
       this.logger.error({ instanceId, err: error }, 'getCurrentStep failed');
       throw error;
     }
   }
 
 
-
   async workflowPause(payload: { meta?: any } & WorkflowPause) {
     const { meta, ...dto } = payload;
 
     try {
-      const instance = await this.repo.findActiveById<any>(
-        'workflowInstance',
-        dto.id
-      );
+      const instance = await this.repo.findActiveById<any>('workflowInstance', dto.id);
 
       if (!instance) {
         return ResponseFactory.notFound('Workflow instance not found');
       }
 
+      const currentStatus = instance?.workflowStatus;
 
-      const currentStatus = instance?.workflowStatus
-      if (currentStatus !== 'running') {
+      if (['cancelled', 'paused'].includes(currentStatus)) {
         return ResponseFactory.badRequest(
           `Workflow cannot be paused in '${currentStatus}' state`,
         );
       }
 
-      const currentStepInstance = await this.repo.findFirst<any>(
-        'workflowStepInstance',
-        {
-          workflowInstanceId: dto.id,
-          stepStatus: 'running',
-          isDeleted: false,
-        },
-        {
-          stepStatus: true,
-          inputData: true,
-          retryCount: true,
+      // Fetch ALL step instances
+      const allStepInstances = await this.repo.findAll<any>('workflowStepInstance', {
+        where: { workflowInstanceId: dto.id, isDeleted: false },
+        include: {
           step: {
-            select: {
-              stepCode: true,
-              stepName: true,
-              stepOrder: true,
-              config: true,
-            },
+            select: { stepCode: true, stepName: true, stepOrder: true },
           },
         },
+        orderBy: { step: { stepOrder: 'asc' } },
+      });
+
+      // Mark ALL running/pending steps as paused
+      const stepsToPause = allStepInstances.filter(
+        (si: any) => si.stepStatus === 'running' || si.stepStatus === 'pending',
       );
+
+      if (stepsToPause.length > 0) {
+        await Promise.all(
+          stepsToPause.map((si: any) =>
+            this.repo.update(
+              'workflowStepInstance',
+              { id: si.id },
+              { stepStatus: 'paused' },
+            ),
+          ),
+        );
+      }
+
+      const currentStepInstance =
+        stepsToPause[0] ??
+        allStepInstances
+          .filter((si: any) => si.stepStatus === 'completed')
+          .sort((a: any, b: any) => (b.step?.stepOrder ?? 0) - (a.step?.stepOrder ?? 0))[0] ??
+        null;
+
+
+      const existingContextData = instance?.contextData ?? {};
+      const incomingIdv = (dto as any)?.IDV ?? null;
+      const idvPatch = incomingIdv != null && Number(incomingIdv) > 0
+        ? { IDV: Number(incomingIdv) }
+        : {};
+
       await this.repo.update(
         'workflowInstance',
         { id: dto.id },
         {
-          workflowStatus: "paused",
-          updatedBy:meta?.createdBy
+          workflowStatus: 'paused',
+          updatedBy: meta?.createdBy,
+          contextData: {
+            ...existingContextData,
+            ...idvPatch,
+            pausedBy: meta?.createdBy ?? null,
+            pausedAt: new Date().toISOString(),
+            pausedReason: (dto as any)?.pausedReason ?? null,
+            pausedStepCodes: stepsToPause.map((si: any) => si.step?.stepCode),
+          },
         },
       );
 
       await this.auditHelper.log({
+        entityTypeId: 'workflowPause',
         entityId: dto.id,
         actionDesc: 'PAUSE',
-        sourceService: 'orchestration-service',
+        sourceService: 'orchestration-svc',
         severity: 'INFO',
-        metadata: {
+        deltaData: {
           previousStatus: currentStatus,
-          newStatus: 'PAUSED',
+          newStatus: 'paused',
+          pausedStepCodes: stepsToPause.map((si: any) => si.step?.stepCode),
+          idvUpdated: Object.keys(idvPatch).length > 0,
+          idv: idvPatch?.IDV ?? null,
         },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
+
+      const completedCount = allStepInstances.filter(
+        (si: any) => si.stepStatus === 'completed',
+      ).length;
+      const totalSteps = allStepInstances.length;
+
       return {
         workflowInstanceId: dto.id,
-        workflowStatus: "paused",
+        workflowCode: instance.workflowDictionaryId,
+        workflowStatus: 'paused',
         currentStepCode: currentStepInstance?.step?.stepCode ?? null,
         currentStepName: currentStepInstance?.step?.stepName ?? null,
         currentStepOrder: currentStepInstance?.step?.stepOrder ?? null,
-        currentStepStatus: currentStepInstance?.status?.keyName ?? null,
+        currentStepStatus: currentStepInstance?.stepStatus ?? null,
+        totalSteps,
+        pausedStepsCount: stepsToPause.length,
+        idv: idvPatch?.IDV ?? existingContextData?.IDV ?? null,
+        completionPercentage: totalSteps > 0
+          ? Math.round((completedCount / totalSteps) * 100)
+          : 0,
+        steps: allStepInstances.map((si: any) => ({
+          stepId: si.id,
+          stepCode: si.step?.stepCode,
+          stepName: si.step?.stepName,
+          stepOrder: si.step?.stepOrder,
+          // Reflect the DB update in the response
+          status: si.stepStatus === 'running' || si.stepStatus === 'pending'
+            ? 'paused'
+            : si.stepStatus,
+          startedAt: si.startedAt?.toISOString() ?? null,
+          completedAt: si.completedAt?.toISOString() ?? null,
+        })),
+        nextAction: {
+          type: 'resume',
+          message: 'Workflow is paused. Call resume to continue execution.',
+        },
       };
-
     } catch (error) {
-      this.logger.error(
-        { error: error.message, stack: error.stack },
-        'Workflow pause failed',
-      );
+      await this.auditHelper
+        .log({
+          entityTypeId: 'workflowPause',
+          entityId: dto.id,
+          actionDesc: 'PAUSE',
+          sourceService: 'orchestration-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
 
+      this.logger.error({ error: error.message, stack: error.stack }, 'Workflow pause failed');
       throw error;
-
     }
   }
+
+
 
   async workflowResume(payload: { meta?: any } & WorkflowResume) {
     const { meta, ...dto } = payload;
@@ -359,85 +652,253 @@ export class StatusService {
       const instance = await this.repo.findActiveById<any>(
         'workflowInstance',
         dto.id,
+        undefined,
+        {
+          workflowDefinition: {
+            include: {
+              steps: {
+                where: { isActive: true, isDeleted: false },
+                include: { stepType: true, dependencies: true },
+                orderBy: { stepOrder: 'asc' },
+              },
+            },
+          },
+        },
       );
 
       if (!instance) {
         return ResponseFactory.notFound('Workflow instance not found');
       }
 
-      if (instance.workflowStatus === 'paused') {
+      const currentStatus = instance?.workflowStatus;
+
+      if (currentStatus !== 'paused') {
         return ResponseFactory.badRequest(
-          `Workflow cannot be resumed from '${instance.workflowStatus}' state`,
+          `Workflow cannot be resumed from '${currentStatus}' state`,
         );
       }
 
-      const currentStepInstance = await this.repo.findFirst<any>(
-        'workflowStepInstance',
-        {
-          workflowInstanceId: dto.id,
-          stepStatus: 'running',
-          isDeleted: false,
-        },
-        {
-          id: true,
-          stepStatus: true,
+      // Fetch ALL step instances
+      const allStepInstances = await this.repo.findAll<any>('workflowStepInstance', {
+        where: { workflowInstanceId: dto.id, isDeleted: false },
+        include: {
           step: {
             select: {
               stepCode: true,
               stepName: true,
               stepOrder: true,
+              isOptional: true,
+              config: true,
             },
+          },
+        },
+        orderBy: { step: { stepOrder: 'asc' } },
+      });
+
+
+      if (allStepInstances.length > 0) {
+        await Promise.all(
+          allStepInstances.map((si: any) =>
+            this.repo.update(
+              'workflowStepInstance',
+              { id: si.id },
+              {
+                stepStatus: 'pending',
+                outputData: null,
+                errorMessage: null,
+                startedAt: null,
+                completedAt: null,
+                retryCount: 0,
+              },
+            ),
+          ),
+        );
+      }
+
+      const firstStep = allStepInstances
+        .sort((a: any, b: any) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))[0] ?? null;
+
+      if (!firstStep) {
+        return ResponseFactory.badRequest('No steps found for this workflow');
+      }
+
+      const totalSteps = allStepInstances.length;
+
+
+      const {
+        pausedBy,
+        pausedReason,
+        pausedAt,
+        pausedStepCodes,
+        resumedBy: _prevResumedBy,
+        resumeReason: _prevResumeReason,
+        resumedAt: _prevResumedAt,
+        ...remainingContext
+      } = instance?.contextData ?? {};
+
+      // Update workflow status → running
+      await this.repo.update(
+        'workflowInstance',
+        { id: dto.id },
+        {
+          workflowStatus: 'running',
+          updatedBy: meta?.createdBy,
+          contextData: {
+            ...remainingContext,
+            resumedBy: meta?.createdBy ?? null,
+            resumeReason: dto?.resumeReason ?? null,
+            resumedAt: new Date().toISOString(),
           },
         },
       );
 
-      if (!currentStepInstance) {
-        return ResponseFactory.badRequest(
-          'No running step found to resume',
-        );
-      }
-
-      await this.repo.update(
-        'workflowInstance',
-        { id: dto.id },
-        { workflowStatus: 'running',updatedBy:meta?.createdBy
- },
-      );
-
       await this.auditHelper.log({
+        entityTypeId: 'workflowResume',
         entityId: dto.id,
         actionDesc: 'RESUME',
-        sourceService: 'orchestration-service',
+        sourceService: 'orchestration-svc',
         severity: 'INFO',
-        metadata: {
-          previousStatus: 'paused',
+        deltaData: {
+          previousStatus: currentStatus,
           newStatus: 'running',
-          resumedBy: dto.resumedBy ?? null,
-          resumeReason: dto.resumeReason ?? null,
+          resumedBy: meta?.createdBy ?? null,
+          resumeReason: dto?.resumeReason ?? null,
+          totalSteps,
+          allStepsReset: true,   // every step reset to pending
+          idv: remainingContext?.IDV ?? null,
         },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
+
+      const workflowDefinition = instance?.workflowDefinition;
+      const allStepsToExecute = workflowDefinition?.steps ?? [];
+
+      this.logger.info(
+        {
+          workflowInstanceId: dto.id,
+          totalSteps,
+          idv: remainingContext?.IDV ?? null,
+        },
+        'Resuming workflow — all steps reset to pending, re-executing from scratch',
+      );
+
+      const executionResult: any = await this.workflowExecutor.executeWorkflow(
+        instance,
+        { ...workflowDefinition, steps: allStepsToExecute },
+        remainingContext,
+      );
+
+      const hasAsyncSteps = executionResult?.metadata?.mode === 'async';
+
+      if (hasAsyncSteps) {
+        return {
+          workflowInstanceId: dto.id,
+          workflowCode: instance.workflowDictionaryId,
+          workflowStatus: 'processing',
+          mode: 'async',
+          message: 'Workflow resumed — all steps re-executing from scratch in background',
+          currentStepCode: firstStep?.step?.stepCode ?? null,
+          currentStepName: firstStep?.step?.stepName ?? null,
+          currentStepOrder: firstStep?.step?.stepOrder ?? null,
+          currentStepStatus: 'pending',
+          totalSteps,
+          queuedSteps: executionResult.metadata?.queuedSteps ?? 0,
+          stepCodes: executionResult.metadata?.stepCodes ?? [],
+          pollUrl: `/orchestration/workflows/${dto.id}/completion`,
+          outputData: executionResult.outputData ?? {},
+          idv: remainingContext?.IDV ?? null,
+          nextAction: {
+            type: 'poll',
+            message: `Poll /orchestration/workflows/${dto.id}/completion for completion.`,
+          },
+        };
+      }
+
+      // Sync execution — update final status
+      await this.repo.update(
+        'workflowInstance',
+        { id: dto.id },
+        { workflowStatus: executionResult.success ? 'completed' : 'failed' },
+      );
+
+      // Fetch fresh step instances to reflect actual execution result
+      const freshStepInstances = await this.repo.findAll<any>('workflowStepInstance', {
+        where: { workflowInstanceId: dto.id, isDeleted: false },
+        include: {
+          step: { select: { stepCode: true, stepName: true, stepOrder: true } },
+        },
+        orderBy: { step: { stepOrder: 'asc' } },
+      });
+
+      const completedCount = freshStepInstances.filter(
+        (si: any) => si.stepStatus === 'completed',
+      ).length;
 
       return {
         workflowInstanceId: dto.id,
-        workflowStatus: 'running',
-        currentStepCode: currentStepInstance.step.stepCode,
-        currentStepName: currentStepInstance.step.stepName,
-        currentStepOrder: currentStepInstance.step.stepOrder,
-        currentStepStatus: 'running',
+        workflowCode: instance.workflowDictionaryId,
+        workflowStatus: executionResult.success ? 'completed' : 'failed',
+        mode: 'sync',
+        currentStepCode: firstStep?.step?.stepCode ?? null,
+        currentStepName: firstStep?.step?.stepName ?? null,
+        currentStepOrder: firstStep?.step?.stepOrder ?? null,
+        currentStepStatus: firstStep?.stepStatus ?? null,
+        totalSteps,
+        completedSteps: completedCount,
+        remainingSteps: totalSteps - completedCount,
+        completionPercentage: totalSteps > 0
+          ? Math.round((completedCount / totalSteps) * 100)
+          : 0,
+        idv: remainingContext?.IDV ?? null,
+        steps: freshStepInstances.map((si: any) => ({
+          stepId: si.id,
+          stepCode: si.step?.stepCode,
+          stepName: si.step?.stepName,
+          stepOrder: si.step?.stepOrder,
+          status: si.stepStatus,
+          startedAt: si.startedAt?.toISOString() ?? null,
+          completedAt: si.completedAt?.toISOString() ?? null,
+        })),
+        outputData: executionResult.outputData ?? {},
+        error: executionResult.error ?? null,
+        nextAction: {
+          type: executionResult.success ? 'completed' : 'failed',
+          message: executionResult.success
+            ? 'Workflow resumed and completed successfully.'
+            : 'Workflow resumed but failed during execution.',
+        },
       };
     } catch (error) {
-      this.logger.error(
-        { error: error.message, stack: error.stack },
-        'Workflow resume failed',
-      );
+      await this.auditHelper
+        .log({
+          entityTypeId: 'workflowResume',
+          entityId: dto.id,
+          actionDesc: 'RESUME',
+          sourceService: 'orchestration-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
+
+      this.logger.error({ error: error.message, stack: error.stack }, 'Workflow resume failed');
       throw error;
     }
   }
-
 
 
   async workflowCancel(payload: { meta?: any } & WorkflowCancel) {
@@ -488,7 +949,7 @@ export class StatusService {
         { id: dto.id },
         {
           workflowStatus: "cancelled",
-         updatedBy:meta?.createdBy
+          updatedBy: meta?.createdBy
 
         },
       );
@@ -496,11 +957,12 @@ export class StatusService {
 
       // Audit log
       await this.auditHelper.log({
+        entityTypeId: 'workflowCancel',
         entityId: dto.id,
         actionDesc: 'CANCEL',
-        sourceService: 'orchestration-service',
+        sourceService: 'orchestration-svc',
         severity: 'INFO',
-        metadata: {
+        deltaData: {
           previousStatus: currentStatus,
           newStatus: 'CANCELLED',
           cancelledBy: dto.cancelledBy,
@@ -510,6 +972,9 @@ export class StatusService {
         correlationId: meta?.correlationId,
         ipAddress: meta?.ipAddress,
         userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: 'DOMAIN',
       });
 
       let result = {
@@ -519,6 +984,25 @@ export class StatusService {
       };
       return result
     } catch (error) {
+      await this.auditHelper
+        .log({
+          entityTypeId: 'workflowCancel',
+          entityId: dto.id,
+          actionDesc: 'VIEW',
+          sourceService: 'orchestration-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+        );
       this.logger.error(
         { error: error.message, stack: error.stack },
         'Workflow cancel failed',
@@ -528,115 +1012,1015 @@ export class StatusService {
     }
   }
 
- async workflowComplete(payload: { meta?: any } & WorkflowComplete) {
-  const { meta, ...dto } = payload;
-  try {
-    const instance = await this.repo.findFirst<any>(
-      'workflowInstance',
-      { id: dto.id, isDeleted: false },
-    );
-
-    if (!instance) {
-      return ResponseFactory.notFound('Workflow instance not found');
-    }
-
-    const allowedWorkflowStatuses = ['running', 'paused', 'pending'];
-    if (!allowedWorkflowStatuses.includes(instance.workflowStatus)) {
-      return ResponseFactory.badRequest(
-        `Workflow cannot proceed in ${instance.workflowStatus} state`
+  async workflowComplete(payload: { meta?: any } & WorkflowComplete) {
+    const { meta, ...dto } = payload;
+    try {
+      const instance = await this.repo.findFirst<any>(
+        'workflowInstance',
+        { id: dto.id, isDeleted: false },
       );
-    }
 
-    const stepInstance = await this.repo.findFirst<any>(
-      'workflowStepInstance',
-      {
-        workflowInstanceId: dto.id,
-        stepStatus: { in: ['pending', 'running'] },
-        isActive: true,
-        isDeleted: false,
-      },
-      {
-        id: true,
-        stepStatus: true,
-        step: {
-          select: {
-            stepCode: true,
-            stepName: true,
-            stepOrder: true,
+      if (!instance) {
+        return ResponseFactory.notFound('Workflow instance not found');
+      }
+
+      const allowedWorkflowStatuses = ['running', 'paused', 'pending'];
+      if (!allowedWorkflowStatuses.includes(instance.workflowStatus)) {
+        return ResponseFactory.badRequest(
+          `Workflow cannot proceed in ${instance.workflowStatus} state`
+        );
+      }
+
+      const stepInstance = await this.repo.findFirst<any>(
+        'workflowStepInstance',
+        {
+          workflowInstanceId: dto.id,
+          stepStatus: { in: ['pending', 'running'] },
+          isActive: true,
+          isDeleted: false,
+        },
+        {
+          id: true,
+          stepStatus: true,
+          step: {
+            select: {
+              stepCode: true,
+              stepName: true,
+              stepOrder: true,
+            },
           },
         },
-      },
-    );
-
-    if (!stepInstance) {
-      return ResponseFactory.notFound('Workflow step instance not found');
-    }
-// if (stepInstance.step.stepType.keyName !== 'user-task') { 
-//  return ResponseFactory.badRequest( 'Only USER-TASK steps can be manually completed', ); }
-    await this.repo.update(
-      'workflowStepInstance',
-      { id: stepInstance.id },
-      {
-        outputData: dto.workflowInput,
-        stepStatus: 'completed',
-        updatedBy:meta?.createdBy
-
-      },
-    );
-
-    const incompleteSteps = await this.repo.findFirst<any>(
-      'workflowStepInstance',
-      {
-        workflowInstanceId: dto.id,
-        stepStatus: { in: ['pending', 'running'] },
-        isDeleted: false,
-      }
-    );
-
-    let newWorkflowStatus = instance.workflowStatus;
-    if (!incompleteSteps) {
-      await this.repo.update(
-        'workflowInstance',
-        { id: dto.id },
-        { workflowStatus: 'completed' }
       );
-      newWorkflowStatus = 'completed';
+
+      if (!stepInstance) {
+        return ResponseFactory.notFound('Workflow step instance not found');
+      }
+      // if (stepInstance.step.stepType.keyName !== 'user-task') { 
+      //  return ResponseFactory.badRequest( 'Only USER-TASK steps can be manually completed', ); }
+      await this.repo.update(
+        'workflowStepInstance',
+        { id: stepInstance.id },
+        {
+          outputData: dto.workflowInput,
+          stepStatus: 'completed',
+          updatedBy: meta?.createdBy
+
+        },
+      );
+
+      const incompleteSteps = await this.repo.findFirst<any>(
+        'workflowStepInstance',
+        {
+          workflowInstanceId: dto.id,
+          stepStatus: { in: ['pending', 'running'] },
+          isDeleted: false,
+        }
+      );
+
+      let newWorkflowStatus = instance.workflowStatus;
+      if (!incompleteSteps) {
+        await this.repo.update(
+          'workflowInstance',
+          { id: dto.id },
+          { workflowStatus: 'completed' }
+        );
+        newWorkflowStatus = 'completed';
+      }
+
+      await this.auditHelper.log({
+        entityTypeId: 'workflowComplete',
+        entityId: stepInstance.id,
+        actionDesc: 'STEP_COMPLETE',
+        sourceService: 'orchestration-svc',
+        severity: 'INFO',
+        deltaData: {
+          workflowInstanceId: dto.id,
+          stepCode: stepInstance.step.stepCode,
+        },
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+      });
+
+      return {
+        workflowInstanceId: dto.id,
+        workflowStatus: newWorkflowStatus,
+        currentStepCode: stepInstance.step.stepCode,
+        currentStepName: stepInstance.step.stepName,
+        currentStepOrder: stepInstance.step.stepOrder,
+        currentStepStatus: 'completed',
+      };
+
+    } catch (error) {
+      await this.auditHelper
+        .log({
+          entityTypeId: 'workflowComplete',
+          entityId: dto.id,
+          actionDesc: 'VIEW',
+          sourceService: 'orchestration-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+        );
+      this.logger.error(
+        { error: error.message, stack: error.stack },
+        'Workflow complete failed',
+      );
+      throw error;
+    }
+  }
+
+
+  async getWorkflowResult(payload: {
+    id: string;
+    includeStepDetails?: boolean;
+    includeContextData?: boolean;
+    meta?: any;
+  }): Promise<GetWorkflowResultResponse> {
+    const { id, includeStepDetails, includeContextData, meta } = payload;
+    try {
+      // Step 1: Fetch workflow instance
+      const workflowInstance = await this.repo.findFirst<any>(
+        'workflowInstance',
+        { id, isDeleted: false },
+        undefined,
+        {
+          workflowDefinition: {
+            include: {
+              steps: {
+                where: { isActive: true, isDeleted: false },
+                include: {
+                  dependents: {
+                    where: { isActive: true, isDeleted: false },
+                  },
+                },
+              },
+            },
+          },
+          entityType: true,
+        },
+      );
+
+      if (!workflowInstance) {
+        this.logger.warn({ instanceId: id, meta }, 'Workflow instance not found');
+
+        await this.auditHelper
+          .log({
+            entityTypeId: 'workflowResult',
+            entityId: id,
+            actionDesc: 'VIEW',
+            sourceService: 'orchestration-svc',
+            severity: 'ERROR',
+            metadata: { error: 'Workflow instance not found', instanceId: id },
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+          })
+          .catch((err) =>
+            this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+          );
+
+        return ResponseFactory.notFound(`Workflow instance ${id} not found`);
+      }
+
+      // Step 2: Validate workflow status
+      const statusValidation = this.validateWorkflowStatus(workflowInstance.workflowStatus);
+      if (statusValidation) {
+        await this.auditHelper
+          .log({
+            entityTypeId: 'workflowResult',
+            actionDesc: 'VIEW',
+            sourceService: 'orchestration-svc',
+            severity: 'WARN',
+            metadata: {
+              error: 'Workflow is still in progress',
+              instanceId: id,
+              currentStatus: workflowInstance.workflowStatus
+            },
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: 'DOMAIN',
+          })
+          .catch((err) =>
+            this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+          );
+
+        return ResponseFactory.badRequest(
+          `Workflow is still in progress. Current status: ${workflowInstance.workflowStatus}`,
+        );
+      }
+
+      // Step 3: Fetch all workflow step instances
+      let stepInstances = await this.fetchAllStepInstances(
+        id,
+        includeStepDetails || false,
+      );
+
+      stepInstances = stepInstances.filter((step: any) => {
+
+        const stepCode = step.step?.stepCode || step.stepCode;
+        const output = step.outputData || {};
+
+        // remove VAAHAN step
+        if (stepCode === "VAAHAN_FETCH") {
+          return false;
+        }
+
+        if (output.success === false) {
+          return false;
+        }
+        if (
+          output.success === false ||
+          (typeof output.Status === "string" &&
+            output.Status.toLowerCase() === "fail")
+        ) {
+          return false;
+        }
+
+        return true;
+      });
+
+      let result: GetWorkflowResultResponse;
+
+      if (workflowInstance.workflowStatus === "completed") {
+        result = this.buildSuccessResponse(
+          workflowInstance,
+          stepInstances,
+          includeStepDetails || false,
+          includeContextData || false,
+        );
+      } else {
+        result = this.buildErrorResponse(
+          workflowInstance,
+          stepInstances,
+          includeStepDetails || false,
+        );
+      }
+
+      this.logger.info({ instanceId: id, result }, 'Workflow result retrieved successfully');
+
+      await this.auditHelper
+        .log({
+          entityId: id,
+          actionDesc: 'VIEW_RESULT',
+          sourceService: 'orchestration-svc',
+          severity: 'INFO',
+          fullAfterData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
+      return result;
+    } catch (error) {
+      this.logger.error({ instanceId: id, err: error }, 'getWorkflowResult failed');
+
+      await this.auditHelper
+        .log({
+          actionDesc: 'VIEW',
+          sourceService: 'orchestration-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack, instanceId: id },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
+
+      // Re-throw if it's already a ResponseFactory error
+      if (error.error) {
+        throw error;
+      }
+
+      // Otherwise, wrap in internal error
+      return ResponseFactory.internalError('Failed to retrieve workflow result');
+    }
+  }
+
+  /**
+   * Validates if workflow is in a terminal state
+   * Returns true if invalid (still in progress), false if valid
+   */
+  private validateWorkflowStatus(status: any): boolean {
+    return status === "running" || status === "paused";
+  }
+
+  /**
+   * Fetches all step instances with optimized query
+   */
+  private async fetchAllStepInstances(
+    workflowInstanceId: string,
+    includeDetails: boolean,
+  ) {
+    try {
+      if (includeDetails) {
+        return await this.repo.findAll<any>('workflowStepInstance', {
+          where: { workflowInstanceId, isDeleted: false },
+          include: {
+            step: {
+              select: {
+                stepCode: true,
+                stepName: true,
+                stepOrder: true,
+                stepType: { select: { keyName: true, code: true } },
+              },
+            },
+          },
+          orderBy: { step: { stepOrder: 'asc' } },
+        });
+      }
+
+      return await this.repo.findAll<any>('workflowStepInstance', {
+        where: { workflowInstanceId, isDeleted: false },
+        include: {
+          step: { select: { stepCode: true, stepName: true, stepOrder: true } },
+        },
+        orderBy: { step: { stepOrder: 'asc' } },
+      });
+    } catch (error) {
+      this.logger.error(
+        { workflowInstanceId, error: error.message },
+        'Failed to fetch step instances',
+      );
+      return ResponseFactory.internalError('Failed to fetch workflow step instances');
+    }
+  }
+
+  /**
+   * Builds success response with extracted business data
+   */
+  // private buildSuccessResponse(
+  //   workflowInstance: any,
+  //   stepInstances: any[],
+  //   includeStepDetails: boolean,
+  //   includeContextData: boolean,
+  // ): GetWorkflowResultResponse {
+  //   try {
+  //     const businessData = this.extractBusinessData(workflowInstance.contextData);
+
+  //     const response: GetWorkflowResultResponse = {
+  //       workflowInstanceId: workflowInstance.id,
+  //       workflowStatus: workflowInstance.workflowStatus,
+  //       resultData: {
+  //         businessData: includeContextData
+  //           ? businessData
+  //           : this.sanitizeBusinessData(businessData),
+  //         entityType: workflowInstance.entityType?.name,
+  //         entityId: workflowInstance.entityId,
+  //       },
+  //       metadata: this.buildMetadata(workflowInstance),
+  //     };
+
+  //     if (includeStepDetails) {
+  //       response.stepResults = this.mapStepResults(stepInstances);
+  //     }
+
+  //     return response;
+  //   } catch (error) {
+  //     this.logger.error(
+  //       { workflowInstanceId: workflowInstance.id, error: error.message },
+  //       'Failed to build success response',
+  //     );
+  //     return ResponseFactory.internalError('Failed to build workflow result');
+  //   }
+  // }
+  // private buildSuccessResponse(
+  //   workflowInstance: any,
+  //   stepInstances: any[],
+  //   includeStepDetails: boolean,
+  //   includeContextData: boolean,
+  // ): GetWorkflowResultResponse {
+  //   try {
+  //     const businessData = this.extractBusinessData(workflowInstance.contextData);
+
+  //     // ── Completed step outputs — always included regardless of includeStepDetails ──
+  //     // Each completed step that has outputData is collected, ordered by stepOrder.
+  //     // This gives the caller all quote/result payloads without needing includeStepDetails=true.
+  //     const completedStepOutputs = stepInstances
+  //       .filter((si) => si.stepStatus === 'completed' && si.outputData !== null && si.outputData !== undefined)
+  //       .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
+  //       .map((si) => ({
+  //         stepCode:    si.step?.stepCode   ?? null,
+  //         stepName:    si.step?.stepName   ?? null,
+  //         stepOrder:   si.step?.stepOrder  ?? null,
+  //         completedAt: si.completedAt      ?? null,
+  //         outputData:  si.outputData,                // raw object — consumer can parse as needed
+  //       }));
+
+  //     const response: GetWorkflowResultResponse = {
+  //       workflowInstanceId: workflowInstance.id,
+  //       workflowStatus:     workflowInstance.workflowStatus,
+
+  //       // ✅ Top-level completed outputs — always present
+  //       completedStepOutputs,
+
+  //       resultData: {
+  //         businessData: includeContextData
+  //           ? businessData
+  //           : this.sanitizeBusinessData(businessData),
+  //         entityType: workflowInstance.entityType?.name,
+  //         entityId:   workflowInstance.entityId,
+  //       },
+  //       metadata: this.buildMetadata(workflowInstance),
+  //     };
+
+  //     // Full step details only when explicitly requested
+  //     if (includeStepDetails) {
+  //       response.stepResults = this.mapStepResults(stepInstances);
+  //     }
+
+  //     return response;
+  //   } catch (error) {
+  //     this.logger.error(
+  //       { workflowInstanceId: workflowInstance.id, error: error.message },
+  //       'Failed to build success response',
+  //     );
+  //     return ResponseFactory.internalError('Failed to build workflow result');
+  //   }
+  // }
+  //   /**
+  //    * Builds error response with failure details
+  //    */
+  //  private buildErrorResponse(
+  //     workflowInstance: any,
+  //     stepInstances: any[],
+  //     includeStepDetails: boolean,
+  //   ): GetWorkflowResultResponse {
+  //     try {
+  //       const failedStep = stepInstances.find(
+  //         (step) => step.stepStatus === 'failed',
+  //       );
+
+  //       const errorDetails = this.buildErrorDetails(workflowInstance, failedStep);
+
+  //       // ✅ Include completed step outputs even on failed workflows
+  //       // e.g. FG_QUOTE_API_CALL completed but CHOLA_IDV_CALC failed —
+  //       // the FG quote result should still be returned to the caller
+  //       // const completedStepOutputs = stepInstances
+  //       //   .filter(
+  //       //     (si) =>
+  //       //       si.stepStatus === 'completed' &&
+  //       //       si.outputData !== null &&
+  //       //       si.outputData !== undefined,
+  //       //   )
+  //       //   .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
+  //       //   .map((si) => ({
+  //       //     stepCode:    si.step?.stepCode  ?? null,
+  //       //     stepName:    si.step?.stepName  ?? null,
+  //       //     stepOrder:   si.step?.stepOrder ?? null,
+  //       //     completedAt: si.completedAt     ?? null,
+  //       //     outputData:  si.outputData,
+  //       //   }));
+  // const completedStepOutputs = stepInstances
+  //   .filter((si) => si.stepStatus === 'completed' && si.outputData != null)
+  //   .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
+  //   .map((si) => {
+  //   const stepCode = si.step?.stepCode ?? null;
+  //   const rawStepOutput = workflowInstance?.contextData?.stepOutputs?.[stepCode] ?? null;
+  //   return {
+  //     stepCode,
+  //     stepName:    si.step?.stepName  ?? null,
+  //     stepOrder:   si.step?.stepOrder ?? null,
+  //     completedAt: si.completedAt     ?? null,
+  //     outputData:  si.outputData,
+  //     rawData:     rawStepOutput?.raw ?? null,
+  //   };
+  // });
+  //       const response: GetWorkflowResultResponse = {
+  //         workflowInstanceId:   workflowInstance.id,
+  //         workflowStatus:       workflowInstance.workflowStatus,
+  //         error:                errorDetails,
+  //         // ✅ Partial results from steps that succeeded before the failure
+  //         completedStepOutputs,
+  //         metadata:             this.buildMetadata(workflowInstance),
+  //       };
+
+  //       if (includeStepDetails) {
+  //         response.stepResults = this.mapStepResults(stepInstances);
+  //       }
+
+  //       return response;
+  //     } catch (error) {
+  //       this.logger.error(
+  //         { workflowInstanceId: workflowInstance.id, error: error.message },
+  //         'Failed to build error response',
+  //       );
+  //       return ResponseFactory.internalError('Failed to build workflow error details');
+  //     }
+  //   }
+  private buildSuccessResponse(
+    workflowInstance: any,
+    stepInstances: any[],
+    includeStepDetails: boolean,
+    includeContextData: boolean,
+  ): GetWorkflowResultResponse {
+    try {
+      const businessData = this.extractBusinessData(workflowInstance.contextData);
+
+      // ── Terminal steps = steps that no other step depends on ──
+      const allSteps = workflowInstance.workflowDefinition?.steps ?? [];
+      const terminalStepCodes = new Set(
+        allSteps
+          .filter((s: any) => (s.dependents ?? []).length === 0)
+          .map((s: any) => s.stepCode)
+      );
+
+      // ── Only include terminal step outputs ──
+      const completedStepOutputs = stepInstances
+        .filter((si) =>
+          si.stepStatus === 'completed' &&
+          si.outputData != null &&
+          terminalStepCodes.has(si.step?.stepCode)
+        )
+        .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
+        .map((si) => ({
+          stepCode: si.step?.stepCode ?? null,
+          stepName: si.step?.stepName ?? null,
+          stepOrder: si.step?.stepOrder ?? null,
+          completedAt: si.completedAt ?? null,
+          outputData: si.outputData,
+        }));
+
+      const response: GetWorkflowResultResponse = {
+        workflowInstanceId: workflowInstance.id,
+        workflowStatus: workflowInstance.workflowStatus,
+        completedStepOutputs,
+        resultData: {
+          businessData: includeContextData
+            ? businessData
+            : this.sanitizeBusinessData(businessData),
+          entityType: workflowInstance.entityType?.name,
+          entityId: workflowInstance.entityId,
+        },
+        metadata: this.buildMetadata(workflowInstance),
+      };
+
+      if (includeStepDetails) {
+        response.stepResults = this.mapStepResults(stepInstances);
+      }
+
+      return response;
+    } catch (error) {
+      this.logger.error(
+        { workflowInstanceId: workflowInstance.id, error: error.message },
+        'Failed to build success response',
+      );
+      return ResponseFactory.internalError('Failed to build workflow result');
+    }
+  }
+
+  private buildErrorResponse(
+    workflowInstance: any,
+    stepInstances: any[],
+    includeStepDetails: boolean,
+  ): GetWorkflowResultResponse {
+    try {
+      const failedStep = stepInstances.find((step) => step.stepStatus === 'failed');
+      const errorDetails = this.buildErrorDetails(workflowInstance, failedStep);
+
+      // ── Terminal steps only ──
+      const allSteps = workflowInstance.workflowDefinition?.steps ?? [];
+      const terminalStepCodes = new Set(
+        allSteps
+          .filter((s: any) => (s.dependents ?? []).length === 0)
+          .map((s: any) => s.stepCode)
+      );
+
+      const completedStepOutputs = stepInstances
+        .filter((si) =>
+          si.stepStatus === 'completed' &&
+          si.outputData != null &&
+          terminalStepCodes.has(si.step?.stepCode)
+        )
+        .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
+        .map((si) => ({
+          stepCode: si.step?.stepCode ?? null,
+          stepName: si.step?.stepName ?? null,
+          stepOrder: si.step?.stepOrder ?? null,
+          completedAt: si.completedAt ?? null,
+          outputData: si.outputData,
+        }));
+
+      const response: GetWorkflowResultResponse = {
+        workflowInstanceId: workflowInstance.id,
+        workflowStatus: workflowInstance.workflowStatus,
+        error: errorDetails,
+        completedStepOutputs,
+        metadata: this.buildMetadata(workflowInstance),
+      };
+
+      if (includeStepDetails) {
+        response.stepResults = this.mapStepResults(stepInstances);
+      }
+
+      return response;
+    } catch (error) {
+      this.logger.error(
+        { workflowInstanceId: workflowInstance.id, error: error.message },
+        'Failed to build error response',
+      );
+      return ResponseFactory.internalError('Failed to build workflow error details');
+    }
+  }
+  /**
+   * Extracts business data from contextData
+   */
+  private extractBusinessData(contextData: any): Record<string, any> {
+    if (!contextData) return {};
+
+    const businessFields = [
+      'quoteId',
+      'proposalId',
+      'policyId',
+      'policyNumber',
+      'premiumAmount',
+      'coverageDetails',
+      'customerId',
+      'customerName',
+      'vehicleDetails',
+      'insurerResponse',
+      'effectiveDate',
+      'expiryDate',
+    ];
+
+    const extracted: Record<string, any> = {};
+
+    for (const field of businessFields) {
+      if (contextData[field] !== undefined) {
+        extracted[field] = contextData[field];
+      }
     }
 
-    await this.auditHelper.log({
-      entityId: stepInstance.id,
-      actionDesc: 'STEP_COMPLETE',
-      sourceService: 'orchestration-service',
-      severity: 'INFO',
-      metadata: {
-        workflowInstanceId: dto.id,
-        stepCode: stepInstance.step.stepCode,
-      },
-      requestId: meta?.requestId,
-      correlationId: meta?.correlationId,
-      ipAddress: meta?.ipAddress,
-      userAgent: meta?.userAgent,
-    });
+    // Handle nested data
+    if (contextData.quote) extracted.quote = contextData.quote;
+    if (contextData.policy) extracted.policy = contextData.policy;
+    if (contextData.proposal) extracted.proposal = contextData.proposal;
+
+    return extracted;
+  }
+
+  /**
+   * Sanitizes business data for response (removes sensitive info)
+   */
+  private sanitizeBusinessData(businessData: Record<string, any>): Record<string, any> {
+    const sanitized = { ...businessData };
+    const sensitiveFields = [
+      'apiKey',
+      'authToken',
+      'password',
+      'internalNotes',
+      'debugInfo',
+    ];
+
+    for (const field of sensitiveFields) {
+      delete sanitized[field];
+    }
+
+    return sanitized;
+  }
+
+  /**
+   * Builds error details with user-friendly messages
+   */
+  private buildErrorDetails(workflowInstance: any, failedStep: any): WorkflowError {
+    const errorMessage =
+      failedStep?.errorMessage || workflowInstance.errorMessage || 'Unknown error';
+    const errorCode = this.errorMapper.extractErrorCode(errorMessage);
+    const userFriendlyMessage = this.errorMapper.getUserFriendlyMessage(errorCode);
 
     return {
-      workflowInstanceId: dto.id,
-      workflowStatus: newWorkflowStatus,
-      currentStepCode: stepInstance.step.stepCode,
-      currentStepName: stepInstance.step.stepName,
-      currentStepOrder: stepInstance.step.stepOrder,
-      currentStepStatus: 'completed',
+      errorCode,
+      errorMessage,
+      userFriendlyMessage,
+      failedStepCode: failedStep?.step?.stepCode,
+      failedAt: failedStep?.updatedAt?.toISOString(),
+      errorDetails: {
+        retryCount: failedStep?.retryCount?.toString(),
+        stepName: failedStep?.step?.stepName,
+        workflowStatus: workflowInstance.workflowStatus,
+      },
     };
-
-  } catch (error) {
-    this.logger.error(
-      { error: error.message, stack: error.stack },
-      'Workflow complete failed',
-    );
-    throw error;
   }
-}
+
+  /**
+   * Maps step instances to step results
+   */
+  private mapStepResults(stepInstances: any[]): WorkflowStepResult[] {
+    return stepInstances.map((step) => ({
+      workflowStepId: step.id,
+      stepCode: step.step.stepCode,
+      stepName: step.step.stepName,
+      stepStatus: step.stepStatus,
+      startedAt: step.startedAt?.toISOString(),
+      completedAt: step.completedAt?.toISOString(),
+      inputData: step.inputData,
+      outputData: step.outputData,
+      errorMessage: step.errorMessage,
+      retryCount: step.retryCount,
+    }));
+  }
+
+  /**
+   * Builds workflow metadata
+   */
+  private buildMetadata(workflowInstance: any): WorkflowMetadata {
+    return {
+      workflowCode: workflowInstance.workflowDefinition.code,
+      workflowName: workflowInstance.workflowDefinition.name,
+      version: workflowInstance.workflowDefinition.version,
+      startedBy: workflowInstance.startedBy,
+      startedAt: workflowInstance.startedAt.toISOString(),
+      completedAt: workflowInstance.completedAt?.toISOString(),
+      iRegistryId: workflowInstance.iRegistryId,
+      gProductId: workflowInstance.workflowDefinition.gProductId,
+    };
+  }
 
 
+
+  /**
+   * Get detailed result for a specific workflow step
+   */
+  async getWorkflowStepResult(payload: {
+    workflowInstanceId: string;
+    stepCode: string;
+    meta?: any;
+  }) {
+    const { workflowInstanceId, stepCode, meta } = payload;
+
+    try {
+      // Step 1: Verify workflow instance exists
+      const workflowInstance = await this.repo.findFirst<any>(
+        'workflowInstance',
+        { id: workflowInstanceId, isDeleted: false },
+      );
+
+
+      if (!workflowInstance) {
+        this.logger.warn(
+          { workflowInstanceId, stepCode, meta },
+          'Workflow instance not found',
+        );
+
+        await this.auditHelper
+          .log({
+            actionDesc: 'VIEW_STEP_RESULT',
+            sourceService: 'orchestration-svc',
+            severity: 'ERROR',
+            metadata: {
+              error: 'Workflow instance not found',
+              workflowInstanceId,
+              stepCode,
+            },
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+          })
+          .catch((err) =>
+            this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+          );
+
+        throw new NotFoundException('Workflow instance not found');
+      }
+
+      // Step 2: Find the specific step definition
+      const stepDefinition = await this.repo.findFirst<any>(
+        'workflowStep',
+        {
+          workflowDictionaryId: workflowInstance.workflowDictionaryId,
+          stepCode: stepCode,
+          isDeleted: false,
+        },
+      );
+
+      if (!stepDefinition) {
+        this.logger.warn(
+          { workflowInstanceId, stepCode },
+          'Step definition not found',
+        );
+
+        await this.auditHelper
+          .log({
+            actionDesc: 'VIEW_STEP_RESULT',
+            sourceService: 'orchestration-svc',
+            severity: 'ERROR',
+            metadata: {
+              error: 'Step not found in workflow definition',
+              workflowInstanceId,
+              stepCode,
+            },
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+          })
+          .catch((err) =>
+            this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+          );
+
+        throw new NotFoundException(
+          `Step '${stepCode}' not found in workflow definition`,
+        );
+      }
+
+
+      const stepInstance = await this.repo.findFirst<any>(
+        'workflowStepInstance',
+        {
+          workflowInstanceId: workflowInstanceId,
+          workflowStepId: stepDefinition.id,
+          isDeleted: false,
+        },
+        undefined,
+        {
+          step: {
+            include: {
+              stepType: true,  // Include the full stepType relation
+            },
+          },
+        },
+      );
+
+
+      if (!stepInstance) {
+        this.logger.warn(
+          { workflowInstanceId, stepCode },
+          'Step instance not found - step may not have been executed yet',
+        );
+
+        await this.auditHelper
+          .log({
+            actionDesc: 'VIEW_STEP_RESULT',
+            sourceService: 'orchestration-svc',
+            severity: 'WARN',
+            metadata: {
+              error: 'Step not yet executed',
+              workflowInstanceId,
+              stepCode,
+            },
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+          })
+          .catch((err) =>
+            this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+          );
+
+        throw new NotFoundException(
+          `Step '${stepCode}' has not been executed yet`,
+        );
+      }
+
+      // Step 4: Calculate execution duration
+      const executionDuration = this.calculateStepDuration(
+        stepInstance.startedAt,
+        stepInstance.completedAt,
+      );
+
+      // Step 5: Build comprehensive step result
+      const result = {
+        workflowInstanceId: workflowInstanceId,
+        workflowStatus: workflowInstance.workflowStatus,
+        step: {
+          workflowStepId: stepInstance.id,
+          stepCode: stepInstance.step.stepCode,
+          stepName: stepInstance.step.stepName,
+          stepOrder: stepInstance.step.stepOrder,
+          stepType: stepInstance.step.stepType?.keyName ?? null,
+          stepTypeCode: stepInstance.step.stepType?.code ?? null,
+          config: stepInstance.step.config,
+        },
+        execution: {
+          status: stepInstance.stepStatus ?? null,
+          statusName: stepInstance.stepStatus ?? null,
+          startedAt: stepInstance.startedAt?.toISOString() ?? null,
+          completedAt: stepInstance.completedAt?.toISOString() ?? null,
+          executionDuration: executionDuration,
+          retryCount: stepInstance.retryCount ?? 0,
+        },
+        data: {
+          inputData: stepInstance.inputData ?? null,
+          outputData: stepInstance.outputData ?? null,
+        },
+        error: stepInstance.errorMessage
+          ? {
+            errorMessage: stepInstance.errorMessage,
+            errorCode: this.errorMapper.extractErrorCode(
+              stepInstance.errorMessage,
+            ),
+            userFriendlyMessage: this.errorMapper.getUserFriendlyMessage(
+              this.errorMapper.extractErrorCode(stepInstance.errorMessage),
+            ),
+          }
+          : null,
+        metadata: {
+          createdAt: stepInstance.createdAt?.toISOString() ?? null,
+          updatedAt: stepInstance.updatedAt?.toISOString() ?? null,
+        },
+      };
+
+      this.logger.info(
+        { workflowInstanceId, stepCode, result },
+        'Step result retrieved successfully',
+      );
+
+      await this.auditHelper
+        .log({
+          entityId: stepInstance.id,
+          actionDesc: 'VIEW_STEP_RESULT',
+          sourceService: 'orchestration-svc',
+          severity: 'INFO',
+          fullAfterData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
+
+      return result;
+    } catch (error) {
+      this.logger.error(
+        { workflowInstanceId, stepCode, err: error },
+        'getWorkflowStepResult failed',
+      );
+
+      await this.auditHelper
+        .log({
+          actionDesc: 'VIEW_STEP_RESULT',
+          sourceService: 'orchestration-svc',
+          severity: 'ERROR',
+          metadata: {
+            error: error.message,
+            stack: error.stack,
+            workflowInstanceId,
+            stepCode,
+          },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+        })
+        .catch((err) =>
+          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+        );
+
+
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+
+      throw new InternalServerErrorException(
+        'Failed to retrieve workflow step result',
+      );
+    }
+  }
+
+  /**
+   * Helper method to calculate step execution duration
+   */
+  private calculateStepDuration(
+    startedAt: Date | null,
+    completedAt: Date | null,
+  ): number | null {
+    if (!startedAt) return null;
+
+    const endTime = completedAt ? new Date(completedAt) : new Date();
+    const startTime = new Date(startedAt);
+
+    return endTime.getTime() - startTime.getTime();
+  }
 
 }
 
