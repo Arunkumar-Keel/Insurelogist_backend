@@ -76,7 +76,7 @@ app.enableCors({
   app.setGlobalPrefix("api/v1", {
     exclude: [
       { path: "/", method: RequestMethod.GET },
-      { path: "uploads/(.*)", method: RequestMethod.ALL },
+      { path: "uploads/*path", method: RequestMethod.ALL }
     ],
   });
 
