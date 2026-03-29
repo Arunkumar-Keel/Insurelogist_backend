@@ -13,8 +13,6 @@ import {
 import { isSafeError, safeCall } from "./common/safe-call.util";
 import { resolveArrayField } from "./common/array-resolver.util";
 import { DataDirectionService } from "./common/data-direction.service";
-import { buildMotorResolvedData } from "./motor/motor-resolver.service";
-import { MotorEnrichmentService } from "./motor/motor-enrichment.service";
 import { ArrayMappingHandler } from "../transform/array-mapping.handler";
 import { FileUploadService } from "@app/shared/uploads/file-upload/file-upload.service";
 
@@ -735,7 +733,6 @@ export class TransformService {
     private readonly validator: ValidationHandler,
     private readonly repo: RepositoryService,
     private readonly dataDirectionService: DataDirectionService,
-    private readonly motorEnrichmentService: MotorEnrichmentService,
     private readonly fileUploadService: FileUploadService,
     
   ) {
