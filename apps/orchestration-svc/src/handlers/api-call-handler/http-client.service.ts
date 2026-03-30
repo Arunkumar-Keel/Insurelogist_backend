@@ -1094,8 +1094,6 @@ private async executeRestRequest(
 
       let bodyData = response.data;
 
-       console.log('response.dataaaaaaaaaaaaa', response.data);
-       console.log('responseeeeeeeeeeee', response);
            
       if (typeof bodyData === 'string') {
         try {
@@ -2118,7 +2116,7 @@ private async buildHeaders(
 if (operation.headersConfig) {
   if (typeof operation.headersConfig === "string") {
     let temp = JSON.parse(operation.headersConfig);
-
+console.log(operation.headersConfig,"operation.headersConfig")
     // if still string → parse again
     if (typeof temp === "string") {
       temp = JSON.parse(temp);

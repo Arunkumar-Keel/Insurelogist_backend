@@ -38,7 +38,6 @@ export class FieldmappingController {
 async getFieldMap(payload: { iRegistryId: string, apiCategoryId: string, dataDirectionId: string, gSubProductId?: string }) {
   try {
     const { iRegistryId, apiCategoryId, dataDirectionId, gSubProductId } = payload;
-
     // Pass gSubProductId to the service
     const mappings = await this.fieldmappingService.getFieldMap(
       iRegistryId,
@@ -52,6 +51,8 @@ async getFieldMap(payload: { iRegistryId: string, apiCategoryId: string, dataDir
     const formatted = mappings.map((item) => ({
       ...item,
       mappingConfig: JSON.stringify(item.mappingConfig || {}),
+      arrayMetadata: JSON.stringify(item.arrayMetadata || {}),
+
     }));
 
     return { items: formatted };

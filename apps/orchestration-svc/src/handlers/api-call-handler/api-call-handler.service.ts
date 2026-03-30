@@ -67,7 +67,6 @@ const workflowInstanceId =
 
       // Step 2: Load API Operation
       apiOperation = await this.loadApiOperationFromBinding(binding);
-        console.log('apiOperationapiOperation', apiOperation);
         
       // Step 3: Load API Endpoint
       const apiEndpoint = await this.loadApiEndpoint(
@@ -145,7 +144,6 @@ console.log('apiRegistryDataapiRegistryData',apiRegistryData);
         authTypeName,
       );
 
-      console.log('responseresponseresponse', response);
       
 
       retryCount = response.retryCount || 0;

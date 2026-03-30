@@ -4,7 +4,6 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 import { DataTransformerService } from "@app/shared/data-transformers/data-tranformer.service";
 import { ValidationHandler } from "../validation-handler/validation.handler";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
-import { MotorEnrichmentContext } from "./types/motor.types";
 import { ArrayConfig, ResolvedData } from "./types/transform.types";
 import { FieldDictionary, FieldMapping } from "./types/mapping.types";
 import {
@@ -14,8 +13,6 @@ import {
 import { isSafeError, safeCall } from "./common/safe-call.util";
 import { resolveArrayField } from "./common/array-resolver.util";
 import { DataDirectionService } from "./common/data-direction.service";
-import { buildMotorResolvedData } from "./motor/motor-resolver.service";
-import { MotorEnrichmentService } from "./motor/motor-enrichment.service";
 import { ArrayMappingHandler } from "../transform/array-mapping.handler";
 import { FileUploadService } from "@app/shared/uploads/file-upload/file-upload.service";
 
@@ -153,9 +150,10 @@ function injectSourcePathIfNeeded(
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Motor-style: arrayMetadata has parentArrayPath (old nested-loop motor pattern) */
+/** Motor-style: arrayMetadata has parentArrayPath OR uses __root_array */
 function isMotorStyleArray(mapping: FieldMapping): boolean {
   const meta = parseArrayMeta(mapping);
-  return !!meta?.parentArrayPath;
+  return !!meta?.parentArrayPath || meta?.genericArrayPath === "__root_array";
 }
 
 /** Health-style: externalFieldPath contains [*] */
@@ -512,7 +510,215 @@ async function processNestedLoopGroup(
 
   return result;
 }
+// ─────────────────────────────────────────────────────────────────────────────
+// MOTOR ARRAY PROCESSOR
+// ─────────────────────────────────────────────────────────────────────────────
 
+interface MotorArrayGroup {
+  arrayKey: string;
+  genericArrayPath: string;
+  iterationType: "FLAT" | "NESTED_LOOP" | "GROUPED";
+  nestedGenericArrayPath?: string;
+  nestedExternalArrayPath?: string;
+  fieldMappings: FieldMapping[];
+}
+
+async function processMotorArrayMappings(
+  arrayMappings: FieldMapping[],
+  mappingContext: Record<string, any>,
+  fieldDicts: FieldDictionary[],
+  mappingHandler: MappingHandler,
+): Promise<Record<string, any>> {
+  if (!arrayMappings.length) return {};
+
+  const groups = new Map<string, MotorArrayGroup>();
+
+  for (const mapping of arrayMappings) {
+    const path = (mapping as any).externalFieldPath ?? "";
+    if (!path.includes("[*]")) continue;
+
+    const { arrayKey } = splitArrayPath(path);
+    if (!arrayKey) continue;
+
+    const meta = parseArrayMeta(mapping);
+    
+    const isNested = meta?.iterationType === "NESTED_LOOP";
+    const childPath = isNested ? (meta?.nestedGenericArrayPath ?? meta?.childArrayPath) : null;
+    const groupKey = childPath ? `${arrayKey}.${childPath}` : arrayKey;
+
+    if (!groups.has(groupKey)) {
+      let genericArrayPath = meta?.genericArrayPath === "__root_array" 
+        ? "__root_array" 
+        : resolveSourceArrayPath(arrayKey, meta, mappingContext);
+
+      if (isNested && genericArrayPath !== "__root_array") {
+        genericArrayPath = "__root_array";
+      }
+
+      groups.set(groupKey, {
+        arrayKey,
+        genericArrayPath,
+        iterationType: (meta?.iterationType as any) ?? "FLAT",
+        nestedGenericArrayPath: meta?.nestedGenericArrayPath ?? meta?.childArrayPath,
+        nestedExternalArrayPath: meta?.nestedExternalArrayPath ?? meta?.nestedGenericArrayPath ?? meta?.childArrayPath,
+        fieldMappings: [],
+      });
+    }
+
+    groups.get(groupKey)!.fieldMappings.push(mapping);
+  }
+
+  const output: Record<string, any> = {};
+
+  for (const [groupKey, group] of groups.entries()) {
+    let sourceArray: any[] | null = null;
+
+    if (group.genericArrayPath === "__root_array") {
+      sourceArray = [mappingContext];
+    } else if (group.genericArrayPath) {
+      const raw = getPath(mappingContext, group.genericArrayPath);
+      sourceArray = Array.isArray(raw) ? raw : raw != null ? [raw] : null;
+    }
+
+    if (!sourceArray || sourceArray.length === 0) {
+      if (!output[group.arrayKey]) output[group.arrayKey] = [];
+      continue;
+    }
+
+    const useNested = group.iterationType === "NESTED_LOOP" && group.nestedGenericArrayPath;
+    const processedResult = useNested
+      ? await processMotorNestedLoopGroup(group, sourceArray, mappingContext, fieldDicts, mappingHandler)
+      : await processMotorFlatGroup(group, sourceArray, mappingContext, fieldDicts, mappingHandler);
+
+    if (useNested) {
+      if (!output[group.arrayKey]) {
+        output[group.arrayKey] = processedResult;
+      } else {
+        for (let i = 0; i < processedResult.length; i++) {
+          if (!output[group.arrayKey][i]) output[group.arrayKey][i] = {};
+          const nestedKey = group.nestedExternalArrayPath ?? group.nestedGenericArrayPath ?? 'items';
+          output[group.arrayKey][i][nestedKey] = processedResult[i][nestedKey];
+        }
+      }
+    } else {
+      output[group.arrayKey] = processedResult;
+    }
+  }
+
+  return output;
+}
+
+async function processMotorFlatGroup(
+  group: MotorArrayGroup,
+  sourceArray: any[],
+  globalContext: Record<string, any>,
+  fieldDicts: FieldDictionary[],
+  mappingHandler: MappingHandler,
+): Promise<any[]> {
+  const result: any[] = [];
+
+  for (let idx = 0; idx < sourceArray.length; idx++) {
+    const sourceItem = sourceArray[idx];
+    const isRootItem = sourceItem === globalContext;
+    
+    const itemContext = isRootItem
+      ? { ...globalContext, _arrayIndex: idx }
+      : { ...globalContext, ...flattenOneLevel(sourceItem), _arrayIndex: idx };
+
+    const outputItem: Record<string, any> = {};
+
+    for (const fm of group.fieldMappings) {
+      const fmPath = (fm as any).externalFieldPath ?? "";
+      if (countStars(fmPath) !== 1) continue;
+      const { itemPath } = splitArrayPath(fmPath);
+      if (!itemPath) continue;
+
+      const patchedFm = injectSourcePathIfNeeded(fm, itemContext);
+      const value = await resolveOneField(patchedFm, itemPath, itemContext, fieldDicts, mappingHandler);
+      setPath(outputItem, itemPath, value);
+    }
+
+    result.push(outputItem);
+  }
+
+  return result;
+}
+
+async function processMotorNestedLoopGroup(
+  group: MotorArrayGroup,
+  sourceArray: any[],
+  globalContext: Record<string, any>,
+  fieldDicts: FieldDictionary[],
+  mappingHandler: MappingHandler,
+): Promise<any[]> {
+  const result: any[] = [];
+
+  const parentFields = group.fieldMappings.filter(
+    (fm) => countStars((fm as any).externalFieldPath ?? "") === 1,
+  );
+  const childFields = group.fieldMappings.filter(
+    (fm) => countStars((fm as any).externalFieldPath ?? "") > 1,
+  );
+
+  for (let pIdx = 0; pIdx < sourceArray.length; pIdx++) {
+    const parentItem = sourceArray[pIdx];
+    const isRootItem = parentItem === globalContext;
+
+    const parentContext = isRootItem
+      ? { ...globalContext, _arrayIndex: pIdx }
+      : { ...globalContext, ...flattenOneLevel(parentItem), _arrayIndex: pIdx };
+
+    const parentOutput: Record<string, any> = {};
+
+    for (const fm of parentFields) {
+      const fmPath = (fm as any).externalFieldPath ?? "";
+      const { itemPath } = splitArrayPath(fmPath);
+      if (!itemPath) continue;
+
+      const patchedFm = injectSourcePathIfNeeded(fm, parentContext);
+      const value = await resolveOneField(patchedFm, itemPath, parentContext, fieldDicts, mappingHandler);
+      setPath(parentOutput, itemPath, value);
+    }
+
+    if (childFields.length > 0 && group.nestedGenericArrayPath) {
+      let childArray = getPath(parentItem, group.nestedGenericArrayPath);
+      const childKey = group.nestedExternalArrayPath ?? group.nestedGenericArrayPath ?? "items";
+      
+      if (!Array.isArray(childArray) || childArray.length === 0) {
+        childArray = [{}];
+      }
+      
+      parentOutput[childKey] = [];
+
+      for (let cIdx = 0; cIdx < childArray.length; cIdx++) {
+        const childItem = childArray[cIdx];
+
+        const childContext = {
+          ...parentContext,
+          ...flattenOneLevel(childItem),
+          _childIndex: cIdx,
+        };
+
+        const childOutput: Record<string, any> = {};
+        for (const fm of childFields) {
+          const fmPath = (fm as any).externalFieldPath ?? "";
+          const stripped = stripFirstStar(fmPath);
+          const { itemPath } = splitArrayPath(stripped);
+          if (!itemPath) continue;
+
+          const patchedFm = injectSourcePathIfNeeded(fm, childContext);
+          const value = await resolveOneField(patchedFm, itemPath, childContext, fieldDicts, mappingHandler);
+          setPath(childOutput, itemPath, value);
+        }
+        parentOutput[childKey].push(childOutput);
+      }
+    }
+
+    result.push(parentOutput);
+  }
+
+  return result;
+}
 // ─────────────────────────────────────────────────────────────────────────────
 // TRANSFORM SERVICE
 // ─────────────────────────────────────────────────────────────────────────────
@@ -527,7 +733,6 @@ export class TransformService {
     private readonly validator: ValidationHandler,
     private readonly repo: RepositoryService,
     private readonly dataDirectionService: DataDirectionService,
-    private readonly motorEnrichmentService: MotorEnrichmentService,
     private readonly fileUploadService: FileUploadService,
     
   ) {
@@ -801,19 +1006,40 @@ console.log("sumInsuredRes", sumInsuredRes);
       )
     ).filter((f) => f && !isSafeError(f)) as FieldDictionary[];
 
-    const scalarMappings: FieldMapping[] = [];
-    const motorArrayMappings: FieldMapping[] = [];
-    const healthArrayMappings: FieldMapping[] = [];
+  // ── Classification ────────────────────────────────────────────────────────
+// Step 1: collect motor anchor arrayKeys
+const motorArrayKeys = new Set<string>();
+for (const m of mappingResTyped.items) {
+  if (isMotorStyleArray(m)) {
+    const { arrayKey } = splitArrayPath((m as any).externalFieldPath ?? "");
+    if (arrayKey) motorArrayKeys.add(arrayKey);
+  }
+}
 
-    for (const m of mappingResTyped.items) {
-      if (isMotorStyleArray(m)) {
-        motorArrayMappings.push(m);
-      } else if (isHealthStyleArray(m)) {
-        healthArrayMappings.push(m);
-      } else {
-        scalarMappings.push(m);
-      }
+console.log(`[CLASSIFY] Motor array keys: ${Array.from(motorArrayKeys).join(', ')}`);
+
+const scalarMappings: FieldMapping[] = [];
+const motorArrayMappings: FieldMapping[] = [];
+const healthArrayMappings: FieldMapping[] = [];
+
+for (const m of mappingResTyped.items) {
+  const path = (m as any).externalFieldPath ?? "";
+  if (typeof path === "string" && path.includes("[*]")) {
+    const { arrayKey } = splitArrayPath(path);
+    if (motorArrayKeys.has(arrayKey)) {
+      // All mappings for a motor array key go to motor
+      motorArrayMappings.push(m);
+    } else if (isHealthStyleArray(m)) {
+      healthArrayMappings.push(m);
+    } else {
+      scalarMappings.push(m);
     }
+  } else {
+    scalarMappings.push(m);
+  }
+}
+
+
 
     console.log(
       `[TRANSFORM] scalar=${scalarMappings.length}, ` +
@@ -827,26 +1053,38 @@ console.log("sumInsuredRes", sumInsuredRes);
       gInsurerId,
     };
 
-    for (const arrayMapping of motorArrayMappings) {
-      console.log(
-        `[MOTOR ARRAY] Processing: ${(arrayMapping as any).externalFieldPath}`,
-      );
-      if ((arrayMapping as any).arrayMetadata) {
-        const result = ArrayMappingHandler.processArrayMapping(
-          resolvedData,
-          arrayMapping,
-          contextData,
-        );
-        console.log(`[MOTOR ARRAY] Result:`, JSON.stringify(result, null, 2));
-      }
-    }
+    // for (const arrayMapping of motorArrayMappings) {
+    //   console.log(
+    //     `[MOTOR ARRAY] Processing: ${(arrayMapping as any).externalFieldPath}`,
+    //   );
+    //   if ((arrayMapping as any).arrayMetadata) {
+    //     const result = ArrayMappingHandler.processArrayMapping(
+    //       resolvedData,
+    //       arrayMapping,
+    //       contextData,
+    //     );
+    //     console.log(`[MOTOR ARRAY] Result:`, JSON.stringify(result, null, 2));
+    //   }
+    // }
 
     const mappedOutput = await this.mappingHandler.applyMappings(
       mappingContext,
       scalarMappings,
       fieldDicts,
     );
+if (motorArrayMappings.length > 0) {
+  const motorArrayOutput = await processMotorArrayMappings(
+    motorArrayMappings,
+    mappingContext,
+    fieldDicts,
+    this.mappingHandler,
+  );
 
+  for (const [arrayKey, arrayValue] of Object.entries(motorArrayOutput)) {
+    delete mappedOutput[`${arrayKey}[*]`];
+    mappedOutput[arrayKey] = arrayValue;
+  }
+}
     if (healthArrayMappings.length > 0) {
       const arrayOutput = await processGenericArrayMappings(
         healthArrayMappings,
