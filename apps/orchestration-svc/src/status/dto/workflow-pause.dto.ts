@@ -92,6 +92,7 @@ export class WorkflowPause {
   id: string;
   pausedBy?: string;
   pauseReason?: string;
+  IDV?: number;
 }
 
 export class WorkflowPauseResponse {

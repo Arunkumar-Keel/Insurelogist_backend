@@ -34,27 +34,31 @@ export class FieldmappingController {
     };
   }
 
-   @GrpcMethod('ApiEngineService', 'GetFieldMap')
-async getFieldMap(payload: { iRegistryId: string, apiCategoryId: string,dataDirectionId:string }) {
-  try{
-  const { iRegistryId, apiCategoryId,dataDirectionId } = payload;
-  const mappings = await this.fieldmappingService.getFieldMap(
-    iRegistryId,
-    apiCategoryId,
-    dataDirectionId
-  ) as any[];
-  // If empty return empty array
-  if (!mappings || mappings.length === 0) return { items: [] };
+@GrpcMethod('ApiEngineService', 'GetFieldMap')
+async getFieldMap(payload: { iRegistryId: string, apiCategoryId: string, dataDirectionId: string, gSubProductId?: string }) {
+  try {
+    const { iRegistryId, apiCategoryId, dataDirectionId, gSubProductId } = payload;
+    // Pass gSubProductId to the service
+    const mappings = await this.fieldmappingService.getFieldMap(
+      iRegistryId,
+      apiCategoryId,
+      dataDirectionId,
+      gSubProductId
+    ) as any[];
 
-  // Convert mappingConfig individually
-  const formatted = mappings.map((item) => ({
-    ...item,
-    mappingConfig: JSON.stringify(item.mappingConfig || {}),
-  }));
-  return { items: formatted };
-}catch(error){
-  throw error
-}
+    if (!mappings || mappings.length === 0) return { items: [] };
+
+    const formatted = mappings.map((item) => ({
+      ...item,
+      mappingConfig: JSON.stringify(item.mappingConfig || {}),
+      arrayMetadata: JSON.stringify(item.arrayMetadata || {}),
+
+    }));
+
+    return { items: formatted };
+  } catch (error) {
+    throw error;
+  }
 }
 
 

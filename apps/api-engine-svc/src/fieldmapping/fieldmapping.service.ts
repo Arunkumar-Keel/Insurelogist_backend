@@ -394,17 +394,22 @@ private async getInsurerName(gInsurerId: string): Promise<string | null> {
     }
   }
 
-  async getFieldMap(iRegistryId: string, apiCategoryId: string, dataDirectionId?: string) {
+  async getFieldMap(iRegistryId: string, apiCategoryId: string, dataDirectionId?: string,gSubProductId?: string) {
     try {
-      const fields = await this.repo.findAll<any>('fieldMapping', {
-        where: {
-          iRegistryId,
-          apiCategoryId,
-          dataDirectionId,
-          isDeleted: false,
-        },
+      const whereClause: any = {
+      iRegistryId,
+      apiCategoryId,
+      dataDirectionId,
+      isDeleted: false,
+    };
 
-      });
+    // Only filter by gSubProductId if it's valid
+    if (gSubProductId !== undefined && gSubProductId !== null && gSubProductId !== "") {
+      whereClause.gSubProductId = gSubProductId;
+    }
+
+    const fields = await this.repo.findAll<any>('fieldMapping', { where: whereClause });
+
       if (!fields || fields.length === 0) {
         this.logger.warn(
           { action: 'GET_FIELD_MAPPING_NOT_FOUND', iRegistryId, apiCategoryId },

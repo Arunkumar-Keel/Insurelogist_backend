@@ -174,7 +174,7 @@ export class GeneralKeyValueStoreService {
 
       if (!store) {
         this.logger.warn(
-          { action: 'GET_KEY_VALUE_STORE', storeId: id },
+          { action: 'GET_GENERAL_KEY_VALUE_STORE', storeId: id },
           `Key value store with ID ${id} not found`,
         );
         return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND)
@@ -204,7 +204,7 @@ export class GeneralKeyValueStoreService {
       return result;
     } catch (error) {
       this.logger.error(
-        { action: 'GET_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
+        { action: 'GET_GENERAL_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
         'Failed to fetch key value store',
       );
 

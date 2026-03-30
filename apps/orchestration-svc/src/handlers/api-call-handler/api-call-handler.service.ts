@@ -44,7 +44,6 @@ export class ApiCallHandler implements IApiCallHandler {
     const startTime = Date.now();
     let retryCount = 0;
     let apiOperation: any = null;
-
     try {
 const workflowInstanceId =
   workflowStepInstance.workflowInstanceId ||
@@ -68,14 +67,35 @@ const workflowInstanceId =
 
       // Step 2: Load API Operation
       apiOperation = await this.loadApiOperationFromBinding(binding);
-        // console.log('apiOperationapiOperation', apiOperation);
         
       // Step 3: Load API Endpoint
       const apiEndpoint = await this.loadApiEndpoint(
         apiOperation.apiEndpointId,
       );
 
-      // Step 4: Resolve protocol and auth type
+      if(apiEndpoint.apiRegistryId !== apiOperation.apiRegistryId) {
+        this.logger.error("API registry ID mismatch between operation and endpoint", {
+          apiOperationId: apiOperation.id,  
+          apiEndpointId: apiEndpoint.id,
+          operationRegistryId: apiOperation.apiRegistryId,
+          endpointRegistryId: apiEndpoint.apiRegistryId,
+        });
+      }
+
+let apiRegistryData :  any;
+
+if (apiEndpoint.apiRegistryId) {
+  apiRegistryData = await this.grpcValidation.verify(
+    "api_engine",
+    "GetApiRegistry",
+    { id: apiEndpoint.apiRegistryId },
+    "API registry",
+    { returnData: true },
+  );
+}
+console.log('apiRegistryDataapiRegistryData',apiRegistryData);
+
+    // Step 4: Resolve protocol and auth type
       const protocolName = await this.resolveKeyValueName(
         apiOperation.protocolId,
       );
@@ -85,7 +105,7 @@ const workflowInstanceId =
         : undefined;
 
 
-      // console.log("workFlowInPutworkFlowInPut", workFlowInPut);
+      console.log("workFlowInPutworkFlowInPut", workFlowInPut);
 
       // Step 5: Transform Request
       const transformedRequest =
@@ -94,10 +114,11 @@ const workflowInstanceId =
           apiOperation?.apiRegistry?.iRegistryId,
           apiOperation.apiCategoryId,
           apiOperation.requestSchemaId ?? "",
-          workflowInstanceId
+          workflowInstanceId,
+          apiRegistryData.gSubProductId 
         );
 
-
+        this.logger.debug(`TransformeddddddddddddddddReqqqqqqqqqqqqqqqq`,  transformedRequest );
 
       this.logger.debug(`Transformed request`, {
         inputKeys: Object.keys(workFlowInPut),
@@ -123,7 +144,6 @@ const workflowInstanceId =
         authTypeName,
       );
 
-      // console.log('responseresponseresponse', response);
       
 
       retryCount = response.retryCount || 0;
@@ -159,7 +179,8 @@ const workflowInstanceId =
           insurerRegistryId,
           apiOperation.apiCategoryId,
           apiOperation.responseSchemaId ?? "",
-          workflowInstanceId
+          workflowInstanceId,
+          apiRegistryData?.gSubProductId
         );
 
     
@@ -193,7 +214,6 @@ const workflowInstanceId =
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
-
       return {
         success: true,
         outputData: transformedResponse,
@@ -460,7 +480,7 @@ const workflowInstanceId =
         "API operation",
         { returnData: true },
       );
-      // console.log('resultresultresult', result);
+      console.log('resultresultresult', result);
       
 
       if (!result) {
@@ -488,6 +508,10 @@ const workflowInstanceId =
 
       return result;
     } catch (error) {
+
+
+      console.log('i came inside errorrrrrrrrrrrrrrrrrrrrrrr', error);
+      
       if (error.name === "RpcException") {
         throw error;
       }

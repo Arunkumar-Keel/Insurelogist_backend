@@ -20,7 +20,7 @@ import { AuthModule } from './auth/auth.module';
     AppLoggerModule,
     WorkFlowOrchestratorModule,
     InsurelogistModule,
-    AuthModule
+    AuthModule,
   ],
   controllers: [ApiGatewayController],  
 })

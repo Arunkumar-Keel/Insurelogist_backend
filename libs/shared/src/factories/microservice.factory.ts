@@ -17,7 +17,9 @@ export interface MicroserviceConfig {
 }
 
 export async function createGrpcMicroservice(config: MicroserviceConfig) {  
-  const appContext = await NestFactory.createApplicationContext(config.module);
+  const appContext = await NestFactory.createApplicationContext(config.module, {
+    logger: ["error", "warn"],
+  });
   const configService = appContext.get(ConfigService);
 
   const port =
@@ -26,6 +28,7 @@ export async function createGrpcMicroservice(config: MicroserviceConfig) {
   const app = await NestFactory.createMicroservice<MicroserviceOptions>(
     config.module,
     {
+      logger: ["error", "warn"],
       transport: Transport.GRPC,
       options: {
         package: config.packageName,
@@ -45,6 +48,7 @@ export async function createGrpcMicroservice(config: MicroserviceConfig) {
   );
   
   app.useGlobalFilters(new PrismaExceptionFilter());  
+  app.enableShutdownHooks();
 
   await app.listen();
 

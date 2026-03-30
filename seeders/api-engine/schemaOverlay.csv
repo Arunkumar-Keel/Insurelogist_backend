@@ -1,4 +1,4 @@
-id,baseSchemaId,iRegistryId,overlayName,overlaySchema,apiVersion,priority,effectiveFrom,effectiveTo,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,overlayTypeId,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+id,baseSchemaId,iRegistryId,overlayName,overlaySchema,apiVersion,priority,effectiveFrom,effectiveTo,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,overlayTypeId
 6bd4be51-236a-4e2d-ae8d-00476ffaebac,6bd4be51-236a-4e2d-ae8d-00476ffaebab,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,FG Motor Quote XML Field Order,"{
   ""order"": {
     ""Root"": [
@@ -246,7 +246,7 @@ id,baseSchemaId,iRegistryId,overlayName,overlaySchema,apiVersion,priority,effect
       ""InspectionDt""
     ]
   }
-}","""1.0""",1,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,f1ba92e5-5163-44c3-abf6-10a7215d26e7,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,1,03:05.7,,t,f
+}","""1.0""",1,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,f1ba92e5-5163-44c3-abf6-10a7215d26e7
 6bd4be51-236a-4e2d-ae8d-00476ffaeba1,00b398d1-abd4-498b-aed8-a4250ec88892,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,Chola premimum,"{
   ""order"": [
     ""user_code"",
@@ -265,4 +265,388 @@ id,baseSchemaId,iRegistryId,overlayName,overlaySchema,apiVersion,priority,effect
     ""mobile_no"",
     ""email_id""
   ]
+}","""1.0""",1,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,f1ba92e5-5163-44c3-abf6-10a7215d26e7
+6bd4be51-236a-4e2d-ae8d-00476ffaeba6,00b398d1-abd4-498b-aed8-a4250ec88893,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,Reliance Coverage Details Motor Field Order,"{
+    ""order"": {
+      ""PolicyDetails"": [
+        ""CoverDetails"",
+        ""TrailerDetails"",
+        ""ClientDetails"",
+        ""Policy"",
+        ""Risk"",
+        ""Vehicle"",
+        ""PreviousInsuranceDetails"",
+        ""ProductCode"",
+        ""NCBEligibility"",
+        ""LstCoveragePremium"",
+        ""ValidateFlag"",
+        ""UserID"",
+        ""SourceSystemID"",
+        ""AuthToken"",
+        ""LstTaxComponentDetails""
+      ],
+      ""PolicyDetails.ClientDetails"": [
+        ""ClientType"",
+        ""IsExistingRGICustomer""
+      ],
+      ""PolicyDetails.Policy"": [
+        ""BusinessType"",
+        ""Cover_From"",
+        ""Cover_To"",
+        ""Branch_Code"",
+        ""AgentName"",
+        ""productcode"",
+        ""OtherSystemName"",
+        ""isMotorQuote"",
+        ""isMotorQuoteFlow"",
+        ""PolicyTenure""
+      ],
+      ""PolicyDetails.Risk"": [
+        ""VehicleMakeID"",
+        ""VehicleModelID"",
+        ""IsBHVehicle"",
+        ""RTOLocationID"",
+        ""ExShowroomPrice"",
+        ""DateOfPurchase"",
+        ""ManufactureMonth"",
+        ""ManufactureYear"",
+        ""IsVehicleHypothicated"",
+        ""VehicleVariant"",
+        ""StateOfRegistrationID""
+      ],
+      ""PolicyDetails.Vehicle"": [
+        ""Registration_Number"",
+        ""Registration_date"",
+        ""TypeOfFuel"",
+        ""MiscTypeOfVehicleID"",
+        ""ISNewVehicle""
+      ],
+      ""PolicyDetails.PreviousInsuranceDetails"": [
+        ""IsPreviousPolicyDetailsAvailable"",
+        ""IsNCBApplicable"",
+        ""PrevYearPolicyNo"",
+        ""PrevYearPolicyType"",
+        ""PrevYearPolicyStartDate"",
+        ""PrevYearPolicyEndDate"",
+        ""IsClaimedLastYear""
+      ],
+      ""PolicyDetails.NCBEligibility"": [
+        ""NCBEligibilityCriteria"",
+        ""NCBReservingLetter"",
+        ""PreviousNCB""
+      ]
+    }
+  }","""1.0""",1,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,f1ba92e5-5163-44c3-abf6-10a7215d26e7,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+6bd4be51-236a-4e2d-ae8d-00476ffaeba7,00b398d1-abd4-498b-aed8-a4250ec88894,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,Shriram Quote Field Order,"{
+    ""order"": {
+      ""objPolicyEntryETT"": [
+        ""ReferenceNo"",
+        ""ProdCode"",
+        ""VehicleCode"",
+        ""VehicleType"",
+        ""ChassisNo"",
+        ""EngineNo"",
+        ""PAYEAR"",
+        ""PolicyFromDt"",
+        ""PolicyToDt"",
+        ""PolicyIssueDt"",
+        ""InsuredPrefix"",
+        ""InsuredName"",
+        ""PolicyType"",
+        ""ProposalType"",
+        ""FirstRegDt"",
+        ""RegNo1"",
+        ""RegNo2"",
+        ""RegNo3"",
+        ""RegNo4"",
+        ""RTOCode"",
+        ""TRANSFEROFOWNER"",
+        ""PreviousPolicyNo"",
+        ""PreviousInsurer"",
+        ""PreviousPolicyFromDt"",
+        ""PreviousPolicyToDt"",
+        ""PreviousPolicyUWYear"",
+        ""PreviousPolicySI"",
+        ""PreviousPolicyClaimYN"",
+        ""PreviousPolicyNCBPerc"",
+        ""ncbReservingLetterYN"",
+        ""ncbCertificateDt"",
+        ""ncbPercentage"",
+        ""ncbReferenceNo"",
+        ""NCBCertificateDocument"",
+        ""NCBCertificateDocument_Ext"",
+        ""PreviousPolicyType"",
+        ""PAforUnnamedPassengerSI"",
+        ""PAforUnnamedPassengerYN"",
+        ""ElectricalaccessYN"",
+        ""ElectricalaccessSI"",
+        ""ElectricalaccessRemarks"",
+        ""NonElectricalaccessYN"",
+        ""NonElectricalaccessSI"",
+        ""NonElectricalaccessRemarks"",
+        ""PAPaidDriverConductorCleanerYN"",
+        ""PAPaidDriverConductorCleanerSI"",
+        ""PAPaidDriverCount"",
+        ""PAPaidConductorCount"",
+        ""PAPaidCleanerCount"",
+        ""PAOwnerDriverExclusion"",
+        ""PAOwnerDriverExReason"",
+        ""NomineeAgeforPAOwnerDriver"",
+        ""NomineeNameforPAOwnerDriver"",
+        ""NomineeRelationforPAOwnerDriver"",
+        ""AppointeeNameforPAOwnerDriver"",
+        ""AppointeeRelationforPAOwnerDriver"",
+        ""LLtoPaidDriverYN"",
+        ""IMT23"",
+        ""NoEmpCoverLL"",
+        ""Bangladesh"",
+        ""Bhutan"",
+        ""SriLanka"",
+        ""Pakistan"",
+        ""Nepal"",
+        ""Maldives"",
+        ""CNGKitYN"",
+        ""CNGKitSI"",
+        ""InBuiltCNGKitYN"",
+        ""LimitedTPPDYN"",
+        ""Gender"",
+        ""Address1"",
+        ""Address2"",
+        ""Address3"",
+        ""State"",
+        ""City"",
+        ""PinCode"",
+        ""PanNo"",
+        ""GSTNo"",
+        ""TelephoneNo"",
+        ""FaxNo"",
+        ""EMailID"",
+        ""tpPolFmdt"",
+        ""tpPolTodt"",
+        ""tpPolNo"",
+        ""tpPolComp"",
+        ""tpPolAddr"",
+        ""MobileNo"",
+        ""DateOfBirth"",
+        ""POSAgentName"",
+        ""POSAgentPanNo"",
+        ""CoverNoteNo"",
+        ""CoverNoteDt"",
+        ""IDV_of_Vehicle"",
+        ""Colour"",
+        ""VehiclePurposeYN"",
+        ""DriverAgeYN"",
+        ""LimitOwnPremiseYN"",
+        ""VoluntaryExcess"",
+        ""DeTariff"",
+        ""PreInspectionReportYN"",
+        ""PreInspection"",
+        ""BreakIn"",
+        ""AddonPackage"",
+        ""AntiTheftYN"",
+        ""HypothecationType"",
+        ""HypothecationBankName"",
+        ""HypothecationAddress1"",
+        ""HypothecationAddress2"",
+        ""HypothecationAddress3"",
+        ""HypothecationAgreementNo"",
+        ""HypothecationCountry"",
+        ""HypothecationState"",
+        ""HypothecationCity"",
+        ""HypothecationPinCode"",
+        ""SpecifiedPersonField"",
+        ""AadharNo"",
+        ""AadharEnrollNo"",
+        ""SHRIMOTORPROTECTION_YN"",
+        ""PreviousNilDepreciation"",
+        ""NilDepreciationCoverYN"",
+        ""RSACover"",
+        ""Consumables"",
+        ""Eng_Protector"",
+        ""KeyReplacementYN"",
+        ""CoverLampTyreTubeYN"",
+        ""LossOfPersonBelongYN"",
+        ""InvReturnYN"",
+        ""EmergencyTranHotelExpRemYN"",
+        ""DailyExpRemYN""
+      ]
+    }
+  }","""1.0""",1,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,f1ba92e5-5163-44c3-abf6-10a7215d26e7
+6bd4be51-236a-4e2d-ae8d-00476ffaeba8,00b398d1-abd4-498b-aed8-a4250ec88895,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,Godigit Quote Field Order,"
+{
+  ""order"": {
+    ""root"": [
+      ""enquiryId"",
+      ""contract"",
+      ""vehicle"",
+      ""persons"",
+      ""nominee"",
+      ""netPremium"",
+      ""grossPremium"",
+      ""previousInsurer"",
+      ""motorQuestions"",
+      ""kyc""
+    ],
+
+    ""root.contract"": [
+      ""insuranceProductCode"",
+      ""subInsuranceProductCode"",
+      ""startDate"",
+      ""endDate"",
+      ""policyHolderType"",
+      ""quotationDate"",
+      ""coverages""
+    ],
+
+    ""root.contract.coverages"": [
+      ""thirdPartyLiability"",
+      ""ownDamage"",
+      ""personalAccident"",
+      ""addons""
+    ],
+
+    ""root.contract.coverages.thirdPartyLiability"": [
+      ""netPremium"",
+      ""isTPPD""
+    ],
+
+    ""root.contract.coverages.ownDamage"": [
+      ""netPremium"",
+      ""traiffPremium"",
+      ""withZeroDepNetPremium"",
+      ""ncbDiscountWithZeroDep"",
+      ""policyNetPremiumWithZeroDep"",
+      ""policyGrossPremiumWithZeroDep"",
+      ""withoutZeroDepNetPremium"",
+      ""ncbDiscountWithoutZeroDep"",
+      ""policyNetPremiumWithoutZeroDep"",
+      ""policyGrossPremiumWithoutZeroDep"",
+      ""discount""
+    ],
+
+    ""root.contract.coverages.ownDamage.discount"": [
+      ""userSpecialDiscountPercent"",
+      ""defaultSpecialDiscountPercent"",
+      ""effectiveSpecialDiscountPercent"",
+      ""effectiveSpecialDiscountPercentWithZeroDep"",
+      ""effectiveSpecialDiscountPercentWithoutZeroDep"",
+      ""minSpecialDiscountPercent"",
+      ""maxSpecialDiscountPercent"",
+      ""discounts"",
+      ""discountsWithZeroDep"",
+      ""discountsWithoutZeroDep""
+    ],
+
+    ""root.contract.coverages.personalAccident"": [
+      ""selection"",
+      ""coverTerm"",
+      ""coverAvailability"",
+      ""netPremium""
+    ],
+
+    ""root.contract.coverages.addons"": [
+      ""partsDepreciation"",
+      ""roadSideAssistance"",
+      ""engineProtection"",
+      ""returnToInvoice"",
+      ""consumables""
+    ],
+
+    ""root.contract.coverages.addons.partsDepreciation"": [
+      ""claimsCovered"",
+      ""selection"",
+      ""coverAvailability"",
+      ""netPremium""
+    ],
+
+    ""root.contract.coverages.addons.roadSideAssistance"": [
+      ""selection"",
+      ""coverAvailability"",
+      ""netPremium""
+    ],
+
+    ""root.vehicle"": [
+      ""isVehicleNew"",
+      ""vehicleMaincode"",
+      ""licensePlateNumber"",
+      ""vehicleIdentificationNumber"",
+      ""engineNumber"",
+      ""manufactureDate"",
+      ""registrationDate"",
+      ""vehicleIDV"",
+      ""trailers"",
+      ""make"",
+      ""model""
+    ],
+
+    ""root.vehicle.vehicleIDV"": [
+      ""idv""
+    ],
+
+    ""root.persons"": [
+      ""addresses"",
+      ""communications"",
+      ""dateOfBirth"",
+      ""firstName"",
+      ""gender"",
+      ""identificationDocuments"",
+      ""isDriver"",
+      ""isInsuredPerson"",
+      ""isPolicyHolder"",
+      ""isVehicleOwner"",
+      ""lastName"",
+      ""middleName"",
+      ""personType""
+    ],
+
+    ""root.persons.addresses"": [
+      ""addressType"",
+      ""city"",
+      ""country"",
+      ""district"",
+      ""flatNumber"",
+      ""pincode"",
+      ""state"",
+      ""street"",
+      ""streetNumber""
+    ],
+
+    ""root.persons.communications"": [
+      ""communicationId"",
+      ""communicationType"",
+      ""isPrefferedCommunication""
+    ],
+
+    ""root.previousInsurer"": [
+      ""previousInsurerCode"",
+      ""previousPolicyNumber"",
+      ""previousPolicyExpiryDate"",
+      ""previousNoClaimBonus"",
+      ""previousPolicyType"",
+      ""originalPreviousPolicyType"",
+      ""previousNoClaimBonusValue"",
+      ""currentThirdPartyPolicy"",
+      ""isPreviousInsurerKnown"",
+      ""isClaimInLastYear""
+    ],
+
+    ""root.motorQuestions"": [
+      ""furtherAgreement"",
+      ""selfInspection"",
+      ""financer""
+    ],
+
+    ""root.kyc"": [
+      ""isKYCDone"",
+      ""ckycReferenceDocId"",
+      ""ckycReferenceNumber"",
+      ""dateOfBirth"",
+      ""photo"",
+      ""idVerificationDocType"",
+      ""idVerificationDoc"",
+      ""addressVerificationDocType"",
+      ""addressVerificationDoc"",
+      ""isPartnerKYCVerified""
+    ]
+  }
 }","""1.0""",1,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,f1ba92e5-5163-44c3-abf6-10a7215d26e7,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

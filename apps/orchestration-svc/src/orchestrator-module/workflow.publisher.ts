@@ -1,4 +1,4 @@
-import { Injectable, Logger, Inject } from '@nestjs/common';
+import { Injectable, Logger, Inject, OnModuleInit } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 
 export interface StepExecutionMessage {
@@ -15,7 +15,7 @@ export interface StepExecutionMessage {
 }
 
 @Injectable()
-export class WorkflowPublisher {
+export class WorkflowPublisher implements OnModuleInit {
   private readonly logger = new Logger(WorkflowPublisher.name);
 
   constructor(
@@ -55,7 +55,13 @@ export class WorkflowPublisher {
   }
 
   async onModuleInit() {
-    await this.workflowQueue.connect();
-    this.logger.log('Connected to workflow queue');
+    try {
+      await this.workflowQueue.connect();
+      this.logger.log('✅ Connected to workflow queue');
+    } catch (error) {
+      this.logger.warn(
+        `⚠️ Failed to connect to workflow queue (RabbitMQ). Operations depending on messages won't work: ${error.message}`
+      );
+    }
   }
 }

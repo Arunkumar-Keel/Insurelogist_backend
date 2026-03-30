@@ -244,7 +244,7 @@ export class MappingHandler {
         }
 
         // ===== SET IN OUTPUT =====
-        this.setNestedValue(output, targetPath, value ?? "");
+this.setNestedValue(output, targetPath, value !== undefined ? value : "");
         // console.log(`[MAPPING] Set value at ${targetPath}`);
 
       } catch (error) {

@@ -1298,8 +1298,8 @@ message CreateGeneralAddonsRequest {
   int32 sortOrder = 5;
   bool isActive = 6;
   string createdBy = 7;
-  string productId = 9;
-  string policyTypeId = 10;
+  repeated string productIds = 8;    
+  repeated string policyTypeIds = 9; 
   RequestMetadata meta =11;
 }
 
@@ -1312,7 +1312,9 @@ optional  bool mandatory = 5;
 optional  int32 sortOrder = 6;
 optional  bool isActive = 7;
 optional  string updatedBy = 8;
-optional  RequestMetadata meta =9;
+ repeated string productIds = 9;    
+  repeated string policyTypeIds = 10; 
+  optional RequestMetadata meta = 11;
 }
 
 message GetGeneralAddonsRequest {
@@ -1369,29 +1371,32 @@ message GeneralAddons {
   string updatedBy = 9;
   string createdAt = 10;
   string updatedAt = 11;
-   string productId = 12;       
-  string policyTypeId = 13;     
-   Product product = 14;
-   PolicyType policyType = 15;
+
+  repeated string productIds = 12;      // was: string productId
+  repeated string policyTypeIds = 13;   // was: string policyTypeId
+  repeated Product products = 14;       // was: Product product
+  repeated PolicyType policyTypes = 15; // was: PolicyType policyType
 }
+
 message Product {
   string id = 1;
   string keyName = 2;
   string categoryId = 3;
- Category  category = 4;
+  Category category = 4;
+}
+
+message Category {
+  string id = 1;
+  string categoryName = 2;
+  string description = 3;
+  bool isActive = 4;
 }
 
 message PolicyType {
   string id = 1;
   string keyName = 2;
 }
-message Category{
-  string id = 1;
-  string categoryName = 2;
-  string description = 3;
-  bool isActive = 4;
- 
-}
+
 message ListGeneralAddonsResponse {
   repeated GeneralAddons items = 1;
   int32 total = 2;

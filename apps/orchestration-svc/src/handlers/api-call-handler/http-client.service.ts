@@ -96,7 +96,7 @@ export class HttpClientService {
       iterations++;
 
       if (cleaned.startsWith("<")) {
-        console.log(`Found XML after ${iterations} iterations`);
+        // console.log(`Found XML after ${iterations} iterations`);
         break;
       }
 
@@ -238,6 +238,7 @@ export class HttpClientService {
     }
   }
 
+
   private async makeRequest(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
@@ -247,6 +248,19 @@ export class HttpClientService {
     authTypeName?: string,
   ): Promise<HttpResponse> {
     const protocol = (protocolName || "rest").toLowerCase();
+
+    //  NEW: detect XML request
+    const isXmlRequest = operation.reqTemplate && !operation.soapAction;
+
+    if (protocol === "rest" && isXmlRequest) {
+      return this.executeXmlRequest(
+        endpoint,
+        operation,
+        data,
+        retryPolicy,
+        authTypeName,
+      );
+    }
 
     switch (protocol) {
       case "rest":
@@ -278,214 +292,848 @@ export class HttpClientService {
     }
   }
 
-  private async executeRestRequest(
+  private async executeXmlRequest(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
     data: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
     authTypeName?: string,
   ): Promise<HttpResponse> {
+
     const axios = require("axios");
     const startTime = Date.now();
 
-    const url = this.buildUrl(
-      endpoint.endpointUrl,
-      operation.pathTemplate,
-      data,
-    );
-    // const headers = this.buildHeaders(endpoint, operation, authTypeName);
-    const method = (
-      await this.resolveKeyValueName(operation.httpMethodId || "POST")
-    ).toUpperCase();
+    this.logger.debug("Processing REST XML request", {
+      url: endpoint.endpointUrl,
+    });
 
-    // Validate HTTP method
-    const validMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
-    if (!validMethods.includes(method)) {
-      ResponseFactory.badRequest(`Invalid HTTP method: ${method}`);
+    //  Clean template
+    //  Ensure template exists
+    if (!operation.reqTemplate) {
+      throw new Error(`reqTemplate is required for XML request: ${operation.operationCode}`);
     }
 
-     // ═══════════════════════════════════════════════════════════════
-    // HYBRID AUTH HANDLING
-    // ═══════════════════════════════════════════════════════════════
-    const authType = (authTypeName || "").toLowerCase();
-    const isHybridAuth = authType === "RSA_AES_HYBRID";
+    // Clean template
+    const template = this.cleanTemplate(operation.reqTemplate);
 
-    let headers: Record<string, string>;
-    let requestBody: any;
+    //  Build XML body
+    // const xmlBody = template.includes("{{XmlContent}}")
+    //   ? template.replace(
+    //     "{{XmlContent}}",
+    //     this.buildXmlContentFromData(data)
+    //   )
+    //   : template;
+let xmlContent: string;
+const dataKeys = Object.keys(data);
 
-    if (isHybridAuth) {
-      this.logger.debug("Using RSA/AES hybrid authentication", {
-        url,
-        method,
-        authConfigId: endpoint.authConfig?.authConfigId 
+if (dataKeys.length === 1 && typeof data[dataKeys[0]] === 'object') {
+  // data = { PolicyDetails: {...} } → unwrap, template already has <PolicyDetails>
+  xmlContent = this.buildXmlContentFromData(data[dataKeys[0]], null);
+} else {
+  xmlContent = this.buildXmlContentFromData(data, null);
+}
+
+const xmlBody = template.includes("{{XmlContent}}")
+  ? template.replace("{{XmlContent}}", xmlContent)
+  : template;
+
+// Add this to see the final XML before sending
+console.log('📤 FULL XML BODY SENT:\n', xmlBody);    
+    const headers = await this.buildHeaders(endpoint, operation);
+
+    headers["Content-Type"] = "application/xml";
+
+    // this.logger.debug("XML Request Prepared", {
+    //   xmlLength: xmlBody.length,
+    // });
+
+    try {
+      const response = await axios.post(endpoint.endpointUrl, xmlBody, {
+        headers,
+        timeout: endpoint.timeoutMs || 30000,
+        validateStatus: () => true,
       });
 
+      //  Parse XML response → JSON
+      let parsedResponse: any;
+
       try {
-        // Get authConfigId from endpoint
-        const authConfigId : any = endpoint.authConfig?.authConfigId
-        if (!authConfigId) {
-          ResponseFactory.validationError(
-            [{ code: "AUTH_CONFIG_MISSING", message: "Auth config ID is required for hybrid auth" }],
-            "Invalid authentication configuration"
-          );
-        }
+        parsedResponse = this.xmlParser.parse(response.data);
+      } catch {
+        parsedResponse = response.data;
+      }
+ 
+      return {
+        statusCode: response.status,
+        headers: response.headers || {},
+        body: parsedResponse,
+        duration: Date.now() - startTime,
+        metadata: {
+          inputDataKeys: Object.keys(data),
+        },
+      };
 
-        // Encrypt request using HybridAuthService
-        const { headers: authHeaders, encryptedPayload } = 
-          await this.hybridAuthService.getAuthHeaders(authConfigId, data);
+    } catch (error) {
+      this.handleRequestError(error, 0);
+    }
+  }
+  // private async executeRestRequest(
+  //   endpoint: ApiEndpointConfig,
+  //   operation: ApiOperationConfig,
+  //   data: Record<string, any>,
+  //   retryPolicy?: RetryPolicyConfig,
+  //   authTypeName?: string,
+  // ): Promise<HttpResponse> {
+  //   const axios = require("axios");
+  //   const startTime = Date.now();
 
-        // Use encrypted headers and payload
-        headers = {
-          ...authHeaders,
-          "Content-Type": "application/json",
-        };
+  //   const url = this.buildUrl(
+  //     endpoint.endpointUrl,
+  //     operation.pathTemplate,
+  //     data,
+  //   );
+  //   // const headers = this.buildHeaders(endpoint, operation, authTypeName);
+  //   const method = (
+  //     await this.resolveKeyValueName(operation.httpMethodId || "POST")
+  //   ).toUpperCase();
 
-        requestBody = {
-          requestData: {
-            encryptedData: encryptedPayload,
-          },
-        };
+  //   // Validate HTTP method
+  //   const validMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+  //   if (!validMethods.includes(method)) {
+  //     ResponseFactory.badRequest(`Invalid HTTP method: ${method}`);
+  //   }
 
-        this.logger.debug("Request encrypted successfully", {
-          headerCount: Object.keys(headers).length,
-          hasEncryptedPayload: !!encryptedPayload,
-        });
-      } catch (error) {
-        this.logger.error("Failed to encrypt request", {
-          error: error.message,
-          stack: error.stack,
-        });
-        throw ResponseFactory.internalError(
-          `Failed to encrypt request: ${error.message}`,
+  //   // ═══════════════════════════════════════════════════════════════
+  //   // HYBRID AUTH HANDLING
+  //   // ═══════════════════════════════════════════════════════════════
+  //   const authType = (authTypeName || "").toLowerCase();
+  //   const isHybridAuth = authType === "RSA_AES_HYBRID";
+
+  //   let headers: Record<string, string>;
+  //   let requestBody: any;
+
+  //   if (isHybridAuth) {
+  //     this.logger.debug("Using RSA/AES hybrid authentication", {
+  //       url,
+  //       method,
+  //       authConfigId: endpoint.authConfig?.authConfigId
+  //     });
+
+  //     try {
+  //       // Get authConfigId from endpoint
+  //       const authConfigId: any = endpoint.authConfig?.authConfigId
+  //       if (!authConfigId) {
+  //         ResponseFactory.validationError(
+  //           [{ code: "AUTH_CONFIG_MISSING", message: "Auth config ID is required for hybrid auth" }],
+  //           "Invalid authentication configuration"
+  //         );
+  //       }
+
+  //       // Encrypt request using HybridAuthService
+  //       const { headers: authHeaders, encryptedPayload } =
+  //         await this.hybridAuthService.getAuthHeaders(authConfigId, data);
+
+  //       // Use encrypted headers and payload
+  //       headers = {
+  //         ...authHeaders,
+  //         "Content-Type": "application/json",
+  //       };
+
+  //       requestBody = {
+  //         requestData: {
+  //           encryptedData: encryptedPayload,
+  //         },
+  //       };
+
+  //       this.logger.debug("Request encrypted successfully", {
+  //         headerCount: Object.keys(headers).length,
+  //         hasEncryptedPayload: !!encryptedPayload,
+  //       });
+  //     } catch (error) {
+  //       this.logger.error("Failed to encrypt request", {
+  //         error: error.message,
+  //         stack: error.stack,
+  //       });
+  //       throw ResponseFactory.internalError(
+  //         `Failed to encrypt request: ${error.message}`,
+  //       );
+  //     }
+  //   } else {
+  //     // Standard authentication (Bearer, Basic, API Key, etc.)
+  //     headers = await this.buildHeaders(endpoint, operation);
+  //     requestBody = data;
+  //   }
+
+  //   // ═══════════════════════════════════════════════════════════════
+
+
+  //   const config: any = {
+  //     method,
+  //     url,
+  //     headers,
+  //     timeout: endpoint.timeoutMs || 30000,
+  //     validateStatus: () => true,
+  //   };
+
+  //   // Set request body or query params based on method
+  //   if (["POST", "PUT", "PATCH"].includes(method)) {
+  //     config.data = data;
+  //   } else if (method === "GET") {
+  //     config.params = data;
+  //   }
+
+  //   let lastError: any;
+  //   const maxRetries = retryPolicy?.maxRetries || 3;
+  //   let retryCount = 0;
+
+  //   for (let attempt = 0; attempt <= maxRetries; attempt++) {
+  //     try {
+  //       this.logger.debug(
+  //         `Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`,
+  //         {
+  //           method,
+  //           url,
+  //           hasData: !!config.data,
+  //           hasParams: !!config.params,
+  //         },
+  //       );
+
+  //       const response = await axios(config);
+
+  //       // ✅ Handle 401 — clear cache and retry once with fresh token
+  //       if (response.status === 401) {
+  //         this.logger.warn("Received 401 — clearing token cache and retrying", {
+  //           url,
+  //           attempt: attempt + 1,
+  //         });
+
+  //         for (const key of this.tokenCache.keys()) {
+  //           if (key.startsWith(endpoint.id)) {
+  //             this.tokenCache.delete(key);
+  //           }
+  //         }
+
+  //         const freshHeaders = await this.buildHeaders(endpoint, operation);
+  //         config.headers = freshHeaders;
+
+  //         const retryResponse = await axios(config);
+
+  //         if (retryResponse.status === 401) {
+  //           throw new Error(
+  //             retryResponse.data?.description ??
+  //             retryResponse.data?.message ??
+  //             "Authentication failed after token refresh"
+  //           );
+  //         }
+
+  //         return {
+  //           statusCode: retryResponse.status,
+  //           headers: retryResponse.headers || {},
+  //           body: retryResponse.data || {},
+  //           duration: Date.now() - startTime,
+  //           retryCount: retryCount + 1,
+  //           metadata: {
+  //             inputDataKeys: Object.keys(data),
+  //           },
+  //         };
+  //       }
+
+  //       // ✅ Handle Chola-style 200 with error code in body
+  //       if (response.data?.code === "900901") {
+  //         throw new Error(
+  //           response.data?.description ??
+  //           response.data?.message ??
+  //           "Invalid credentials"
+  //         );
+  //       }
+
+  //       this.logger.debug(`REST request completed`, {
+  //         statusCode: response.status,
+  //         duration: Date.now() - startTime,
+  //         attempt: attempt + 1,
+  //       });
+
+  //       // Validate response structure
+  //       if (!response || response.status === undefined) {
+  //         throw new Error("Invalid response structure from API");
+  //       }
+
+  //       let bodyData = response.data;
+  //       if (typeof bodyData === 'string') {
+  //         try {
+  //           bodyData = this.parseHybridResponse(bodyData);
+  //         } catch (e) {
+  //           this.logger.error("Error parsing hybrid response", { error: e.message });
+  //         }
+  //       }
+
+  //       return {
+  //         statusCode: response.status,
+  //         headers: response.headers || {},
+  //         body: bodyData || {},
+  //         duration: Date.now() - startTime,
+  //         retryCount,
+  //         metadata: {
+  //           inputDataKeys: Object.keys(data),
+  //         },
+  //       };
+
+
+  //     } catch (error) {
+  //       lastError = error;
+  //       retryCount = attempt;
+
+  //       if (attempt < maxRetries && this.isRetryableError(error)) {
+  //         const delay = this.calculateBackoff(attempt, retryPolicy);
+  //         this.logger.warn(`Request failed, retrying in ${delay}ms`, {
+  //           attempt: attempt + 1,
+  //           maxRetries,
+  //           error: error.message,
+  //         });
+  //         await this.sleep(delay);
+  //         continue;
+  //       }
+  //       break;
+  //     }
+  //   }
+
+  //   this.handleRequestError(lastError, retryCount);
+  // }
+// private async executeRestRequest(
+//   endpoint: ApiEndpointConfig,
+//   operation: ApiOperationConfig,
+//   data: Record<string, any>,
+//   retryPolicy?: RetryPolicyConfig,
+//   authTypeName?: string,
+// ): Promise<HttpResponse> {
+//   const axios = require("axios");
+//   const startTime = Date.now();
+
+//   const url = this.buildUrl(
+//     endpoint.endpointUrl,
+//     operation.pathTemplate,
+//     data,
+//   );
+
+//   const method = (
+//     await this.resolveKeyValueName(operation.httpMethodId || "POST")
+//   ).toUpperCase();
+
+//   // Validate HTTP method
+//   const validMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+//   if (!validMethods.includes(method)) {
+//     ResponseFactory.badRequest(`Invalid HTTP method: ${method}`);
+//   }
+
+//   // ═══════════════════════════════════════════════════════════════
+//   // CHECK AUTH CONFIGURATION ONCE — used throughout this method
+//   // ═══════════════════════════════════════════════════════════════
+//   const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
+//   const tokenSource = authConfig?.tokenSource?.toUpperCase();
+//   const hasAuth = !!(tokenSource && tokenSource !== 'NONE');
+
+//   // ═══════════════════════════════════════════════════════════════
+//   // HYBRID AUTH HANDLING
+//   // ═══════════════════════════════════════════════════════════════
+//   const authType = (authTypeName || "").toLowerCase();
+//   const isHybridAuth = authType === "RSA_AES_HYBRID";
+
+//   let headers: Record<string, string>;
+//   let requestBody: any;
+
+//   if (isHybridAuth) {
+//     this.logger.debug("Using RSA/AES hybrid authentication", {
+//       url,
+//       method,
+//       authConfigId: endpoint.authConfig?.authConfigId
+//     });
+
+//     try {
+//       const authConfigId: any = endpoint.authConfig?.authConfigId;
+//       if (!authConfigId) {
+//         ResponseFactory.validationError(
+//           [{ code: "AUTH_CONFIG_MISSING", message: "Auth config ID is required for hybrid auth" }],
+//           "Invalid authentication configuration"
+//         );
+//       }
+
+//       const { headers: authHeaders, encryptedPayload } =
+//         await this.hybridAuthService.getAuthHeaders(authConfigId, data);
+
+//       headers = {
+//         ...authHeaders,
+//         "Content-Type": "application/json",
+//       };
+
+//       requestBody = {
+//         requestData: {
+//           encryptedData: encryptedPayload,
+//         },
+//       };
+
+//       this.logger.debug("Request encrypted successfully", {
+//         headerCount: Object.keys(headers).length,
+//         hasEncryptedPayload: !!encryptedPayload,
+//       });
+//     } catch (error) {
+//       this.logger.error("Failed to encrypt request", {
+//         error: error.message,
+//         stack: error.stack,
+//       });
+//       throw ResponseFactory.internalError(
+//         `Failed to encrypt request: ${error.message}`,
+//       );
+//     }
+//   } else {
+//     headers = await this.buildHeaders(endpoint, operation);
+//     requestBody = data;
+//   }
+
+//   // ═══════════════════════════════════════════════════════════════
+
+//   const config: any = {
+//     method,
+//     url,
+//     headers,
+//     timeout: endpoint.timeoutMs || 30000,
+//     validateStatus: () => true,
+//   };
+
+//   // Set request body or query params based on method
+//   if (["POST", "PUT", "PATCH"].includes(method)) {
+//     config.data = data;
+//   } else if (method === "GET") {
+//     config.params = data;
+//   }
+
+//   let lastError: any;
+//   const maxRetries = retryPolicy?.maxRetries || 3;
+//   let retryCount = 0;
+
+//   for (let attempt = 0; attempt <= maxRetries; attempt++) {
+//     try {
+//       this.logger.debug(
+//         `Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`,
+//         {
+//           method,
+//           url,
+//           hasData: !!config.data,
+//           hasParams: !!config.params,
+//           hasAuth,
+//         },
+//       );
+
+//       const response = await axios(config);
+// if (
+//   response.status === 200 &&
+//   response.data?.MessageResult?.Result === "Failure" &&
+//   response.data?.MessageResult?.ErrorMessage === "Invalid Request" &&
+//   attempt < maxRetries
+// ) {
+//   const delay = this.calculateBackoff(attempt, retryPolicy);
+//   this.logger.warn(`Shriram returned Invalid Request — retrying in ${delay}ms`, {
+//     attempt: attempt + 1,
+//     maxRetries,
+//     operationCode: operation.operationCode,
+//   });
+//   await this.sleep(delay);
+//   continue;
+// }
+//       // ✅ Handle 401 — only retry if auth is configured
+//       if (response.status === 401) {
+//         if (!hasAuth) {
+//           // No auth configured — return 401 response as-is, don't retry
+//           this.logger.warn("Received 401 but no auth configured — returning response as-is", {
+//             url,
+//             operationCode: operation.operationCode,
+//           });
+
+//           let bodyData = response.data;
+//           if (typeof bodyData === 'string') {
+//             try {
+//               bodyData = this.parseHybridResponse(bodyData);
+//             } catch (e) {
+//               this.logger.error("Error parsing hybrid response", { error: e.message });
+//             }
+//           }
+
+//           return {
+//             statusCode: response.status,
+//             headers: response.headers || {},
+//             body: bodyData || {},
+//             duration: Date.now() - startTime,
+//             retryCount,
+//             metadata: {
+//               inputDataKeys: Object.keys(data),
+//             },
+//           };
+//         }
+
+//         // Has auth — clear cache and retry with fresh token
+//         this.logger.warn("Received 401 — clearing token cache and retrying", {
+//           url,
+//           attempt: attempt + 1,
+//         });
+
+//         for (const key of this.tokenCache.keys()) {
+//           if (key.startsWith(endpoint.id)) {
+//             this.tokenCache.delete(key);
+//           }
+//         }
+
+//         const freshHeaders = await this.buildHeaders(endpoint, operation);
+//         config.headers = freshHeaders;
+
+//         const retryResponse = await axios(config);
+
+//         if (retryResponse.status === 401) {
+//           throw new Error(
+//             retryResponse.data?.description ??
+//             retryResponse.data?.message ??
+//             "Authentication failed after token refresh"
+//           );
+//         }
+
+//         return {
+//           statusCode: retryResponse.status,
+//           headers: retryResponse.headers || {},
+//           body: retryResponse.data || {},
+//           duration: Date.now() - startTime,
+//           retryCount: retryCount + 1,
+//           metadata: {
+//             inputDataKeys: Object.keys(data),
+//           },
+//         };
+//       }
+
+//       // ✅ Handle Chola-style 200 with error code in body
+//       if (response.data?.code === "900901") {
+//         throw new Error(
+//           response.data?.description ??
+//           response.data?.message ??
+//           "Invalid credentials"
+//         );
+//       }
+
+//       this.logger.debug(`REST request completed`, {
+//         statusCode: response.status,
+//         duration: Date.now() - startTime,
+//         attempt: attempt + 1,
+//       });
+
+//       // Validate response structure
+//       if (!response || response.status === undefined) {
+//         throw new Error("Invalid response structure from API");
+//       }
+
+//       let bodyData = response.data;
+//       if (typeof bodyData === 'string') {
+//         try {
+//           bodyData = this.parseHybridResponse(bodyData);
+//         } catch (e) {
+//           this.logger.error("Error parsing hybrid response", { error: e.message });
+//         }
+//       }
+
+//       return {
+//         statusCode: response.status,
+//         headers: response.headers || {},
+//         body: bodyData || {},
+//         duration: Date.now() - startTime,
+//         retryCount,
+//         metadata: {
+//           inputDataKeys: Object.keys(data),
+//         },
+//       };
+
+//     } catch (error) {
+//       lastError = error;
+//       retryCount = attempt;
+
+//       if (attempt < maxRetries && this.isRetryableError(error)) {
+//         const delay = this.calculateBackoff(attempt, retryPolicy);
+//         this.logger.warn(`Request failed, retrying in ${delay}ms`, {
+//           attempt: attempt + 1,
+//           maxRetries,
+//           error: error.message,
+//         });
+//         await this.sleep(delay);
+//         continue;
+//       }
+//       break;
+//     }
+//   }
+
+//   this.handleRequestError(lastError, retryCount);
+// }
+private async executeRestRequest(
+  endpoint: ApiEndpointConfig,
+  operation: ApiOperationConfig,
+  data: Record<string, any>,
+  retryPolicy?: RetryPolicyConfig,
+  authTypeName?: string,
+): Promise<HttpResponse> {
+  const axios = require("axios");
+  const startTime = Date.now();
+
+  const url = this.buildUrl(
+    endpoint.endpointUrl,
+    operation.pathTemplate,
+    data,
+  );
+
+  const method = (
+    await this.resolveKeyValueName(operation.httpMethodId || "POST")
+  ).toUpperCase();
+
+  const validMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+  if (!validMethods.includes(method)) {
+    ResponseFactory.badRequest(`Invalid HTTP method: ${method}`);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // CHECK AUTH CONFIGURATION ONCE
+  // ═══════════════════════════════════════════════════════════════
+  const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
+  const tokenSource = authConfig?.tokenSource?.toUpperCase();
+  const hasAuth = !!(tokenSource && tokenSource !== 'NONE');
+
+  // ═══════════════════════════════════════════════════════════════
+  // HYBRID AUTH HANDLING
+  // ═══════════════════════════════════════════════════════════════
+  const authType = (authTypeName || "").toLowerCase();
+  const isHybridAuth = authType === "rsa_aes_hybrid";
+
+  let headers: Record<string, string>;
+  let requestBody: any;
+
+  if (isHybridAuth) {
+    this.logger.debug("Using RSA/AES hybrid authentication", {
+      url,
+      method,
+      authConfigId: endpoint.authConfig?.authConfigId
+    });
+
+    try {
+      const authConfigId: any = endpoint.authConfig?.authConfigId;
+      if (!authConfigId) {
+        ResponseFactory.validationError(
+          [{ code: "AUTH_CONFIG_MISSING", message: "Auth config ID is required for hybrid auth" }],
+          "Invalid authentication configuration"
         );
       }
-    } else {
-      // Standard authentication (Bearer, Basic, API Key, etc.)
-      headers = await this.buildHeaders(endpoint, operation);
-      requestBody = data;
+
+      const { headers: authHeaders, encryptedPayload } =
+        await this.hybridAuthService.getAuthHeaders(authConfigId, data);
+
+      headers = {
+        ...authHeaders,
+        "Content-Type": "application/json",
+      };
+
+      requestBody = {
+        requestData: {
+          encryptedData: encryptedPayload,
+        },
+      };
+
+      this.logger.debug("Request encrypted successfully", {
+        headerCount: Object.keys(headers).length,
+        hasEncryptedPayload: !!encryptedPayload,
+      });
+    } catch (error) {
+      this.logger.error("Failed to encrypt request", {
+        error: error.message,
+        stack: error.stack,
+      });
+      throw ResponseFactory.internalError(
+        `Failed to encrypt request: ${error.message}`,
+      );
     }
+  } else {
+    headers = await this.buildHeaders(endpoint, operation);
+    requestBody = data;
+  }
 
-    // ═══════════════════════════════════════════════════════════════
+  // ═══════════════════════════════════════════════════════════════
 
+  const config: any = {
+    method,
+    url,
+    headers,
+    timeout: endpoint.timeoutMs || 30000,
+    validateStatus: () => true,
+  };
 
-    const config: any = {
-      method,
-      url,
-      headers,
-      timeout: endpoint.timeoutMs || 30000,
-      validateStatus: () => true,
-    };
+  if (["POST", "PUT", "PATCH"].includes(method)) {
+    config.data = data;
+  } else if (method === "GET") {
+    config.params = data;
+  }
 
-    // Set request body or query params based on method
-    if (["POST", "PUT", "PATCH"].includes(method)) {
-      config.data = data;
-    } else if (method === "GET") {
-      config.params = data;
-    }
+  let lastError: any;
+  const maxRetries = retryPolicy?.maxRetries || 3;
+  let retryCount = 0;
 
-    let lastError: any;
-    const maxRetries = retryPolicy?.maxRetries || 3;
-    let retryCount = 0;
-
-    for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      try {
-        this.logger.debug(
-          `Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`,
-          {
-            method,
-            url,
-            hasData: !!config.data,
-            hasParams: !!config.params,
-          },
-        );
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      this.logger.debug(
+        `Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`,
+        {
+          method,
+          url,
+          hasData: !!config.data,
+          hasParams: !!config.params,
+          hasAuth,
+        },
+      );
 
       const response = await axios(config);
 
-        // ✅ Handle 401 — clear cache and retry once with fresh token
-        if (response.status === 401) {
-          this.logger.warn("Received 401 — clearing token cache and retrying", {
+      // ✅ 1. Shriram Invalid Request retry — BEFORE all other checks
+      if (
+        response.status === 200 &&
+        response.data?.MessageResult?.Result === "Failure" &&
+        response.data?.MessageResult?.ErrorMessage === "Invalid Request" &&
+        attempt < maxRetries
+      ) {
+        const delay = 3000 + this.calculateBackoff(attempt, retryPolicy);
+        this.logger.warn(`Shriram returned Invalid Request — retrying in ${delay}ms`, {
+          attempt: attempt + 1,
+          maxRetries,
+          operationCode: operation.operationCode,
+        });
+        await this.sleep(delay);
+        continue;
+      }
+
+      // ✅ 2. Handle 401
+      if (response.status === 401) {
+        if (!hasAuth) {
+          this.logger.warn("Received 401 but no auth configured — returning response as-is", {
             url,
-            attempt: attempt + 1,
+            operationCode: operation.operationCode,
           });
 
-          for (const key of this.tokenCache.keys()) {
-            if (key.startsWith(endpoint.id)) {
-              this.tokenCache.delete(key);
+          let bodyData = response.data;
+          if (typeof bodyData === 'string') {
+            try {
+              bodyData = this.parseHybridResponse(bodyData);
+            } catch (e) {
+              this.logger.error("Error parsing hybrid response", { error: e.message });
             }
           }
 
-          const freshHeaders = await this.buildHeaders(endpoint, operation);
-          config.headers = freshHeaders;
-
-          const retryResponse = await axios(config);
-
-          if (retryResponse.status === 401) {
-            throw new Error(
-              retryResponse.data?.description ??
-              retryResponse.data?.message ??
-              "Authentication failed after token refresh"
-            );
-          }
-
           return {
-            statusCode: retryResponse.status,
-            headers: retryResponse.headers || {},
-            body: retryResponse.data || {},
+            statusCode: response.status,
+            headers: response.headers || {},
+            body: bodyData || {},
             duration: Date.now() - startTime,
-            retryCount: retryCount + 1,
+            retryCount,
+            metadata: {
+              inputDataKeys: Object.keys(data),
+            },
           };
         }
 
-        // ✅ Handle Chola-style 200 with error code in body
-        if (response.data?.code === "900901") {
-          throw new Error(
-            response.data?.description ??
-            response.data?.message ??
-            "Invalid credentials"
-          );
-        }
-
-        this.logger.debug(`REST request completed`, {
-          statusCode: response.status,
-          duration: Date.now() - startTime,
+        // Has auth — clear cache and retry with fresh token
+        this.logger.warn("Received 401 — clearing token cache and retrying", {
+          url,
           attempt: attempt + 1,
         });
 
-        // Validate response structure
-        if (!response || response.status === undefined) {
-          throw new Error("Invalid response structure from API");
+        for (const key of this.tokenCache.keys()) {
+          if (key.startsWith(endpoint.id)) {
+            this.tokenCache.delete(key);
+          }
+        }
+
+        const freshHeaders = await this.buildHeaders(endpoint, operation);
+        config.headers = freshHeaders;
+
+        const retryResponse = await axios(config);
+
+        if (retryResponse.status === 401) {
+          throw new Error(
+            retryResponse.data?.description ??
+            retryResponse.data?.message ??
+            "Authentication failed after token refresh"
+          );
         }
 
         return {
-          statusCode: response.status,
-          headers: response.headers || {},
-          body: response.data || {},
+          statusCode: retryResponse.status,
+          headers: retryResponse.headers || {},
+          body: retryResponse.data || {},
           duration: Date.now() - startTime,
-          retryCount,
+          retryCount: retryCount + 1,
+          metadata: {
+            inputDataKeys: Object.keys(data),
+          },
         };
-
-       
-      } catch (error) {
-        lastError = error;
-        retryCount = attempt;
-
-        if (attempt < maxRetries && this.isRetryableError(error)) {
-          const delay = this.calculateBackoff(attempt, retryPolicy);
-          this.logger.warn(`Request failed, retrying in ${delay}ms`, {
-            attempt: attempt + 1,
-            maxRetries,
-            error: error.message,
-          });
-          await this.sleep(delay);
-          continue;
-        }
-        break;
       }
-    }
 
-    this.handleRequestError(lastError, retryCount);
+      // ✅ 3. Handle Chola-style 200 with error code in body
+      if (response.data?.code === "900901") {
+        throw new Error(
+          response.data?.description ??
+          response.data?.message ??
+          "Invalid credentials"
+        );
+      }
+
+      this.logger.debug(`REST request completed`, {
+        statusCode: response.status,
+        duration: Date.now() - startTime,
+        attempt: attempt + 1,
+      });
+
+      if (!response || response.status === undefined) {
+        throw new Error("Invalid response structure from API");
+      }
+
+      let bodyData = response.data;
+
+           
+      if (typeof bodyData === 'string') {
+        try {
+          bodyData = this.parseHybridResponse(bodyData);
+        } catch (e) {
+          this.logger.error("Error parsing hybrid response", { error: e.message });
+        }
+      }
+
+      return {
+        statusCode: response.status,
+        headers: response.headers || {},
+        body: bodyData || {},
+        duration: Date.now() - startTime,
+        retryCount,
+        metadata: {
+          inputDataKeys: Object.keys(data),
+        },
+      };
+
+    } catch (error) {
+      lastError = error;
+      retryCount = attempt;
+
+      if (attempt < maxRetries && this.isRetryableError(error)) {
+        const delay = this.calculateBackoff(attempt, retryPolicy);
+        this.logger.warn(`Request failed, retrying in ${delay}ms`, {
+          attempt: attempt + 1,
+          maxRetries,
+          error: error.message,
+        });
+        await this.sleep(delay);
+        continue;
+      }
+      break;
+    }
   }
 
+  this.handleRequestError(lastError, retryCount);
+}
   /**
    * Execute SOAP request using database-stored template with actual values
    */
@@ -513,10 +1161,10 @@ export class HttpClientService {
 
     const test = operation.reqTemplate ? "with template" : "without template";
 
-    this.logger.debug(`Preparing SOAP request ${test}`, {
-      url: endpoint.endpointUrl,
-      soapAction: operation.soapAction,
-    });
+    // this.logger.debug(`Preparing SOAP request ${test}`, {
+    //   url: endpoint.endpointUrl,
+    //   soapAction: operation.soapAction,
+    // });
 
     // Build SOAP envelope from template (which now contains actual values)
     // or fallback to generic envelope
@@ -610,6 +1258,9 @@ export class HttpClientService {
           body: jsonBody,
           duration: Date.now() - startTime,
           retryCount,
+          metadata: {
+            inputDataKeys: Object.keys(data),
+          },
         };
       } catch (error) {
         lastError = error;
@@ -767,8 +1418,10 @@ export class HttpClientService {
     // console.log("cleaning templateeeeeeeee");
 
     const trimmed = this.cleanTemplate(template);
-    // console.log("trimmedtrimmedtrimmed", trimmed);
-
+    console.log("trimmedtrimmedtrimmed", trimmed);
+console.log('🧹 CLEANED TEMPLATE:', JSON.stringify(trimmed.substring(0, 500)));
+console.log('🧹 STARTS WITH <:', trimmed.startsWith('<'));
+console.log('🧹 HAS PLACEHOLDER:', trimmed.includes('{{XmlContent}}'));
     // Validate it's XML (starts with <)
     if (!trimmed.startsWith("<")) {
       console.error("Template does not start with <, not valid XML");
@@ -1007,6 +1660,58 @@ export class HttpClientService {
     });
 
     return `<?xml version="1.0" encoding="UTF-8"?>\n${xmlString}`;
+  }
+
+  /**
+   * Parse unusual Hybrid XML+JSON Responses that some APIs (like Reliance) return
+   */
+  private parseHybridResponse(data: any): any {
+    if (typeof data !== 'string') return data;
+    
+    const trimmed = data.trim();
+    if (!trimmed) return {};
+
+    // Check for concatenated XML and JSON like: <PolicyDetails>...</PolicyDetails>{ "CoverageList": [...] }
+    const match = trimmed.match(/(>)\s*([{\[])/);
+    if (match) {
+      this.logger.warn("Detected concatenated XML+JSON response. Attempting to split and parse.");
+      const splitIndex = match.index! + 1;
+      const xmlString = trimmed.substring(0, splitIndex).trim();
+      const jsonString = trimmed.substring(splitIndex).trim();
+      
+      try {
+        const parsedXml = this.cleanParsedXml(this.xmlParser.parse(xmlString));
+        const parsedJson = JSON.parse(jsonString);
+        return {
+          ...parsedXml,
+          ...parsedJson
+        };
+      } catch (e) {
+        this.logger.error("Failed to parse split XML+JSON response", { error: e.message });
+        return data;
+      }
+    }
+    
+    // Check if it's pure XML that Axios didn't parse
+    if (trimmed.startsWith('<') && trimmed.endsWith('>')) {
+      try {
+        const parsedXml = this.xmlParser.parse(trimmed);
+        return this.cleanParsedXml(parsedXml);
+      } catch (e) {
+        return data; 
+      }
+    }
+    
+    // Check if it's pure JSON that Axios failed to parse
+    if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
+      try {
+        return JSON.parse(trimmed);
+      } catch (e) {
+        return data;
+      }
+    }
+    
+    return data;
   }
 
   /**
@@ -1401,28 +2106,45 @@ export class HttpClientService {
   // console.log(headers,"headersssss")
   //     return headers;
   //   }
-  private async buildHeaders(
-    endpoint: ApiEndpointConfig,
-    operation: ApiOperationConfig,
-  ): Promise<Record<string, string>> {
+private async buildHeaders(
+  endpoint: ApiEndpointConfig,
+  operation: ApiOperationConfig,
+): Promise<Record<string, string>> {
 
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      ...(operation.headersConfig || {}),
-    };
+  let parsedHeaders: Record<string, string> = {};
 
-    const authHeaders = await this.getAuthToken(endpoint);
-
-    if (authHeaders) {
-      Object.assign(headers, authHeaders);
+if (operation.headersConfig) {
+  if (typeof operation.headersConfig === "string") {
+    let temp = JSON.parse(operation.headersConfig);
+console.log(operation.headersConfig,"operation.headersConfig")
+    // if still string → parse again
+    if (typeof temp === "string") {
+      temp = JSON.parse(temp);
     }
 
-    this.logger.debug("Final request headers", {
-      headerKeys: Object.keys(headers),
-    });
-
-    return headers;
+    parsedHeaders = temp;
+  } else {
+    parsedHeaders = operation.headersConfig;
   }
+}
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...parsedHeaders, 
+  };
+
+  const authHeaders = await this.getAuthToken(endpoint);
+
+  if (authHeaders) {
+    Object.assign(headers, authHeaders);
+  }
+
+  this.logger.debug("Final request headers", {
+    headerKeys: Object.keys(headers),
+  });
+
+  return headers;
+}
   private tokenCache = new Map<
     string,
     { token: string; expiresAt: number; headerName: string }
@@ -1435,7 +2157,7 @@ export class HttpClientService {
     if (!authConfig) return null;
 
     const tokenSource = authConfig.tokenSource?.toUpperCase();
-
+const hasAuth = tokenSource && tokenSource !== 'NONE';
     // ===== NONE =====
     if (!tokenSource || tokenSource === "NONE") {
       return null;

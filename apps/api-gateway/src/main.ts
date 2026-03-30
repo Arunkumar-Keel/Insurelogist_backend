@@ -1,11 +1,9 @@
 process.on("unhandledRejection", (reason) => {
   console.error("[API_ENGINE] UNHANDLED REJECTION", reason);
-  process.exit(1);
 });
 
 process.on("uncaughtException", (error) => {
   console.error("[API_ENGINE] UNCAUGHT EXCEPTION", error);
-  process.exit(1);
 });
 
 import { NestFactory } from "@nestjs/core";
@@ -24,24 +22,26 @@ import * as express from "express";
 import { join } from "path";
 
 async function bootstrap() {
-  const app = await NestFactory.create(ApiGatewayModule);
+  const app = await NestFactory.create(ApiGatewayModule, {
+    logger: ["error", "warn"],
+  });
   const configService = app.get(ConfigService);
 
   const rawOrigins = configService.get<string>("ALLOWED_ORIGINS");
   const origins =
     rawOrigins && rawOrigins.trim().length > 0
       ? rawOrigins.split(",").map((o) => o.trim())
-      : ["http://localhost:3001"];
+      : ["http://localhost:3000"];
 
-  app.enableCors({
-    origin: origins,
-    credentials: true,
-    maxAge: 3600,
-  });
-// app.enableCors({
-//   origin: true,
-//   credentials: true,
-// });
+  // app.enableCors({
+  //   origin: origins,
+  //   credentials: true,
+  //   maxAge: 3600,
+  // });
+app.enableCors({
+  origin: true,
+  credentials: true,
+});
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -76,13 +76,15 @@ async function bootstrap() {
   app.setGlobalPrefix("api/v1", {
     exclude: [
       { path: "/", method: RequestMethod.GET },
-      { path: "uploads/(.*)", method: RequestMethod.ALL },
+      { path: "uploads/*path", method: RequestMethod.ALL }
     ],
   });
 
-  const port = configService.get<number>("PORT") ?? 3001;
+  const port = configService.get<number>("PORT") ?? 3000;
 
   SwaggerDocumentationConfig.setupSwagger(app, configService);
+
+  app.enableShutdownHooks();
 
   await app.listen(port);
   console.log(`API Gateway running at http://localhost:${port}`);

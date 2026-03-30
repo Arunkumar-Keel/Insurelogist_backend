@@ -35,7 +35,7 @@ export class SchedulerService implements OnModuleInit {
     });
     this.logger.log('═══════════════════════════════════════════════════════');
      console.log('triggering manually');
-     
+    //  await this.triggerKeyRotationManually('7f3a9d2e-4c81-4a6e-9b72-2e3f8c9d1a54'); // Example authConfigId for testing
     // Initialize scheduled jobs in database
     await this.initializeScheduledJobs();
   }

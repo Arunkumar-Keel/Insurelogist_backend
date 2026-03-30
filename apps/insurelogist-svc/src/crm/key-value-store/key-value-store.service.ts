@@ -176,7 +176,7 @@ export class KeyValueStoreService {
 
       if (!store) {
         this.logger.warn(
-          { action: 'GET_KEY_VALUE_STORE', storeId: id },
+          { action: 'GET_INSURER_KEY_VALUE_STORE', storeId: id },
           `Key value store with ID ${id} not found`,
         );
         return ResponseFactory.notFound(

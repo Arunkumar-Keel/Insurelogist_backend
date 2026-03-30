@@ -4,6 +4,7 @@ import { KeyValueStoreModule } from "./crm/key-value-store/key-value-store.modul
 import { LeadModule } from "./crm/lead/lead.module";
 import { VerificationModule } from "./verification/verification.module";
 import { RcModule } from './rc/rc.module';
+import { PageModule } from './page/page.module';
 
 @Module({
   imports: [    
@@ -12,6 +13,7 @@ import { RcModule } from './rc/rc.module';
     LeadModule,
     VerificationModule,
     RcModule,
+    PageModule,
   ],
 })
 export class InsurelogistModule {}

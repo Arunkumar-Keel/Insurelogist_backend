@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ApiCallHandler } from '../handlers/api-call-handler/api-call-handler.service';
 import { VaahanFetchHandler } from '../handlers/vaahan-fetch-handler/vaahan.handler';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class StepExecutorService {
@@ -9,6 +10,7 @@ export class StepExecutorService {
   constructor(
     private readonly apiCallHandler: ApiCallHandler,
     private readonly vaahanFetchHandler: VaahanFetchHandler,
+    private readonly prisma: PrismaService,
   ) { }
 
   private async markStepInstanceSkipped(stepInstanceId: string) {
@@ -72,6 +74,9 @@ export class StepExecutorService {
         );
       }
 
+      if (stepType === 'IDV_CALC') {
+        return await this.executeIdvCalcStep(stepInstance, step, executionContext);
+      }
       switch (stepType) {
         case 'API_CALL':
           return await this.executeApiCallStep(
@@ -93,36 +98,7 @@ export class StepExecutorService {
 
         case 'webhook':
           return await this.executeWebhookStep(workFlowInPut, config);
-        // case 'RC_VAAHAN_FETCH':
-        //   return await this.executeRcVaahanFetchStep(
-        //     stepInstance,
-        //     step,
-        //     workFlowInPut,
-        //     executionContext
-        //   );
-        //      case 'RC_VAAHAN_FETCH':
-        // // Check if vehicleNo is present in workFlowInPut
-        // const vehicleNo =
-        //   workFlowInPut.registrationNo || workFlowInPut.vehicleNo;
 
-        // if (!vehicleNo) {
-        //   this.logger.log(
-        //     `Skipping RC_VAAHAN_FETCH step because no vehicle number provided`,
-        //     { stepInstanceId: stepInstance.id }
-        //   );
-        //   return {
-        //     success: true, // mark as success since skipping is intentional
-        //     outputData: null,
-        //     skipped: true // optional flag to track skipped steps
-        //   };
-        // }
-
-        // return await this.executeRcVaahanFetchStep(
-        //   stepInstance,
-        //   step,
-        //   workFlowInPut,
-        //   executionContext
-        // );
         default:
           throw new Error(`Unsupported step type: ${stepType}`);
       }
@@ -144,18 +120,174 @@ export class StepExecutorService {
       };
     }
   }
+  private async executeIdvCalcStep(
+    stepInstance: any,
+    step: any,
+    executionContext: Record<string, any>
+  ): Promise<{ success: boolean; outputData: any; error?: any }> {
+    try {
+      const workflowInstanceId = executionContext.workflowInstanceId;
 
+      if (!workflowInstanceId) {
+        throw new Error('Missing workflowInstanceId in executionContext');
+      }
+
+      this.logger.log('Executing IDV_CALC step', {
+        stepInstanceId: stepInstance.id,
+        workflowInstanceId,
+      });
+
+
+      const completedStepInstances = await this.prisma.workflowStepInstance.findMany({
+        where: {
+          workflowInstanceId,
+          stepStatus: 'completed',
+          isDeleted: false,
+          step: {
+            stepCode: { contains: 'QUOTE' },
+          },
+        },
+        select: {
+          id: true,
+          outputData: true,
+          step: {
+            select: {
+              stepCode: true,
+              stepType: { select: { code: true } },
+            },
+          },
+        },
+      });
+
+      this.logger.debug('Completed step instances fetched', {
+        count: completedStepInstances.length,
+      });
+
+      // Collect IDV values from each step's policyDetails
+      const idvEntries: Array<{
+        stepCode: string;
+        lowerIdv: number;
+        higherIdv: number;
+        selectedIdv: number;
+        recommendedIdv: number;
+        insurerName?: string;
+      }> = [];
+
+      for (const si of completedStepInstances) {
+        const output = si.outputData as Record<string, any>;
+        if (!output) continue;
+        if (output?.Status === 'Fail') {
+          this.logger.warn('Skipping failed step for IDV calc', {
+            stepCode: si.step?.stepCode,
+          });
+          continue;
+        }
+        const policyDetails = output?.policyDetails;
+        if (!policyDetails) continue;
+
+        const lowerIdv = Number(policyDetails.lowerIdv);
+        const higherIdv = Number(policyDetails.higherIdv);
+
+        // Skip if values are missing or not valid numbers
+        if (isNaN(lowerIdv) || isNaN(higherIdv)) {
+          this.logger.warn('Invalid IDV values in step output, skipping', {
+            stepCode: si.step?.stepCode,
+            lowerIdv: policyDetails.lowerIdv,
+            higherIdv: policyDetails.higherIdv,
+          });
+          continue;
+        }
+
+        idvEntries.push({
+          stepCode: si.step?.stepCode,
+          lowerIdv,
+          higherIdv,
+          selectedIdv: Number(policyDetails.selectedIdv) || 0,
+          recommendedIdv: Number(policyDetails.recommendedIdv) || 0,
+          insurerName: output?.insurerName,
+        });
+      }
+
+      if (idvEntries.length === 0) {
+        this.logger.warn('No valid IDV values found in completed steps', {
+          workflowInstanceId,
+        });
+
+        return {
+          success: true,
+          outputData: {
+            overallLowerIdv: null,
+            overallHigherIdv: null,
+            idvRange: null,
+            totalInsurerCount: 0,
+            idvBreakdown: [],
+            message: 'No IDV data found from completed steps',
+          },
+        };
+      }
+
+      // Calculate overall lower IDV (minimum of all lowerIdv values)
+      const overallLowerIdv = Math.min(...idvEntries.map((e) => e.lowerIdv));
+
+      // Calculate overall higher IDV (maximum of all higherIdv values)
+      const overallHigherIdv = Math.max(...idvEntries.map((e) => e.higherIdv));
+
+      // Calculate recommended IDV as average of all recommendedIdv values
+      const avgRecommendedIdv = Math.round(
+        idvEntries.reduce((sum, e) => sum + e.recommendedIdv, 0) / idvEntries.length
+      );
+
+      const outputData = {
+        overallLowerIdv,
+        overallHigherIdv,
+        idvRange: overallHigherIdv - overallLowerIdv,
+        avgRecommendedIdv,
+        totalInsurerCount: idvEntries.length,
+        idvBreakdown: idvEntries.map((e) => ({
+          stepCode: e.stepCode,
+          insurerName: e.insurerName ?? null,
+          lowerIdv: e.lowerIdv,
+          higherIdv: e.higherIdv,
+          selectedIdv: e.selectedIdv,
+          recommendedIdv: e.recommendedIdv,
+        })),
+      };
+
+      this.logger.log('IDV_CALC step completed', {
+        stepInstanceId: stepInstance.id,
+        overallLowerIdv,
+        overallHigherIdv,
+        idvRange: outputData.idvRange,
+        insurerCount: idvEntries.length,
+      });
+
+      return {
+        success: true,
+        outputData,
+      };
+    } catch (error) {
+      this.logger.error('IDV_CALC step failed', {
+        stepInstanceId: stepInstance.id,
+        error: error.message,
+        stack: error.stack,
+      });
+
+      return {
+        success: false,
+        outputData: null,
+        error: {
+          code: 'IDV_CALC_ERROR',
+          message: error.message,
+        },
+      };
+    }
+  }
   private async executeRcVaahanFetchStep(
     stepInstance: any,
     step: any,
     workFlowInput: Record<string, any>,
     executionContext: Record<string, any>
   ) {
-    //   console.log(stepInstance,"stepInstancestepInstance")
-    // console.log(step,"stepstepstepstepstepstepstep")
-
-    // console.log(workFlowInput,"workFlowInput")
-    // console.log(executionContext,"executionContext");
 
     try {
       const workflowInstanceId =
@@ -180,6 +312,7 @@ export class StepExecutorService {
         workflowDictionaryId,
         vehicleNo,
       });
+
 
       return {
         success: true,
@@ -206,7 +339,7 @@ export class StepExecutorService {
     config: any,
     executionContext: Record<string, any>
   ) {
-    console.log(executionContext, "executionContext")
+    // console.log(executionContext, "executionContext")
     try {
       this.logger.debug('Executing API call step', {
         stepCode: step.stepCode,

@@ -1,11 +1,9 @@
 process.on("unhandledRejection", (reason) => {
   console.error("[API_ENGINE] UNHANDLED REJECTION", reason);
-  process.exit(1);
 });
 
 process.on("uncaughtException", (error) => {
   console.error("[API_ENGINE] UNCAUGHT EXCEPTION", error);
-  process.exit(1);
 });
 
 import { NestFactory } from "@nestjs/core";
@@ -14,7 +12,9 @@ import { MicroserviceOptions, Transport } from "@nestjs/microservices";
 import { ConfigService } from "@nestjs/config";
 
 async function bootstrap() {
-  const appContext = await NestFactory.createApplicationContext(AuditSvcModule);
+  const appContext = await NestFactory.createApplicationContext(AuditSvcModule, {
+    logger: ["error", "warn"],
+  });
   const configService = appContext.get(ConfigService);
 
   const rmqUser = configService.get<string>("RMQ_USER");
@@ -26,6 +26,7 @@ async function bootstrap() {
   const app = await NestFactory.createMicroservice<MicroserviceOptions>(
     AuditSvcModule,
     {
+      logger: ["error", "warn"],
       transport: Transport.RMQ,
       options: {
         urls: [`amqp://${rmqUser}:${rmqPass}@${rmqHost}:${rmqPort}`],

@@ -80,8 +80,8 @@ export class EncryptionService {
    */
   aesEncrypt(plainText: string, key: string): string {
     try {
-      const keyBuffer = Buffer.from(key.padEnd(32, '0').slice(0, 32), 'utf-8');
-      const iv = crypto.randomBytes(12);
+    const keyBuffer = Buffer.from(key, 'utf-8');
+      const iv = crypto.randomBytes(32);
 
       const cipher = crypto.createCipheriv('aes-256-gcm', keyBuffer, iv);
       const encrypted = Buffer.concat([
@@ -90,7 +90,9 @@ export class EncryptionService {
       ]);
       const authTag = cipher.getAuthTag();
 
-      return Buffer.concat([iv, encrypted, authTag]).toString('base64');
+        // GHI's structure: [ivLength(1 byte)][IV(32)][Ciphertext][AuthTag(16)]
+    const ivLengthByte = Buffer.from([iv.length]); // Add length byte!
+    return Buffer.concat([ivLengthByte, iv, encrypted, authTag]).toString('base64');
     } catch (error) {
       this.logger.error('AES encryption failed', { error: error.message });
       throw new Error(`AES encryption failed: ${error.message}`);
@@ -103,28 +105,36 @@ export class EncryptionService {
    * @param encryptedBase64 - Base64-encoded: IV(12) + ciphertext + authTag(16)
    * @param key             - 32-character key (plain apiKey)
    */
-  aesDecrypt(encryptedBase64: string, key: string): string {
-    try {
-      const keyBuffer = Buffer.from(key.padEnd(32, '0').slice(0, 32), 'utf-8');
-      const combined = Buffer.from(encryptedBase64, 'base64');
+ aesDecrypt(encryptedBase64: string, key: string): string {
+  try {
+    // Use key directly (no padding)
+    const keyBuffer = Buffer.from(key, 'utf-8');
+    const combined = Buffer.from(encryptedBase64, 'base64');
 
-      const iv = combined.slice(0, 12);
-      const authTag = combined.slice(-16);
-      const encrypted = combined.slice(12, -16);
+    // Read IV length from first byte (GHI's approach!)
+    const ivLength = combined[0];
+    
+    // Extract IV based on the length byte
+    const iv = combined.slice(1, 1 + ivLength);
+    
+    // Remaining bytes = Ciphertext + AuthTag
+    const encryptedData = combined.slice(1 + ivLength);
+    const authTag = encryptedData.slice(-16);
+    const encrypted = encryptedData.slice(0, -16);
 
-      const decipher = crypto.createDecipheriv('aes-256-gcm', keyBuffer, iv);
-      decipher.setAuthTag(authTag);
+    const decipher = crypto.createDecipheriv('aes-256-gcm', keyBuffer, iv);
+    decipher.setAuthTag(authTag);
 
-      const decrypted = Buffer.concat([
-        decipher.update(encrypted),
-        decipher.final(),
-      ]);
-      return decrypted.toString('utf8');
-    } catch (error) {
-      this.logger.error('AES decryption failed', { error: error.message });
-      throw new Error(`AES decryption failed: ${error.message}`);
-    }
+    const decrypted = Buffer.concat([
+      decipher.update(encrypted),
+      decipher.final(),
+    ]);
+    return decrypted.toString('utf8');
+  } catch (error) {
+    this.logger.error('AES decryption failed', { error: error.message });
+    throw new Error(`AES decryption failed: ${error.message}`);
   }
+}
 
   // ─────────────────────────────────────────────────────────────────────
   // CHECKSUM
@@ -201,10 +211,42 @@ export class EncryptionService {
   // API KEY HELPERS
   // ─────────────────────────────────────────────────────────────────────
 
-  /** Generate a random 32-character hex API key. */
-  generateRandomApiKey(): string {
-    return this.cryptoTransform.generateRandomToken(16); // 16 bytes → 32 hex chars
+/**
+ * Generate a random 32-character API key.
+ * Format: YYYYMMDDHHM0 (12 chars, rounded to 20-min block) + 20 random chars = 32
+ * 
+ * Why this works:
+ * - Time prefix (rounded to 20-min block) makes key naturally unique per 20-min window
+ * - New block = new key automatically — no manual expiry tracking needed
+ * - Random suffix ensures no collision within the same 20-min block
+ * - After midnight date changes — full reset, keys can be "reused" as GHI allows
+ */
+generateRandomApiKey(): string {
+  const PICKER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ~`@#$%^&*()- _0123456789!+={[]};:"\' <,>.?/\\|abcdefghijklmnopqrstuvwxyz';
+  
+  // Round current time down to nearest 20-min block
+  // e.g. 14:37 → 14:20, 14:55 → 14:40, 15:03 → 15:00
+  const now = new Date();
+  const minutes = now.getMinutes();
+  const roundedMinutes = Math.floor(minutes / 20) * 20; // 0, 20, or 40
+  
+  const YYYY = now.getFullYear();
+  const MM   = String(now.getMonth() + 1).padStart(2, '0');
+  const DD   = String(now.getDate()).padStart(2, '0');
+  const HH   = String(now.getHours()).padStart(2, '0');
+  const mm   = String(roundedMinutes).padStart(2, '0');
+  
+  const timePrefix = `${YYYY}${MM}${DD}${HH}${mm}`; // 12 chars e.g. 202603151420
+  
+  // 20 random chars from GHI picker
+  const randomBytes = crypto.randomBytes(20);
+  let randomSuffix = '';
+  for (let i = 0; i < 20; i++) {
+    randomSuffix += PICKER[randomBytes[i] % PICKER.length];
   }
+  
+  return timePrefix + randomSuffix; // 12 + 20 = 32 chars
+}
 
   /** SHA256 hash of an API key (for storage). */
   hashApiKey(apiKey: string): string {

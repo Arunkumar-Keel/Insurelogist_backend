@@ -1,11 +1,9 @@
 process.on("unhandledRejection", (reason: unknown): void => {
   console.error("[QUEUE_SERVICE] UNHANDLED REJECTION", reason);
-  process.exit(1);
 });
 
 process.on("uncaughtException", (error: Error): void => {
   console.error("[QUEUE_SERVICE] UNCAUGHT EXCEPTION", error);
-  process.exit(1);
 });
 
 import { NestFactory } from '@nestjs/core';
@@ -34,7 +32,9 @@ async function bootstrap(): Promise<void> {
 
   try {
     // Create application context to access config
-    const appContext = await NestFactory.createApplicationContext(QueueServiceModule);
+    const appContext = await NestFactory.createApplicationContext(QueueServiceModule, {
+      logger: ["error", "warn"],
+    });
     const configService: ConfigService = appContext.get(ConfigService);
 
     // Get RabbitMQ configuration
@@ -65,6 +65,7 @@ async function bootstrap(): Promise<void> {
     const app: INestMicroservice = await NestFactory.createMicroservice<MicroserviceOptions>(
       QueueServiceModule,
       {
+        logger: ["error", "warn"],
         transport: Transport.RMQ,
         options: {
           urls: [rmqUrl],

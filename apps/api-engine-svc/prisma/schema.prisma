@@ -307,7 +307,8 @@ model FieldMapping {
   isArrayMapping       Boolean   @default(false) @map("is_array_mapping")
   arrayDepth           Int       @default(0) @map("array_depth") // 0=scalar, 1=single array, 2=nested, 3+=deep
   arrayMetadata        Json?     @map("array_metadata") // { iterationType, parentArrayPath, childArrayPath, groupingKey }
-  version             String    @default("0.1")
+  version             String     @default("0.1")
+  gSubProductId       String?   @map("g_sub_product_id")
   isActive            Boolean   @default(true) @map("is_active")
   isDeleted           Boolean   @default(false) @map("is_deleted")
   createdBy           String?   @map("created_by")

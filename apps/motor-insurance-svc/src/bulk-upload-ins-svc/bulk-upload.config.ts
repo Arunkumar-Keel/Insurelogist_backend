@@ -206,7 +206,6 @@ export const BULK_UPLOAD_CONFIG: BulkUploadConfig = {
   'insurer-keyValueCategory': {
     table: 'insurerKeyValueCategory',
     requiredFields: [
-      'gInsurerId',
       'categoryName',
       'code',
       'description',

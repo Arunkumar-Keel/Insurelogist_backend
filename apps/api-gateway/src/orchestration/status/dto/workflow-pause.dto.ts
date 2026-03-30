@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger/dist";
-import { IsBoolean, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID } from "class-validator";
+import { IsBoolean, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, IsUUID } from "class-validator";
 
 export class WorkflowPauseDto{
   
@@ -8,8 +8,14 @@ export class WorkflowPauseDto{
   @IsOptional()
   @IsString()
   pausedReason?: string;
-}
 
+
+ @ApiProperty({ example: 364711, required: false })
+  @IsOptional()
+  @IsNumber()
+  IDV?: number;
+
+}
 
 export class WorkflowResumeDto{
   

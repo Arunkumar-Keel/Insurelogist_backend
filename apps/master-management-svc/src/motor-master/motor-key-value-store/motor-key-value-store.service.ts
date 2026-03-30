@@ -148,7 +148,7 @@ export class MotorKeyValueStoreService {
 
       if (!keyValue) {
         this.logger.warn(
-          { action: 'GET_KEY_VALUE_STORE', storeId: id },
+          { action: 'GET_MOTOR_KEY_VALUE_STORE', storeId: id },
           `Key value store with ID ${id} not found`,
         );
         return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
@@ -176,7 +176,7 @@ export class MotorKeyValueStoreService {
       return result;
     } catch (error) {
       this.logger.error(
-        { action: 'GET_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
+        { action: 'GET_MOTOR_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
         'Failed to fetch key value store',
       );
       if (meta?.authorization) {
