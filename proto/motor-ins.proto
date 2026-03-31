@@ -153,6 +153,7 @@ service MotorInsuranceService {
   // Previous insurers
   rpc CreateInsurerPreviousInsurer(CreateInsurerPreviousInsurerRequest) returns (InsurerPreviousInsurerResponse);
   rpc GetInsurerPreviousInsurer(GetInsurerPreviousInsurerRequest) returns (InsurerPreviousInsurerResponse);
+  rpc GetInsurerPreviousInsurerByInsurerIds(GetInsurerPreviousInsurerByInsurerIdsRequest) returns (InsurerPreviousInsurerResponse);
   rpc ListInsurerPreviousInsurers(ListPaginationRequest) returns (ListInsurerPreviousInsurerResponse);
   rpc UpdateInsurerPreviousInsurer(UpdateInsurerPreviousInsurerRequest) returns (InsurerPreviousInsurerResponse);
   rpc DeleteInsurerPreviousInsurer(DeleteInsurerPreviousInsurerRequest) returns (Empty);
@@ -1480,6 +1481,11 @@ message UpdateInsurerPreviousInsurerRequest {
  optional bool isActive = 5;
 }
 message GetInsurerPreviousInsurerRequest { string id = 1; }
+message GetInsurerPreviousInsurerByInsurerIdsRequest { 
+  string gInsurerId = 1; 
+  string gPrevInsId = 2; 
+  RequestMetadata meta = 3; 
+}
 message DeleteInsurerPreviousInsurerRequest { repeated string ids = 1; }
 message InsurerPreviousInsurer {
   string id = 1;
