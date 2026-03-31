@@ -845,7 +845,6 @@ console.log('contextDatacontextDatacontextData', contextData);
       const rtoId = contextData?.rtoId ?? contextData?.vaahanData?.mRtoId;
       const variantId =
         contextData?.variantId ?? contextData?.vaahanData?.mVariantId;
-
       if (makeId) contextData.makeId = makeId;
       if (modelId) contextData.modelId = modelId;
       if (rtoId) contextData.rtoId = rtoId;

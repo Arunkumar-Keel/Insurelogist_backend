@@ -280,7 +280,7 @@ export class ApiOperationService {
   async getApiOperationSchema(requestSchemaId: string, apiCategoryId: string) {
     try {
 
-      console.log('requestSchemaIdrequestSchemaId', requestSchemaId , 'apiCategoryIdapiCategoryId', apiCategoryId);
+      // console.log('requestSchemaIdrequestSchemaId', requestSchemaId , 'apiCategoryIdapiCategoryId', apiCategoryId);
       
       const apiOperation = await this.repo.findFirst<ApiOperationValue>(
         'apiOperation',
