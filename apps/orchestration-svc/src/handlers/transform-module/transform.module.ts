@@ -19,13 +19,14 @@ import { InsuranceTransformService } from "@app/shared/data-transformers/insuran
 import { TransformController } from "./transform.controller";
 import { ValidationHandler } from "../validation-handler/validation.handler";
 import { DataDirectionService } from "./common/data-direction.service";
-import { MotorEnrichmentService } from "./motor/motor-enrichment.service";
+import { FileUploadModule } from "@app/shared/uploads/file-upload/file-upload.module";
 
 @Module({
   imports: [
     GrpcValidationModule,
     JwtModule.register({}),
     forwardRef(() => TransformerModule),
+    FileUploadModule,
   ],
   controllers: [TransformController],
   providers: [
@@ -43,7 +44,6 @@ import { MotorEnrichmentService } from "./motor/motor-enrichment.service";
     InsuranceTransformService,
     ValidationHandler,
     DataDirectionService,
-    MotorEnrichmentService
 
   ],
   exports: [

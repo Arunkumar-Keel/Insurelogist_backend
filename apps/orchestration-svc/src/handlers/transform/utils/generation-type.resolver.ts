@@ -751,9 +751,8 @@ function resolveConditionalLogic(
 /* =========================
    EXCEL SERIAL DATE
 ========================== */
-function toExcelSerial(value: any): number | null {
-  if (!value) return null;
-
+function toExcelSerial(value: any): number | null | string{
+ if (!value) return ""; 
   let date: Date;
 
   if (value instanceof Date) {
@@ -811,10 +810,18 @@ function applyTransformFn(
       return Number(value);
     case "string":
       return String(value);
+      case "currency_to_number": {
+  if (typeof value === "string") {
+    const cleaned = value.replace(/[^0-9.-]+/g, "");
+    return cleaned ? Number(cleaned) : null;
+  }
+  return Number(value);
+}
     case "date_format":
       return formatDate(value, transformFn.format);
     case "excel_date":
       return toExcelSerial(value);
+      
     case "multiply": {
       const n = Number(value);
       if (isNaN(n)) return value;
