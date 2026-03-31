@@ -26,8 +26,8 @@ function resolvePath(obj: any, path: string): any {
   }
 
   const dotIndex = path.indexOf(".");
-  const key     = dotIndex === -1 ? path : path.slice(0, dotIndex);
-  const rest    = dotIndex === -1 ? ""   : path.slice(dotIndex + 1);
+  const key = dotIndex === -1 ? path : path.slice(0, dotIndex);
+  const rest = dotIndex === -1 ? "" : path.slice(dotIndex + 1);
 
   if (Array.isArray(obj)) {
     // Fan-out: resolve this same path segment across every element
@@ -196,7 +196,7 @@ export async function resolveBySourceType(
           params: any[],
           payloadKeyOverride: string | undefined,
         ): Record<string, any>[] {
-            console.log('[buildParamRows] params:', JSON.stringify(params), 'contextData keys:', Object.keys(contextData ?? {}));
+          // console.log('[buildParamRows] params:', JSON.stringify(params), 'contextData keys:', Object.keys(contextData ?? {}));
 
           const resolved = params.map((param) => {
             const { key, value } = resolveParam(
@@ -447,8 +447,8 @@ export async function resolveBySourceType(
             .map((d: string) => new Date(d));
           resolvedValue = dates.length
             ? new Date(Math.min(...dates.map((d) => d.getTime())))
-                .toISOString()
-                .split("T")[0]
+              .toISOString()
+              .split("T")[0]
             : null;
         }
         break;
@@ -751,8 +751,8 @@ function resolveConditionalLogic(
 /* =========================
    EXCEL SERIAL DATE
 ========================== */
-function toExcelSerial(value: any): number | null | string{
- if (!value) return ""; 
+function toExcelSerial(value: any): number | null | string {
+  if (!value) return "";
   let date: Date;
 
   if (value instanceof Date) {
@@ -791,6 +791,7 @@ function applyTransformFn(
     format?: string;
     factor?: number;
     round?: boolean;
+    decimals?: number;
     map?: Record<string, any>;
     default?: any;
     separator?: string;
@@ -810,18 +811,32 @@ function applyTransformFn(
       return Number(value);
     case "string":
       return String(value);
-      case "currency_to_number": {
+   case "currency_to_number": {
+  let num: number | null;
   if (typeof value === "string") {
     const cleaned = value.replace(/[^0-9.-]+/g, "");
-    return cleaned ? Number(cleaned) : null;
+    num = cleaned ? Number(cleaned) : null;
+  } else {
+    num = Number(value);
   }
-  return Number(value);
+  if (num === null || isNaN(num)) return null;
+  if (transformFn.decimals !== undefined) {
+    const factor = Math.pow(10, transformFn.decimals);
+    return Math.round(num * factor) / factor;
+  }
+  return num;
 }
     case "date_format":
       return formatDate(value, transformFn.format);
     case "excel_date":
       return toExcelSerial(value);
-      
+    case "round": {
+      const n = Number(value);
+      if (isNaN(n)) return value;
+      const decimals = transformFn.decimals ?? 2;
+      const factor = Math.pow(10, decimals);
+      return Math.round(n * factor) / factor;
+    }
     case "multiply": {
       const n = Number(value);
       if (isNaN(n)) return value;

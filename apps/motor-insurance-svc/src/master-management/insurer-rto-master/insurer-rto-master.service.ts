@@ -313,6 +313,7 @@ export class InsurerRtoMasterService {
   gInsurerId: string,
   rtoId: string
 ) {
+  console.log(gInsurerId,rtoId,"rtoIdrtoId")
   const rto = await this.repo.findFirst("insurerRto", {
       gInsurerId,
       mRtoId:rtoId,
@@ -327,6 +328,7 @@ export class InsurerRtoMasterService {
   }
 
   let result= await this.enrichRto(rto);
+  console.log(result,"resulttt")
     return result
   
 }
