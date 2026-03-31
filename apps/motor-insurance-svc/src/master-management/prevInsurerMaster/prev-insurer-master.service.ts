@@ -189,6 +189,65 @@ export class InsurerPreviousInsurerService {
     }
   }
 
+  async getPreviousInsurerByInsurerIds(gInsurerId: string, gPrevInsId: string, meta?: any) {
+    console.log(gInsurerId, gPrevInsId, "fce");
+    try {
+      const insurer = await this.prisma.insurerPreviousInsurer.findFirst({
+        where: { gInsurerId, gPrevInsId, isDeleted: false, isActive: true },
+      });
+      if (!insurer) {
+        throw ResponseFactory.notFound(
+          `Previous Insurer with gInsurerId ${gInsurerId} and gPrevInsId ${gPrevInsId} not found`
+        );
+      }
+
+      const enriched = await this.enrichPreviousInsurerData(insurer);
+
+      if (!enriched.gInsurerName || !enriched.gPrevInsurerName) {
+        throw ResponseFactory.notFound(
+          `Previous Insurer not found - Insurer or Previous Insurer not found`
+        );
+      }
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerPreviousInsurer',
+          actionDesc: "VIEW",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          deltaData: enriched,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+          .catch((err) => console.error("Audit log failed", err));
+      }
+      return enriched;
+    } catch (error) {
+      if (meta?.authorization) {
+        await this.auditHelper.log({
+          entityTypeId: 'insurerPreviousInsurer',
+          actionDesc: "VIEW",
+          sourceService: "motor-insurance-svc",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+          .catch((err) => console.error("Audit log failed", err));
+      }
+      throw error
+    }
+  }
+
   async updatePreviousInsurer(
     dto: { id: string } & UpdatePreviousInsurerMasterDto, meta?: any
   ) {
