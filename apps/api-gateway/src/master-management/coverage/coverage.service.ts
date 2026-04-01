@@ -30,8 +30,9 @@ export class CoverageService {
    }
 
   async createGeneralCoverage(dto: CreateGeneralCoveragesDto,meta?: Record<string, any>) {
-     const payload = { ...dto, meta };  
-    return await firstValueFrom(this.grpcService.CreateGeneralCoverage(payload));
+     const { policyTypeId, ...restDto } = dto;
+     const payload = { ...restDto, policyTypeIds: policyTypeId, meta };
+    return await firstValueFrom(this.grpcService.CreateGeneralCoverage(payload as any));
      }
    
     
@@ -76,7 +77,9 @@ export class CoverageService {
 }
    
      async updateGeneralCoverage(dto: UpdateCoveragedto & { id: string },meta?: any) {
-       return await firstValueFrom(this.grpcService.UpdateGeneralCoverage({ ...dto, meta }));
+       const { policyTypeId, ...restDto } = dto;
+       const payload = { ...restDto, policyTypeIds: policyTypeId, meta };
+       return await firstValueFrom(this.grpcService.UpdateGeneralCoverage(payload as any));
      }
    
     async deleteGeneralCoverage(dto: DeleteDto,meta?: Record<string, any>) {

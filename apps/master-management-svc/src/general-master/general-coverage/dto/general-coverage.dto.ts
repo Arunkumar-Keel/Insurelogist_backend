@@ -6,19 +6,17 @@ export class CreateGeneralCoveragesDto {
 
   coverageTypeId: string;
   productId: string;
-  policyTypeId: string;
+  policyTypeIds: string[];
 
   autoApply?: boolean;
   mandatory?: boolean;
   isActive?: boolean;
 }
 
+export class UpdateCoveragedto extends PartialType(CreateGeneralCoveragesDto) {}
 
-export class UpdateCoveragedto extends PartialType(CreateGeneralCoveragesDto) { }
-
-
-export class ListCoveragedto{
-   page?: number; 
+export class ListCoveragedto {
+  page?: number;
   limit?: number;
   isActive?: boolean;
   productId?: string;
@@ -34,10 +32,9 @@ export class ListCoveragedto{
   coverageTypeId?: string;
   searchTerm?: string;
   sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
+  sortOrder?: "asc" | "desc";
   dropdown?: boolean;
 }
-
 
 export class SearchGeneralCoverageDto {
   search?: string;
