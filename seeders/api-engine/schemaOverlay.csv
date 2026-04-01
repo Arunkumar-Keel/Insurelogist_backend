@@ -252,7 +252,7 @@ id,baseSchemaId,iRegistryId,overlayName,overlaySchema,apiVersion,priority,effect
     ""user_code"",
     ""make"",
     ""vehicle_model_code"",
-    ""rto_location_code"",
+    ""rto_locati+E30on_code"",
     ""frm_rto"",
     ""d2cdtd_masterfetched"",
     ""usr_make"",
@@ -336,7 +336,7 @@ id,baseSchemaId,iRegistryId,overlayName,overlaySchema,apiVersion,priority,effect
         ""PreviousNCB""
       ]
     }
-  }","""1.0""",1,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,f1ba92e5-5163-44c3-abf6-10a7215d26e7,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+  }","""1.0""",1,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,f1ba92e5-5163-44c3-abf6-10a7215d26e7
 6bd4be51-236a-4e2d-ae8d-00476ffaeba7,00b398d1-abd4-498b-aed8-a4250ec88894,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,Shriram Quote Field Order,"{
     ""order"": {
       ""objPolicyEntryETT"": [
@@ -649,4 +649,134 @@ id,baseSchemaId,iRegistryId,overlayName,overlaySchema,apiVersion,priority,effect
       ""isPartnerKYCVerified""
     ]
   }
-}","""1.0""",1,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,f1ba92e5-5163-44c3-abf6-10a7215d26e7,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+}","""1.0""",1,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,f1ba92e5-5163-44c3-abf6-10a7215d26e7
+793c6722-58aa-4d83-8c1e-24a5811aecc2,cb1a4abd-9f54-4e75-9117-03e96937af99,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,RS Motor Premium Calc Order,"{
+  ""order"": {
+    ""root"": [
+      ""authenticationDetails"",
+      ""proposerDetails"",
+      ""vehicleDetails"",
+      ""source"",
+      ""isFinalCalculateCall""
+    ],
+
+    ""root.authenticationDetails"": [
+      ""apikey"",
+      ""agentId""
+    ],
+
+    ""root.proposerDetails"": [
+      ""strTitle"",
+      ""strFirstName"",
+      ""strLastName"",
+      ""strEmail"",
+      ""strMobileNo"",
+      ""dateOfBirth"",
+      ""contactAddress1"",
+      ""contactAddress2"",
+      ""contactCity"",
+      ""contactPincode"",
+      ""same_addr_reg"",
+      ""addressOne"",
+      ""addressTwo"",
+      ""regCity"",
+      ""regPinCode""
+    ],
+
+    ""root.vehicleDetails"": [
+      ""yearOfManufacture"",
+      ""carRegisteredCity"",
+      ""region"",
+      ""vehicleregDate"",
+      ""previousPolicyExpiryDate"",
+      ""vehicleManufacturerName"",
+      ""modelName"",
+      ""vehicleModelCode"",
+      ""typeOfCover"",
+      ""policyTerm"",
+      ""original_idv"",
+      ""modify_your_idv"",
+      ""modified_idv_value"",
+      ""vehicleRegisteredInTheNameOf"",
+      ""companyNameForCar"",
+      ""isBiFuelKit"",
+      ""isBiFuelKitYes"",
+      ""addonValue"",
+      ""fuelType"",
+      ""vehicleMostlyDrivenOn"",
+      ""automobileAssociationMembership"",
+      ""isCarOwnershipChanged"",
+      ""previousPolicyType"",
+      ""previuosPolicyNumber"",
+      ""previousInsurerName"",
+      ""previousinsurersCorrectAddress"",
+      ""claimsMadeInPreviousPolicy"",
+      ""noClaimBonusPercent"",
+      ""ncbcurrent"",
+      ""claimsReported"",
+      ""ncbprevious"",
+      ""voluntarydeductible"",
+      ""hdnKeyReplacement"",
+      ""hdnDepreciation"",
+      ""hdnWindShield"",
+      ""hdnProtector"",
+      ""hdnNCBProtector"",
+      ""hdnRoadTax"",
+      ""hdnSpareCar"",
+      ""spareCarLimit"",
+      ""hdnInvoicePrice"",
+      ""hdnLossOfBaggage"",
+      ""valueOfLossOfBaggage"",
+      ""personalaccidentcoverforunnamedpassengers"",
+      ""accidentcoverforpaiddriver"",
+      ""legalliabilitytopaiddriver"",
+      ""legalliabilitytoemployees"",
+      ""fibreglass"",
+      ""cover_elec_acc"",
+      ""valueofelectricalaccessories"",
+      ""cover_non_elec_acc"",
+      ""valueofnonelectricalaccessories"",
+      ""registrationNumber"",
+      ""engineNumber"",
+      ""chassisNumber"",
+      ""financierName"",
+      ""isCarFinanced"",
+      ""isCarFinancedValue"",
+      ""planOpted"",
+      ""vehicleSubLine"",
+      ""towingChargesCover"",
+      ""towingChargesCover_SI"",
+      ""hdnTyreCover"",
+      ""cpaPolicyTerm"",
+      ""cpaCoverDetails"",
+      ""cpaSumInsured"",
+      ""rtoName"",
+      ""addOnsOptedInPreviousPolicy"",
+      ""hdnRoadSideAssistanceCover"",
+      ""roadSideAssistanceCover"",
+      ""roadSideAssistancePlan1"",
+      ""roadSideAssistancePlan2"",
+      ""directableDiscount"",
+      ""hybridElectricCarShield"",
+      ""hybridElectricCarWithoutDeductible"",
+      ""hybridElectricCarWithDeductible1500"",
+      ""hybridElectricCarWithDeductible6500"",
+      ""consumableCover"",
+      ""hdnVehicleReplacementCover"",
+      ""fullInvoicePrice"",
+      ""fullInvoicePriceRoadtax"",
+      ""fullInvoicePriceRegCharges"",
+      ""fullInvoicePriceInsuranceCost"",
+      ""ownerSerialNumber"",
+      ""smartUse"",
+      ""odometerSlab"",
+      ""cpaCoverisRequired""
+    ],
+
+    ""root.vehicleDetails.cpaCoverDetails"": [
+      ""noEffectiveDrivingLicense"",
+      ""cpaCoverWithInternalAgent"",
+      ""standalonePAPolicy""
+    ]
+  }
+}","""1.0""",1,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,f1ba92e5-5163-44c3-abf6-10a7215d26e7
