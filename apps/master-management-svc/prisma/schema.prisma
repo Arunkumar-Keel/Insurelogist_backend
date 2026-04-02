@@ -579,7 +579,7 @@ model MotorMake {
   updatedAt       DateTime  @updatedAt @map("updated_at")
   deletedAt       DateTime? @map("deleted_at")
 
-  models MotorModel[]
+  models        MotorModel[]
   motorCategory GeneralKeyValueStore? @relation("MotorCategoryMakes", fields: [motorCategoryId], references: [id])
 
   //@@unique([name, isDeleted])

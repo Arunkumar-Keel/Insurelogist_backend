@@ -28,9 +28,15 @@ export class GeneralDiscountService {
         this.grpcService = this.client.getService<IMasterManagementServiceGrpc>('MasterManagementService');
       }
   async CreateGeneralDiscount(dto: CreateGeneralDiscountDto,meta?: Record<string, any>) {
-     const payload = { ...dto, meta };  
-     return await firstValueFrom(this.grpcService.CreateGeneralDiscount(payload));
+    //  const payload = { ...dto, meta };  
+    //  return await firstValueFrom(this.grpcService.CreateGeneralDiscount(payload));
+
+         const { policyTypeId, ...restDto } = dto;
+     const payload = { ...restDto, policyTypeIds: policyTypeId, meta };
  
+
+     return await firstValueFrom(this.grpcService.CreateGeneralDiscount(payload as any));
+
    }
    
    
@@ -74,6 +80,10 @@ export class GeneralDiscountService {
 }
 
    async updateGeneralDiscount(dto: UpdateGeneralDiscountDto & { id: string },meta?: any) {
+    //  return await firstValueFrom(this.grpcService.updateGeneralDiscount({ ...dto, meta }));
+
+     const { policyTypeId, ...restDto } = dto;
+       const payload = { ...restDto, policyTypeIds: policyTypeId, meta };
      return await firstValueFrom(this.grpcService.updateGeneralDiscount({ ...dto, meta }));
    }
  
