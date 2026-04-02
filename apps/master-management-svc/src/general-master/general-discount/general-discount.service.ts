@@ -520,6 +520,295 @@ export class GeneralDiscountService {
     }
   }
 
+  //   async updateGeneralDiscount(
+  //     id: string,
+  //     dto: UpdateGeneralDiscountDto,
+  //     meta?: any,
+  //   ) {
+  //     try {
+  //       const existing = await this.repo.findFirst<GeneralDiscount>(
+  //         "generalDiscount",
+  //         {
+  //           id,
+  //           isDeleted: false,
+  //         },
+  //       );
+
+  //       if (!existing) {
+  //         this.logger.warn(
+  //           { action: "UPDATE_DISCOUNT_NOT_FOUND", id },
+  //           "Discount not found",
+  //         );
+  //         return ResponseFactory.notFound(
+  //           ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND,
+  //         );
+  //       }
+
+  //       if (dto.name && dto.name !== existing.name) {
+  //         const allWithName = await this.repo.findAll<GeneralDiscount>(
+  //           "generalDiscount",
+  //           {
+  //             where: { name: dto.name, isDeleted: false },
+  //           },
+  //         );
+  //         const duplicate = allWithName.find((d) => d.id !== id);
+  //         if (duplicate) {
+  //           this.logger.warn(
+  //             { action: "UPDATE_DISCOUNT_DUPLICATE_NAME", name: dto.name },
+  //             "Duplicate discount name found",
+  //           );
+  //           return ResponseFactory.conflict(
+  //             ResponseMessages.GENERAL_DISCOUNT.ALREADY_EXISTS,
+  //           );
+  //         }
+  //       }
+
+  //        if (dto.productId) {
+  //         const product = await this.repo.findFirst<GeneralKeyValueStore>(
+  //           "generalKeyValueStore",
+  //           { id: dto.productId, isDeleted: false },
+  //         );
+  //         if (!product) {
+  //           this.logger.warn(
+  //             { action: "UPDATE_COVERAGE_PRODUCT_NOT_FOUND", productId: dto.productId },
+  //             "Product not found",
+  //           );
+  //           return ResponseFactory.notFound(
+  //             ResponseMessages.GENERAL_COVERAGE.PRODUCT_NOT_FOUND,
+  //           );
+  //         }
+  //       }
+
+  //       // ── 4. Validate new policyTypeIds if provided ────────────────────────────
+  //       if (dto.policyTypeIds?.length) {
+  //         const policyTypes = await this.repo.findAll<GeneralKeyValueStore>(
+  //           "generalKeyValueStore",
+  //           { where: { id: { in: dto.policyTypeIds }, isDeleted: false } },
+  //         );
+  //         if (policyTypes.length !== dto.policyTypeIds.length) {
+  //           const missingIds = dto.policyTypeIds.filter(
+  //             (pid) => !policyTypes.map((p) => p.id).includes(pid),
+  //           );
+  //           this.logger.warn(
+  //             { action: "UPDATE_COVERAGE_POLICY_NOT_FOUND", missingIds },
+  //             "One or more policy types not found",
+  //           );
+  //           return ResponseFactory.notFound(
+  //             ResponseMessages.GENERAL_COVERAGE.POLICY_NOTFOUND,
+  //           );
+  //         }
+  //       }
+
+  //       const updatedDiscount = await this.repo.update<
+  //         GeneralDiscount,
+  //         Partial<GeneralDiscount>
+  //       >(
+  //         "generalDiscount",
+  //         { id },
+  //         {
+  //           name: dto.name ?? existing.name,
+  //           description: dto.description ?? existing.description,
+  //           maxLimit: dto.maxLimit ?? existing.maxLimit,
+  //           autoApply: dto.autoApply ?? existing.autoApply,
+  //           mandatory: dto.mandatory ?? existing.mandatory,
+  //           isActive: dto.isActive ?? existing.isActive,
+  //           updatedAt: new Date(),
+  //           updatedBy: meta?.createdBy,
+  //         },
+  //       );
+
+  //       // if (dto.productId || dto.policyTypeIds?.length) {
+  //       //   const mapping = await this.repo.findFirst<GeneralProductDiscountMap>(
+  //       //     "generalProductDiscountMap",
+  //       //     { discountId: id },
+  //       //   );
+
+  //       //   if (!mapping) {
+  //       //     this.logger.warn({ action: "UPDATE_DISCOUNT_MAPPING_NOT_FOUND", id });
+  //       //     return ResponseFactory.notFound(
+  //       //       ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND,
+  //       //     );
+  //       //   }
+
+  //       //   const dataToUpdate: Partial<GeneralProductDiscountMap> = {};
+
+  //       //   if (dto.productId) {
+  //       //     this.logger.warn({
+  //       //       action: "UPDATE_DISCOUNT_PRODUCT_NOT_FOUND",
+  //       //       id,
+  //       //       productId: dto.productId,
+  //       //     });
+  //       //     const product = await this.repo.findFirst<GeneralKeyValueStore>(
+  //       //       "generalKeyValueStore",
+  //       //       { id: dto.productId, isDeleted: false },
+  //       //     );
+  //       //     if (!product)
+  //       //       return ResponseFactory.notFound(
+  //       //         ResponseMessages.GENERAL_DISCOUNT.PRODUCT_NOT_FOUND,
+  //       //       );
+  //       //     dataToUpdate.productId = product.id;
+  //       //   }
+
+  //       //   if (dto.policyTypeId) {
+  //       //     this.logger.warn({
+  //       //       action: "UPDATE_DISCOUNT_POLICY_NOT_FOUND",
+  //       //       id,
+  //       //       policyTypeId: dto.policyTypeId,
+  //       //     });
+  //       //     const policyType = await this.repo.findFirst<GeneralKeyValueStore>(
+  //       //       "generalKeyValueStore",
+  //       //       { id: dto.policyTypeId, isDeleted: false },
+  //       //     );
+  //       //     if (!policyType)
+  //       //       return ResponseFactory.notFound(
+  //       //         ResponseMessages.GENERAL_DISCOUNT.POLICY_NOTFOUND,
+  //       //       );
+  //       //     dataToUpdate.policyTypeId = policyType.id;
+  //       //   }
+
+  //       //   await this.repo.update<
+  //       //     GeneralProductDiscountMap,
+  //       //     Partial<GeneralProductDiscountMap>
+  //       //   >("generalProductDiscountMap", { id: mapping.id }, dataToUpdate);
+  //       // }
+  //       // this.logger.info(
+  //       //   { action: "UPDATE_DISCOUNT_SUCCESS", id },
+  //       //   "Discount updated successfully",
+  //       // );
+
+  //       // ── Replace mappings if productId or policyTypeIds provided ───────────
+  // if (dto.productId || dto.policyTypeIds?.length) {
+  //   await this.repo.runInTransaction(async (prisma) => {
+  //     // 1. Get existing mappings
+  //     const existingMappings: GeneralProductDiscountMap[] =
+  //       await prisma.generalProductDiscountMap.findMany({
+  //         where: { discountId: id, isDeleted: false },
+  //       });
+
+  //     // 2. Resolve productId
+  //     const resolvedProductId =
+  //       dto.productId ??
+  //       (existingMappings.length ? existingMappings[0].productId : null);
+
+  //     // 3. Resolve policyTypeIds
+  //     const resolvedPolicyTypeIds = dto.policyTypeIds?.length
+  //       ? dto.policyTypeIds
+  //       : [...new Set(existingMappings.map((m) => m.policyTypeId))];
+
+  //     if (!resolvedProductId || !resolvedPolicyTypeIds.length) {
+  //       return; // Nothing to update
+  //     }
+
+  //     // 4. Validate product
+  //     const product = await prisma.generalKeyValueStore.findFirst({
+  //       where: { id: resolvedProductId, isDeleted: false },
+  //     });
+
+  //     if (!product) {
+  //       throw new Error("Product not found");
+  //     }
+
+  //     // 5. Validate policy types
+  //     const policyTypes = await prisma.generalKeyValueStore.findMany({
+  //       where: {
+  //         id: { in: resolvedPolicyTypeIds },
+  //         isDeleted: false,
+  //       },
+  //     });
+
+  //     if (policyTypes.length !== resolvedPolicyTypeIds.length) {
+  //       throw new Error("One or more policy types not found");
+  //     }
+
+  //     // 6. Soft delete existing mappings
+  //     await prisma.generalProductDiscountMap.updateMany({
+  //       where: { discountId: id, isDeleted: false },
+  //       data: {
+  //         isDeleted: true,
+  //         updatedAt: new Date(),
+  //         updatedBy: meta?.createdBy,
+  //       },
+  //     });
+
+  //     // 7. Create new mappings (productId × policyTypeIds)
+  //     const newMappings = resolvedPolicyTypeIds.map((policyTypeId) => ({
+  //       productId: resolvedProductId,
+  //       discountId: id,
+  //       policyTypeId,
+  //     }));
+
+  //     await prisma.generalProductDiscountMap.createMany({
+  //       data: newMappings,
+  //       skipDuplicates: true,
+  //     });
+  //   });
+  // }
+
+  // this.logger.info(
+  //   {
+  //     action: "UPDATE_DISCOUNT_SUCCESS",
+  //     discountId: id,
+  //     mappingsUpdated: !!(dto.productId || dto.policyTypeIds?.length),
+  //   },
+  //   "Discount updated successfully",
+  // );
+
+  //       await this.auditHelper
+  //         .log({
+  //           entityTypeId: "generalDiscount",
+  //           entityId: id,
+  //           actionDesc: "UPDATE",
+  //           sourceService: "master-management-svc",
+  //           severity: "INFO",
+  //           fullBeforeData: existing,
+  //           fullAfterData: updatedDiscount,
+  //           requestId: meta?.requestId,
+  //           correlationId: meta?.correlationId,
+  //           ipAddress: meta?.ipAddress,
+  //           userAgent: meta?.userAgent,
+  //           performedByName: meta?.username,
+  //           performedBy: meta?.createdBy,
+  //           eventCategory: "DOMAIN",
+  //         })
+  //         .catch((err) =>
+  //           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
+  //         );
+  //       return this.mapDiscount(updatedDiscount);
+  //     } catch (error) {
+  //       this.logger.error(
+  //         {
+  //           action: "UPDATE_DISCOUNT_ERROR",
+  //           id,
+  //           error: error.message,
+  //           stack: error.stack,
+  //         },
+  //         "Error occurred while updating discount",
+  //       );
+
+  //       await this.auditHelper
+  //         .log({
+  //           entityTypeId: "generalDiscount",
+  //           entityId: id,
+  //           actionDesc: "UPDATE",
+  //           sourceService: "master-management-svc",
+  //           severity: "ERROR",
+  //           metadata: { error: error.message, stack: error.stack },
+  //           requestId: meta?.requestId,
+  //           correlationId: meta?.correlationId,
+  //           ipAddress: meta?.ipAddress,
+  //           userAgent: meta?.userAgent,
+  //           performedByName: meta?.username,
+  //           performedBy: meta?.createdBy,
+  //           eventCategory: "DOMAIN",
+  //         })
+  //         .catch((err) =>
+  //           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
+  //         );
+
+  //       throw error;
+  //     }
+  //   }
+
   async updateGeneralDiscount(
     id: string,
     dto: UpdateGeneralDiscountDto,
@@ -528,10 +817,7 @@ export class GeneralDiscountService {
     try {
       const existing = await this.repo.findFirst<GeneralDiscount>(
         "generalDiscount",
-        {
-          id,
-          isDeleted: false,
-        },
+        { id, isDeleted: false },
       );
 
       if (!existing) {
@@ -544,62 +830,51 @@ export class GeneralDiscountService {
         );
       }
 
+      // ── Duplicate name check ─────────────────────────────
       if (dto.name && dto.name !== existing.name) {
-        const allWithName = await this.repo.findAll<GeneralDiscount>(
+        const duplicate = await this.repo.findFirst<GeneralDiscount>(
           "generalDiscount",
-          {
-            where: { name: dto.name, isDeleted: false },
-          },
+          { name: dto.name, isDeleted: false },
         );
-        const duplicate = allWithName.find((d) => d.id !== id);
-        if (duplicate) {
-          this.logger.warn(
-            { action: "UPDATE_DISCOUNT_DUPLICATE_NAME", name: dto.name },
-            "Duplicate discount name found",
-          );
+
+        if (duplicate && duplicate.id !== id) {
           return ResponseFactory.conflict(
             ResponseMessages.GENERAL_DISCOUNT.ALREADY_EXISTS,
           );
         }
       }
 
-
-       if (dto.productId) {
+      // ── Validate productId ───────────────────────────────
+      if (dto.productId) {
         const product = await this.repo.findFirst<GeneralKeyValueStore>(
           "generalKeyValueStore",
           { id: dto.productId, isDeleted: false },
         );
+
         if (!product) {
-          this.logger.warn(
-            { action: "UPDATE_COVERAGE_PRODUCT_NOT_FOUND", productId: dto.productId },
-            "Product not found",
-          );
           return ResponseFactory.notFound(
-            ResponseMessages.GENERAL_COVERAGE.PRODUCT_NOT_FOUND,
+            ResponseMessages.GENERAL_DISCOUNT.PRODUCT_NOT_FOUND,
           );
         }
       }
 
-      // ── 4. Validate new policyTypeIds if provided ────────────────────────────
+      // ── Validate policyTypeIds ───────────────────────────
       if (dto.policyTypeIds?.length) {
         const policyTypes = await this.repo.findAll<GeneralKeyValueStore>(
           "generalKeyValueStore",
-          { where: { id: { in: dto.policyTypeIds }, isDeleted: false } },
+          {
+            where: { id: { in: dto.policyTypeIds }, isDeleted: false },
+          },
         );
+
         if (policyTypes.length !== dto.policyTypeIds.length) {
-          const missingIds = dto.policyTypeIds.filter(
-            (pid) => !policyTypes.map((p) => p.id).includes(pid),
-          );
-          this.logger.warn(
-            { action: "UPDATE_COVERAGE_POLICY_NOT_FOUND", missingIds },
-            "One or more policy types not found",
-          );
           return ResponseFactory.notFound(
-            ResponseMessages.GENERAL_COVERAGE.POLICY_NOTFOUND,
+            ResponseMessages.GENERAL_DISCOUNT.POLICY_NOTFOUND,
           );
         }
       }
 
+      // ── Update main entity ───────────────────────────────
       const updatedDiscount = await this.repo.update<
         GeneralDiscount,
         Partial<GeneralDiscount>
@@ -617,165 +892,98 @@ export class GeneralDiscountService {
           updatedBy: meta?.createdBy,
         },
       );
-      
 
-      // if (dto.productId || dto.policyTypeIds?.length) {
-      //   const mapping = await this.repo.findFirst<GeneralProductDiscountMap>(
-      //     "generalProductDiscountMap",
-      //     { discountId: id },
-      //   );
+      // ── Replace mappings (FIXED) ─────────────────────────
+      if (dto.productId || dto.policyTypeIds?.length) {
+        await this.repo.runInTransaction(async (prisma) => {
+          const existingMappings: GeneralProductDiscountMap[] =
+            await prisma.generalProductDiscountMap.findMany({
+              where: { discountId: id, isDeleted: false },
+            });
 
-      //   if (!mapping) {
-      //     this.logger.warn({ action: "UPDATE_DISCOUNT_MAPPING_NOT_FOUND", id });
-      //     return ResponseFactory.notFound(
-      //       ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND,
-      //     );
-      //   }
+          // ✅ Resolve productId
+          const resolvedProductId =
+            dto.productId ?? existingMappings?.[0]?.productId;
 
-      //   const dataToUpdate: Partial<GeneralProductDiscountMap> = {};
+          if (!resolvedProductId) {
+            throw new Error("ProductId is required for mapping");
+          }
 
-      //   if (dto.productId) {
-      //     this.logger.warn({
-      //       action: "UPDATE_DISCOUNT_PRODUCT_NOT_FOUND",
-      //       id,
-      //       productId: dto.productId,
-      //     });
-      //     const product = await this.repo.findFirst<GeneralKeyValueStore>(
-      //       "generalKeyValueStore",
-      //       { id: dto.productId, isDeleted: false },
-      //     );
-      //     if (!product)
-      //       return ResponseFactory.notFound(
-      //         ResponseMessages.GENERAL_DISCOUNT.PRODUCT_NOT_FOUND,
-      //       );
-      //     dataToUpdate.productId = product.id;
-      //   }
+          // ✅ Resolve policyTypeIds
+          const resolvedPolicyTypeIds = dto.policyTypeIds?.length
+            ? dto.policyTypeIds
+            : [...new Set(existingMappings.map((m) => m.policyTypeId))];
 
-      //   if (dto.policyTypeId) {
-      //     this.logger.warn({
-      //       action: "UPDATE_DISCOUNT_POLICY_NOT_FOUND",
-      //       id,
-      //       policyTypeId: dto.policyTypeId,
-      //     });
-      //     const policyType = await this.repo.findFirst<GeneralKeyValueStore>(
-      //       "generalKeyValueStore",
-      //       { id: dto.policyTypeId, isDeleted: false },
-      //     );
-      //     if (!policyType)
-      //       return ResponseFactory.notFound(
-      //         ResponseMessages.GENERAL_DISCOUNT.POLICY_NOTFOUND,
-      //       );
-      //     dataToUpdate.policyTypeId = policyType.id;
-      //   }
+          if (!resolvedPolicyTypeIds.length) {
+            throw new Error("At least one policyTypeId is required");
+          }
 
-      //   await this.repo.update<
-      //     GeneralProductDiscountMap,
-      //     Partial<GeneralProductDiscountMap>
-      //   >("generalProductDiscountMap", { id: mapping.id }, dataToUpdate);
-      // }
-      // this.logger.info(
-      //   { action: "UPDATE_DISCOUNT_SUCCESS", id },
-      //   "Discount updated successfully",
-      // );
+          // ✅ Validate again inside transaction (safe)
+          const product = await prisma.generalKeyValueStore.findFirst({
+            where: { id: resolvedProductId, isDeleted: false },
+          });
 
+          if (!product) {
+            throw new Error("Product not found");
+          }
 
-      // ── Replace mappings if productId or policyTypeIds provided ───────────
-if (dto.productId || dto.policyTypeIds?.length) {
-  await this.repo.runInTransaction(async (prisma) => {
-    // 1. Get existing mappings
-    const existingMappings: GeneralProductDiscountMap[] =
-      await prisma.generalProductDiscountMap.findMany({
-        where: { discountId: id, isDeleted: false },
+          const policyTypes = await prisma.generalKeyValueStore.findMany({
+            where: {
+              id: { in: resolvedPolicyTypeIds },
+              isDeleted: false,
+            },
+          });
+
+          if (policyTypes.length !== resolvedPolicyTypeIds.length) {
+            throw new Error("Invalid policyTypeIds");
+          }
+
+          // ✅ Soft delete old mappings
+          await prisma.generalProductDiscountMap.updateMany({
+            where: { discountId: id, isDeleted: false },
+            data: {
+              isDeleted: true,
+              updatedAt: new Date(),
+              updatedBy: meta?.createdBy,
+            },
+          });
+
+          // ✅ Create new mappings (ONE product × MANY policies)
+          const newMappings = resolvedPolicyTypeIds.map((policyTypeId) => ({
+            productId: resolvedProductId,
+            discountId: id,
+            policyTypeId,
+          }));
+
+          await prisma.generalProductDiscountMap.createMany({
+            data: newMappings,
+            skipDuplicates: true,
+          });
+        });
+      }
+
+      this.logger.info(
+        { action: "UPDATE_DISCOUNT_SUCCESS", id },
+        "Discount updated successfully",
+      );
+
+      await this.auditHelper.log({
+        entityTypeId: "generalDiscount",
+        entityId: id,
+        actionDesc: "UPDATE",
+        sourceService: "master-management-svc",
+        severity: "INFO",
+        fullBeforeData: existing,
+        fullAfterData: updatedDiscount,
+        requestId: meta?.requestId,
+        correlationId: meta?.correlationId,
+        ipAddress: meta?.ipAddress,
+        userAgent: meta?.userAgent,
+        performedByName: meta?.username,
+        performedBy: meta?.createdBy,
+        eventCategory: "DOMAIN",
       });
 
-    // 2. Resolve productId
-    const resolvedProductId =
-      dto.productId ??
-      (existingMappings.length ? existingMappings[0].productId : null);
-
-    // 3. Resolve policyTypeIds
-    const resolvedPolicyTypeIds = dto.policyTypeIds?.length
-      ? dto.policyTypeIds
-      : [...new Set(existingMappings.map((m) => m.policyTypeId))];
-
-    if (!resolvedProductId || !resolvedPolicyTypeIds.length) {
-      return; // Nothing to update
-    }
-
-    // 4. Validate product
-    const product = await prisma.generalKeyValueStore.findFirst({
-      where: { id: resolvedProductId, isDeleted: false },
-    });
-
-    if (!product) {
-      throw new Error("Product not found");
-    }
-
-    // 5. Validate policy types
-    const policyTypes = await prisma.generalKeyValueStore.findMany({
-      where: {
-        id: { in: resolvedPolicyTypeIds },
-        isDeleted: false,
-      },
-    });
-
-    if (policyTypes.length !== resolvedPolicyTypeIds.length) {
-      throw new Error("One or more policy types not found");
-    }
-
-    // 6. Soft delete existing mappings
-    await prisma.generalProductDiscountMap.updateMany({
-      where: { discountId: id, isDeleted: false },
-      data: {
-        isDeleted: true,
-        updatedAt: new Date(),
-        updatedBy: meta?.createdBy,
-      },
-    });
-
-    // 7. Create new mappings (productId × policyTypeIds)
-    const newMappings = resolvedPolicyTypeIds.map((policyTypeId) => ({
-      productId: resolvedProductId,
-      discountId: id,
-      policyTypeId,
-    }));
-
-    await prisma.generalProductDiscountMap.createMany({
-      data: newMappings,
-      skipDuplicates: true,
-    });
-  });
-}
-
-this.logger.info(
-  {
-    action: "UPDATE_DISCOUNT_SUCCESS",
-    discountId: id,
-    mappingsUpdated: !!(dto.productId || dto.policyTypeIds?.length),
-  },
-  "Discount updated successfully",
-);
-
-      await this.auditHelper
-        .log({
-          entityTypeId: "generalDiscount",
-          entityId: id,
-          actionDesc: "UPDATE",
-          sourceService: "master-management-svc",
-          severity: "INFO",
-          fullBeforeData: existing,
-          fullAfterData: updatedDiscount,
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: "DOMAIN",
-        })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
-        );
       return this.mapDiscount(updatedDiscount);
     } catch (error) {
       this.logger.error(
@@ -783,30 +991,9 @@ this.logger.info(
           action: "UPDATE_DISCOUNT_ERROR",
           id,
           error: error.message,
-          stack: error.stack,
         },
         "Error occurred while updating discount",
       );
-
-      await this.auditHelper
-        .log({
-          entityTypeId: "generalDiscount",
-          entityId: id,
-          actionDesc: "UPDATE",
-          sourceService: "master-management-svc",
-          severity: "ERROR",
-          metadata: { error: error.message, stack: error.stack },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: "DOMAIN",
-        })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
-        );
 
       throw error;
     }
