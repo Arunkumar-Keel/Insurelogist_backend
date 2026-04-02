@@ -987,9 +987,9 @@ private async executeRestRequest(
           hasAuth,
         },
       );
-
+  
       const response = await axios(config);
-
+      
       // ✅ 1. Shriram Invalid Request retry — BEFORE all other checks
       if (
         response.status === 200 &&
@@ -2289,24 +2289,45 @@ const hasAuth = tokenSource && tokenSource !== 'NONE';
           tokenHeaders["Authorization"] = `Basic ${authConfig.basicToken}`;
         }
 
-        // BODY auth mode
+        // BODY auth mode - Only set if provided at root, otherwise keep what's in 'body'
         if (authConfig.authMode === "BODY") {
-          tokenBody.client_id = authConfig.clientId;
-          tokenBody.client_secret = authConfig.clientSecret;
+          if (authConfig.clientId) tokenBody.client_id = authConfig.clientId;
+          if (authConfig.clientSecret) tokenBody.client_secret = authConfig.clientSecret;
         }
 
         const isForm =
           tokenHeaders["Content-Type"] ===
           "application/x-www-form-urlencoded";
 
-        const response = await axios({
-          method: authConfig.method || "POST",
-          url: authConfig.tokenUrl,
-          headers: tokenHeaders,
-          data: isForm
-            ? new URLSearchParams(tokenBody).toString()
-            : tokenBody,
-        });
+        let response;
+        try {
+          response = await axios({
+            method: authConfig.method || "POST",
+            url: authConfig.tokenUrl,
+            headers: tokenHeaders,
+            data: isForm
+              ? new URLSearchParams(tokenBody).toString()
+              : tokenBody,
+            timeout: 10000, // 10s timeout to prevent hanging the whole workflow
+          });
+
+          console.log("OAuth2 Token Response", response.data);
+        } catch (error) {
+          const errorData = error.response?.data;
+          this.logger.error("OAuth2 Token Request Failed", {
+            status: error.response?.status,
+            error: error.message,
+            errorDetails: errorData,
+            tokenUrl: authConfig.tokenUrl,
+            params: isForm ? "urlencoded" : "json"
+          });
+          
+          ResponseFactory.error(
+            `Failed to fetch OAuth2 token: ${errorData?.error_description || errorData?.error || error.message}`,
+            [{ code: "OAUTH2_TOKEN_FAILED", message: error.message, details: errorData }],
+            error.response?.status || 500
+          );
+        }
 
         const tokenPath = authConfig.tokenPath || "access_token";
         const expiresPath = authConfig.expiresInPath || "expires_in";

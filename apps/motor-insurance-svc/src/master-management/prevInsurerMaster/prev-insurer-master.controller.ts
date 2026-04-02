@@ -20,6 +20,12 @@ export class InsurerPreviousInsurerController {
     return { prevInsurer: result };
   }
 
+  @GrpcMethod('MotorInsuranceService', 'GetInsurerPreviousInsurerByInsurerIds')
+  async getPreviousInsurerByInsurerIds(data: { gInsurerId: string, gPrevInsId: string, meta?: any }) {
+    const result = await this.previousInsurerService.getPreviousInsurerByInsurerIds(data.gInsurerId, data.gPrevInsId, data.meta);
+    return { prevInsurer: result };
+  }
+
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerPreviousInsurer')
   async updatePreviousInsurer(data: { id: string,meta?:any } & UpdatePreviousInsurerMasterDto) {
     const result = await this.previousInsurerService.updatePreviousInsurer(data);

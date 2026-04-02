@@ -1,3 +1,3 @@
 id,name,motorBodyTypeId,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
 8a41aa32-0b2d-4a51-9c53-50490beb46be,SUV,0e4e7eea-c8f9-461c-a59d-d1a9ab57c3ab,TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",
-d3e643d9-3b9e-4418-bee6-d18d8df7e394,Scooter,024174fc-2962-4ffd-b455-afc0ec3a821d,TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",
+d3e643d9-3b9e-4418-bee6-d18d8df7e394,SOLO WITH PILLION,024174fc-2962-4ffd-b455-afc0ec3a821d,TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",

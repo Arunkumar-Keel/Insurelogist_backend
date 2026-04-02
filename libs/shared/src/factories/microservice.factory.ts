@@ -6,9 +6,10 @@ import { cwd } from "process";
 import { PrismaExceptionFilter } from "@app/shared/helpers/prisma-error.helper";
 import { GRPC_SERVER_KEEPALIVE_OPTIONS, GRPC_SERVER_OPTIONS } from "@app/shared";
 import { getGrpcRegistration } from "@app/shared/grpc/client/grpc-registrations";
+import { ReflectionService } from "@grpc/reflection";
 
 export interface MicroserviceConfig {
-  module: any; 
+  module: any;
   serviceName: string;
   packageName: string;
   protoFileName: string;
@@ -16,7 +17,7 @@ export interface MicroserviceConfig {
   portEnvVar: string;
 }
 
-export async function createGrpcMicroservice(config: MicroserviceConfig) {  
+export async function createGrpcMicroservice(config: MicroserviceConfig) {
   const appContext = await NestFactory.createApplicationContext(config.module, {
     logger: ["error", "warn"],
   });
@@ -34,20 +35,23 @@ export async function createGrpcMicroservice(config: MicroserviceConfig) {
         package: config.packageName,
         protoPath: join(cwd(), `proto/${config.protoFileName}`),
         url: `0.0.0.0:${port}`,
+        onLoadPackageDefinition: (pkg, server) => {
+          new ReflectionService(pkg).addToServer(server);
+        },
         loader: {
           keepCase: true,
           arrays: true,
           objects: true,
           defaults: true,
           longs: String,
-        },        
+        },
         channelOptions: GRPC_SERVER_OPTIONS,
         keepalive: GRPC_SERVER_KEEPALIVE_OPTIONS,
       },
     }
   );
-  
-  app.useGlobalFilters(new PrismaExceptionFilter());  
+
+  app.useGlobalFilters(new PrismaExceptionFilter());
   app.enableShutdownHooks();
 
   await app.listen();

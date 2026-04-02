@@ -50,7 +50,7 @@ export class FieldMappingService {
       "request",
       workflowInstanceId
     );
-console.log('gSubProductIdgSubProductIdgSubProductId', gSubProductId);
+// console.log('gSubProductIdgSubProductIdgSubProductId', gSubProductId);
 
     return this.transform(workFlowInPut, {
       insurerRegistryId,
@@ -144,7 +144,7 @@ console.log('gSubProductIdgSubProductIdgSubProductId', gSubProductId);
         inputDataKeys: Object.keys(data),
         workflowInstanceId: config.workflowInstanceId,
       });
-    console.log('configconfigconfig', config);
+    // console.log('configconfigconfig', config);
 
       const mappings = {
         iRegistryId: config.insurerRegistryId,

@@ -1,6 +1,6 @@
 id,districtId,name,displayName,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
 d8e187d0-431f-49de-a817-b65710920e53,f2b4a9d8-5c3e-4f10-9d5e-4e2f1a9c8b6d,Adyar,Adyar (Chennai),TRUE,FALSE,,,,"""2025-12-19 07:07:18.382""","""2025-12-19 07:07:18.382""",
-1f2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d,f2b4a9d8-5c3e-4f10-9d5e-4e2f1a9c8b6d,Anna Nagar,Anna Nagar (Chennai),TRUE,FALSE,,,,"""2025-12-19 07:07:18.382""","""2025-12-19 07:07:18.382""",
+1f2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d,f2b4a9d8-5c3e-4f10-9d5e-4e2f1a9c8b6d,Sholinganallur,Sholinganallur (Chennai),TRUE,FALSE,,,,"""2025-12-19 07:07:18.382""","""2025-12-19 07:07:18.382""",
 2a3b4c5d-6e7f-8a9b-0c1d-2e3f4a5b6c7d,f2b4a9d8-5c3e-4f10-9d5e-4e2f1a9c8b6d,T. Nagar,T. Nagar (Chennai),TRUE,FALSE,,,,"""2025-12-19 07:07:18.382""","""2025-12-19 07:07:18.382""",
 3b4c5d6e-7f8a-9b0c-1d2e-3f4a5b6c7d8e,f2b4a9d8-5c3e-4f10-9d5e-4e2f1a9c8b6df,Velachery,Velachery (Chennai),TRUE,FALSE,,,,"""2025-12-19 07:07:18.382""","""2025-12-19 07:07:18.382""",
 4c5d6e7f-8a9b-0c1d-2e3f-4a5b6c7d8e9f,f2b4a9d8-5c3e-4f10-9d5e-4e2f1a9c8b6d,Mylapore,Mylapore (Chennai),TRUE,FALSE,,,,"""2025-12-19 07:07:18.382""","""2025-12-19 07:07:18.382""",

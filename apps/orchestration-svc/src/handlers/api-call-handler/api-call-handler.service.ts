@@ -93,7 +93,7 @@ if (apiEndpoint.apiRegistryId) {
     { returnData: true },
   );
 }
-console.log('apiRegistryDataapiRegistryData',apiRegistryData);
+// console.log('apiRegistryDataapiRegistryData',apiRegistryData);
 
     // Step 4: Resolve protocol and auth type
       const protocolName = await this.resolveKeyValueName(
@@ -105,7 +105,7 @@ console.log('apiRegistryDataapiRegistryData',apiRegistryData);
         : undefined;
 
 
-      console.log("workFlowInPutworkFlowInPut", workFlowInPut);
+      // console.log("workFlowInPutworkFlowInPut", workFlowInPut);
 
       // Step 5: Transform Request
       const transformedRequest =
@@ -480,7 +480,7 @@ console.log('apiRegistryDataapiRegistryData',apiRegistryData);
         "API operation",
         { returnData: true },
       );
-      console.log('resultresultresult', result);
+      // console.log('resultresultresult', result);
       
 
       if (!result) {
