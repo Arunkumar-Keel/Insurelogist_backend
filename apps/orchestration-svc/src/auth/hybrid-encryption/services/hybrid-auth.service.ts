@@ -221,6 +221,8 @@ export class HybridAuthService {
         apiKeyData.plainApiKey,
       );
 
+       console.log('encryptedPayload', encryptedPayload);
+
       // Step 6: Generate checkSum (if required by insurer)
       const checkSum =
         authConfig.encryptionConfig?.requiresCheckSum !== false
@@ -796,6 +798,13 @@ private async getApiKey(
       JSON.stringify({ publicKey: publicKeyBase64 }),
       plainApiKey,
     );
+    console.log('=== KEY ROTATION REQUEST ===');
+console.log('plainApiKey:', plainApiKey);
+console.log('encryptedPayload:', encryptedPayload);
+console.log('request body:', JSON.stringify({
+  requestData: { encryptedData: encryptedPayload }
+}, null, 2));
+console.log('============================');
     const checkSum = this.encryptionService.generateCheckSum(
       plainApiKey,
       encryptedPayload,
@@ -815,7 +824,16 @@ private async getApiKey(
       insurerName: authConfig.insurerName,
     });
 
-    console.log("headersheadersheadersheaders", headers);
+console.log(`=== FULL CURL ===
+curl -X POST '${endpoint}' \\
+  -H 'Content-Type: application/json' \\
+  -H 'Authorization: ${headers['Authorization']}' \\
+  -H 'apiKey: ${headers['apiKey']}' \\
+  -H 'checkSum: ${headers['checkSum']}' \\
+  -H 'GH-CLIENT-CONTEXT: ${headers['GH-CLIENT-CONTEXT']}' \\
+  -H 'requestUID: ${headers['requestUID']}' \\
+  -d '${JSON.stringify({ requestData: { encryptedData: encryptedPayload } })}'
+=================`);
 
     let response: any;
     try {
@@ -831,6 +849,8 @@ private async getApiKey(
         errorMessage: error.message,
         errorCause: error.cause?.message,
         response: error.response?.status,
+      responseBody: error.response?.data,      
+      responseHeaders: error.response?.headers, 
       });
       throw error;
     }
