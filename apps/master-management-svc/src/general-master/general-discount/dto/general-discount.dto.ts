@@ -9,7 +9,11 @@ export class CreateGeneralDiscountDto {
   mandatory: boolean;
   isActive: boolean;
   productId: string;
-  policyTypeId: string;
+  // policyTypeId: string;
+
+  policyTypeIds: string[];
+
+
   iplPolicyTypeId: string;
 
  

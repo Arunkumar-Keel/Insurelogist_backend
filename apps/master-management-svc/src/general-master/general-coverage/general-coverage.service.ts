@@ -1,34 +1,44 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { CreateGeneralCoveragesDto, UpdateCoveragedto } from './dto/general-coverage.dto';
-import { buildQueryOptions, DROPDOWN_FIELDS } from '@app/shared/utils/query-utils';
-import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { ResponseFactory } from '@app/shared';
-import { GeneralKeyValueStore } from '../general-key-value-store/interface/general-key-value-store.interface';
-import { GeneralCoverage, GeneralProductCoverageMap } from './interface/general-coverage.interface';
-import { ResponseMessages } from '@app/shared/utils/response-messages';
-import { GeneralKeyValueCategory } from '../general-key-value-category/interface/general-key-value-category.interface';
-import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
-import type { Logger } from 'pino';
+import { Inject, Injectable } from "@nestjs/common";
+import { PrismaService } from "../../prisma/prisma.service";
+import {
+  CreateGeneralCoveragesDto,
+  UpdateCoveragedto,
+} from "./dto/general-coverage.dto";
+import {
+  buildQueryOptions,
+  DROPDOWN_FIELDS,
+} from "@app/shared/utils/query-utils";
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import { ResponseFactory } from "@app/shared";
+import { GeneralKeyValueStore } from "../general-key-value-store/interface/general-key-value-store.interface";
+import {
+  GeneralCoverage,
+  GeneralProductCoverageMap,
+} from "./interface/general-coverage.interface";
+import { ResponseMessages } from "@app/shared/utils/response-messages";
+import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
+import type { Logger } from "pino";
 
 @Injectable()
 export class GeneralCoverageService {
-
-  constructor(private readonly prisma: PrismaService,
+  constructor(
+    private readonly prisma: PrismaService,
     private readonly auditHelper: AuditPublisher,
     private readonly repo: RepositoryService,
-    @Inject('LOGGER') private readonly logger: Logger,
-  ) { }
+    @Inject("LOGGER") private readonly logger: Logger,
+  ) {}
 
   private mapCoverage(item: any) {
     return {
       id: item?.id,
       name: item?.name,
       description: item?.description,
-      CoverageType: item?.CoverageType ? {
-        id: item?.CoverageType?.id,
-        keyName: item?.CoverageType?.keyName,
-      } : null,
+      CoverageType: item?.CoverageType
+        ? {
+            id: item?.CoverageType?.id,
+            keyName: item?.CoverageType?.keyName,
+          }
+        : null,
       autoApply: item?.autoApply,
       mandatory: item?.mandatory,
       isActive: item?.isActive,
@@ -38,28 +48,29 @@ export class GeneralCoverageService {
       updatedAt: item?.updatedAt,
       coverageTypeId: item?.coverageTypeId,
       productId: item?.productId,
-      policyTypeId: item?.policyTypeId,
-      product: item?.product ? {
-        id: item?.product?.id,
-        keyName: item?.product?.keyName,
-        categoryId: item?.product?.categoryId,
-        category: item?.product?.category ? {
-          id: item?.product?.category?.id,
-          categoryName: item?.product?.category?.categoryName,
-          description: item?.product?.category?.description,
-          isActive: item?.product?.category?.isActive,
-        } : null
-      } : null,
-      policyType: item?.policyType ? {
-        id: item?.policyType?.id,
-        keyName: item?.policyType?.keyName
-      } : null
+      policyTypeId: item?.policyTypeId ?? [],
+      product: item?.product
+        ? {
+            id: item?.product?.id,
+            keyName: item?.product?.keyName,
+            categoryId: item?.product?.categoryId,
+            category: item?.product?.category
+              ? {
+                  id: item?.product?.category?.id,
+                  categoryName: item?.product?.category?.categoryName,
+                  description: item?.product?.category?.description,
+                  isActive: item?.product?.category?.isActive,
+                }
+              : null,
+          }
+        : null,
+      policyTypes: item?.policyTypes ?? [],
     };
   }
 
   private async getRawCoverageById(coverageId: string) {
     return this.repo.findFirst(
-      'generalCoverage',
+      "generalCoverage",
       { id: coverageId, isDeleted: false },
       undefined,
       {
@@ -72,135 +83,176 @@ export class GeneralCoverageService {
             policyType: true,
           },
         },
-      }
+      },
     );
   }
 
   private normalizeCoverage(rawCoverage: any) {
-    const mapping = rawCoverage?.productMappings?.[0];
+    const mappings: any[] = rawCoverage?.productMappings ?? [];
+    const firstMapping = mappings[0];
 
     return {
       ...rawCoverage,
-      productId: mapping?.productId ?? null,
-      policyTypeId: mapping?.policyTypeId ?? null,
-      product: mapping?.product ?? null,
-      policyType: mapping?.policyType ?? null,
+      productId: firstMapping?.productId ?? null,
+      product: firstMapping?.product ?? null,
+      policyTypeId: [
+        ...new Set(mappings.map((m) => m.policyTypeId).filter(Boolean)),
+      ],
+      policyTypes: Object.values(
+        mappings.reduce(
+          (acc, m) => {
+            if (m.policyType && !acc[m.policyType.id]) {
+              acc[m.policyType.id] = {
+                id: m.policyType.id,
+                keyName: m.policyType.keyName,
+              };
+            }
+            return acc;
+          },
+          {} as Record<string, any>,
+        ),
+      ),
     };
   }
 
-  async createGeneralCoverage(payload: { meta?: any } & CreateGeneralCoveragesDto) {
+  async createGeneralCoverage(
+    payload: { meta?: any } & CreateGeneralCoveragesDto,
+  ) {
     const { meta, ...dto } = payload;
     try {
       const existingCoverage = await this.repo.findFirst<GeneralCoverage>(
-        'generalCoverage',
+        "generalCoverage",
         { name: dto.name, isDeleted: false },
       );
 
       if (existingCoverage) {
         this.logger.warn(
-          { action: 'CREATE_COVERAGE_ALREADY_EXISTS', coverageName: dto.name },
-          `Coverage with name "${dto.name}" already exists`
+          { action: "CREATE_COVERAGE_ALREADY_EXISTS", coverageName: dto.name },
+          `Coverage with name "${dto.name}" already exists`,
         );
 
-        return ResponseFactory.conflict(ResponseMessages.GENERAL_COVERAGE.ALREADY_EXISTS);
+        return ResponseFactory.conflict(
+          ResponseMessages.GENERAL_COVERAGE.ALREADY_EXISTS,
+        );
       }
 
-      const [coverageType, product, policyType] = await Promise.all([
-        this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
+      if (!dto.policyTypeIds?.length) {
+        return ResponseFactory.badRequest(
+          "Missing required field: policyTypeIds",
+        );
+      }
+
+      const [coverageType, product, policyTypes] = await Promise.all([
+        this.repo.findFirst<GeneralKeyValueStore>("generalKeyValueStore", {
           id: dto.coverageTypeId,
           isDeleted: false,
         }),
-        this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
+        this.repo.findFirst<GeneralKeyValueStore>("generalKeyValueStore", {
           id: dto.productId,
           isDeleted: false,
         }),
-        this.repo.findFirst<GeneralKeyValueStore>('generalKeyValueStore', {
-          id: dto.policyTypeId,
-          isDeleted: false,
+        this.repo.findAll<GeneralKeyValueStore>("generalKeyValueStore", {
+          where: { id: { in: dto.policyTypeIds }, isDeleted: false },
         }),
       ]);
 
       if (!coverageType) {
         return ResponseFactory.notFound(
-          ResponseMessages.GENERAL_COVERAGE.CATEGORY_FOUND);
+          ResponseMessages.GENERAL_COVERAGE.CATEGORY_FOUND,
+        );
       }
 
       if (!product) {
         return ResponseFactory.notFound(
-          ResponseMessages.GENERAL_COVERAGE.PRODUCT_NOT_FOUND);
+          ResponseMessages.GENERAL_COVERAGE.PRODUCT_NOT_FOUND,
+        );
       }
 
-      if (!policyType) {
+      if (
+        !policyTypes.length ||
+        policyTypes.length !== dto.policyTypeIds.length
+      ) {
         return ResponseFactory.notFound(
-          ResponseMessages.GENERAL_COVERAGE.POLICY_NOTFOUND);
-
+          ResponseMessages.GENERAL_COVERAGE.POLICY_NOTFOUND,
+        );
       }
 
-      const newCoverage = await this.repo.create<GeneralCoverage, Partial<GeneralCoverage>>(
-        'generalCoverage',
-        {
-          name: dto.name,
-          description: dto.description,
-          autoApply: dto.autoApply ?? false,
-          mandatory: dto.mandatory ?? false,
-          coverageTypeId: dto.coverageTypeId,
-          isActive: dto.isActive ?? true,
-          createdBy: meta?.createdBy,
+      const newCoverage = await this.repo.create<
+        GeneralCoverage,
+        Partial<GeneralCoverage>
+      >("generalCoverage", {
+        name: dto.name,
+        description: dto.description,
+        autoApply: dto.autoApply ?? false,
+        mandatory: dto.mandatory ?? false,
+        coverageTypeId: dto.coverageTypeId,
+        isActive: dto.isActive ?? true,
+        createdBy: meta?.createdBy,
+      });
 
-        },
-      );
-
-      await this.repo.create<GeneralProductCoverageMap, Partial<GeneralProductCoverageMap>>(
-        'generalProductCoverageMap',
-        {
+      for (const pt of policyTypes) {
+        await this.repo.create<
+          GeneralProductCoverageMap,
+          Partial<GeneralProductCoverageMap>
+        >("generalProductCoverageMap", {
           productId: product.id,
           coverageId: newCoverage.id,
-          policyTypeId: policyType.id,
-        },
-      );
+          policyTypeId: pt.id,
+        });
+      }
       this.logger.info(
-        { action: 'CREATE_COVERAGE_SUCCESS', coverageId: newCoverage.id },
-        'Coverage created successfully'
+        { action: "CREATE_COVERAGE_SUCCESS", coverageId: newCoverage.id },
+        "Coverage created successfully",
       );
-      await this.auditHelper.log({
-        entityTypeId: 'generalCoverage',
-        entityId: newCoverage.id,
-        actionDesc: 'CREATE',
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
-        deltaData: newCoverage,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      await this.auditHelper
+        .log({
+          entityTypeId: "generalCoverage",
+          entityId: newCoverage.id,
+          actionDesc: "CREATE",
+          sourceService: "master-management-svc",
+          severity: "INFO",
+          deltaData: newCoverage,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: "DOMAIN",
+        })
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
+        );
 
       return this.mapCoverage(newCoverage);
-
-
     } catch (error) {
       this.logger.error(
-        { action: 'CREATE_COVERAGE_ERROR', coverageName: dto.name, error: error.message },
-        'Error occurred while creating coverage'
+        {
+          action: "CREATE_COVERAGE_ERROR",
+          coverageName: dto.name,
+          error: error.message,
+        },
+        "Error occurred while creating coverage",
       );
 
-      await this.auditHelper.log({
-        entityTypeId: 'generalCoverage',
-        actionDesc: 'CREATE',
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      await this.auditHelper
+        .log({
+          entityTypeId: "generalCoverage",
+          actionDesc: "CREATE",
+          sourceService: "master-management-svc",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: "DOMAIN",
+        })
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
+        );
 
       throw error;
     }
@@ -211,64 +263,81 @@ export class GeneralCoverageService {
       const coverage = await this.getRawCoverageById(id);
       if (!coverage) {
         this.logger.warn(
-          { action: 'GET_COVERAGE_NOT_FOUND', coverageId: id },
-          `Coverage with ID ${id} not found`
+          { action: "GET_COVERAGE_NOT_FOUND", coverageId: id },
+          `Coverage with ID ${id} not found`,
         );
 
-
-        return ResponseFactory.notFound(ResponseMessages.GENERAL_COVERAGE.NOT_FOUND);
+        return ResponseFactory.notFound(
+          ResponseMessages.GENERAL_COVERAGE.NOT_FOUND,
+        );
       }
 
-      const response = this.mapCoverage(
-        this.normalizeCoverage(coverage)
-      );
+      const response = this.mapCoverage(this.normalizeCoverage(coverage));
       this.logger.info(
-        { action: 'GET_COVERAGE_SUCCESS', coverageId: id },
-        'Coverage fetched successfully'
+        { action: "GET_COVERAGE_SUCCESS", coverageId: id },
+        "Coverage fetched successfully",
       );
       if (meta?.authorization) {
-        await this.auditHelper.log({
-          entityTypeId: 'generalCoverage',
-          entityId: id,
-          actionDesc: 'VIEW',
-          sourceService: 'master-management-svc',
-          severity: 'INFO',
-          deltaData: response,
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
-        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
-      } return response;
-    }
-    catch (error) {
+        await this.auditHelper
+          .log({
+            entityTypeId: "generalCoverage",
+            entityId: id,
+            actionDesc: "VIEW",
+            sourceService: "master-management-svc",
+            severity: "INFO",
+            deltaData: response,
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: "DOMAIN",
+          })
+          .catch((err) =>
+            this.logger.error({
+              action: "AUDIT_LOG_FAILED",
+              error: err.message,
+            }),
+          );
+      }
+      return response;
+    } catch (error) {
       this.logger.error(
-        { action: 'GET_COVERAGE_ERROR', coverageId: id, error: error.message, stack: error.stack },
-        'Error occurred while fetching coverage'
+        {
+          action: "GET_COVERAGE_ERROR",
+          coverageId: id,
+          error: error.message,
+          stack: error.stack,
+        },
+        "Error occurred while fetching coverage",
       );
       if (meta?.authorization) {
-        await this.auditHelper.log({
-          entityTypeId: 'generalCoverage',
-          entityId: id,
-          actionDesc: 'VIEW',
-          sourceService: 'master-management-svc',
-          severity: 'ERROR',
-          metadata: { error: error.message, stack: error.stack },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedBy: meta?.createdBy,
-          performedByName: meta?.username,
-          eventCategory: 'DOMAIN',
-        }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+        await this.auditHelper
+          .log({
+            entityTypeId: "generalCoverage",
+            entityId: id,
+            actionDesc: "VIEW",
+            sourceService: "master-management-svc",
+            severity: "ERROR",
+            metadata: { error: error.message, stack: error.stack },
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+            performedBy: meta?.createdBy,
+            performedByName: meta?.username,
+            eventCategory: "DOMAIN",
+          })
+          .catch((err) =>
+            this.logger.error({
+              action: "AUDIT_LOG_FAILED",
+              error: err.message,
+            }),
+          );
       }
     }
   }
-
 
   async listGeneralCoverage(
     page?: number,
@@ -277,7 +346,7 @@ export class GeneralCoverageService {
     sortBy: string = "name",
     sortOrder: "asc" | "desc" = "asc",
     searchTerm?: string,
-    dropdown: boolean = false
+    dropdown: boolean = false,
   ): Promise<{
     items: any[];
     total: number;
@@ -289,7 +358,13 @@ export class GeneralCoverageService {
       const parsedPage = page && page > 0 ? Number(page) : 1;
       const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
 
-      const { policyTypeId, productId, categoryId, coverageTypeId, ...mainFilters } = filters;
+      const {
+        policyTypeId,
+        productId,
+        categoryId,
+        coverageTypeId,
+        ...mainFilters
+      } = filters;
 
       const queryOptions = buildQueryOptions({
         entityName: "coverage",
@@ -307,24 +382,26 @@ export class GeneralCoverageService {
       if (coverageTypeId) {
         repoQuery.where = {
           ...repoQuery.where,
-          coverageTypeId: coverageTypeId
+          coverageTypeId: coverageTypeId,
         };
       }
       const selectFields = dropdown
-        ? Object.fromEntries((DROPDOWN_FIELDS["coverage"] || []).map((f) => [f, true]))
-        : repoQuery.select ?? {
-          id: true,
-          name: true,
-          description: true,
-          coverageTypeId: true,
-          autoApply: true,
-          mandatory: true,
-          isActive: true,
-          createdBy: true,
-          updatedBy: true,
-          createdAt: true,
-          updatedAt: true,
-        };
+        ? Object.fromEntries(
+            (DROPDOWN_FIELDS["coverage"] || []).map((f) => [f, true]),
+          )
+        : (repoQuery.select ?? {
+            id: true,
+            name: true,
+            description: true,
+            coverageTypeId: true,
+            autoApply: true,
+            mandatory: true,
+            isActive: true,
+            createdBy: true,
+            updatedBy: true,
+            createdAt: true,
+            updatedAt: true,
+          });
 
       let items: any[] = [];
       let total = 0;
@@ -371,7 +448,7 @@ export class GeneralCoverageService {
 
       if (categoryId) {
         productInclude.where = {
-          categoryId: categoryId
+          categoryId: categoryId,
         };
       }
 
@@ -384,7 +461,10 @@ export class GeneralCoverageService {
           include: {
             coverageType: { select: { id: true, keyName: true } },
             productMappings: {
-              where: Object.keys(productMappingFilters).length > 0 ? productMappingFilters : undefined,
+              where:
+                Object.keys(productMappingFilters).length > 0
+                  ? productMappingFilters
+                  : undefined,
               include: {
                 product: productInclude,
                 policyType: { select: { id: true, keyName: true } },
@@ -395,18 +475,21 @@ export class GeneralCoverageService {
         await this.repo.count("generalCoverage", repoQuery.where),
       ]);
 
-      const filteredItems = items.filter(coverage =>
-        coverage.productMappings && coverage.productMappings.length > 0
+      const filteredItems = items.filter(
+        (coverage) =>
+          coverage.productMappings && coverage.productMappings.length > 0,
       );
 
-      const responseItems = filteredItems.map(addon =>
-        this.mapCoverage(this.normalizeCoverage(addon))
+      const responseItems = filteredItems.map((addon) =>
+        this.mapCoverage(this.normalizeCoverage(addon)),
       );
       return {
         items: responseItems,
         total: responseItems.length,
         currentPage: parsedPage,
-        totalPages: repoQuery.take ? Math.ceil(responseItems.length / repoQuery.take) : 1,
+        totalPages: repoQuery.take
+          ? Math.ceil(responseItems.length / repoQuery.take)
+          : 1,
         limit: parsedLimit,
       };
     } catch (error) {
@@ -419,44 +502,85 @@ export class GeneralCoverageService {
           page,
           limit,
         },
-        "Error occurred while listing coverage"
+        "Error occurred while listing coverage",
       );
 
       throw error;
     }
   }
 
-
   async updateGeneralCoverage(id: string, dto: UpdateCoveragedto, meta?: any) {
     try {
+      // ── 1. Verify coverage exists ─────────────────────────────────────────────
       const existing = await this.repo.findFirst<GeneralCoverage>(
-        'generalCoverage',
-        { id, isDeleted: false }
+        "generalCoverage",
+        { id, isDeleted: false },
       );
 
       if (!existing) {
         this.logger.warn(
-          { action: 'UPDATE_COVERAGE_NOT_FOUND', coverageId: id },
-          `Coverage with ID ${id} not found`
+          { action: "UPDATE_COVERAGE_NOT_FOUND", coverageId: id },
+          `Coverage with ID ${id} not found`,
         );
-
         return ResponseFactory.notFound(`Coverage with ID ${id} not found`);
       }
 
+      // ── 2. Duplicate name check ───────────────────────────────────────────────
       if (dto.name && dto.name !== existing.name) {
         const duplicate = await this.repo.findFirst<GeneralCoverage>(
-          'generalCoverage',
-          { name: dto.name, isDeleted: false }
+          "generalCoverage",
+          { name: dto.name, isDeleted: false },
         );
-
         if (duplicate && duplicate.id !== id) {
           return ResponseFactory.conflict(
-            `Coverage with name "${dto.name}" already exists`
+            `Coverage with name "${dto.name}" already exists`,
           );
         }
       }
-      const updatedCoverage = await this.repo.update<GeneralCoverage, Partial<GeneralCoverage>>(
-        'generalCoverage',
+
+      // ── 3. Validate new productId if provided ────────────────────────────────
+      if (dto.productId) {
+        const product = await this.repo.findFirst<GeneralKeyValueStore>(
+          "generalKeyValueStore",
+          { id: dto.productId, isDeleted: false },
+        );
+        if (!product) {
+          this.logger.warn(
+            { action: "UPDATE_COVERAGE_PRODUCT_NOT_FOUND", productId: dto.productId },
+            "Product not found",
+          );
+          return ResponseFactory.notFound(
+            ResponseMessages.GENERAL_COVERAGE.PRODUCT_NOT_FOUND,
+          );
+        }
+      }
+
+      // ── 4. Validate new policyTypeIds if provided ────────────────────────────
+      if (dto.policyTypeIds?.length) {
+        const policyTypes = await this.repo.findAll<GeneralKeyValueStore>(
+          "generalKeyValueStore",
+          { where: { id: { in: dto.policyTypeIds }, isDeleted: false } },
+        );
+        if (policyTypes.length !== dto.policyTypeIds.length) {
+          const missingIds = dto.policyTypeIds.filter(
+            (pid) => !policyTypes.map((p) => p.id).includes(pid),
+          );
+          this.logger.warn(
+            { action: "UPDATE_COVERAGE_POLICY_NOT_FOUND", missingIds },
+            "One or more policy types not found",
+          );
+          return ResponseFactory.notFound(
+            ResponseMessages.GENERAL_COVERAGE.POLICY_NOTFOUND,
+          );
+        }
+      }
+
+      // ── 5. Update base coverage fields ────────────────────────────────────────
+      const updatedCoverage = await this.repo.update<
+        GeneralCoverage,
+        Partial<GeneralCoverage>
+      >(
+        "generalCoverage",
         { id },
         {
           name: dto.name ?? existing.name,
@@ -466,213 +590,241 @@ export class GeneralCoverageService {
           isActive: dto.isActive ?? existing.isActive,
           updatedAt: new Date(),
           updatedBy: meta?.createdBy,
-
-        }
+        },
       );
 
-      const mapping = await this.repo.findFirst<GeneralProductCoverageMap>(
-        'generalProductCoverageMap',
-        { coverageId: id, isDeleted: false }
-      );
+      // ── 6. Replace mappings if productId or policyTypeIds provided ───────────
+      if (dto.productId || dto.policyTypeIds?.length) {
+        await this.repo.runInTransaction(async (prisma) => {
+          // Fetch current active mappings to resolve the side that is not provided
+          const existingMappings: GeneralProductCoverageMap[] =
+            await prisma.generalProductCoverageMap.findMany({
+              where: { coverageId: id, isDeleted: false },
+            });
 
-      let product: any = null;
-      if (mapping?.productId) {
-        const prod = await this.repo.findFirst<GeneralKeyValueStore>(
-          'generalKeyValueStore',
-          { id: mapping?.productId, isDeleted: false }
-        );
+          // Resolve which productId to use — keep current if not provided
+          const resolvedProductId =
+            dto.productId ??
+            (existingMappings.length ? existingMappings[0].productId : null);
 
-        if (prod) {
-          const category = prod.categoryId
-            ? await this.repo.findFirst<GeneralKeyValueCategory>(
-              'generalKeyValueCategory',
-              { id: prod.categoryId, isDeleted: false }
-            )
-            : null;
+          // Resolve which policyTypeIds to use — keep current if not provided
+          const resolvedPolicyTypeIds = dto.policyTypeIds?.length
+            ? dto.policyTypeIds
+            : [...new Set(existingMappings.map((m) => m.policyTypeId))];
 
-          product = {
-            id: prod.id,
-            keyName: prod.keyName,
-            categoryId: prod.categoryId || null,
-            category: category
-              ? {
-                id: category.id,
-                categoryName: category.categoryName,
-                description: category.description,
-                active: category.isActive,
-              }
-              : null,
-          };
-        }
+          if (!resolvedProductId || !resolvedPolicyTypeIds.length) {
+            return; // Nothing to remap
+          }
+
+          // Soft-delete all existing mappings
+          await prisma.generalProductCoverageMap.updateMany({
+            where: { coverageId: id, isDeleted: false },
+            data: {
+              isDeleted: true,
+              updatedAt: new Date(),
+              updatedBy: meta?.createdBy,
+            },
+          });
+
+          // Bulk-insert new productId × policyTypeId combinations
+          const newMappings = resolvedPolicyTypeIds.map((policyTypeId) => ({
+            productId: resolvedProductId,
+            coverageId: id,
+            policyTypeId,
+          }));
+
+          await prisma.generalProductCoverageMap.createMany({
+            data: newMappings,
+            skipDuplicates: true,
+          });
+        });
       }
 
-      let policyType: any = null;
-      if (mapping?.policyTypeId) {
-        const policy = await this.repo.findFirst<GeneralKeyValueStore>(
-          'generalKeyValueStore',
-          { id: mapping.policyTypeId, isDeleted: false }
-        );
+      // ── 7. Re-fetch normalised coverage for consistent response ──────────────
+      const rawUpdated = await this.getRawCoverageById(id);
+      const response = this.mapCoverage(this.normalizeCoverage(rawUpdated));
 
-        if (policy) {
-          policyType = {
-            id: policy.id,
-            keyName: policy.keyName,
-          };
-        }
-      }
-
-      let response = this.mapCoverage(updatedCoverage)
       this.logger.info(
-        { action: 'UPDATE_COVERAGE_SUCCESS', coverageId: id },
-        'Coverage updated successfully'
+        {
+          action: "UPDATE_COVERAGE_SUCCESS",
+          coverageId: id,
+          mappingsUpdated: !!(dto.productId || dto.policyTypeIds?.length),
+        },
+        "Coverage updated successfully",
       );
-      await this.auditHelper.log({
-        entityTypeId: 'generalCoverage',
-        entityId: id,
-        actionDesc: 'UPDATE',
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
-        fullBeforeData: existing,
-        fullAfterData: response,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+
+      await this.auditHelper
+        .log({
+          entityTypeId: "generalCoverage",
+          entityId: id,
+          actionDesc: "UPDATE",
+          sourceService: "master-management-svc",
+          severity: "INFO",
+          fullBeforeData: existing,
+          fullAfterData: response,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: "DOMAIN",
+        })
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
+        );
 
       return response;
     } catch (error) {
       this.logger.error(
-        { action: 'UPDATE_COVERAGE_ERROR', coverageId: id, error: error.message, stack: error.stack },
-        'Error occurred while updating coverage'
+        {
+          action: "UPDATE_COVERAGE_ERROR",
+          coverageId: id,
+          error: error.message,
+          stack: error.stack,
+        },
+        "Error occurred while updating coverage",
       );
 
-      await this.auditHelper.log({
-        entityTypeId: 'generalCoverage',
-        entityId: id,
-        actionDesc: 'UPDATE',
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      await this.auditHelper
+        .log({
+          entityTypeId: "generalCoverage",
+          entityId: id,
+          actionDesc: "UPDATE",
+          sourceService: "master-management-svc",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: "DOMAIN",
+        })
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
+        );
 
       throw error;
     }
   }
 
-
   async deleteGeneralCoverage(ids: string[] | string, meta?: any) {
     try {
-      const idArray = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
+      const idArray = Array.isArray(ids)
+        ? ids.filter(Boolean)
+        : [ids].filter(Boolean);
 
       // Fetch active coverages
       const existingCoverages = await this.repo.findAll<GeneralCoverage>(
-        'generalCoverage',
-        { where: { id: { in: idArray }, isDeleted: false } }
+        "generalCoverage",
+        { where: { id: { in: idArray }, isDeleted: false } },
       );
 
       if (!existingCoverages.length) {
         this.logger.warn(
-          { action: 'DELETE_COVERAGE_NOT_FOUND', coverageIds: idArray },
-          'No active coverages found for the given IDs'
+          { action: "DELETE_COVERAGE_NOT_FOUND", coverageIds: idArray },
+          "No active coverages found for the given IDs",
         );
 
-
-        return ResponseFactory.notFound('No active coverages found for the given IDs.');
+        return ResponseFactory.notFound(
+          "No active coverages found for the given IDs.",
+        );
       }
 
-      const foundIds = existingCoverages.map(cov => cov.id);
-      const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+      const foundIds = existingCoverages.map((cov) => cov.id);
+      const notFoundIds = idArray.filter((id) => !foundIds.includes(id));
 
       if (notFoundIds.length > 0) {
         this.logger.warn(
-          { action: 'DELETE_COVERAGE_PARTIAL_NOT_FOUND', notFoundIds },
-          'Some coverages not found or already deleted'
+          { action: "DELETE_COVERAGE_PARTIAL_NOT_FOUND", notFoundIds },
+          "Some coverages not found or already deleted",
         );
 
-
-
         return ResponseFactory.notFound(
-          `Coverages with IDs ${notFoundIds.join(', ')} not found or already deleted.`
+          `Coverages with IDs ${notFoundIds.join(", ")} not found or already deleted.`,
         );
       }
 
       // Delete associated coverage-product mappings
       await this.repo.updateMany(
-        'generalProductCoverageMap',
+        "generalProductCoverageMap",
         { coverageId: { in: foundIds } },
         {
-          isDeleted: true, deletedAt: new Date(), deletedBy: meta?.createdBy,
-        }
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletedBy: meta?.createdBy,
+        },
       );
 
       // Soft delete the coverages
       await this.repo.updateMany(
-        'generalCoverage',
+        "generalCoverage",
         { id: { in: foundIds } },
-        { isDeleted: true, isActive: false, updatedAt: new Date() }
+        { isDeleted: true, isActive: false, updatedAt: new Date() },
       );
       this.logger.info(
-        { action: 'DELETE_COVERAGE_SUCCESS', deletedIds: foundIds },
-        'Coverages and their product mappings deleted successfully'
+        { action: "DELETE_COVERAGE_SUCCESS", deletedIds: foundIds },
+        "Coverages and their product mappings deleted successfully",
       );
 
-      await this.auditHelper.log({
-        entityTypeId: 'generalCoverage',
-        entityId: foundIds.join(','),
-        actionDesc: 'DELETE',
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
-        deltaData: { deletedIds: foundIds },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      await this.auditHelper
+        .log({
+          entityTypeId: "generalCoverage",
+          entityId: foundIds.join(","),
+          actionDesc: "DELETE",
+          sourceService: "master-management-svc",
+          severity: "INFO",
+          deltaData: { deletedIds: foundIds },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: "DOMAIN",
+        })
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
+        );
       return ResponseFactory.success(
         { deletedCoverages: foundIds.length },
-        'Coverages and their product mappings deleted successfully.'
+        "Coverages and their product mappings deleted successfully.",
       );
     } catch (error) {
       this.logger.error(
-        { action: 'DELETE_COVERAGE_ERROR', error: error.message, stack: error.stack },
-        'Error occurred while deleting coverages'
+        {
+          action: "DELETE_COVERAGE_ERROR",
+          error: error.message,
+          stack: error.stack,
+        },
+        "Error occurred while deleting coverages",
       );
 
-      await this.auditHelper.log({
-        entityTypeId: 'generalCoverage',
-        entityId: Array.isArray(ids) ? ids.join(',') : ids,
-        actionDesc: 'DELETE',
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      await this.auditHelper
+        .log({
+          entityTypeId: "generalCoverage",
+          entityId: Array.isArray(ids) ? ids.join(",") : ids,
+          actionDesc: "DELETE",
+          sourceService: "master-management-svc",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: "DOMAIN",
+        })
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
+        );
 
       throw error;
     }
   }
-
-
 
   //   async GeneralCoverageSearch(dto: SearchGeneralCoverageDto) {
   //     const { page = 1, limit = 10, search } = dto;
@@ -706,6 +858,4 @@ export class GeneralCoverageService {
   //       totalPages: Math.ceil(total / limit)
   //     };
   //   }
-
-
 }

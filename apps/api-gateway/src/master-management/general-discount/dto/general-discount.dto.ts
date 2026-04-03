@@ -1,37 +1,60 @@
-import { PaginationDto } from '@app/shared/dtos/pagination.dto';
-import { ApiProperty, PartialType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsString, IsOptional, IsBoolean, MaxLength, IsNumber, IsUUID } from 'class-validator';
+import { PaginationDto } from "@app/shared/dtos/pagination.dto";
+import { ApiProperty, PartialType } from "@nestjs/swagger";
+import { Type } from "class-transformer";
+import {
+  IsString,
+  IsOptional,
+  IsBoolean,
+  MaxLength,
+  IsNumber,
+  IsUUID,
+  IsArray,
+} from "class-validator";
 
 export class CreateGeneralDiscountDto {
-
-
-  @ApiProperty({ example: 'Festive Offer', description: 'Name of the discount' })
+  @ApiProperty({
+    example: "Festive Offer",
+    description: "Name of the discount",
+  })
   @IsString()
   @MaxLength(255)
   name: string;
 
-  @ApiProperty({ example: 'Discount during festivals', description: 'Description of the discount', required: false })
+  @ApiProperty({
+    example: "Discount during festivals",
+    description: "Description of the discount",
+    required: false,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(255)
   description?: string;
 
-  @ApiProperty({ example: 1000.00, description: 'Maximum limit of the discount', required: false })
+  @ApiProperty({
+    example: 1000.0,
+    description: "Maximum limit of the discount",
+    required: false,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
   maxLimit?: number;
 
-  @ApiProperty({ example: false, description: 'Whether the discount is auto applied' })
+  @ApiProperty({
+    example: false,
+    description: "Whether the discount is auto applied",
+  })
   @IsBoolean()
   autoApply: boolean;
 
-  @ApiProperty({ example: false, description: 'Whether the discount is mandatory' })
+  @ApiProperty({
+    example: false,
+    description: "Whether the discount is mandatory",
+  })
   @IsBoolean()
   mandatory: boolean;
 
-  @ApiProperty({ example: true, description: 'Whether the discount is active' })
+  @ApiProperty({ example: true, description: "Whether the discount is active" })
   @IsBoolean()
   isActive: boolean;
 
@@ -40,29 +63,26 @@ export class CreateGeneralDiscountDto {
   productId: string;
 
   @ApiProperty({ example: "d2a1c3f4-9c45-41aa-bd21-6b234ddc123f" })
-  @IsUUID()
-  policyTypeId: string;
-
-
-
+  @IsArray()
+  @IsUUID("4", { each: true })
+  policyTypeId: string[];
 }
 
+export class UpdateGeneralDiscountDto extends PartialType(
+  CreateGeneralDiscountDto,
+) {}
 
-export class UpdateGeneralDiscountDto extends PartialType(CreateGeneralDiscountDto) { }
-
-export class ListDiscountDto extends PaginationDto{
- 
- @ApiProperty({  description: 'Product ID to map this coverage', required: false })
+export class ListDiscountDto extends PaginationDto {
+  @ApiProperty({
+    description: "Product ID to map this coverage",
+    required: false,
+  })
   @IsOptional()
   @IsUUID()
   productId: string;
 
-  @ApiProperty({  description: 'Policy type ID for mapping', required: false })
+  @ApiProperty({ description: "Policy type ID for mapping", required: false })
   @IsOptional()
   @IsUUID()
   policyTypeId: string;
- 
-
-
 }
-

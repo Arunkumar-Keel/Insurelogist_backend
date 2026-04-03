@@ -205,9 +205,11 @@ export class WorkflowExecutorService {
         return step.iRegistryId === workflowInstance.iRegistryId;
       });
 
+      console.log('filteredSteps', filteredSteps);
+
       if (filteredSteps.length === 0) {
         throw new Error('No steps found for selected insurer');
-      }
+      }      
 
       const orderedSteps = filteredSteps.sort((a: any, b: any) => {
         const orderA = a.stepOrder ?? Number.MAX_SAFE_INTEGER;

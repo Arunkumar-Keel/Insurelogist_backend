@@ -1413,7 +1413,7 @@ optional  string description = 2;
   bool mandatory = 5;
   bool isActive = 6;
   string productId = 7;
-  string policyTypeId = 8;
+  repeated string policyTypeIds = 8;
   RequestMetadata meta =9;
 }
 
@@ -1427,7 +1427,7 @@ optional  bool autoApply = 5;
 optional  bool mandatory = 6;
 optional  bool isActive = 7;
 optional   string productId = 8;
-optional  string policyTypeId = 9;
+repeated  string policyTypeIds = 9;
 optional  RequestMetadata meta =10;
 }
 
@@ -1482,9 +1482,9 @@ message GeneralCoverage {
   string updatedAt = 11;
  string coverageTypeId = 12;       
   string productId = 13;             
-  string policyTypeId = 14;         
+  repeated string policyTypeIds = 14;         
   Product product = 15;
-  PolicyType policyType = 16;
+  repeated PolicyType policyTypes = 16;
 }
 message CoverageType {
   string id = 1;
@@ -1520,12 +1520,13 @@ message GeneralDiscount {
   string createdAt = 10;
   string updatedAt = 11;
   string productId = 12;
-  string policyTypeId = 13;
+  repeated string policyTypeIds = 13;
   Product product = 14;
-  PolicyType policyType = 15;
+  repeated PolicyType policyTypes = 15;
 }
 
 // Request messages
+
 message CreateGeneralDiscountRequest {
   string name = 1;
   optional string description = 2;
@@ -1534,7 +1535,7 @@ message CreateGeneralDiscountRequest {
   bool mandatory = 5;
   bool isActive = 6;
   string productId = 7;
-  string policyTypeId = 8;
+  repeated string policyTypeIds = 8;
   RequestMetadata meta =9;
 
 }
@@ -1548,6 +1549,7 @@ message UpdateGeneralDiscountRequest {
  optional  bool mandatory = 6;
  optional bool isActive = 7;
  optional RequestMetadata meta =8;
+ repeated string policyTypeIds = 9;
 
 }
 
