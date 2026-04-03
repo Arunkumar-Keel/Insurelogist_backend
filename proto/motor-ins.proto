@@ -153,7 +153,7 @@ service MotorInsuranceService {
   // Previous insurers
   rpc CreateInsurerPreviousInsurer(CreateInsurerPreviousInsurerRequest) returns (InsurerPreviousInsurerResponse);
   rpc GetInsurerPreviousInsurer(GetInsurerPreviousInsurerRequest) returns (InsurerPreviousInsurerResponse);
-  rpc GetInsurerPreviousInsurerByInsurerIds(GetInsurerPreviousInsurerByInsurerIdsRequest) returns (InsurerPreviousInsurerResponse);
+  rpc GetInsurerPreviousInsurerByInsurerIds(GetInsurerPreviousInsurerByInsurerIdsRequest) returns (InsurerPreviousInsurer);
   rpc ListInsurerPreviousInsurers(ListPaginationRequest) returns (ListInsurerPreviousInsurerResponse);
   rpc UpdateInsurerPreviousInsurer(UpdateInsurerPreviousInsurerRequest) returns (InsurerPreviousInsurerResponse);
   rpc DeleteInsurerPreviousInsurer(DeleteInsurerPreviousInsurerRequest) returns (Empty);
