@@ -272,15 +272,15 @@ export async function resolveBySourceType(
           const resolvedParts: Record<string, any> = {};
 
           for (const source of config.sources) {
-            const rows = Array.isArray(resolver.params)
-  ? buildParamRows(
-      resolver.params,
-      resolver.payloadKeys,     // ✅ NEW
-      resolver.payloadKey,      // (optional fallback)
-      contextData,
-      inputValue
-    )
-  : [{}];
+         const rows = Array.isArray(source.resolver.params)
+    ? buildParamRows(
+        source.resolver.params,
+        source.resolver.payloadKeys,
+        source.resolver.payloadKey,
+        contextData,
+        inputValue,
+      )
+    : [{}];
 
             const rowResults: any[] = [];
             for (const row of rows) {
