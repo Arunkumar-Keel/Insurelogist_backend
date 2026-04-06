@@ -4,6 +4,7 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { ConfigService } from '@nestjs/config';
 import { KeyRotationJob } from './jobs/key-rotation.job';
+import { SessionKeyCleanupJob } from './jobs/session-key-cleanup.job';
 import { ScheduledJobService } from './services/scheduled-job.service';
 
 /**
@@ -23,13 +24,14 @@ export class SchedulerService implements OnModuleInit {
   constructor(
     private readonly configService: ConfigService,
     private readonly keyRotationJob: KeyRotationJob,
+    private readonly sessionKeyCleanupJob: SessionKeyCleanupJob,
     private readonly scheduledJobService: ScheduledJobService,
   ) {
     this.isProduction = this.configService.get('NODE_ENV') === 'production';
   }
 
   async onModuleInit() {
-     console.log('triggering manually');
+    console.log('triggering manually');
     //  await this.triggerKeyRotationManually('7f3a9d2e-4c81-4a6e-9b72-2e3f8c9d1a54'); // Example authConfigId for testing
     await this.initializeScheduledJobs();
   }
@@ -85,21 +87,25 @@ export class SchedulerService implements OnModuleInit {
 
       switch (job.jobType) {
         case 'key_rotation':
-          // Execute key rotation for any insurer
+        case 'current_key_exchange':
+        case 'next_key_exchange': {
+          let type: 'current' | 'next' | 'full' = 'full';
+          if (job.jobType === 'current_key_exchange') type = 'current';
+          else if (job.jobType === 'next_key_exchange') type = 'next';
+
           await this.keyRotationJob.execute(
             job.targetAuthConfigId,
             job.id,
+            type,
           );
           break;
+        }
 
-        // Future job types can be added here:
-        // case 'policy_sync':
-        //   await this.policySyncJob.execute(job.targetApiRegistryId, job.id);
-        //   break;
-        //
-        // case 'daily_report':
-        //   await this.reportJob.execute(job.jobConfig, job.id);
-        //   break;
+        case 'session_key_cleanup': {
+          const retentionHours = job.jobConfig?.retentionHours || 24;
+          await this.sessionKeyCleanupJob.execute(job.id, retentionHours);
+          break;
+        }
 
         default:
           this.logger.warn(`Unknown job type: ${job.jobType}`, {
@@ -117,7 +123,7 @@ export class SchedulerService implements OnModuleInit {
       await this.scheduledJobService.updateJobStatus(job.id, {
         lastRunStatus: 'failed',
         lastErrorMessage: error.message,
-        nextRunAt: this.calculateNextRun(job.scheduleExpression),
+        nextRunAt: this.scheduledJobService.calculateNextRun(job.scheduleExpression),
       });
     }
   }
@@ -128,34 +134,47 @@ export class SchedulerService implements OnModuleInit {
 
   /**
    * Initialize scheduled jobs in database
-   * 
-   * This can be called on startup or via admin API
-   * Jobs can be added/removed without code changes
    */
   private async initializeScheduledJobs() {
     try {
-      // Initialize from environment variable (backward compatibility)
       const ghiAuthConfigId = this.configService.get('GHI_AUTH_CONFIG_ID');
 
       if (ghiAuthConfigId) {
-        this.logger.log('Initializing GHI key rotation job from environment');
-        
+        this.logger.log('Initializing GHI key rotation jobs from environment');
+
+        // 1. Current Key Exchange (5:05 AM / 12:05 AM)
         await this.scheduledJobService.createOrUpdateJob({
-          jobName: 'GHI Daily Key Rotation',
-          jobType: 'key_rotation',
+          jobName: 'GHI Current Key Exchange',
+          jobType: 'current_key_exchange',
           scheduleExpression: this.isProduction ? '5 0 * * *' : '5 5 * * *',
           targetAuthConfigId: ghiAuthConfigId,
-          jobConfig: {
-            insurerName: 'GHI',
-            timezone: 'UTC',
-            notifyOnFailure: true,
-            notificationChannels: ['email', 'slack'],
-          },
+          jobConfig: { insurerName: 'GHI', timezone: 'UTC' },
           maxRetries: 3,
         });
 
-        this.logger.log('GHI key rotation job initialized');
+        // 2. Next Key Exchange (6:05 AM / 1:05 AM)
+        await this.scheduledJobService.createOrUpdateJob({
+          jobName: 'GHI Next Key Exchange',
+          jobType: 'next_key_exchange',
+          scheduleExpression: this.isProduction ? '5 1 * * *' : '5 6 * * *',
+          targetAuthConfigId: ghiAuthConfigId,
+          jobConfig: { insurerName: 'GHI', timezone: 'UTC' },
+          maxRetries: 3,
+        });
+
+        this.logger.log('GHI key rotation jobs initialized');
       }
+
+      // 3. Session Key Cleanup (Midnight Daily)
+      await this.scheduledJobService.createOrUpdateJob({
+        jobName: 'Database Session Key Cleanup',
+        jobType: 'session_key_cleanup',
+        scheduleExpression: '0 0 * * *', // Daily at 00:00 (Midnight)
+        jobConfig: { retentionHours: 24 },
+        maxRetries: 1,
+      });
+
+      this.logger.log('Scheduled jobs initialization complete');
 
       // TODO: Load additional jobs from database
       // This allows adding new insurers without code changes:
@@ -284,24 +303,4 @@ export class SchedulerService implements OnModuleInit {
   // HELPERS
   // ────────────────────────────────────────────────────────────────────────
 
-  private calculateNextRun(cronExpression: string): Date {
-    const now = new Date();
-    const nextRun = new Date(now);
-
-    // Parse cron expression (assuming format: "minute hour * * *")
-    const parts = cronExpression.split(' ');
-    if (parts.length < 5) {
-      // Invalid cron, default to tomorrow at same time
-      nextRun.setDate(nextRun.getDate() + 1);
-      return nextRun;
-    }
-
-    const [minute, hour] = parts;
-
-    // Set next run to tomorrow at specified time
-    nextRun.setDate(nextRun.getDate() + 1);
-    nextRun.setUTCHours(parseInt(hour, 10), parseInt(minute, 10), 0, 0);
-
-    return nextRun;
-  }
 }

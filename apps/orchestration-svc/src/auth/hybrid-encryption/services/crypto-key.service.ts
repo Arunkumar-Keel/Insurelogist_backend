@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { ResponseFactory } from '@app/shared';
 import * as crypto from 'crypto';
@@ -35,6 +36,7 @@ export class CryptoKeyService {
   constructor(
     private readonly repo: RepositoryService,
     private readonly cryptoTransform: CryptoTransformService,
+    private readonly configService: ConfigService,
   ) {}
 
   // ─────────────────────────────────────────────────────────────────────
@@ -70,18 +72,18 @@ export class CryptoKeyService {
   /** Store a key in the vault. */
   async storeKey(params: StoreKeyParams): Promise<unknown> {
     try {
-      // TODO: encrypt keyMaterial at rest before storing in production:
-      // const encryptedKey = this.cryptoTransform.encryptAES(
-      //   params.keyMaterial,
-      //   process.env.KEY_ENCRYPTION_SECRET,
-      // );
+      const secret = this.configService.get('CRYPTO_KEY_ENCRYPTION_SECRET');
+      
+      const keyMaterialToStore = secret 
+        ? this.cryptoTransform.encryptAES(params.keyMaterial, secret)
+        : params.keyMaterial;
 
       const key = await this.repo.create('cryptoKeyStore', {
         authConfigId: params.authConfigId,
         keyOwner: params.keyOwner,
         keyType: params.keyType,
         keyRole: params.keyRole,
-        keyMaterial: params.keyMaterial, // TODO: use encryptedKey in production
+        keyMaterial: keyMaterialToStore,
         validFrom: params.validFrom,
         validUntil: params.validUntil,
         metadata: params.metadata ?? {},
@@ -93,7 +95,7 @@ export class CryptoKeyService {
         keyId: (key as any).id,
         keyOwner: params.keyOwner,
         keyRole: params.keyRole,
-        keyType: params.keyType,
+        encrypted: !!secret,
       });
 
       return key;
@@ -119,10 +121,8 @@ export class CryptoKeyService {
     keyRole: KeyRole,
     keyType: KeyType,
   ): Promise<unknown | null> {
-      const now = new Date();
-
     try {
-      const key = await this.repo.findFirst('cryptoKeyStore', {
+      const key: any = await this.repo.findFirst('cryptoKeyStore', {
         authConfigId,
         keyOwner,
         keyRole,
@@ -130,21 +130,24 @@ export class CryptoKeyService {
         isActive: true,
         isDeleted: false,
       });
-        // validFrom: { lte: new Date() },
-
-      console.log('keykeykey', key);
-      
 
       if (!key) {
         this.logger.warn('Key not found', { authConfigId, keyOwner, keyRole, keyType });
         return null;
       }
 
-      // TODO: decrypt keyMaterial in production:
-      // key.keyMaterial = this.cryptoTransform.decryptAES(
-      //   key.keyMaterial,
-      //   process.env.KEY_ENCRYPTION_SECRET,
-      // );
+      const secret = this.configService.get('CRYPTO_KEY_ENCRYPTION_SECRET');
+      if (secret && key.keyMaterial.includes(':')) {
+        try {
+          key.keyMaterial = this.cryptoTransform.decryptAES(key.keyMaterial, secret);
+        } catch (error) {
+          this.logger.error('Failed to decrypt key material', {
+            keyId: key.id,
+            error: error.message,
+          });
+          return null;
+        }
+      }
 
       this.logger.debug('Key retrieved successfully', {
         keyId: (key as any).id,
@@ -259,7 +262,7 @@ export class CryptoKeyService {
 
     // Archive the previous key (A/X)
     if (previousKey) {
-      await this.repo.update('cryptoKeyStore', (previousKey as any).id, {
+      await this.repo.update('cryptoKeyStore', { id: (previousKey as any).id }, {
         validUntil: now,
         isActive: false,
         metadata: {
@@ -272,7 +275,7 @@ export class CryptoKeyService {
 
     // Current → Previous (B→A or Y→X)
     if (currentKey) {
-      await this.repo.update('cryptoKeyStore', (currentKey as any).id, {
+      await this.repo.update('cryptoKeyStore', { id: (currentKey as any).id }, {
         keyRole: 'previous',
       });
       this.logger.debug(`Rotated current → previous ${keyType}: ${(currentKey as any).id}`);
@@ -282,7 +285,7 @@ export class CryptoKeyService {
     // Use pending_current if it exists (from key exchange), otherwise use next
     const newCurrentKey = pendingCurrentKey || nextKey;
     if (newCurrentKey) {
-      await this.repo.update('cryptoKeyStore', (newCurrentKey as any).id, {
+      await this.repo.update('cryptoKeyStore', { id: (newCurrentKey as any).id }, {
         keyRole: 'current',
       });
       this.logger.debug(`Rotated next → current ${keyType}: ${(newCurrentKey as any).id}`);
@@ -290,7 +293,7 @@ export class CryptoKeyService {
 
     // Pending_next → Next (if exists)
     if (pendingNextKey) {
-      await this.repo.update('cryptoKeyStore', (pendingNextKey as any).id, {
+      await this.repo.update('cryptoKeyStore', { id: (pendingNextKey as any).id }, {
         keyRole: 'next',
       });
       this.logger.debug(`Rotated pending_next → next ${keyType}: ${(pendingNextKey as any).id}`);
