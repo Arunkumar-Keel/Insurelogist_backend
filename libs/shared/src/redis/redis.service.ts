@@ -40,6 +40,18 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     return this.client.del(key);
   }
 
+async sadd(key: string, value: string, ttl?: number): Promise<void> {
+  if (!this.isConnected) return;
+  await this.client.sadd(key, value);
+  if (ttl) await this.client.expire(key, ttl);
+}
+
+async sismember(key: string, value: string): Promise<boolean> {
+  if (!this.isConnected) return false;
+  const result = await this.client.sismember(key, value);
+  return result === 1;
+}
+
   onModuleDestroy() {
     this.client?.quit();
   }

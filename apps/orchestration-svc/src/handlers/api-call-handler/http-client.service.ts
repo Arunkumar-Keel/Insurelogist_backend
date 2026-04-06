@@ -915,14 +915,22 @@ private async executeRestRequest(
     });
 
     try {
-      const authConfigId: any = endpoint.authConfig?.authConfigId;
+          const normalizedAuthConfig = this.normalizeAuthConfig(endpoint.authConfig);
+
+      const authConfigId = normalizedAuthConfig?.authConfigId;
+ console.log('normalizedAuthConfig', normalizedAuthConfig);
+    console.log('authConfigId', authConfigId);
+
+      
       if (!authConfigId) {
         ResponseFactory.validationError(
           [{ code: "AUTH_CONFIG_MISSING", message: "Auth config ID is required for hybrid auth" }],
           "Invalid authentication configuration"
         );
       }
-
+      console.log('Hybrid Auth Config ID:', authConfigId);
+      
+      
       const { headers: authHeaders, encryptedPayload } =
         await this.hybridAuthService.getAuthHeaders(authConfigId, data);
 
@@ -965,8 +973,11 @@ private async executeRestRequest(
     validateStatus: () => true,
   };
 
+  console.log('configconfigconfigconfigconfigconfigconfig', config);
+  
+
   if (["POST", "PUT", "PATCH"].includes(method)) {
-    config.data = data;
+  config.data = isHybridAuth ? requestBody : data;  
   } else if (method === "GET") {
     config.params = data;
   }
@@ -989,7 +1000,10 @@ private async executeRestRequest(
       );
   
       const response = await axios(config);
-      
+
+      console.log('responseresponseeeeeeeeeeeee', response);
+      console.log('response.data', response.data);
+
       // ✅ 1. Shriram Invalid Request retry — BEFORE all other checks
       if (
         response.status === 200 &&

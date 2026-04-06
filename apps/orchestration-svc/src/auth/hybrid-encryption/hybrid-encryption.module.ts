@@ -8,6 +8,7 @@ import { HybridAuthService  } from './services/hybrid-auth.service';
 import { TransformerModule } from '@app/shared/data-transformers/transforms.module';
 import { CryptoTransformService } from '@app/shared/data-transformers/crypto-transform.service';
 import { JwtModule } from '@nestjs/jwt';
+import { RedisModule } from '@app/shared/redis/redis.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { JwtModule } from '@nestjs/jwt';
     GrpcValidationModule,
     forwardRef(() => TransformerModule),
     JwtModule.register({}),
+    RedisModule
   ],
   providers: [
     CryptoKeyService,

@@ -7,6 +7,7 @@ import axios from "axios";
 
 import { CryptoKeyService } from "./crypto-key.service";
 import { EncryptionService } from "./encryption.service";
+import { RedisService } from "@app/shared/redis/redis.service";
 
 interface AuthHeaders {
   headers: Record<string, string>;
@@ -57,6 +58,7 @@ export class HybridAuthService {
     private readonly cryptoKeyService: CryptoKeyService,
     private readonly encryptionService: EncryptionService,
     private readonly configService: ConfigService,
+    private readonly redisService: RedisService,
   ) {}
 
   // ─────────────────────────────────────────────────────────────────────
@@ -166,6 +168,18 @@ export class HybridAuthService {
     return defaultValue;
   }
 
+
+  private getMidnightTtlSeconds(): number {
+  const now = new Date();
+  const midnight = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+    0, 0, 0, 0,
+  );
+  return Math.floor((midnight.getTime() - now.getTime()) / 1000);
+}
+
   // ─────────────────────────────────────────────────────────────────────
   // PUBLIC API - Configuration-driven (works for any insurer)
   // ─────────────────────────────────────────────────────────────────────
@@ -220,6 +234,8 @@ export class HybridAuthService {
         JSON.stringify(payload),
         apiKeyData.plainApiKey,
       );
+
+       console.log('encryptedPayload', encryptedPayload);
 
       // Step 6: Generate checkSum (if required by insurer)
       const checkSum =
@@ -463,58 +479,110 @@ export class HybridAuthService {
     return headers;
   }
 
-// In-memory cache: one entry per authConfigId
-// Key changes automatically when the 20-min time block changes
-private readonly apiKeyCache = new Map<string, {
-  plainApiKey: string;
-  apiKeyHash: string;
-  timeBlock: string; 
-}>();
+private getCurrentTimeBlock(): string {
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const hh = String(now.getHours()).padStart(2, '0');
+  const block = String(Math.floor(now.getMinutes() / 20) * 20).padStart(2, '0');
+  return `${yyyy}${mm}${dd}-${hh}${block}`;
+}
+
+// Seconds remaining in current 20-min block
+private getTimeBlockTtlSeconds(): number {
+  const now = new Date();
+  const minutesIntoBlock = now.getMinutes() % 20;
+  const secondsIntoBlock = minutesIntoBlock * 60 + now.getSeconds();
+  return 20 * 60 - secondsIntoBlock; // remaining seconds in this block
+}
 
 
 private async getApiKey(
   authConfig: AuthConfig,
 ): Promise<{ plainApiKey: string; apiKeyHash: string }> {
 
-  // Calculate current 20-min time block (same logic as generateRandomApiKey)
-  const now = new Date();
-  const roundedMinutes = Math.floor(now.getMinutes() / 20) * 20;
-  const currentTimeBlock = 
-    `${now.getFullYear()}` +
-    `${String(now.getMonth() + 1).padStart(2, '0')}` +
-    `${String(now.getDate()).padStart(2, '0')}` +
-    `${String(now.getHours()).padStart(2, '0')}` +
-    `${String(roundedMinutes).padStart(2, '0')}`;
+  const today      = new Date().toISOString().slice(0, 10).replace(/-/g, ''); // "20260405"
+  const timeBlock  = this.getCurrentTimeBlock(); // "20260405-0920"
 
-  const cached = this.apiKeyCache.get(authConfig.id);
+  // Active key for THIS 20-min block — auto-expires when block ends
+  const activeKey     = `hybrid_api_key:active:${authConfig.id}:${timeBlock}`;
 
-  if (cached && cached.timeBlock === currentTimeBlock) {
-    // Same 20-min block → reuse key
-    this.logger.debug(`Reusing apiKey for block ${currentTimeBlock}`, {
+  // Set of ALL keys used today — expires at midnight, prevents repeats
+  const usedKeysSetKey = `hybrid_api_key:used:${authConfig.id}:${today}`;
+
+  const blockTtl    = this.getTimeBlockTtlSeconds();   // TTL for active key
+  const midnightTtl = this.getMidnightTtlSeconds();    // TTL for used-keys set
+
+  // ── 1. Return cached key for this time block if present ─────────────
+  const cached = await this.redisService.get(activeKey);
+  if (cached) {
+    const parsed = JSON.parse(cached);
+    this.logger.debug('Reusing active apiKey for current 20-min block', {
       insurerName: authConfig.insurerName,
+      timeBlock,
+      expiresInSeconds: blockTtl,
     });
-    return { plainApiKey: cached.plainApiKey, apiKeyHash: cached.apiKeyHash };
+    return { plainApiKey: parsed.plainApiKey, apiKeyHash: parsed.apiKeyHash };
   }
 
-  // New 20-min block → generate new key
-  this.logger.debug(
-    cached
-      ? `20-min block changed (${cached.timeBlock} → ${currentTimeBlock}) — generating new apiKey`
-      : `No cached apiKey — generating new apiKey for block ${currentTimeBlock}`,
-    { insurerName: authConfig.insurerName }
+  // ── 2. Generate a key not used today ────────────────────────────────
+  let plainApiKey: string;
+  let attempts = 0;
+  const maxAttempts = 10;
+
+  do {
+    plainApiKey = this.encryptionService.generateRandomApiKey();
+    attempts++;
+
+    const alreadyUsed = await this.redisService.sismember(usedKeysSetKey, plainApiKey);
+    if (!alreadyUsed) break;
+
+    this.logger.warn(
+      `Generated duplicate apiKey on attempt ${attempts}, retrying...`,
+      { insurerName: authConfig.insurerName },
+    );
+
+    if (attempts >= maxAttempts) {
+      throw new Error('Failed to generate unique apiKey after max attempts');
+    }
+  } while (true);
+
+  const apiKeyHash  = this.encryptionService.hashApiKey(plainApiKey);
+  const generatedAt = new Date().toISOString();
+
+  // ── 3. Cache as active for this block only (expires when block ends) ─
+  await this.redisService.set(
+    activeKey,
+    JSON.stringify({ plainApiKey, apiKeyHash, generatedAt, timeBlock }),
+    blockTtl,
   );
 
-  const plainApiKey = this.encryptionService.generateRandomApiKey();
-  const apiKeyHash  = this.encryptionService.hashApiKey(plainApiKey);
+  // ── 4. Track in used-keys Set till midnight (no repeats today) ───────
+  await this.redisService.sadd(usedKeysSetKey, plainApiKey, midnightTtl);
 
-  this.apiKeyCache.set(authConfig.id, {
-    plainApiKey,
-    apiKeyHash,
-    timeBlock: currentTimeBlock,
+  this.logger.log('New apiKey generated for 20-min block', {
+    insurerName: authConfig.insurerName,
+    timeBlock,
+    generatedAt,
+    blockTtlSeconds: blockTtl,
+    attempts,
   });
 
   return { plainApiKey, apiKeyHash };
 }
+
+// Invalidate only the CURRENT block's key (e.g. on auth failure)
+// Used-keys Set is untouched → old key will never repeat
+async invalidateApiKey(authConfigId: string): Promise<void> {
+  const timeBlock  = this.getCurrentTimeBlock();
+  const activeKey  = `hybrid_api_key:active:${authConfigId}:${timeBlock}`;
+  await this.redisService.del(activeKey);
+  this.logger.log(
+    `Active apiKey invalidated for block ${timeBlock} (${authConfigId}) — next request generates fresh unique key`,
+  );
+}
+
 
   // ─────────────────────────────────────────────────────────────────────
   // DAILY KEY ROTATION - Generic for any insurer
@@ -612,12 +680,12 @@ private async getApiKey(
 
       // Step 5: Wait configured time
       const delayMs = authConfig.keyRotationConfig?.delayBetweenCallsMs || 3000;
-      this.logger.log(`⏳ Waiting ${delayMs}ms before next key exchange...`);
+      this.logger.log(`Waiting ${delayMs}ms before next key exchange...`);
       await this.sleep(delayMs);
 
       // Step 6: Exchange next keys
       this.logger.log(
-        `📞 Calling ${authConfig.insurerName} getNextPubKey API…`,
+        `Calling ${authConfig.insurerName} getNextPubKey API…`,
       );
       const nextResult = await this.exchangeNextPublicKey(
         authConfig,
@@ -626,10 +694,10 @@ private async getApiKey(
       if (!nextResult.success) {
         throw new Error(`getNextPubKey failed: ${nextResult.error}`);
       }
-      this.logger.log("✅ Next key exchange completed");
+      this.logger.log("Next key exchange completed");
 
       // Step 7: Rotate keys in database
-      this.logger.log("🔄 Rotating keys in database...");
+      this.logger.log("Rotating keys in database...");
       await Promise.all([
         this.cryptoKeyService.rotateKeys(authConfigId, "self"),
         this.cryptoKeyService.rotateKeys(authConfigId, "provider"),
@@ -639,7 +707,7 @@ private async getApiKey(
         "═══════════════════════════════════════════════════════",
       );
       this.logger.log(
-        `✅ Daily key rotation completed for ${authConfig.insurerName}`,
+        `Daily key rotation completed for ${authConfig.insurerName}`,
       );
       this.logger.log(
         "═══════════════════════════════════════════════════════",
@@ -654,7 +722,7 @@ private async getApiKey(
       this.logger.error(
         "═══════════════════════════════════════════════════════",
       );
-      this.logger.error("❌ Daily key rotation failed", {
+      this.logger.error("Daily key rotation failed", {
         authConfigId,
         error: error.message,
         stack: error.stack,
@@ -700,7 +768,7 @@ private async getApiKey(
         logLabel: "getCurrentPubKey",
       });
     } catch (error) {
-      this.logger.error("❌ getCurrentPubKey failed", {
+      this.logger.error("getCurrentPubKey failed", {
         error: error.message,
         stack: error.stack,
       });
@@ -796,6 +864,13 @@ private async getApiKey(
       JSON.stringify({ publicKey: publicKeyBase64 }),
       plainApiKey,
     );
+    console.log('=== KEY ROTATION REQUEST ===');
+console.log('plainApiKey:', plainApiKey);
+console.log('encryptedPayload:', encryptedPayload);
+console.log('request body:', JSON.stringify({
+  requestData: { encryptedData: encryptedPayload }
+}, null, 2));
+console.log('============================');
     const checkSum = this.encryptionService.generateCheckSum(
       plainApiKey,
       encryptedPayload,
@@ -815,7 +890,16 @@ private async getApiKey(
       insurerName: authConfig.insurerName,
     });
 
-    console.log("headersheadersheadersheaders", headers);
+console.log(`=== FULL CURL ===
+curl -X POST '${endpoint}' \\
+  -H 'Content-Type: application/json' \\
+  -H 'Authorization: ${headers['Authorization']}' \\
+  -H 'apiKey: ${headers['apiKey']}' \\
+  -H 'checkSum: ${headers['checkSum']}' \\
+  -H 'GH-CLIENT-CONTEXT: ${headers['GH-CLIENT-CONTEXT']}' \\
+  -H 'requestUID: ${headers['requestUID']}' \\
+  -d '${JSON.stringify({ requestData: { encryptedData: encryptedPayload } })}'
+=================`);
 
     let response: any;
     try {
@@ -831,6 +915,8 @@ private async getApiKey(
         errorMessage: error.message,
         errorCause: error.cause?.message,
         response: error.response?.status,
+      responseBody: error.response?.data,      
+      responseHeaders: error.response?.headers, 
       });
       throw error;
     }

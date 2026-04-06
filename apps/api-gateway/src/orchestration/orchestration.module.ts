@@ -10,6 +10,7 @@ import { WorkFlowStepDependencyModule } from "./workFlow-stepDependency/workflow
 import { StatusModule } from "./status/status.module";
 import { WorkFlowOrchestratorModule } from "./orchestrator/workFlowOrchestrator.module";
 import { VaahanModule } from "./vaahan/vaahan.module";
+import { SchedulerModule } from "./scheduler/scheduler.module";
 
 @Module({
   imports: [    
@@ -23,8 +24,8 @@ import { VaahanModule } from "./vaahan/vaahan.module";
     WorkFlowStepDependencyModule,
     StatusModule,
     WorkFlowOrchestratorModule,
-    VaahanModule
-    
+    VaahanModule,
+    SchedulerModule
   ],
 })
 export class OrchestrationModule {}
