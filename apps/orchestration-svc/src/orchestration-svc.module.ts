@@ -36,7 +36,7 @@ import { SchedulerModule } from './scheduler/scheduler.module';
     StatusModule,
     PrismaModule,
     VaahanModule,
-    SchedulerModule, // ← Initialize scheduler
+    SchedulerModule,
     GrpcHealthModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({

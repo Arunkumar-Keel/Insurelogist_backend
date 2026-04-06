@@ -6,6 +6,7 @@ import { ScheduledJobService } from './services/scheduled-job.service';
 import { SchedulerService } from './scheduler.service';
 import { HybridEncryptionModule } from '../auth/hybrid-encryption/hybrid-encryption.module';
 import { PrismaModule } from '../prisma/prisma.module';
+import { SchedulerGrpcController } from './scheduler.controller';
 
 
 @Module({
@@ -15,12 +16,14 @@ import { PrismaModule } from '../prisma/prisma.module';
   ],
   providers: [
     SchedulerService,         
-    KeyRotationJob,            // Generic key rotation job
-    ScheduledJobService,       // Job management service
+    KeyRotationJob,           
+    ScheduledJobService,
   ],
   exports: [
     SchedulerService,
     ScheduledJobService,
   ],
+    controllers: [SchedulerGrpcController],
+  
 })
 export class SchedulerModule {}

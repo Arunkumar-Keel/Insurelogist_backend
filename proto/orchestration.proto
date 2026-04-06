@@ -74,6 +74,7 @@ rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (W
   rpc ExecuteWorkflowStep(ExecuteStepRequest) returns (ExecuteStepResponse);
 
  rpc GetVaahanByVehicleNo(getVaahan) returns (GetRcVehicleResponse);
+ rpc TriggerKeyRotation (TriggerKeyRotationRequest) returns (TriggerKeyRotationResponse);
 
 }
 
@@ -1378,4 +1379,13 @@ message IsWorkflowCompleteResponse {
 
 message getVaahan{
   string vehicleno=1;
+}
+
+message TriggerKeyRotationRequest {
+  string auth_config_id = 1;
+}
+
+message TriggerKeyRotationResponse {
+  bool success = 1;
+  string message = 2;
 }
