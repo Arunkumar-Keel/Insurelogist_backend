@@ -25,7 +25,7 @@ export class GeneralDiscountService {
   ) {}
 
   private mapDiscount(item: any) {
-    console.log(item,"item")
+    console.log(item, "item");
     return {
       id: item?.id,
       name: item?.name,
@@ -39,7 +39,7 @@ export class GeneralDiscountService {
       createdAt: item?.createdAt,
       updatedAt: item?.updatedAt,
       productId: item?.productId,
-      policyTypeId: item?.policyTypeId ?? [],
+      policyTypeIds: item?.policyTypeIds ?? [],
       product: item?.product
         ? {
             id: item?.product?.id,
@@ -59,7 +59,7 @@ export class GeneralDiscountService {
       //   id: item?.policyType?.id,
       //   keyName: item?.policyType?.keyName
       // } : null
-      policyType: item?.policyType ?? [],
+      policyTypes: item?.policyTypes ?? [],
     };
   }
 
@@ -86,14 +86,27 @@ export class GeneralDiscountService {
     const mapping: any[] = rawAddon?.productMappings ?? [];
     const mappingOne = rawAddon?.productMappings[0];
 
-    console.log(mappingOne,"mappingOne")
+    console.log(mappingOne, "mappingOne");
 
     return {
       ...rawAddon,
       productId: mappingOne?.productId ?? null,
 
       product: mappingOne?.product ?? null,
-      policyType: mappingOne?.policyType ?? null,
+      policyTypes: Object.values(
+        mapping.reduce(
+          (acc, m) => {
+            if (m.policyType && !acc[m.policyType.id]) {
+              acc[m.policyType.id] = {
+                id: m.policyType.id,
+                keyName: m.policyType.keyName,
+              };
+            }
+            return acc;
+          },
+          {} as Record<string, any>,
+        ),
+      ),
 
       // policyTypeId: mapping?.policyTypeId ?? null,
 
@@ -112,7 +125,9 @@ export class GeneralDiscountService {
       //   ),
       // ),
 
-      policyTypeIds: [...new Set(mapping.map((m) => m.policyTypeId))],
+      policyTypeIds: [
+        ...new Set(mapping.map((m) => m.policyTypeId).filter(Boolean)),
+      ],
     };
   }
 
@@ -484,30 +499,35 @@ export class GeneralDiscountService {
         : [];
 
       const items = discounts.map((discount) => {
-        const mapping = mappings.find((m) => m.discountId === discount.id);
-        const product = mapping
-          ? products.find((p) => p.id === mapping.productId)
+        const discountMappings = mappings.filter(
+          (m) => m.discountId === discount.id,
+        );
+        const firstMapping = discountMappings[0];
+        const product = firstMapping
+          ? (products.find((p) => p.id === firstMapping.productId) ?? null)
           : null;
-        const policyType = mapping
-          ? policyTypes.find((p) => p.id === mapping.policyTypeId)
-          : null;
-
-          console.log(policyType,"policyTypes",policyTypeId);
-          
+        const discountPolicyTypes = discountMappings
+          .map((m) => policyTypes.find((p) => p.id === m.policyTypeId))
+          .filter(Boolean);
+        const uniquePolicyTypeIds = [
+          ...new Set(
+            discountMappings.map((m) => m.policyTypeId).filter(Boolean),
+          ),
+        ];
 
         return this.mapDiscount({
           ...discount,
-          productId: mapping?.productId ?? null,
-          policyTypeId: mapping?.policyTypeId ?? null,
+          productId: firstMapping?.productId ?? null,
+          policyTypeIds: uniquePolicyTypeIds,
           product,
-          policyType,
+          policyTypes: discountPolicyTypes,
         });
       });
 
       return {
         items,
         total,
-        currentPage: parsedPage,
+        page: parsedPage,
         totalPages: Math.ceil(total / parsedLimit),
         limit: parsedLimit,
       };
