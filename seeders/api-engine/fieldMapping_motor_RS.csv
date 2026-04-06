@@ -101,28 +101,187 @@ af0c38e0-0256-4f70-a65f-bb7893bbd02e,5603e707-d567-4ff5-a4a6-0e736645c67c,fb2170
   },
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-d7ac7f08-acc8-40ea-824d-94967f3f863c,0463d9d0-f46e-4607-9c4c-82717a0fe52d,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.typeOfCover,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""Bundled""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+d7ac7f08-acc8-40ea-824d-94967f3f863c,0463d9d0-f46e-4607-9c4c-82717a0fe52d,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.typeOfCover,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""conditions"": [
+    {
+      ""then"": ""Comprehensive"",
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""subProductKeyName"",
+          ""equals"": ""Private Car Product""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Rollover""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Comprehensive""
+        }
+      ]
+    },
+    {
+      ""then"": ""standalone"",
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""subProductKeyName"",
+          ""equals"": ""Private Car Product""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Rollover""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Standalone Own Damage""
+        }
+      ]
+    },
+    {
+      ""then"": ""LiabilityOnly"",
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""subProductKeyName"",
+          ""equals"": ""Private Car Product""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Rollover""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Third Party Liability""
+        }
+      ]
+    },
+    {
+      ""then"": ""Comprehensive"",
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""subProductKeyName"",
+          ""equals"": ""Private Car Product""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Rollover""
+        }
+      ]
+    },
+    {
+      ""then"": ""Bundled"",
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""subProductKeyName"",
+          ""equals"": ""Private Car Product""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""New Business""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Bundled Policy""
+        }
+      ]
+    },
+    {
+      ""then"": ""LiabilityOnly"",
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""subProductKeyName"",
+          ""equals"": ""Private Car Product""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""New Business""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Third Party Liability""
+        }
+      ]
+    },
+    {
+      ""then"": ""Bundled"",
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""subProductKeyName"",
+          ""equals"": ""Private Car Product""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""New Business""
+        }
+      ]
+    },
+    {
+      ""then"": """"
+    }
+  ],
+  ""sourceType"": ""CONDITIONAL_LOGIC""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 11142bb8-c119-4175-bcab-dde9848b6039,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.policyTerm,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 ca12ab25-72ef-46f8-b1d1-b1b830f1bb80,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.original_idv,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 99719768-fef7-4356-95d7-47fe2cd1b6cf,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.modify_your_idv,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 8c00e902-0fee-4088-ac00-b251d5a3eafe,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.modified_idv_value,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 39374414-f497-43b8-8539-4d4076acd0a6,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.vehicleRegisteredInTheNameOf,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""MASTER_TABLE_LOOKUP"",
-  ""resolver"": {
-    ""type"": ""GRPC"",
-    ""service"": ""motor_insurer"",
-    ""method"": ""GetInsurerKeyValueByPolicy"",
-    ""params"": [
-      ""clientId"",
-      ""gInsurerId""
-    ],
-    ""payloadKeys"": {
-      ""clientId"": ""baseKvsId"",
-      ""gInsurerId"": ""gInsurerId""
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""NOT_EXISTS"",
+      ""field"": ""clientTypeId"",
+      ""then"": ""Individual""
     },
-    ""responseKey"": ""code""
-  }
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": {
+        ""sourceType"": ""MASTER_TABLE_LOOKUP"",
+        ""default"": ""Individual"",
+        ""resolver"": {
+          ""type"": ""GRPC"",
+          ""method"": ""GetInsurerKeyValueByPolicy"",
+          ""params"": [
+            ""clientTypeId"",
+            ""gInsurerId""
+          ],
+          ""service"": ""motor_insurer"",
+          ""payloadKeys"": {
+            ""clientTypeId"": ""baseKvsId"",
+            ""gInsurerId"": ""gInsurerId""
+          },
+          ""responseKey"": ""code""
+        }
+      }
+    }
+  ]
+}
+ ","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 719e55f2-19b1-4440-91ad-5a097c528645,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.companyNameForCar,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 14c412db-532c-490b-9c8d-96cfebd46fac,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.isBiFuelKit,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""No ""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 3b7d7912-d21e-4fce-899c-c3439adadb8c,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.isBiFuelKitYes,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
