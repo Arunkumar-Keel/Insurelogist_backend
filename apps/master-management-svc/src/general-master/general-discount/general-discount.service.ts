@@ -25,6 +25,7 @@ export class GeneralDiscountService {
   ) {}
 
   private mapDiscount(item: any) {
+    console.log(item,"item")
     return {
       id: item?.id,
       name: item?.name,
@@ -85,29 +86,31 @@ export class GeneralDiscountService {
     const mapping: any[] = rawAddon?.productMappings ?? [];
     const mappingOne = rawAddon?.productMappings[0];
 
+    console.log(mappingOne,"mappingOne")
+
     return {
       ...rawAddon,
       productId: mappingOne?.productId ?? null,
 
       product: mappingOne?.product ?? null,
-      // policyType: mappingOne?.policyType ?? null,
+      policyType: mappingOne?.policyType ?? null,
 
       // policyTypeId: mapping?.policyTypeId ?? null,
 
-      policyType: Object.values(
-        mapping.reduce(
-          (acc, m) => {
-            if (m.policyType && !acc[m.policyType.id]) {
-              acc[m.policyType.id] = {
-                id: m.policyType.id,
-                keyName: m.policyType.keyName,
-              };
-            }
-            return acc;
-          },
-          {} as Record<string, any>,
-        ),
-      ),
+      // policyType: Object.values(
+      //   mapping.reduce(
+      //     (acc, m) => {
+      //       if (m.policyType && !acc[m.policyType.id]) {
+      //         acc[m.policyType.id] = {
+      //           id: m.policyType.id,
+      //           keyName: m.policyType.keyName,
+      //         };
+      //       }
+      //       return acc;
+      //     },
+      //     {} as Record<string, any>,
+      //   ),
+      // ),
 
       policyTypeIds: [...new Set(mapping.map((m) => m.policyTypeId))],
     };
@@ -300,6 +303,7 @@ export class GeneralDiscountService {
       }
 
       const response = this.mapDiscount(this.normalizeDiscount(discount));
+
       this.logger.info({ action: "GET_DISCOUNT_SUCCESS", discountId: id });
       if (meta?.authorization) {
         await this.auditHelper
@@ -487,6 +491,9 @@ export class GeneralDiscountService {
         const policyType = mapping
           ? policyTypes.find((p) => p.id === mapping.policyTypeId)
           : null;
+
+          console.log(policyType,"policyTypes",policyTypeId);
+          
 
         return this.mapDiscount({
           ...discount,
