@@ -210,42 +210,15 @@ export class EncryptionService {
   // ─────────────────────────────────────────────────────────────────────
   // API KEY HELPERS
   // ─────────────────────────────────────────────────────────────────────
-
-/**
- * Generate a random 32-character API key.
- * Format: YYYYMMDDHHM0 (12 chars, rounded to 20-min block) + 20 random chars = 32
- * 
- * Why this works:
- * - Time prefix (rounded to 20-min block) makes key naturally unique per 20-min window
- * - New block = new key automatically — no manual expiry tracking needed
- * - Random suffix ensures no collision within the same 20-min block
- * - After midnight date changes — full reset, keys can be "reused" as GHI allows
- */
 generateRandomApiKey(): string {
-  const PICKER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ~`@#$%^&*()- _0123456789!+={[]};:"\' <,>.?/\\|abcdefghijklmnopqrstuvwxyz';
+  const PICKER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ~`@#$%^&*()- _0123456789!+={[]};:\'"<,>.?/\\|abcdefghijklmnopqrstuvwxyz';
   
-  // Round current time down to nearest 20-min block
-  // e.g. 14:37 → 14:20, 14:55 → 14:40, 15:03 → 15:00
-  const now = new Date();
-  const minutes = now.getMinutes();
-  const roundedMinutes = Math.floor(minutes / 20) * 20; // 0, 20, or 40
-  
-  const YYYY = now.getFullYear();
-  const MM   = String(now.getMonth() + 1).padStart(2, '0');
-  const DD   = String(now.getDate()).padStart(2, '0');
-  const HH   = String(now.getHours()).padStart(2, '0');
-  const mm   = String(roundedMinutes).padStart(2, '0');
-  
-  const timePrefix = `${YYYY}${MM}${DD}${HH}${mm}`; // 12 chars e.g. 202603151420
-  
-  // 20 random chars from GHI picker
-  const randomBytes = crypto.randomBytes(20);
-  let randomSuffix = '';
-  for (let i = 0; i < 20; i++) {
-    randomSuffix += PICKER[randomBytes[i] % PICKER.length];
+  const randomBytes = crypto.randomBytes(32);
+  let key = '';
+  for (let i = 0; i < 32; i++) {
+    key += PICKER[randomBytes[i] % PICKER.length];
   }
-  
-  return timePrefix + randomSuffix; // 12 + 20 = 32 chars
+  return key;
 }
 
   /** SHA256 hash of an API key (for storage). */
