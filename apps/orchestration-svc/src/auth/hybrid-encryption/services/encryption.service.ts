@@ -211,14 +211,24 @@ export class EncryptionService {
   // API KEY HELPERS
   // ─────────────────────────────────────────────────────────────────────
 generateRandomApiKey(): string {
-  const PICKER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ~`@#$%^&*()- _0123456789!+={[]};:\'"<,>.?/\\|abcdefghijklmnopqrstuvwxyz';
+  // 1. Timestamp component (Base36) - Guaranteed unique per millisecond
+  // Typically 8-9 characters: "lnl3a4bd"
+  const timestamp = Date.now().toString(36); 
+
+  // 2. High-entropy random component
+  const randomLength = 32 - timestamp.length;
+  const randomBytes = crypto.randomBytes(randomLength);
   
-  const randomBytes = crypto.randomBytes(32);
-  let key = '';
-  for (let i = 0; i < 32; i++) {
-    key += PICKER[randomBytes[i] % PICKER.length];
+  // Use a clean but high-entropy character set
+  const PICKER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  
+  let randomPart = '';
+  for (let i = 0; i < randomLength; i++) {
+    randomPart += PICKER[randomBytes[i] % PICKER.length];
   }
-  return key;
+
+  // Result is exactly 32 characters, unique and efficient
+  return timestamp + randomPart;
 }
 
   /** SHA256 hash of an API key (for storage). */

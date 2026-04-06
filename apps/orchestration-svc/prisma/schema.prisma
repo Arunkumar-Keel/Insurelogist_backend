@@ -476,4 +476,18 @@ model CryptoKeyStore {
   @@map("crypto_key_store")
 }
 
+model ApiSessionKey {
+  id              String   @id @default(uuid())
+  authConfigId    String   @map("auth_config_id")
+  timeBlock       String?  @map("time_block")   // e.g. "20260405-0920"
+  plainApiKey     String   @map("plain_api_key")
+  apiKeyHash      String   @unique @map("api_key_hash")
+  createdAt       DateTime @default(now()) @map("created_at")
+  expiresAt       DateTime @map("expires_at")
+
+  @@index([authConfigId, timeBlock])
+  @@index([createdAt])
+  @@map("api_session_keys")
+}
+
 
