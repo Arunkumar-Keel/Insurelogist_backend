@@ -1011,7 +1011,8 @@ export class GeneralDiscountService {
         eventCategory: "DOMAIN",
       });
 
-      return this.mapDiscount(updatedDiscount);
+    const rawUpdate = await this.getRawDiscountById(id)
+    return this.mapDiscount(this.normalizeDiscount(rawUpdate))
     } catch (error) {
       this.logger.error(
         {
