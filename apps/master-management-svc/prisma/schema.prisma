@@ -462,7 +462,7 @@ model GeneralCoverage {
   productMappings GeneralProductCoverageMap[] @relation("CoverageProduct")
   coverageType    GeneralKeyValueStore        @relation("CoveragePolicyType", fields: [coverageTypeId], references: [id])
 
-  //@@unique([name, coverageTypeId, isDeleted])
+  // @@unique([name, coverageTypeId, isDeleted])
   @@index([coverageTypeId])
   @@index([isActive])
   @@index([isDeleted])

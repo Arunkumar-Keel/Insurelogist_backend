@@ -84,7 +84,7 @@ export class GeneralDiscountService {
 
      const { policyTypeId, ...restDto } = dto;
        const payload = { ...restDto, policyTypeIds: policyTypeId, meta };
-     return await firstValueFrom(this.grpcService.updateGeneralDiscount({ ...dto, meta }));
+     return await firstValueFrom(this.grpcService.updateGeneralDiscount(payload as any));
    }
  
    async deleteGeneralDiscount(dto: DeleteDto,meta?: Record<string, any>) {

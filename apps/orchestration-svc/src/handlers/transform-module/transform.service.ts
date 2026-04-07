@@ -828,7 +828,6 @@ export class TransformService {
       ...(workflowInstance?.contextData ?? {}),
       ...internalData,
     };
-console.log('contextDatacontextDatacontextData', contextData);
 
     const insurer = await this.getInsurerRegistry(mappings.iRegistryId);
     const gInsurerId: string = insurer?.insurerRegistry?.gInsurerId;
@@ -874,6 +873,21 @@ console.log('contextDatacontextDatacontextData', contextData);
       contextData.policyTypeKeyName = (policyTypeRes as any)?.keyName ?? null;
       contextData.subProductKeyName = (subProductRes as any)?.keyName ?? null;
       contextData.subProductCode = (subProductRes as any)?.code ?? null;
+      if (gInsurerId) {
+    const motorInsurerRes = await this.grpc.verify(
+      "masters",
+      "GetInsurer",
+      { id: gInsurerId },
+      "insurer",
+      { returnData: true }
+    );
+    contextData.insurerLogoPath = motorInsurerRes?.logo
+      ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_INSURER', motorInsurerRes.logo) ?? null
+      : null;
+  }
+
+      console.log('contextDatacontextDatacontextData', contextData);
+
     } else if (productCategory === "health") {
       console.log(
         "Full Health Context Data:",

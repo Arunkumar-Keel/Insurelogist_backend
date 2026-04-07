@@ -511,30 +511,26 @@ export class StatusService {
         orderBy: { step: { stepOrder: 'asc' } },
       });
 
-      // Mark ALL running/pending steps as paused
-      const stepsToPause = allStepInstances.filter(
-        (si: any) => si.stepStatus === 'running' || si.stepStatus === 'pending',
-      );
-
-      if (stepsToPause.length > 0) {
+      if (allStepInstances.length > 0) {
         await Promise.all(
-          stepsToPause.map((si: any) =>
+          allStepInstances.map((si: any) =>
             this.repo.update(
               'workflowStepInstance',
               { id: si.id },
-              { stepStatus: 'paused' },
+              {
+                stepStatus: 'pending',
+                outputData: null,
+                errorMessage: null,
+                startedAt: null,
+                completedAt: null,
+                retryCount: 0,
+              },
             ),
           ),
         );
       }
 
-      const currentStepInstance =
-        stepsToPause[0] ??
-        allStepInstances
-          .filter((si: any) => si.stepStatus === 'completed')
-          .sort((a: any, b: any) => (b.step?.stepOrder ?? 0) - (a.step?.stepOrder ?? 0))[0] ??
-        null;
-
+      const currentStepInstance = allStepInstances[0] ?? null;
 
       const existingContextData = instance?.contextData ?? {};
       const incomingIdv = (dto as any)?.IDV ?? null;
@@ -554,7 +550,7 @@ export class StatusService {
             pausedBy: meta?.createdBy ?? null,
             pausedAt: new Date().toISOString(),
             pausedReason: (dto as any)?.pausedReason ?? null,
-            pausedStepCodes: stepsToPause.map((si: any) => si.step?.stepCode),
+            pausedStepCodes: allStepInstances.map((si: any) => si.step?.stepCode),
           },
         },
       );
@@ -568,7 +564,8 @@ export class StatusService {
         deltaData: {
           previousStatus: currentStatus,
           newStatus: 'paused',
-          pausedStepCodes: stepsToPause.map((si: any) => si.step?.stepCode),
+          allStepsReset: true,
+          totalStepsReset: allStepInstances.length,
           idvUpdated: Object.keys(idvPatch).length > 0,
           idv: idvPatch?.IDV ?? null,
         },
@@ -581,9 +578,6 @@ export class StatusService {
         eventCategory: 'DOMAIN',
       });
 
-      const completedCount = allStepInstances.filter(
-        (si: any) => si.stepStatus === 'completed',
-      ).length;
       const totalSteps = allStepInstances.length;
 
       return {
@@ -593,28 +587,23 @@ export class StatusService {
         currentStepCode: currentStepInstance?.step?.stepCode ?? null,
         currentStepName: currentStepInstance?.step?.stepName ?? null,
         currentStepOrder: currentStepInstance?.step?.stepOrder ?? null,
-        currentStepStatus: currentStepInstance?.stepStatus ?? null,
+        currentStepStatus: 'pending',
         totalSteps,
-        pausedStepsCount: stepsToPause.length,
+        pausedStepsCount: allStepInstances.length,
         idv: idvPatch?.IDV ?? existingContextData?.IDV ?? null,
-        completionPercentage: totalSteps > 0
-          ? Math.round((completedCount / totalSteps) * 100)
-          : 0,
+        completionPercentage: 0,
         steps: allStepInstances.map((si: any) => ({
           stepId: si.id,
           stepCode: si.step?.stepCode,
           stepName: si.step?.stepName,
           stepOrder: si.step?.stepOrder,
-          // Reflect the DB update in the response
-          status: si.stepStatus === 'running' || si.stepStatus === 'pending'
-            ? 'paused'
-            : si.stepStatus,
-          startedAt: si.startedAt?.toISOString() ?? null,
-          completedAt: si.completedAt?.toISOString() ?? null,
+          status: 'pending',
+          startedAt: null,
+          completedAt: null,
         })),
         nextAction: {
           type: 'resume',
-          message: 'Workflow is paused. Call resume to continue execution.',
+          message: 'Workflow is paused and all steps reset to pending. Call resume to continue execution.',
         },
       };
     } catch (error) {
@@ -642,8 +631,6 @@ export class StatusService {
       throw error;
     }
   }
-
-
 
   async workflowResume(payload: { meta?: any } & WorkflowResume) {
     const { meta, ...dto } = payload;
@@ -696,25 +683,6 @@ export class StatusService {
       });
 
 
-      if (allStepInstances.length > 0) {
-        await Promise.all(
-          allStepInstances.map((si: any) =>
-            this.repo.update(
-              'workflowStepInstance',
-              { id: si.id },
-              {
-                stepStatus: 'pending',
-                outputData: null,
-                errorMessage: null,
-                startedAt: null,
-                completedAt: null,
-                retryCount: 0,
-              },
-            ),
-          ),
-        );
-      }
-
       const firstStep = allStepInstances
         .sort((a: any, b: any) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))[0] ?? null;
 
@@ -723,7 +691,6 @@ export class StatusService {
       }
 
       const totalSteps = allStepInstances.length;
-
 
       const {
         pausedBy,
@@ -764,7 +731,6 @@ export class StatusService {
           resumedBy: meta?.createdBy ?? null,
           resumeReason: dto?.resumeReason ?? null,
           totalSteps,
-          allStepsReset: true,   // every step reset to pending
           idv: remainingContext?.IDV ?? null,
         },
         requestId: meta?.requestId,
@@ -785,7 +751,7 @@ export class StatusService {
           totalSteps,
           idv: remainingContext?.IDV ?? null,
         },
-        'Resuming workflow — all steps reset to pending, re-executing from scratch',
+        'Resuming workflow — steps already reset to pending during pause, re-executing from scratch',
       );
 
       const executionResult: any = await this.workflowExecutor.executeWorkflow(
@@ -899,7 +865,6 @@ export class StatusService {
       throw error;
     }
   }
-
 
   async workflowCancel(payload: { meta?: any } & WorkflowCancel) {
     const { meta, ...dto } = payload;
