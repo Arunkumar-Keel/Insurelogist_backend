@@ -886,7 +886,7 @@ export class TransformService {
       : null;
   }
 
-      console.log('contextDatacontextDatacontextData', contextData);
+      // console.log('contextDatacontextDatacontextData', contextData);
 
     } else if (productCategory === "health") {
       console.log(

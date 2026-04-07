@@ -120,168 +120,214 @@ export class StepExecutorService {
       };
     }
   }
-  private async executeIdvCalcStep(
-    stepInstance: any,
-    step: any,
-    executionContext: Record<string, any>
-  ): Promise<{ success: boolean; outputData: any; error?: any }> {
-    try {
-      const workflowInstanceId = executionContext.workflowInstanceId;
 
-      if (!workflowInstanceId) {
-        throw new Error('Missing workflowInstanceId in executionContext');
-      }
+  private isStepFinished(status: string): boolean {
+  return ['completed', 'failed', 'skipped'].includes(status);
+}
 
-      this.logger.log('Executing IDV_CALC step', {
-        stepInstanceId: stepInstance.id,
-        workflowInstanceId,
-      });
+private async areAllInsurerStepsFinished(
+  workflowInstanceId: string
+): Promise<boolean> {
+  const allSteps = await this.prisma.workflowStepInstance.findMany({
+    where: {
+      workflowInstanceId,
+      isDeleted: false,
+    },
+    select: {
+      stepStatus: true,
+      step: {
+        select: {
+          stepType: { select: { code: true } },
+        },
+      },
+    },
+  });
 
+  const insurerSteps = allSteps.filter(
+    s => s.step?.stepType?.code === 'API_CALL'
+  );
 
-      const completedStepInstances = await this.prisma.workflowStepInstance.findMany({
+  if (insurerSteps.length === 0) return true;
+
+  return insurerSteps.every(s => this.isStepFinished(s.stepStatus));
+}
+
+ private async executeIdvCalcStep(
+  stepInstance: any,
+  step: any,
+  executionContext: Record<string, any>
+): Promise<{
+  success: boolean;
+  outputData: any;
+  error?: any;
+}> {
+  try {
+    const workflowInstanceId = executionContext.workflowInstanceId;
+
+    if (!workflowInstanceId) {
+      throw new Error('Missing workflowInstanceId in executionContext');
+    }
+
+    this.logger.log('Executing IDV_CALC step', {
+      stepInstanceId: stepInstance.id,
+      workflowInstanceId,
+    });
+
+    let retries = 10; 
+
+    while (retries > 0) {
+      const allSteps = await this.prisma.workflowStepInstance.findMany({
         where: {
           workflowInstanceId,
-          stepStatus: 'completed',
           isDeleted: false,
-          step: {
-            stepCode: { contains: 'QUOTE' },
-          },
         },
         select: {
-          id: true,
-          outputData: true,
+          stepStatus: true,
           step: {
             select: {
-              stepCode: true,
               stepType: { select: { code: true } },
             },
           },
         },
       });
 
-      this.logger.debug('Completed step instances fetched', {
-        count: completedStepInstances.length,
-      });
-
-      // Collect IDV values from each step's policyDetails
-      const idvEntries: Array<{
-        stepCode: string;
-        lowerIdv: number;
-        higherIdv: number;
-        selectedIdv: number;
-        recommendedIdv: number;
-        insurerName?: string;
-      }> = [];
-
-      for (const si of completedStepInstances) {
-        const output = si.outputData as Record<string, any>;
-        if (!output) continue;
-        if (output?.Status === 'Fail') {
-          this.logger.warn('Skipping failed step for IDV calc', {
-            stepCode: si.step?.stepCode,
-          });
-          continue;
-        }
-        const policyDetails = output?.policyDetails;
-        if (!policyDetails) continue;
-
-        const lowerIdv = Number(policyDetails.lowerIdv);
-        const higherIdv = Number(policyDetails.higherIdv);
-
-        // Skip if values are missing or not valid numbers
-        if (isNaN(lowerIdv) || isNaN(higherIdv)) {
-          this.logger.warn('Invalid IDV values in step output, skipping', {
-            stepCode: si.step?.stepCode,
-            lowerIdv: policyDetails.lowerIdv,
-            higherIdv: policyDetails.higherIdv,
-          });
-          continue;
-        }
-
-        idvEntries.push({
-          stepCode: si.step?.stepCode,
-          lowerIdv,
-          higherIdv,
-          selectedIdv: Number(policyDetails.selectedIdv) || 0,
-          recommendedIdv: Number(policyDetails.recommendedIdv) || 0,
-          insurerName: output?.insurerName,
-        });
-      }
-
-      if (idvEntries.length === 0) {
-        this.logger.warn('No valid IDV values found in completed steps', {
-          workflowInstanceId,
-        });
-
-        return {
-          success: true,
-          outputData: {
-            overallLowerIdv: null,
-            overallHigherIdv: null,
-            idvRange: null,
-            totalInsurerCount: 0,
-            idvBreakdown: [],
-            message: 'No IDV data found from completed steps',
-          },
-        };
-      }
-
-      // Calculate overall lower IDV (minimum of all lowerIdv values)
-      const overallLowerIdv = Math.min(...idvEntries.map((e) => e.lowerIdv));
-
-      // Calculate overall higher IDV (maximum of all higherIdv values)
-      const overallHigherIdv = Math.max(...idvEntries.map((e) => e.higherIdv));
-
-      // Calculate recommended IDV as average of all recommendedIdv values
-      const avgRecommendedIdv = Math.round(
-        idvEntries.reduce((sum, e) => sum + e.recommendedIdv, 0) / idvEntries.length
+      const insurerSteps = allSteps.filter(
+        s => s.step?.stepType?.code === 'API_CALL'
       );
 
-      const outputData = {
-        overallLowerIdv,
-        overallHigherIdv,
-        idvRange: overallHigherIdv - overallLowerIdv,
-        avgRecommendedIdv,
-        totalInsurerCount: idvEntries.length,
-        idvBreakdown: idvEntries.map((e) => ({
-          stepCode: e.stepCode,
-          insurerName: e.insurerName ?? null,
-          lowerIdv: e.lowerIdv,
-          higherIdv: e.higherIdv,
-          selectedIdv: e.selectedIdv,
-          recommendedIdv: e.recommendedIdv,
-        })),
-      };
+      const hasActiveSteps = insurerSteps.some(s =>
+        ['pending', 'running'].includes(s.stepStatus)
+      );
 
-      this.logger.log('IDV_CALC step completed', {
-        stepInstanceId: stepInstance.id,
-        overallLowerIdv,
-        overallHigherIdv,
-        idvRange: outputData.idvRange,
-        insurerCount: idvEntries.length,
+      if (!hasActiveSteps) break;
+
+      this.logger.log('Waiting for insurer steps to complete...');
+      await new Promise(res => setTimeout(res, 1000));
+      retries--;
+    }
+
+    //  STEP 2: FETCH COMPLETED STEPS
+    const completedSteps = await this.prisma.workflowStepInstance.findMany({
+      where: {
+        workflowInstanceId,
+        stepStatus: 'completed',
+        isDeleted: false,
+      },
+      select: {
+        outputData: true,
+        step: {
+          select: {
+            stepCode: true,
+            stepType: { select: { code: true } },
+          },
+        },
+      },
+    });
+
+    const idvEntries: Array<{
+      stepCode: string;
+      insurerName?: string;
+      lowerIdv: number;
+      higherIdv: number;
+      selectedIdv: number;
+      recommendedIdv: number;
+    }> = [];
+
+    for (const si of completedSteps) {
+      if (si.step?.stepType?.code !== 'API_CALL') continue;
+
+      const output = si.outputData as Record<string, any>;
+      if (!output) continue;
+
+      if (output?.Status === 'Fail') continue;
+
+      const policyDetails = output?.policyDetails;
+      if (!policyDetails) continue;
+
+      const lowerIdv = parseFloat(policyDetails.lowerIdv);
+      const higherIdv = parseFloat(policyDetails.higherIdv);
+
+      if (!lowerIdv || !higherIdv || isNaN(lowerIdv) || isNaN(higherIdv)) {
+        this.logger.warn('Invalid IDV → skipping', {
+          stepCode: si.step?.stepCode,
+        });
+        continue;
+      }
+
+      idvEntries.push({
+        stepCode: si.step?.stepCode,
+        insurerName: output?.insurerName ?? null,
+        lowerIdv,
+        higherIdv,
+        selectedIdv: parseFloat(policyDetails.selectedIdv) || 0,
+        recommendedIdv: parseFloat(policyDetails.recommendedIdv) || 0,
+      });
+    }
+
+    if (idvEntries.length === 0) {
+      this.logger.warn('No valid IDV values found', {
+        workflowInstanceId,
       });
 
       return {
         success: true,
-        outputData,
-      };
-    } catch (error) {
-      this.logger.error('IDV_CALC step failed', {
-        stepInstanceId: stepInstance.id,
-        error: error.message,
-        stack: error.stack,
-      });
-
-      return {
-        success: false,
-        outputData: null,
-        error: {
-          code: 'IDV_CALC_ERROR',
-          message: error.message,
+        outputData: {
+          overallLowerIdv: null,
+          overallHigherIdv: null,
+          idvRange: null,
+          avgRecommendedIdv: null,
+          totalInsurerCount: 0,
+          idvBreakdown: [],
+          message: 'No valid IDV data available',
         },
       };
     }
+
+    const overallLowerIdv = Math.min(...idvEntries.map(e => e.lowerIdv));
+    const overallHigherIdv = Math.max(...idvEntries.map(e => e.higherIdv));
+
+    const avgRecommendedIdv = Math.round(
+      idvEntries.reduce((sum, e) => sum + (e.recommendedIdv || 0), 0) /
+        idvEntries.length
+    );
+
+    const outputData = {
+      overallLowerIdv,
+      overallHigherIdv,
+      idvRange: overallHigherIdv - overallLowerIdv,
+      avgRecommendedIdv,
+      totalInsurerCount: idvEntries.length,
+      idvBreakdown: idvEntries,
+    };
+
+    this.logger.log('IDV_CALC step completed', {
+      stepInstanceId: stepInstance.id,
+      overallLowerIdv,
+      overallHigherIdv,
+      insurerCount: idvEntries.length,
+    });
+
+    return {
+      success: true,
+      outputData,
+    };
+  } catch (error) {
+    this.logger.error('IDV_CALC step failed', {
+      stepInstanceId: stepInstance.id,
+      error: error.message,
+      stack: error.stack,
+    });
+
+    return {
+      success: false,
+      outputData: null,
+      error: {
+        code: 'IDV_CALC_ERROR',
+        message: error.message,
+      },
+    };
   }
+}
   private async executeRcVaahanFetchStep(
     stepInstance: any,
     step: any,
