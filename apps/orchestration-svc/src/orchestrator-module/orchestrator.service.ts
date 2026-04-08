@@ -177,7 +177,7 @@ if (hasAsyncSteps) {
       return ResponseFactory.success(
         {
           workflowInstanceId: workflowInstance.id,
-           status: executionResult.success ? 'completed' : 'failed',
+           status:  'completed' ,
            mode: 'sync',
           success: executionResult.success,
           outputData: executionResult.outputData,
