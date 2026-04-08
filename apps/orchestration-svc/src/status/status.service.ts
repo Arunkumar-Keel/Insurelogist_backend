@@ -1210,6 +1210,11 @@ export class StatusService {
           return false;
         }
         if (
+          typeof output.ErrorMessage === "string" &&
+          output.ErrorMessage.trim() !== ""
+        ) return false;
+
+        if (
           output.success === false ||
           (typeof output.Status === "string" &&
             output.Status.toLowerCase() === "fail")

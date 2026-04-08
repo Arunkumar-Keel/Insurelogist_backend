@@ -3,6 +3,7 @@ import { StepExecutorService } from './step-executor.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DependencyEvaluationService } from './dependency-evaluation.service';
 import { WorkflowPublisher } from './workflow.publisher';
+import { WorkflowCompletionService } from './workflow-completion.service';
 
 @Injectable()
 export class WorkflowExecutorService {
@@ -13,6 +14,7 @@ export class WorkflowExecutorService {
     private readonly stepExecutor: StepExecutorService,
     private readonly dependencyEvaluator: DependencyEvaluationService,
     private readonly workflowPublisher: WorkflowPublisher,
+    private readonly workflowCompletionService: WorkflowCompletionService,
   ) { }
 
   /**
@@ -737,27 +739,122 @@ export class WorkflowExecutorService {
   /**
    * Update step instance with result
    */
-  private async updateStepInstance(stepInstanceId: string, result: any) {
-    try {
+ private async updateStepInstance(stepInstanceId: string, result: any) {
+  try {
+    const isSuccess =
+      result.success === true &&
+      (result?.metadata?.statusCode == null ||
+        result?.metadata?.statusCode < 400);
 
-      const isSuccess = result.success === true &&
-        (result?.metadata?.statusCode == null || result?.metadata?.statusCode < 400);
+    const updated = await this.prisma.workflowStepInstance.update({
+      where: { id: stepInstanceId },
+      data: {
+        stepStatus: isSuccess ? 'completed' : 'failed',
+        outputData: result.outputData ?? undefined,
+        errorMessage: !isSuccess
+          ? result?.error?.message ?? result?.outputData?.message ?? null
+          : null,
+        completedAt: new Date(),
+      },
+      select: {
+        workflowInstanceId: true,
+        workflowStepId: true, // ← ADD THIS
+      },
+    });
+
+    // ← ADD THIS: cascade failure to dependent pending steps
+    if (!isSuccess) {
+      await this.cascadeFailureToDependentSteps(
+        updated.workflowInstanceId,
+        updated.workflowStepId,
+      );
+    }
+
+    await this.workflowCompletionService
+      .checkAndUpdateWorkflowCompletion(updated.workflowInstanceId)
+      .catch((err) =>
+        this.logger.error('Completion check failed', err.message),
+      );
+
+  } catch (error) {
+    this.logger.error('Failed to update step instance', {
+      stepInstanceId,
+      error: error.message,
+    });
+  }
+}
+
+private async cascadeFailureToDependentSteps(
+  workflowInstanceId: string,
+  failedStepId: string,
+): Promise<void> {
+  try {
+    // Find all step definitions that depend on the failed step
+    const dependentStepDefs = await this.prisma.workflowStepDependency.findMany({
+      where: {
+        dependsOnStepId: failedStepId,
+        isActive: true,
+        isDeleted: false,
+      },
+      select: {
+        stepId: true,
+        dependencyType: {
+          select: { keyName: true },
+        },
+      },
+    });
+
+    if (!dependentStepDefs.length) return;
+
+    for (const dep of dependentStepDefs) {
+      // Optional deps never block — skip cascading
+      const depType = dep.dependencyType?.keyName?.toLowerCase();
+      if (depType === 'optional') continue;
+
+      // Find the pending instance of this dependent step in this workflow
+      const dependentInstance = await this.prisma.workflowStepInstance.findFirst({
+        where: {
+          workflowInstanceId,
+          workflowStepId: dep.stepId,
+          stepStatus: 'pending', // only cascade to pending steps
+          isDeleted: false,
+        },
+        select: {
+          id: true,
+          workflowStepId: true,
+        },
+      });
+
+      if (!dependentInstance) continue;
+
+      this.logger.warn('Cascading failure to dependent step', {
+        workflowInstanceId,
+        failedStepId,
+        dependentStepId: dep.stepId,
+        dependencyType: depType,
+      });
 
       await this.prisma.workflowStepInstance.update({
-        where: { id: stepInstanceId },
+        where: { id: dependentInstance.id },
         data: {
-          stepStatus: isSuccess ? 'completed' : 'failed',
-          outputData: result.outputData ?? undefined,
-          errorMessage: !isSuccess ? result?.outputData?.message : null,
-          completedAt: new Date()
-        }
+          stepStatus: 'failed',
+          errorMessage: `Skipped - dependency step failed`,
+          completedAt: new Date(),
+        },
       });
 
-    } catch (error) {
-      this.logger.error('Failed to update step instance', {
-        stepInstanceId,
-        error: error.message
-      });
+      // Recurse: this step also may have its own dependents
+      await this.cascadeFailureToDependentSteps(
+        workflowInstanceId,
+        dependentInstance.workflowStepId,
+      );
     }
+  } catch (error) {
+    this.logger.error('Failed to cascade step failure', {
+      workflowInstanceId,
+      failedStepId,
+      error: error.message,
+    });
   }
+}
 }
