@@ -828,7 +828,6 @@ export class TransformService {
       ...(workflowInstance?.contextData ?? {}),
       ...internalData,
     };
-
     const insurer = await this.getInsurerRegistry(mappings.iRegistryId);
     const gInsurerId: string = insurer?.insurerRegistry?.gInsurerId;
      const gSubProductId = mappings?.gSubProductId;
@@ -1113,25 +1112,32 @@ if (motorArrayMappings.length > 0) {
     }
 
     if (mappings?.workflowInstanceId && internalData?.Data) {
-      const idvPatch: Record<string, any> = {};
-      if (internalData.Data.idv_2 !== undefined) {
-        idvPatch.IDV = internalData.Data.idv_2;
-      }
-      if (Object.keys(idvPatch).length > 0) {
-        await this.repo.update(
-          "workflowInstance",
-          { id: mappings.workflowInstanceId },
-          {
-            contextData: {
-              ...(workflowInstance?.contextData ?? {}),
-              ...idvPatch,
-            },
-          },
-        );
-        console.log("contextData patched with IDV values:", idvPatch);
-      }
-    }
+   const idvPatch: Record<string, any> = {};
 
+const idvFields = ["idv_1", "idv_2", "idv_3", "idv_4"];
+
+for (const key of idvFields) {
+  if (internalData?.Data?.[key] !== undefined) {
+    idvPatch[key] = internalData.Data[key];
+  }
+}
+
+if (Object.keys(idvPatch).length > 0) {
+  await this.repo.update(
+    "workflowInstance",
+    { id: mappings.workflowInstanceId },
+    {
+      contextData: {
+        ...(workflowInstance?.contextData ?? {}),
+        ...idvPatch,
+      },
+    },
+  );
+
+  console.log("contextData patched with IDV values:", idvPatch);
+}
+    }
+console.log(contextData,"idvvv")
     let output = mappedOutput;
     
     if (
