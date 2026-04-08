@@ -132,33 +132,30 @@ export class WorkflowOrchestratorService {
 const hasAsyncSteps = executionResult.metadata?.mode === 'async';
 
 if (hasAsyncSteps) {
-  this.logger.log('Workflow has async steps - returning immediate response', {
-    workflowInstanceId: workflowInstance.id,
-    queuedSteps: executionResult.metadata.queuedSteps,
-    totalSteps: executionResult.metadata.totalSteps,
-    stepCodes: executionResult.metadata.stepCodes || []
+  await this.updateWorkflowInstance(
+    workflowInstance.id,
+    'processing',
+    executionResult
+  );
+
+  this.logger.log('Workflow moved to async processing mode', {
+    workflowInstanceId: workflowInstance.id
   });
 
   return ResponseFactory.success(
     {
       workflowInstanceId: workflowInstance.id,
       status: 'processing',
-      mode: executionResult.metadata.mode || 'async',
-      message: executionResult.metadata.message || 'Workflow steps are being processed in background',
+      mode: 'async',
+      message: executionResult.metadata.message || 'Workflow running in background',
       queuedSteps: executionResult.metadata.queuedSteps || 0,
       totalSteps: executionResult.metadata.totalSteps || 0,
       stepCodes: executionResult.metadata.stepCodes || [],
       pollUrl: `/orchestration/workflows/${workflowInstance.id}/completion`,
-      outputData: executionResult.outputData || {},
-      details: {
-        queuedSteps: executionResult.metadata.queuedSteps || 0,
-        totalSteps: executionResult.metadata.totalSteps || 0,
-        stepCodes: executionResult.metadata.stepCodes || [],
-        message: executionResult.metadata.message || 'Steps queued for processing'
-      }
+      outputData: executionResult.outputData || {}
     },
     'Workflow execution initiated - poll for completion status',
-    201 
+    201
   );
 }
 
