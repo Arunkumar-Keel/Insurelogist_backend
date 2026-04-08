@@ -147,7 +147,7 @@ export class ScheduledJobService {
     },
   ): Promise<void> {
     try {
-      await this.repo.update('scheduledJob', jobId, status);
+      await this.repo.update('scheduledJob', { id: jobId }, status);
 
       this.logger.debug('Job status updated', {
         jobId,
@@ -331,7 +331,7 @@ export class ScheduledJobService {
    * Calculate next run time from cron expression
    * Simple implementation for daily jobs
    */
-  private calculateNextRun(cronExpression: string): Date {
+  public calculateNextRun(cronExpression: string): Date {
     const now = new Date();
     const nextRun = new Date(now);
 

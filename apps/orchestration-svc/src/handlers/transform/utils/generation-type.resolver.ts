@@ -192,34 +192,56 @@ export async function resolveBySourceType(
         //   → row 0: { gender: "uuid-m", insurerId: "INS-001" }
         //   → row 1: { gender: "uuid-f", insurerId: "INS-001" }
         // -------------------------------------------------------
-        function buildParamRows(
-          params: any[],
-          payloadKeyOverride: string | undefined,
-        ): Record<string, any>[] {
-          // console.log('[buildParamRows] params:', JSON.stringify(params), 'contextData keys:', Object.keys(contextData ?? {}));
+       function buildParamRows(
+  params: any[],
+  payloadKeys: Record<string, string> | undefined,
+  payloadKeyOverride: string | undefined,
+  contextData: any,
+  inputValue: any
+): Record<string, any>[] {
 
-          const resolved = params.map((param) => {
-            const { key, value } = resolveParam(
-              param,
-              payloadKeyOverride,
-              contextData,
-              inputValue,
-              params.length === 1,
-            );
-            return { key, values: Array.isArray(value) ? value : [value] };
-          });
+  const resolved = params.map((param) => {
+    const paramPath = typeof param === "object" ? param.path : param;
 
-          const maxLen = Math.max(...resolved.map((r) => r.values.length), 1);
-          const rows: Record<string, any>[] = [];
-          for (let i = 0; i < maxLen; i++) {
-            const row: Record<string, any> = {};
-            for (const { key, values } of resolved) {
-              row[key] = values[i] ?? values[0]; // broadcast scalar
-            }
-            rows.push(row);
-          }
-          return rows;
-        }
+    const key =
+      typeof param === "object"
+        ? param.key
+        : payloadKeys?.[paramPath] || payloadKeyOverride || resolveFinalKey(paramPath);
+
+    let val =
+      resolvePath(contextData, paramPath) ??
+      getNestedValue(contextData, paramPath);
+
+    if (val === undefined && inputValue && typeof inputValue === "object") {
+      val = resolvePath(inputValue, paramPath);
+    }
+
+    if (val === undefined && params.length === 1) {
+      val = inputValue;
+    }
+
+    return {
+      key,
+      values: Array.isArray(val) ? val : [val],
+    };
+  });
+
+  const maxLen = Math.max(...resolved.map((r) => r.values.length), 1);
+
+  const rows: Record<string, any>[] = [];
+
+  for (let i = 0; i < maxLen; i++) {
+    const row: Record<string, any> = {};
+
+    for (const { key, values } of resolved) {
+      row[key] = values[i] ?? values[0]; 
+    }
+
+    rows.push(row);
+  }
+
+  return rows;
+}
 
         // -------------------------------------------------------
         // cachedGrpc — single GRPC call with dedup cache
@@ -250,9 +272,15 @@ export async function resolveBySourceType(
           const resolvedParts: Record<string, any> = {};
 
           for (const source of config.sources) {
-            const rows = Array.isArray(source.resolver?.params)
-              ? buildParamRows(source.resolver.params, source.resolver.payloadKey)
-              : [{}];
+         const rows = Array.isArray(source.resolver.params)
+    ? buildParamRows(
+        source.resolver.params,
+        source.resolver.payloadKeys,
+        source.resolver.payloadKey,
+        contextData,
+        inputValue,
+      )
+    : [{}];
 
             const rowResults: any[] = [];
             for (const row of rows) {
@@ -303,9 +331,15 @@ export async function resolveBySourceType(
         // -------------------------------------------------------
         // SINGLE SOURCE — fan-out GRPC per row, collect results
         // -------------------------------------------------------
-        const rows = Array.isArray(resolver.params)
-          ? buildParamRows(resolver.params, resolver.payloadKey)
-          : [{}];
+   const rows = Array.isArray(resolver.params)
+  ? buildParamRows(
+      resolver.params,
+      resolver.payloadKeys,    
+      resolver.payloadKey,     
+      contextData,
+      inputValue
+    )
+  : [{}];
 
         const rowResults: any[] = [];
         for (const row of rows) {
@@ -733,7 +767,12 @@ function resolveConditionalLogic(
         return val === c.equals || norm === c.equals;
       });
     }
-
+if (when === "NOT_EXISTS") {
+  const val = field
+    ? (resolvePath(contextData, field) ?? getNestedValue(contextData, field))
+    : inputValue;
+  matches = val === null || val === undefined || val === "";
+}
     if (matches && Array.isArray(and)) {
       matches = and.every((c: any) => {
         const val = resolvePath(contextData, c.field) ?? getNestedValue(contextData, c.field);

@@ -23,7 +23,8 @@ export class InsurerPreviousInsurerController {
   @GrpcMethod('MotorInsuranceService', 'GetInsurerPreviousInsurerByInsurerIds')
   async getPreviousInsurerByInsurerIds(data: { gInsurerId: string, gPrevInsId: string, meta?: any }) {
     const result = await this.previousInsurerService.getPreviousInsurerByInsurerIds(data.gInsurerId, data.gPrevInsId, data.meta);
-    return { prevInsurer: result };
+    return result;
+
   }
 
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerPreviousInsurer')

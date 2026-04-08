@@ -33,12 +33,10 @@ export class GeneralCoverageService {
       id: item?.id,
       name: item?.name,
       description: item?.description,
-      CoverageType: item?.CoverageType
-        ? {
-            id: item?.CoverageType?.id,
-            keyName: item?.CoverageType?.keyName,
-          }
-        : null,
+      coverageType: item?.coverageType
+    ? { id: item?.coverageType?.id, keyName:
+  item?.coverageType?.keyName }
+    : null,
       autoApply: item?.autoApply,
       mandatory: item?.mandatory,
       isActive: item?.isActive,
@@ -69,11 +67,12 @@ export class GeneralCoverageService {
   }
 
   private async getRawCoverageById(coverageId: string) {
-    return this.repo.findFirst(
+    const value = this.repo.findFirst(
       "generalCoverage",
       { id: coverageId, isDeleted: false },
       undefined,
       {
+        coverageType: { select: { id: true, keyName: true } },
         productMappings: {
           where: { isDeleted: false },
           include: {
@@ -85,6 +84,8 @@ export class GeneralCoverageService {
         },
       },
     );
+
+    return await value;
   }
 
   private normalizeCoverage(rawCoverage: any) {
@@ -273,6 +274,8 @@ export class GeneralCoverageService {
       }
 
       const response = this.mapCoverage(this.normalizeCoverage(coverage));
+
+      console.log(response, "response");
       this.logger.info(
         { action: "GET_COVERAGE_SUCCESS", coverageId: id },
         "Coverage fetched successfully",
@@ -546,7 +549,10 @@ export class GeneralCoverageService {
         );
         if (!product) {
           this.logger.warn(
-            { action: "UPDATE_COVERAGE_PRODUCT_NOT_FOUND", productId: dto.productId },
+            {
+              action: "UPDATE_COVERAGE_PRODUCT_NOT_FOUND",
+              productId: dto.productId,
+            },
             "Product not found",
           );
           return ResponseFactory.notFound(

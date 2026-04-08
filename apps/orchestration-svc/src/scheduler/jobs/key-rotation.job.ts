@@ -29,47 +29,21 @@ export class KeyRotationJob {
   ) {}
 
   /**
-   * Execute key rotation for ANY insurer
-   * 
-   * @param authConfigId - UUID from api_authentication_configs table
-   * @param jobId - Optional scheduled job ID for tracking
+   * Execute key rotation (Generic)
    */
   async execute(
     authConfigId: string,
     jobId?: string,
-  ): Promise<{
-    success: boolean;
-    currentKeyExchanged: boolean;
-    nextKeyExchanged: boolean;
-    error?: string;
-    retryCount?: number;
-    duration?: number;
-    insurerName?: string;
-  }> {
+    type: 'current' | 'next' | 'full' = 'full',
+  ): Promise<any> {
     const startTime = Date.now();
 
-    // Validate configuration
-    if (!authConfigId) {
-      const error = 'authConfigId is required';
-      this.logger.error(error);
+    if (!authConfigId) return { success: false, error: 'authConfigId is required' };
 
-      return {
-        success: false,
-        currentKeyExchanged: false,
-        nextKeyExchanged: false,
-        error,
-      };
-    }
-
-    // Get job record from database (if provided)
     let job: any = null;
     if (jobId) {
       job = await this.scheduledJobService.findJobById(jobId);
-
-      if (!job) {
-        this.logger.warn('Scheduled job record not found in database', { jobId });
-      } else {
-        // Update job status to running
+      if (job) {
         await this.scheduledJobService.updateJobStatus(job.id, {
           lastRunStatus: 'running',
           lastRunAt: new Date(),
@@ -77,9 +51,8 @@ export class KeyRotationJob {
       }
     }
 
-    // Execute with retry logic
     let retryCount = 0;
-    let lastError: string = 'Unknown key rotation error';
+    let lastError: string = 'Unknown error';
     let insurerName: string = 'Unknown';
 
     for (let attempt = 0; attempt < this.maxRetries; attempt++) {
@@ -87,122 +60,67 @@ export class KeyRotationJob {
 
       try {
         this.logger.log(
-          `Executing key rotation (attempt ${attempt + 1}/${this.maxRetries})`,
-          { authConfigId },
+          `Executing ${type} key rotation (attempt ${attempt + 1}/${this.maxRetries})`,
+          { authConfigId, type },
         );
 
-        // Execute key rotation (works for any insurer)
-        const result: any = await this.hybridAuthService.executeDailyKeyRotation(
-          authConfigId,
-        );
+        let result: any;
+        if (type === 'current') {
+          result = await this.hybridAuthService.executeCurrentKeyExchange(authConfigId);
+        } else if (type === 'next') {
+          result = await this.hybridAuthService.executeNextKeyExchange(authConfigId);
+        } else {
+          result = await this.hybridAuthService.executeDailyKeyRotation(authConfigId);
+        }
 
-        // Extract insurer name from logs (for reporting)
         insurerName = result.insurerName || insurerName;
 
         if (result.success) {
-          // Success - update job record
           const duration = Date.now() - startTime;
-
           if (job) {
             await this.scheduledJobService.updateJobStatus(job.id, {
               lastRunStatus: 'success',
               lastRunDurationMs: duration,
               lastErrorMessage: null,
               retryCount: 0,
-              nextRunAt: this.calculateNextRun(job.scheduleExpression),
+              nextRunAt: this.scheduledJobService.calculateNextRun(job.scheduleExpression),
             });
           }
 
           this.logger.log(
-            `✅ Key rotation completed successfully for ${insurerName} in ${duration}ms`,
-            {
-              attempt: attempt + 1,
-              currentKeyExchanged: result.currentKeyExchanged,
-              nextKeyExchanged: result.nextKeyExchanged,
-              authConfigId,
-            },
+            `✅ ${type} key rotation completed for ${insurerName} in ${duration}ms`,
           );
 
-          return {
-            success: true,
-            currentKeyExchanged: result.currentKeyExchanged,
-            nextKeyExchanged: result.nextKeyExchanged,
-            retryCount,
-            duration,
-            insurerName,
-          };
+          return { success: true, insurerName, duration };
         } else {
-          // Rotation reported failure
-          lastError = result.error || 'Key rotation failed';
-          this.logger.warn(`Key rotation failed: ${lastError}`, {
-            attempt: attempt + 1,
-            insurerName,
-          });
-
-          // Retry if not last attempt
+          lastError = result.error || 'Failed';
           if (attempt < this.maxRetries - 1) {
-            const backoffMs = this.calculateBackoff(attempt);
-            this.logger.log(
-              `Retrying in ${backoffMs}ms (attempt ${attempt + 2}/${this.maxRetries})`,
-            );
-            await this.sleep(backoffMs);
+            await this.sleep(this.calculateBackoff(attempt));
             continue;
           }
         }
       } catch (error) {
         lastError = error.message;
-        this.logger.error(`Key rotation attempt ${attempt + 1} failed`, {
-          authConfigId,
-          error: error.message,
-          stack: error.stack,
-        });
-
-        // Retry if not last attempt
         if (attempt < this.maxRetries - 1) {
-          const backoffMs = this.calculateBackoff(attempt);
-          this.logger.log(
-            `Retrying in ${backoffMs}ms (attempt ${attempt + 2}/${this.maxRetries})`,
-          );
-          await this.sleep(backoffMs);
+          await this.sleep(this.calculateBackoff(attempt));
           continue;
         }
       }
     }
 
-    // All retries exhausted - mark as failed
+    // Failure
     const duration = Date.now() - startTime;
-
     if (job) {
       await this.scheduledJobService.updateJobStatus(job.id, {
         lastRunStatus: 'failed',
         lastRunDurationMs: duration,
         lastErrorMessage: lastError,
-        retryCount: 0, // Reset for next day
-        nextRunAt: this.calculateNextRun(job.scheduleExpression),
+        nextRunAt: this.scheduledJobService.calculateNextRun(job.scheduleExpression),
       });
-
-      // Send failure alert
       await this.sendFailureAlert(job, lastError, insurerName);
     }
 
-    this.logger.error(
-      `❌ Key rotation failed for ${insurerName} after ${this.maxRetries} attempts`,
-      {
-        error: lastError,
-        duration,
-        authConfigId,
-      },
-    );
-
-    return {
-      success: false,
-      currentKeyExchanged: false,
-      nextKeyExchanged: false,
-      error: lastError,
-      retryCount,
-      duration,
-      insurerName,
-    };
+    return { success: false, error: lastError, insurerName };
   }
 
   // ────────────────────────────────────────────────────────────────────────
@@ -222,29 +140,6 @@ export class KeyRotationJob {
     return Math.floor(delay + jitter);
   }
 
-  /**
-   * Calculate next run time based on cron expression
-   */
-  private calculateNextRun(cronExpression: string): Date {
-    const now = new Date();
-    const nextRun = new Date(now);
-
-    // Parse cron expression (assuming format: "minute hour * * *")
-    const parts = cronExpression.split(' ');
-    if (parts.length < 5) {
-      // Invalid cron, default to tomorrow at same time
-      nextRun.setDate(nextRun.getDate() + 1);
-      return nextRun;
-    }
-
-    const [minute, hour] = parts;
-
-    // Set next run to tomorrow at specified time
-    nextRun.setDate(nextRun.getDate() + 1);
-    nextRun.setUTCHours(parseInt(hour, 10), parseInt(minute, 10), 0, 0);
-
-    return nextRun;
-  }
 
   /**
    * Sleep for specified milliseconds

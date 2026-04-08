@@ -338,13 +338,13 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d76,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283
       ""then"": ""C4"",
       ""when"": ""EQUALS"",
       ""field"": ""subProductKeyName"",
-      ""equals"": ""Two Wheeler Product""
+      ""equals"": ""Two Wheeler""
     },
     {
       ""then"": ""CA"",
       ""when"": ""EQUALS"",
       ""field"": ""subProductKeyName"",
-      ""equals"": ""Private Car Product""
+      ""equals"": ""Private Car""
     },
     {
       ""then"": ""CA"",
@@ -812,17 +812,8 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d338,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d28
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d339,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,insurerLogo,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
-  ""resolver"": {
-    ""type"": ""GRPC"",
-    ""method"": ""GetInsurer"",
-    ""params"": [
-      ""gInsurerId""
-    ],
-    ""service"": ""masters"",
-    ""payloadKey"": ""id"",
-    ""responseKey"": ""logo""
-  },
-  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+  ""sourceType"": ""USER_INPUT"",
+  ""sourcePath"": ""insurerLogoPath""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d340,0463d9d0-f46e-4607-9c4c-82717a0fe671,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,premium.netODPremium,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{ ""sourceType"": ""ARRAY_FILTER"", ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"", ""filters"": { ""Code"": ""OD"" }, ""returnField"": ""BOValue"",""transformFn"": { ""type"": ""round"", ""decimals"": 0} }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d341,0463d9d0-f46e-4607-9c4c-82717a0fe672,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,premium.netTPPremium,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{ ""sourceType"": ""ARRAY_FILTER"", ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"", ""filters"": { ""Code"": ""TP"" }, ""returnField"": ""BOValue"",""transformFn"": { ""type"": ""round"", ""decimals"": 0} }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
@@ -1889,7 +1880,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d466,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         }
       ],
       ""then"": ""Long Term""
@@ -1902,7 +1893,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d466,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         }
       ],
       ""then"": ""Comprehensive""
@@ -3321,7 +3312,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d869,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d28
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -3342,7 +3333,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d869,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d28
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -3363,7 +3354,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d869,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d28
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -3379,7 +3370,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d869,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d28
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -3400,7 +3391,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d869,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d28
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -3421,7 +3412,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d869,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d28
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -3442,7 +3433,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d869,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d28
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -3720,7 +3711,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d992,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d28
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -3741,7 +3732,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d992,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d28
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -3762,7 +3753,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d992,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d28
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -3778,7 +3769,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d992,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d28
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -3799,7 +3790,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d992,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d28
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -3820,7 +3811,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d992,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d28
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -3841,7 +3832,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d992,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d28
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -4012,7 +4003,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1006,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d2
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -4033,7 +4024,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1006,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d2
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -4054,7 +4045,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1006,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d2
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -4070,7 +4061,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1006,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d2
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -4091,7 +4082,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1006,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d2
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -4112,7 +4103,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1006,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d2
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -4133,7 +4124,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1006,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d2
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -4250,7 +4241,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1034,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d2
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -4271,7 +4262,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1034,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d2
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -4292,7 +4283,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1034,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d2
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -4308,7 +4299,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1034,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d2
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -4329,7 +4320,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1034,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d2
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -4350,7 +4341,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1034,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d2
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -4371,7 +4362,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1034,,45a8c1a0-7e2d-485f-aa2c-6066b59cdbf5,d2
         {
           ""when"": ""EQUALS"",
           ""field"": ""subProductKeyName"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""when"": ""EQUALS"",
@@ -4576,139 +4567,120 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d2096,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d2
   ""sourceType"": ""CONDITIONAL_LOGIC""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2097,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.PolicyFromDt,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
     {
-      ""and"": [
-        {
-          ""when"": ""EQUALS"",
-          ""field"": ""subProductKeyName"",
-          ""equals"": ""Two Wheeler Product""
-        }
-      ],
-      ""then"": {
-        ""unit"": ""days"",
-        ""amount"": 0,
-        ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
-        ""sourcePath"": ""registrationDate"",
-        ""sourceType"": ""DATE_ARITHMETIC""
-      },
       ""when"": ""EQUALS"",
       ""field"": ""businessKeyName"",
-      ""equals"": ""New Business""
-    },
-    {
+      ""equals"": ""New Business"",
+      ""and"": [{ ""when"": ""EQUALS"", ""field"": ""subProductKeyName"", ""equals"": ""Two Wheeler"" }],
       ""then"": {
+        ""sourceType"": ""DATE_ARITHMETIC"",
+        ""sourcePath"": ""registrationDate"",
+        ""operation"": ""add"",
         ""unit"": ""days"",
         ""amount"": 0,
-        ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
-        ""sourcePath"": ""registrationDate"",
-        ""sourceType"": ""DATE_ARITHMETIC""
-      },
-      ""when"": ""EQUALS"",
-      ""field"": ""businessKeyName"",
-      ""equals"": ""New Business""
+        ""format"": ""DD/MM/YYYY""
+      }
     },
     {
+      ""when"": ""EQUALS"",
+      ""field"": ""businessKeyName"",
+      ""equals"": ""New Business"",
       ""then"": {
-        ""unit"": ""days"",
-        ""amount"": 1,
-        ""format"": ""DD/MM/YYYY"",
+        ""sourceType"": ""DATE_ARITHMETIC"",
+        ""sourcePath"": ""registrationDate"",
         ""operation"": ""add"",
+        ""unit"": ""days"",
+        ""amount"": 0,
+        ""format"": ""DD/MM/YYYY""
+      }
+    },
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""cover"",
+      ""equals"": ""SAOD"",
+      ""then"": {
+        ""sourceType"": ""DATE_ARITHMETIC"",
         ""sourcePath"": ""odExpiryDate"",
-        ""sourceType"": ""DATE_ARITHMETIC""
-      },
-      ""when"": ""EQUALS"",
-      ""field"": ""coverCode"",
-      ""equals"": ""OD""
-    },
-    {
-      ""then"": {
+        ""operation"": ""add"",
         ""unit"": ""days"",
         ""amount"": 1,
-        ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
+        ""format"": ""DD/MM/YYYY""
+      }
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": {
+        ""sourceType"": ""DATE_ARITHMETIC"",
         ""sourcePath"": ""tpExpiryDate"",
-        ""sourceType"": ""DATE_ARITHMETIC""
-      },
-      ""when"": ""DEFAULT""
+        ""operation"": ""add"",
+        ""unit"": ""days"",
+        ""amount"": 1,
+        ""format"": ""DD/MM/YYYY""
+      }
     }
-  ],
-  ""sourceType"": ""CONDITIONAL_LOGIC""
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+  ]
+}  ","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2098,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.PolicyToDt,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
     {
-      ""and"": [
-        {
-          ""when"": ""EQUALS"",
-          ""field"": ""subProductKeyName"",
-          ""equals"": ""Two Wheeler Product""
-        }
-      ],
+      ""when"": ""EQUALS"",
+      ""field"": ""businessKeyName"",
+      ""equals"": ""New Business"",
+      ""and"": [{ ""when"": ""EQUALS"", ""field"": ""subProductKeyName"", ""equals"": ""Two Wheeler"" }],
       ""then"": {
-        ""then"": {
-          ""unit"": ""days"",
-          ""amount"": 1,
-          ""operation"": ""subtract""
-        },
+        ""sourceType"": ""DATE_ARITHMETIC"",
+        ""sourcePath"": ""registrationDate"",
+        ""operation"": ""add"",
         ""unit"": ""years"",
         ""amount"": 5,
         ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
-        ""sourcePath"": ""registrationDate"",
-        ""sourceType"": ""DATE_ARITHMETIC""
-      },
-      ""when"": ""EQUALS"",
-      ""field"": ""businessKeyName"",
-      ""equals"": ""New Business""
+        ""then"": { ""operation"": ""subtract"", ""unit"": ""days"", ""amount"": 1 }
+      }
     },
     {
+      ""when"": ""EQUALS"",
+      ""field"": ""businessKeyName"",
+      ""equals"": ""New Business"",
       ""then"": {
-        ""then"": {
-          ""unit"": ""days"",
-          ""amount"": 1,
-          ""operation"": ""subtract""
-        },
+        ""sourceType"": ""DATE_ARITHMETIC"",
+        ""sourcePath"": ""registrationDate"",
+        ""operation"": ""add"",
         ""unit"": ""years"",
         ""amount"": 3,
         ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
-        ""sourcePath"": ""registrationDate"",
-        ""sourceType"": ""DATE_ARITHMETIC""
-      },
-      ""when"": ""EQUALS"",
-      ""field"": ""businessKeyName"",
-      ""equals"": ""New Business""
+        ""then"": { ""operation"": ""subtract"", ""unit"": ""days"", ""amount"": 1 }
+      }
     },
     {
+      ""when"": ""EQUALS"",
+      ""field"": ""cover"",
+      ""equals"": ""SAOD"",
       ""then"": {
-        ""unit"": ""years"",
-        ""amount"": 1,
-        ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
+        ""sourceType"": ""DATE_ARITHMETIC"",
         ""sourcePath"": ""odExpiryDate"",
-        ""sourceType"": ""DATE_ARITHMETIC""
-      },
-      ""when"": ""EQUALS"",
-      ""field"": ""coverCode"",
-      ""equals"": ""OD""
-    },
-    {
-      ""then"": {
+        ""operation"": ""add"",
         ""unit"": ""years"",
         ""amount"": 1,
-        ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
+        ""format"": ""DD/MM/YYYY""
+      }
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": {
+        ""sourceType"": ""DATE_ARITHMETIC"",
         ""sourcePath"": ""tpExpiryDate"",
-        ""sourceType"": ""DATE_ARITHMETIC""
-      },
-      ""when"": ""DEFAULT""
+        ""operation"": ""add"",
+        ""unit"": ""years"",
+        ""amount"": 1,
+        ""format"": ""DD/MM/YYYY""
+      }
     }
-  ],
-  ""sourceType"": ""CONDITIONAL_LOGIC""
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+  ]
+}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2099,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.PolicyIssueDt,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2100,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.InsuredPrefix,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2101,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.InsuredName,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
@@ -4822,31 +4794,99 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d2111,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d2
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2112,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.PreviousInsurer,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""resolver"": {
     ""type"": ""GRPC"",
-    ""method"": ""GetInsurer"",
+    ""method"": ""GetInsurerPreviousInsurerByInsurerIds"",
     ""params"": [
-      ""prevInsurerId""
+      ""prevInsurerId"",
+      ""gInsurerId""
     ],
-    ""service"": ""masters"",
-    ""payloadKey"": ""id"",
-    ""responseKey"": ""companyName""
+    ""service"": ""motor_insurer"",
+    ""payloadKeys"": {
+      ""gInsurerId"": ""gInsurerId"",
+      ""prevInsurerId"": ""gPrevInsId""
+    },
+    ""responseKey"": ""code""
   },
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2113,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.PreviousPolicyFromDt,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""unit"": ""years"",
-  ""amount"": 1,
-  ""format"": ""DD/MM/YYYY"",
-  ""operation"": ""subtract"",
-  ""sourcePath"": ""tpExpiryDate"",
-  ""sourceType"": ""DATE_ARITHMETIC""
+  ""conditions"": [
+    {
+      ""then"": """",
+      ""when"": ""EQUALS"",
+      ""field"": ""businessKeyName"",
+      ""equals"": ""New Business""
+    },
+    {
+      ""then"": {
+        ""then"": {
+          ""unit"": ""days"",
+          ""amount"": 1,
+          ""operation"": ""add""
+        },
+        ""unit"": ""years"",
+        ""amount"": 1,
+        ""format"": ""DD/MM/YYYY"",
+        ""operation"": ""subtract"",
+        ""sourcePath"": ""odExpiryDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      },
+      ""when"": ""EQUALS"",
+      ""field"": ""policyTypeKeyName"",
+      ""equals"": ""Standalone Own Damage""
+    },
+    {
+      ""then"": {
+        ""then"": {
+          ""unit"": ""days"",
+          ""amount"": 1,
+          ""operation"": ""add""
+        },
+        ""unit"": ""years"",
+        ""amount"": 1,
+        ""format"": ""DD/MM/YYYY"",
+        ""operation"": ""subtract"",
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      },
+      ""when"": ""DEFAULT""
+    }
+  ],
+  ""sourceType"": ""CONDITIONAL_LOGIC""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2114,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.PreviousPolicyToDt,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""unit"": ""days"",
-  ""amount"": 0,
-  ""format"": ""DD/MM/YYYY"",
-  ""operation"": ""add"",
-  ""sourcePath"": ""tpExpiryDate"",
-  ""sourceType"": ""DATE_ARITHMETIC""
+  ""conditions"": [
+    {
+      ""then"": """",
+      ""when"": ""EQUALS"",
+      ""field"": ""businessKeyName"",
+      ""equals"": ""New Business""
+    },
+    {
+      ""then"": {
+        ""sourcePath"": ""odExpiryDate"",
+        ""sourceType"": ""USER_INPUT"",
+        ""transformFn"": {
+          ""type"": ""date_format"",
+          ""format"": ""DD/MM/YYYY""
+        }
+      },
+      ""when"": ""EQUALS"",
+      ""field"": ""policyTypeKeyName"",
+      ""equals"": ""Standalone Own Damage""
+    },
+    {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""USER_INPUT"",
+        ""transformFn"": {
+          ""type"": ""date_format"",
+          ""format"": ""DD/MM/YYYY""
+        }
+      },
+      ""when"": ""DEFAULT""
+    }
+  ],
+  ""sourceType"": ""CONDITIONAL_LOGIC""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2115,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.PreviousPolicyUWYear,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2116,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.PreviousPolicySI,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
@@ -4915,48 +4955,20 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d2171,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d2
   ""conditions"": [
     {
       ""when"": ""EQUALS"",
-      ""field"": ""policyTypeKeyName"",
-      ""equals"": ""Standalone Own Damage"",
-      ""then"": {
-        ""sourceType"": ""DATE_ARITHMETIC"",
-        ""sourcePath"": ""tpExpiryDate"",
-        ""operation"": ""add"",
-        ""unit"": ""days"",
-        ""amount"": 1,
-        ""format"": ""DD/MM/YYYY""
-      }
+      ""field"": ""businessKeyName"",
+      ""equals"": ""New Business"",
+      ""then"": null
     },
-    {
-      ""when"": ""DEFAULT"",
-      ""then"": {
-        ""sourceType"": ""DATE_ARITHMETIC"",
-        ""sourcePath"": ""tpExpiryDate"",
-        ""operation"": ""add"",
-        ""unit"": ""days"",
-        ""amount"": 1,
-        ""format"": ""DD/MM/YYYY""
-      }
-    }
-  ]
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-dc4a22e5-bef0-4bcf-ba0a-95128c1546d2172,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.tpPolTodt,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""CONDITIONAL_LOGIC"",
-  ""conditions"": [
     {
       ""when"": ""EQUALS"",
       ""field"": ""policyTypeKeyName"",
       ""equals"": ""Standalone Own Damage"",
       ""then"": {
-        ""sourceType"": ""DATE_ARITHMETIC"",
-        ""sourcePath"": ""tpExpiryDate"",
-        ""operation"": ""add"",
-        ""unit"": ""years"",
-        ""amount"": 1,
-        ""format"": ""DD/MM/YYYY"",
-        ""then"": {
-          ""operation"": ""subtract"",
-          ""unit"": ""days"",
-          ""amount"": 1
+        ""sourceType"": ""USER_INPUT"",
+        ""sourcePath"": ""odExpiryDate"",
+        ""transformFn"": {
+          ""type"": ""date_format"",
+          ""format"": ""DD/MM/YYYY""
         }
       }
     },
@@ -4966,17 +4978,58 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d2172,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d2
         ""sourceType"": ""DATE_ARITHMETIC"",
         ""sourcePath"": ""tpExpiryDate"",
         ""operation"": ""add"",
-        ""unit"": ""years"",
+        ""unit"": ""days"",
         ""amount"": 1,
-        ""format"": ""DD/MM/YYYY"",
-        ""then"": {
-          ""operation"": ""subtract"",
-          ""unit"": ""days"",
-          ""amount"": 1
-        }
+        ""format"": ""DD/MM/YYYY""
       }
     }
   ]
+}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+dc4a22e5-bef0-4bcf-ba0a-95128c1546d2172,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.tpPolTodt,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""conditions"": [
+    {
+      ""then"": null,
+      ""when"": ""EQUALS"",
+      ""field"": ""businessKeyName"",
+      ""equals"": ""New Business""
+    },
+    {
+      ""then"": {
+        ""then"": {
+          ""unit"": ""days"",
+          ""amount"": 1,
+          ""operation"": ""add""
+        },
+        ""unit"": ""years"",
+        ""amount"": 1,
+        ""format"": ""DD/MM/YYYY"",
+        ""operation"": ""add"",
+        ""sourcePath"": ""odExpiryDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      },
+      ""when"": ""EQUALS"",
+      ""field"": ""policyTypeKeyName"",
+      ""equals"": ""Standalone Own Damage""
+    },
+    {
+      ""then"": {
+        ""then"": {
+          ""unit"": ""days"",
+          ""amount"": 1,
+          ""operation"": ""add""
+        },
+        ""unit"": ""years"",
+        ""amount"": 1,
+        ""format"": ""DD/MM/YYYY"",
+        ""operation"": ""add"",
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      },
+      ""when"": ""DEFAULT""
+    }
+  ],
+  ""sourceType"": ""CONDITIONAL_LOGIC""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2173,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.tpPolNo,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2174,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,objPolicyEntryETT.tpPolComp,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
@@ -5148,61 +5201,13 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1162,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d2
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d1163,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,policyDetails.policyStartDate,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
     {
-      ""when"": ""EQUALS"",
-      ""field"": ""businessKeyName"",
-      ""equals"": ""New Business"",
-      ""then"": {
-        ""sourceType"": ""DATE_ARITHMETIC"",
-        ""sourcePath"": ""registrationDate"",
-        ""operation"": ""add"",
-        ""unit"": ""days"",
-        ""amount"": 0,
-        ""format"": ""DD/MM/YYYY""
-      }
-    },
-    {
-      ""when"": ""EQUALS"",
-      ""field"": ""coverCode"",
-      ""equals"": ""OD"",
-      ""then"": {
-        ""sourceType"": ""DATE_ARITHMETIC"",
-        ""sourcePath"": ""odExpiryDate"",
-        ""operation"": ""add"",
-        ""unit"": ""days"",
-        ""amount"": 1,
-        ""format"": ""DD/MM/YYYY""
-      }
-    },
-    {
-      ""when"": ""DEFAULT"",
-      ""then"": {
-        ""sourceType"": ""DATE_ARITHMETIC"",
-        ""sourcePath"": ""tpExpiryDate"",
-        ""operation"": ""add"",
-        ""unit"": ""days"",
-        ""amount"": 1,
-        ""format"": ""DD/MM/YYYY""
-      }
-    }
-  ],
-  ""sourceType"": ""CONDITIONAL_LOGIC""
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-dc4a22e5-bef0-4bcf-ba0a-95128c1546d1164,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,policyDetails.policyEndDate,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
-  ""conditions"": [
-    {
-      ""and"": [
-        {
-          ""field"": ""vehicleTypeCode"",
-          ""when"": ""EQUALS"",
-          ""equals"": ""T""
-        },
-        {
-          ""field"": ""businessKeyName"",
-          ""when"": ""EQUALS"",
-          ""equals"": ""New Business""
-        }
+      ""when"": ""AND"",
+      ""conditions"": [
+        { ""when"": ""EQUALS"", ""field"": ""vehicleTypeCode"", ""equals"": ""MOT-PRD-002"" },
+        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""New Business"" }
       ],
       ""then"": {
         ""sourceType"": ""DATE_ARITHMETIC"",
@@ -5211,25 +5216,14 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1164,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d2
         ""unit"": ""years"",
         ""amount"": 5,
         ""format"": ""DD/MM/YYYY"",
-        ""then"": {
-          ""operation"": ""subtract"",
-          ""unit"": ""days"",
-          ""amount"": 1
-        }
+        ""then"": { ""operation"": ""subtract"", ""unit"": ""days"", ""amount"": 1 }
       }
     },
     {
-      ""and"": [
-        {
-          ""field"": ""vehicleTypeCode"",
-          ""when"": ""EQUALS"",
-          ""equals"": ""O""
-        },
-        {
-          ""field"": ""businessKeyName"",
-          ""when"": ""EQUALS"",
-          ""equals"": ""New Business""
-        }
+      ""when"": ""AND"",
+      ""conditions"": [
+        { ""when"": ""EQUALS"", ""field"": ""vehicleTypeCode"", ""equals"": ""MOT-PRD-001"" },
+        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""New Business"" }
       ],
       ""then"": {
         ""sourceType"": ""DATE_ARITHMETIC"",
@@ -5238,29 +5232,81 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1164,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d2
         ""unit"": ""years"",
         ""amount"": 3,
         ""format"": ""DD/MM/YYYY"",
-        ""then"": {
-          ""operation"": ""subtract"",
-          ""unit"": ""days"",
-          ""amount"": 1
-        }
+        ""then"": { ""operation"": ""subtract"", ""unit"": ""days"", ""amount"": 1 }
       }
     },
     {
       ""when"": ""EQUALS"",
-      ""field"": ""coverCode"",
-      ""equals"": ""OD"",
+      ""field"": ""policyTypeKeyName"",
+      ""equals"": ""Standalone Own Damage"",
+      ""then"": {
+        ""sourceType"": ""DATE_ARITHMETIC"",
+        ""sourcePath"": ""odExpiryDate"",
+        ""operation"": ""add"",
+        ""unit"": ""days"",
+        ""amount"": 1,
+        ""format"": ""DD/MM/YYYY""
+      }
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": {
+        ""sourceType"": ""DATE_ARITHMETIC"",
+        ""sourcePath"": ""tpExpiryDate"",
+        ""operation"": ""add"",
+        ""unit"": ""days"",
+        ""amount"": 1,
+        ""format"": ""DD/MM/YYYY""
+      }
+    }
+  ]
+}  ","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+dc4a22e5-bef0-4bcf-ba0a-95128c1546d1164,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,policyDetails.policyEndDate,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE," {
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""AND"",
+      ""conditions"": [
+        { ""when"": ""EQUALS"", ""field"": ""vehicleTypeCode"", ""equals"": ""MOT-PRD-002"" },
+        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""New Business"" }
+      ],
+      ""then"": {
+        ""sourceType"": ""DATE_ARITHMETIC"",
+        ""sourcePath"": ""registrationDate"",
+        ""operation"": ""add"",
+        ""unit"": ""years"",
+        ""amount"": 5,
+        ""format"": ""DD/MM/YYYY"",
+        ""then"": { ""operation"": ""subtract"", ""unit"": ""days"", ""amount"": 1 }
+      }
+    },
+    {
+      ""when"": ""AND"",
+      ""conditions"": [
+        { ""when"": ""EQUALS"", ""field"": ""vehicleTypeCode"", ""equals"": ""MOT-PRD-001"" },
+        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""New Business"" }
+      ],
+      ""then"": {
+        ""sourceType"": ""DATE_ARITHMETIC"",
+        ""sourcePath"": ""registrationDate"",
+        ""operation"": ""add"",
+        ""unit"": ""years"",
+        ""amount"": 3,
+        ""format"": ""DD/MM/YYYY"",
+        ""then"": { ""operation"": ""subtract"", ""unit"": ""days"", ""amount"": 1 }
+      }
+    },
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""policyTypeKeyName"",
+      ""equals"": ""Standalone Own Damage"",
       ""then"": {
         ""sourceType"": ""DATE_ARITHMETIC"",
         ""sourcePath"": ""odExpiryDate"",
         ""operation"": ""add"",
         ""unit"": ""years"",
         ""amount"": 1,
-        ""format"": ""DD/MM/YYYY"",
-        ""then"": {
-          ""operation"": ""subtract"",
-          ""unit"": ""days"",
-          ""amount"": 1
-        }
+        ""format"": ""DD/MM/YYYY""
       }
     },
     {
@@ -5271,16 +5317,10 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1164,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d2
         ""operation"": ""add"",
         ""unit"": ""years"",
         ""amount"": 1,
-        ""format"": ""DD/MM/YYYY"",
-        ""then"": {
-          ""operation"": ""subtract"",
-          ""unit"": ""days"",
-          ""amount"": 1
-        }
+        ""format"": ""DD/MM/YYYY""
       }
     }
-  ],
-  ""sourceType"": ""CONDITIONAL_LOGIC""
+  ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d1165,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,policyDetails.recommendedIdv,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   
@@ -5493,17 +5533,8 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1193,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d2
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d1194,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,insurerLogo,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
-  ""resolver"": {
-    ""type"": ""GRPC"",
-    ""method"": ""GetInsurer"",
-    ""params"": [
-      ""gInsurerId""
-    ],
-    ""service"": ""masters"",
-    ""payloadKey"": ""id"",
-    ""responseKey"": ""logo""
-  },
-  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+  ""sourceType"": ""USER_INPUT"",
+  ""sourcePath"": ""insurerLogoPath""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d1195,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,quoteNumber,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""USER_INPUT"",
@@ -5709,28 +5740,40 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1207,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d2
   ""sourceType"": ""CONDITIONAL_LOGIC""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d1208,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,insurerLogo,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
-  ""resolver"": {
-    ""type"": ""GRPC"",
-    ""method"": ""GetInsurer"",
-    ""params"": [
-      ""gInsurerId""
-    ],
-    ""service"": ""masters"",
-    ""payloadKey"": ""id"",
-    ""responseKey"": ""logo""
-  },
-  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+  ""sourceType"": ""USER_INPUT"",
+  ""sourcePath"": ""insurerLogoPath""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 c5c18fb8-5c0f-44b4-8782-465f31a5d623,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,enquiryId,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""INTERNAL_GENERATION"",""generationType"":""UUID_V4""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 a895bf9e-c29b-4953-9da6-bd4cbd2ff875,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,contract.insuranceProductCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
+
+   
     {
       ""when"": ""AND"",
       ""conditions"": [
         {
           ""field"": ""subProductKeyName"",
           ""when"": ""EQUALS"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Two Wheeler""
+        },
+        {
+          ""field"": ""businessType"",
+          ""when"": ""EQUALS"",
+          ""equals"": ""New Business""
+        }
+      ],
+      ""then"": ""20201""
+    },
+
+    
+    {
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""field"": ""subProductKeyName"",
+          ""when"": ""EQUALS"",
+          ""equals"": ""Private Car""
         },
         {
           ""field"": ""policyTypeKeyName"",
@@ -5740,13 +5783,15 @@ a895bf9e-c29b-4953-9da6-bd4cbd2ff875,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
       ],
       ""then"": ""20101""
     },
+
+    
     {
       ""when"": ""AND"",
       ""conditions"": [
         {
           ""field"": ""subProductKeyName"",
           ""when"": ""EQUALS"",
-          ""equals"": ""Private Car Product""
+          ""equals"": ""Private Car""
         },
         {
           ""field"": ""policyTypeKeyName"",
@@ -5756,13 +5801,15 @@ a895bf9e-c29b-4953-9da6-bd4cbd2ff875,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
       ],
       ""then"": ""20102""
     },
+
+    
     {
       ""when"": ""AND"",
       ""conditions"": [
         {
           ""field"": ""subProductKeyName"",
           ""when"": ""EQUALS"",
-          ""equals"": ""Two Wheeler Product""
+          ""equals"": ""Two Wheeler""
         },
         {
           ""field"": ""policyTypeKeyName"",
@@ -5770,15 +5817,16 @@ a895bf9e-c29b-4953-9da6-bd4cbd2ff875,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
           ""equals"": ""Comprehensive""
         }
       ],
-      ""then"": ""30101""
+      ""then"": ""20201""
     },
+
     {
       ""when"": ""AND"",
       ""conditions"": [
         {
           ""field"": ""subProductKeyName"",
           ""when"": ""EQUALS"",
-          ""equals"": ""Two Wheeler Product""
+          ""equals"": ""Two Wheeler""
         },
         {
           ""field"": ""policyTypeKeyName"",
@@ -5786,16 +5834,144 @@ a895bf9e-c29b-4953-9da6-bd4cbd2ff875,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
           ""equals"": ""Third Party Liability""
         }
       ],
-      ""then"": ""30102""
+      ""then"": ""20202""
     },
+
+    
+    {
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""field"": ""subProductKeyName"",
+          ""when"": ""EQUALS"",
+          ""equals"": ""Two Wheeler""
+        }
+      ],
+      ""then"": ""20201""
+    },
+
+    
     {
       ""when"": ""DEFAULT"",
       ""then"": ""20101""
     }
+
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+8b7a9679-f0e8-4fa4-9340-c298a10974d9,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,contract.subInsuranceProductCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""conditions"": [
+    {
+      ""then"": ""31"",
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""subProductKeyName"",
+          ""equals"": ""Private Car""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Comprehensive""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""New Business""
+        }
+      ]
+    },
+    {
+      ""then"": ""30"",
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""subProductKeyName"",
+          ""equals"": ""Private Car""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Third Party Liability""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""New Business""
+        }
+      ]
+    },
+    {
+      ""then"": ""51"",
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""subProductKeyName"",
+          ""equals"": ""Two Wheeler""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Comprehensive""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""New Business""
+        }
+      ]
+    },
+    {
+      ""then"": ""50"",
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""subProductKeyName"",
+          ""equals"": ""Two Wheeler""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Third Party Liability""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""New Business""
+        }
+      ]
+    },
+    {
+      ""then"": """",
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""New Business""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": null
+        }
+      ]
+    },
+    {
+      ""then"": ""PB"",
+      ""when"": ""DEFAULT""
+    }
   ],
   ""sourceType"": ""CONDITIONAL_LOGIC""
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-8b7a9679-f0e8-4fa4-9340-c298a10974d9,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,contract.subInsuranceProductCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+
+
+
+}
+
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 9942f525-879e-41f4-bd25-3418b9ff2428,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,contract.startDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""conditions"": [
     {
@@ -6023,17 +6199,102 @@ bd45ba61-b1e8-4371-97e0-472fc9b746c7,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
 8877ac75-8e2c-4de9-b39a-e81c366d36bd,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,nominee,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 2bbe145d-c2bc-4f6b-90fc-e59e1c07f503,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,netPremium,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 99f8200e-8489-4006-8dc7-59d6707a55ed,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,grossPremium,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-3f6c9e6c-3167-43be-ba31-9510310ee22b,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.previousInsurerCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-b2bc5d1a-a8ed-4c47-af54-f38988ab0800,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.previousPolicyNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-7f1cb9e4-9e4e-4c39-bbc6-b61d46159c06,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.previousPolicyExpiryDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+3f6c9e6c-3167-43be-ba31-9510310ee22b,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.previousInsurerCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""resolver"": {
+    ""type"": ""GRPC"",
+    ""method"": ""GetInsurerPreviousInsurerByInsurerIds"",
+    ""params"": [
+      ""prevInsurerId"",
+      ""gInsurerId""
+    ],
+    ""service"": ""motor_insurer"",
+    ""payloadKeys"": {
+      ""gInsurerId"": ""gInsurerId"",
+      ""prevInsurerId"": ""gPrevInsId""
+    },
+    ""responseKey"": ""code""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+b2bc5d1a-a8ed-4c47-af54-f38988ab0800,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.previousPolicyNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+
+  ""sourceType"": ""USER_INPUT"",
+
+  ""sourcePath"": ""prevPolicyNo""
+
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+7f1cb9e4-9e4e-4c39-bbc6-b61d46159c06,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.previousPolicyExpiryDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+
+  ""conditions"": [
+
+    {
+
+      ""then"": {
+
+        ""unit"": ""days"",
+
+        ""amount"": 0,
+
+        ""format"": ""YYYY-MM-DD"",
+
+
+        ""operation"": ""add"",
+
+        ""sourcePath"": ""registrationDate"",
+
+        ""sourceType"": ""DATE_ARITHMETIC""
+
+      },
+
+      ""when"": ""EQUALS"",
+
+      ""field"": ""businessKeyName"",
+
+      ""equals"": ""New Business""
+
+    },
+
+    {
+
+      ""then"": {
+
+        ""unit"": ""days"",
+
+        ""amount"": 1,
+
+        ""format"": ""YYYY-MM-DD"",
+
+
+        ""operation"": ""add"",
+
+        ""sourcePath"": ""tpExpiryDate"",
+
+        ""sourceType"": ""DATE_ARITHMETIC""
+
+      },
+
+      ""when"": ""DEFAULT""
+
+    }
+
+  ],
+
+  ""sourceType"": ""CONDITIONAL_LOGIC""
+
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 60e4e9d3-a350-4cfe-b866-ba71e1f0e5e7,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.previousNoClaimBonus,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""STATIC_VALUE"",
   ""value"": null
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-69cc032e-6f8e-4e74-aa67-6d6b87dcb8ce,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.previousPolicyType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-385dd8b0-7351-4837-8ebe-eb9059e12d45,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.originalPreviousPolicyType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+69cc032e-6f8e-4e74-aa67-6d6b87dcb8ce,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.previousPolicyType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourcePath"": ""cover"",
+  ""sourceType"": ""USER_INPUT""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+385dd8b0-7351-4837-8ebe-eb9059e12d45,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.originalPreviousPolicyType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourcePath"": ""cover"",
+  ""sourceType"": ""USER_INPUT""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 e17a2874-12a0-48fa-8c3c-714f14696f06,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.previousNoClaimBonusValue,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-c03b96a5-422e-443e-8ffe-d467c7c4aa36,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.currentThirdPartyPolicy,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 bddea74c-39fc-460e-8510-49cf22115b1f,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.isPreviousInsurerKnown,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 da905919-76f2-468e-929e-58a94e29f56d,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.isClaimInLastYear,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 684a34f4-4c2a-455d-ab87-f93bc61f3319,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,motorQuestions.furtherAgreement,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
@@ -6063,17 +6324,8 @@ d954cb30-566a-4ec9-8e3d-45d7038977c7,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 403057a6-bb87-4eb3-84c1-f3d8ddd53119,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,insurerLogo,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
-  ""resolver"": {
-    ""type"": ""GRPC"",
-    ""method"": ""GetInsurer"",
-    ""params"": [
-      ""gInsurerId""
-    ],
-    ""service"": ""masters"",
-    ""payloadKey"": ""id"",
-    ""responseKey"": ""logo""
-  },
-  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+  ""sourceType"": ""USER_INPUT"",
+  ""sourcePath"": ""insurerLogoPath""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 d174eb28-d6e9-40b0-8d7d-602c1a4a577c,0463d9d0-f46e-4607-9c4c-82717a0fe671,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,premium.netODPremium,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""USER_INPUT"",
@@ -6145,14 +6397,16 @@ a9fe4715-b7f7-4ddc-b8db-c69f16002f94,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 284140ec-fb89-41f6-b008-795d69d434b9,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,policyDetails.policyStartDate,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""USER_INPUT"",
-  ""sourcePath"": ""contract.startDate"",transformFn"": {
+  ""sourcePath"": ""contract.startDate"",
+  ""transformFn"": {
     ""type"": ""date_format"",
     ""format"": ""DD/MM/YYYY""
   }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 aeb0deeb-850b-43cf-8b5e-8cc7017cd1db,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,policyDetails.policyEndDate,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""USER_INPUT"",
-  ""sourcePath"": ""contract.endDate"",transformFn"": {
+  ""sourcePath"": ""contract.endDate"",
+  ""transformFn"": {
     ""type"": ""date_format"",
     ""format"": ""DD/MM/YYYY""
   }
@@ -6395,4 +6649,165 @@ d2caefb0-3cfb-49a7-a5a0-4a0db4c1d347,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
 1866224f-cc40-492e-986e-2ace11a8cd74,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,quoteNumber,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""USER_INPUT"",
   ""sourcePath"": ""enquiryId""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+c03b96a5-422e-443e-8ffe-d467c7c4aa36,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.currentThirdPartyPolicy.isCurrentThirdPartyPolicyActive,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""field"": ""policyTypeKeyName"",
+          ""when"": ""EQUALS"",
+          ""equals"": ""Standalone Own Damage""
+        }
+      ],
+      ""then"": true
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": false
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+c03b96a5-422e-443e-8ffe-d467c7c4aa37,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.currentThirdPartyPolicy.currentThirdPartyPolicyExpiryDateTime,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+
+  ""conditions"": [
+
+    {
+
+      ""then"": {
+
+        ""unit"": ""days"",
+
+        ""amount"": 0,
+
+""format"": ""YYYY-MM-DD"",
+
+
+        ""operation"": ""add"",
+
+        ""sourcePath"": ""registrationDate"",
+
+        ""sourceType"": ""DATE_ARITHMETIC""
+
+      },
+
+      ""when"": ""EQUALS"",
+
+      ""field"": ""businessKeyName"",
+
+      ""equals"": ""New Business""
+
+    },
+
+    {
+
+      ""then"": {
+
+        ""unit"": ""days"",
+
+        ""amount"": 1,
+
+        ""format"": ""YYYY-MM-DD"",
+
+
+        ""operation"": ""add"",
+
+        ""sourcePath"": ""tpExpiryDate"",
+
+        ""sourceType"": ""DATE_ARITHMETIC""
+
+      },
+
+      ""when"": ""DEFAULT""
+
+    }
+
+  ],
+
+  ""sourceType"": ""CONDITIONAL_LOGIC""
+
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+c03b96a5-422e-443e-8ffe-d467c7c4aa38,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.currentThirdPartyPolicy.currentThirdPartyPolicyInsurerCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""resolver"": {
+    ""type"": ""GRPC"",
+    ""method"": ""GetInsurerPreviousInsurerByInsurerIds"",
+    ""params"": [
+      ""prevInsurerId"",
+      ""gInsurerId""
+    ],
+    ""service"": ""motor_insurer"",
+    ""payloadKeys"": {
+      ""gInsurerId"": ""gInsurerId"",
+      ""prevInsurerId"": ""gPrevInsId""
+    },
+    ""responseKey"": ""code""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+c03b96a5-422e-443e-8ffe-d467c7c4aa39,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.currentThirdPartyPolicy.currentThirdPartyPolicyStartDateTime,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+
+  ""conditions"": [
+
+    {
+
+      ""then"": {
+
+        ""unit"": ""days"",
+
+        ""amount"": 0,
+
+        ""format"": ""YYYY-MM-DD"",
+
+
+        ""operation"": ""add"",
+
+        ""sourcePath"": ""registrationDate"",
+
+        ""sourceType"": ""DATE_ARITHMETIC""
+
+      },
+
+      ""when"": ""EQUALS"",
+
+      ""field"": ""businessKeyName"",
+
+      ""equals"": ""New Business""
+
+    },
+
+    {
+
+      ""then"": {
+
+        ""unit"": ""days"",
+
+        ""amount"": 1,
+
+        ""format"": ""YYYY-MM-DD"",
+
+        ""operation"": ""add"",
+
+        ""sourcePath"": ""tpExpiryDate"",
+
+        ""sourceType"": ""DATE_ARITHMETIC""
+
+      },
+
+      ""when"": ""DEFAULT""
+
+    }
+
+  ],
+
+  ""sourceType"": ""CONDITIONAL_LOGIC""
+
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+c03b96a5-422e-443e-8ffe-d467c7c4aa40,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.currentThirdPartyPolicy.currentThirdPartyPolicyNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+
+  ""sourceType"": ""USER_INPUT"",
+
+  ""sourcePath"": ""prevPolicyNo""
+
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
