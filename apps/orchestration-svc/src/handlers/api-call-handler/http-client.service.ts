@@ -915,21 +915,16 @@ private async executeRestRequest(
     });
 
     try {
-          const normalizedAuthConfig = this.normalizeAuthConfig(endpoint.authConfig);
+      const normalizedAuthConfig = this.normalizeAuthConfig(endpoint.authConfig);
 
       const authConfigId = normalizedAuthConfig?.authConfigId;
- console.log('normalizedAuthConfig', normalizedAuthConfig);
-    console.log('authConfigId', authConfigId);
-
       
       if (!authConfigId) {
         ResponseFactory.validationError(
           [{ code: "AUTH_CONFIG_MISSING", message: "Auth config ID is required for hybrid auth" }],
           "Invalid authentication configuration"
         );
-      }
-      console.log('Hybrid Auth Config ID:', authConfigId);
-      
+      }      
       
       const { headers: authHeaders, encryptedPayload } =
         await this.hybridAuthService.getAuthHeaders(authConfigId, data);
@@ -1003,6 +998,30 @@ private async executeRestRequest(
 
       console.log('responseresponseeeeeeeeeeeee', response);
       console.log('response.data', response.data);
+
+if (isHybridAuth && response.data?.results?.[0]?.encryptedData) {
+  const encryptedApiKey = response.headers['apikey'];
+  const checkSum = response.headers['checksum'];
+  const encryptedPayload = response.data.results[0].encryptedData;
+
+  const authConfigId = this.normalizeAuthConfig(endpoint.authConfig)?.authConfigId;
+
+  const decryptedBody = await this.hybridAuthService.decryptResponse(
+    authConfigId,
+    encryptedApiKey,
+    encryptedPayload,
+    checkSum,
+  );
+
+  return {
+    statusCode: response.status,
+    headers: response.headers || {},
+    body: decryptedBody,
+    duration: Date.now() - startTime,
+    retryCount,
+    metadata: { inputDataKeys: Object.keys(data) },
+  };
+}
 
       // ✅ 1. Shriram Invalid Request retry — BEFORE all other checks
       if (
