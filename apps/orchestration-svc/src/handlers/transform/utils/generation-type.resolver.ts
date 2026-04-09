@@ -541,6 +541,125 @@ export async function resolveBySourceType(
         break;
       }
 
+      if (formula === 'generateApplicationNumber') {
+  const ts = Date.now().toString(); 
+  const random = Math.floor(Math.random() * 10000).toString().padStart(4, '0'); // 4 digits
+  resolvedValue = (ts + random).slice(0, 17); 
+  break;
+}
+
+
+
+if (formula === 'todayDate') {
+  const fmt = config.format ?? 'YYYY-MM-DD';
+  resolvedValue = moment().format(fmt);
+  break;
+}
+
+if (formula === 'todayPlusDays') {
+  const fmt = config.format ?? 'YYYY-MM-DD';
+  const days = config.days ?? 30;
+  resolvedValue = moment().add(days, 'days').format(fmt);
+  break;
+}
+
+if (formula === 'buildGHIPremiumOptions') {
+  const requestedFrequency = resolvePath(contextData, 'resolvedPremiumFrequency')
+    ?? getNestedValue(contextData, 'resolvedPremiumFrequency');
+
+  const requestedTenure = resolvePath(contextData, 'resolvedPolicyTenure')
+    ?? getNestedValue(contextData, 'resolvedPolicyTenure');
+
+  const tenureOptions =
+    resolvePath(contextData, 'insurerResponse.quotePremiumDetails.tenureOptions')
+    ?? getNestedValue(contextData, 'insurerResponse.quotePremiumDetails.tenureOptions')
+    ?? [];
+
+  console.log('buildGHIPremiumOptions DEBUG:', {
+    requestedFrequency,
+    requestedTenure,
+    tenureOptionsLength: tenureOptions.length,
+  });
+
+  if (!Array.isArray(tenureOptions) || tenureOptions.length === 0) {
+    resolvedValue = [];
+    break;
+  }
+
+  let matchedTenure = tenureOptions.find(
+    (t: any) => t.policyTenure === requestedTenure,
+  );
+
+  // Robust Fallback: If no exact match (likely UUID vs standard code), use first available
+  if (!matchedTenure && tenureOptions.length > 0) {
+    console.log('buildGHIPremiumOptions: No exact tenure match. Falling back to first available.');
+    matchedTenure = tenureOptions[0];
+  }
+
+  if (!matchedTenure || !Array.isArray(matchedTenure.premiumOptions)) {
+    console.warn('buildGHIPremiumOptions: no matched tenure for', requestedTenure,
+      'available:', tenureOptions.map((t: any) => t.policyTenure));
+    resolvedValue = [];
+    break;
+  }
+
+  const matchedPremiumOptions = matchedTenure.premiumOptions.filter(
+    (opt: any) => opt.frequency === requestedFrequency,
+  );
+
+  resolvedValue = matchedPremiumOptions.map((opt: any) => {
+    const memberOptions = Array.isArray(opt.lstMembers) ? opt.lstMembers : [];
+    
+    // Matched members from contextData for dynamic details
+    const mappedMembers = memberOptions.map((m: any, idx: number) => {
+      const prop = m.property || {};
+      const premiumTotal = parseFloat(prop.totalPremiumAfterTax ?? '0');
+      
+      // Skip dummy members with 0 premium
+      if (premiumTotal === 0 && memberOptions.length > 1) return null;
+
+      const contextMember = contextData.members?.[idx];
+      const relationship = contextMember?.memberDetails?.relationship ?? (idx === 0 ? "SELF" : "SPOUSE");
+
+      return {
+        memberId: prop.memberId ?? idx.toString(),
+        relationship: relationship,
+        premium: {
+          basePremium: parseFloat(prop.finalPremium ?? '0'),
+          totalDiscount: parseFloat(prop.totalMemberDiscountAmount ?? '0'),
+          premiumAfterDiscount: parseFloat(prop.premiumAfterDiscount ?? '0'),
+          totalLoading: parseFloat(prop.totalMemberLoadingAmount ?? '0'),
+          tax: parseFloat(prop.taxAmount ?? '0'),
+          totalPremium: premiumTotal,
+        }
+      };
+    }).filter(Boolean);
+
+    const firstMemberProp = memberOptions[0]?.property ?? {};
+
+    return {
+      sumInsured: contextData.sumInsuredValue ?? contextData?.basicDetails?.applicableSumInsured ?? null,
+      premiumFrequency: opt.frequency,
+      policyTenure: matchedTenure.policyTenure,
+      basePremium: parseFloat(opt.basePremium ?? '0'),
+      discount: parseFloat(opt.discount ?? '0'),
+      premiumAfterDiscount: parseFloat(opt.premiumAfterDiscount ?? '0'),
+      loading: parseFloat(opt.loading ?? '0'),
+      premiumAfterLoading: parseFloat(opt.premiumAfterLoading ?? '0'),
+      tax: parseFloat(opt.tax ?? '0'),
+      totalPremium: parseFloat(opt.premiumAfterTax ?? '0'),
+      longTermDiscount: parseFloat(firstMemberProp.longTermDiscount ?? '0'),
+      familyDiscount: parseFloat(firstMemberProp.familyDiscount ?? '0'),
+      employeeDiscount: parseFloat(firstMemberProp.employeeDiscount ?? '0'),
+      affiliateDiscount: parseFloat(firstMemberProp.affiliateDiscount ?? '0'),
+      members: mappedMembers
+    };
+  });
+
+  break;
+}
+
+
       try {
         const values: Record<string, any> = {};
         if (Array.isArray(dependsOn)) {
