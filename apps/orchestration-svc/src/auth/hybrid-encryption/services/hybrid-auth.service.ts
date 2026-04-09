@@ -213,7 +213,7 @@ export class HybridAuthService {
         "provider",
         "current",
         "rsa_public",
-      );
+      );      
 
       if (!insurerPublicKey) {
         throw ResponseFactory.internalError(
@@ -882,8 +882,7 @@ export class HybridAuthService {
       responseApiKey,
       (yourOldPrivateKey as any).keyMaterial,
     );
-
-    // Verify checkSum
+    // Verify checkSum (if required)
     if (authConfig.encryptionConfig?.requiresCheckSum !== false) {
       const expectedCheckSum = this.encryptionService.generateCheckSum(
         plainResponseApiKey,

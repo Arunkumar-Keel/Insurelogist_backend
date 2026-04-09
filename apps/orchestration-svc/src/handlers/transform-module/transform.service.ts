@@ -1483,18 +1483,20 @@ export class TransformService {
     const ghiData = Array.isArray(internalData)
       ? internalData[0]
       : internalData;
+
     if (ghiData?.applicationNumber) {
       if (!output.quoteResponse) output.quoteResponse = {};
       output.quoteResponse.quoteId = String(ghiData.applicationNumber);
     }
+
     if (ghiData?.productCode && output.quoteResponse) {
       output.quoteResponse.productCode = ghiData.productCode;
     }
 
-    console.log(
-      "FINAL GHI OUTPUT (Forced):\n",
-      JSON.stringify(output, null, 2),
-    );
+    // Inject the full members array (memberDetails + covers) from the GHI response
+    if (ghiData?.members && Array.isArray(ghiData.members) && output.quoteResponse) {
+      output.quoteResponse.members = ghiData.members;
+    }
 
     return output;
   }

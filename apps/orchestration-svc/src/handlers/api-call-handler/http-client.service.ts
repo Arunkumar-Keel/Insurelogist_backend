@@ -1141,9 +1141,6 @@ private async executeRestRequest(
   
       const response = await axios(config);
 
-      console.log('responseresponseeeeeeeeeeeee', response);
-      console.log('response.data', response.data);
-
 if (isHybridAuth && response.data?.results?.[0]?.encryptedData) {
   const encryptedApiKey = response.headers['apikey'];
   const checkSum = response.headers['checksum'];

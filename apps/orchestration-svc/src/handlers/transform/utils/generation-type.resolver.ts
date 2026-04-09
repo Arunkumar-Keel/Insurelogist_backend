@@ -627,34 +627,10 @@ if (formula === 'buildGHIPremiumOptions') {
     const memberOptions = Array.isArray(opt.lstMembers) ? opt.lstMembers : [];
     
     // Matched members from contextData for dynamic details
-    const mappedMembers = memberOptions.map((m: any, idx: number) => {
-      const prop = m.property || {};
-      const premiumTotal = parseFloat(prop.totalPremiumAfterTax ?? '0');
-      
-      // Skip dummy members with 0 premium
-      if (premiumTotal === 0 && memberOptions.length > 1) return null;
-
-      const contextMember = contextData.members?.[idx];
-      const relationship = contextMember?.memberDetails?.relationship ?? (idx === 0 ? "SELF" : "SPOUSE");
-
-      return {
-        memberId: prop.memberId ?? idx.toString(),
-        relationship: relationship,
-        premium: {
-          basePremium: parseFloat(prop.finalPremium ?? '0'),
-          totalDiscount: parseFloat(prop.totalMemberDiscountAmount ?? '0'),
-          premiumAfterDiscount: parseFloat(prop.premiumAfterDiscount ?? '0'),
-          totalLoading: parseFloat(prop.totalMemberLoadingAmount ?? '0'),
-          tax: parseFloat(prop.taxAmount ?? '0'),
-          totalPremium: premiumTotal,
-        }
-      };
-    }).filter(Boolean);
-
     const firstMemberProp = memberOptions[0]?.property ?? {};
 
     return {
-      sumInsured: contextData.sumInsuredValue ?? contextData?.basicDetails?.applicableSumInsured ?? null,
+      sumInsured: String(contextData.sumInsuredValue ?? contextData?.basicDetails?.applicableSumInsured ?? ''),
       premiumFrequency: opt.frequency,
       policyTenure: matchedTenure.policyTenure,
       basePremium: parseFloat(opt.basePremium ?? '0'),
@@ -668,7 +644,6 @@ if (formula === 'buildGHIPremiumOptions') {
       familyDiscount: parseFloat(firstMemberProp.familyDiscount ?? '0'),
       employeeDiscount: parseFloat(firstMemberProp.employeeDiscount ?? '0'),
       affiliateDiscount: parseFloat(firstMemberProp.affiliateDiscount ?? '0'),
-      members: mappedMembers
     };
   });
 
