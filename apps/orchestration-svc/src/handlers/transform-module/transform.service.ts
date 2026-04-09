@@ -1442,9 +1442,14 @@ export class TransformService {
     // Step 9: Patch IDV into workflowInstance if applicable
     if (mappings?.workflowInstanceId && internalData?.Data) {
       const idvPatch: Record<string, any> = {};
-      if (internalData.Data.idv_2 !== undefined) {
-        idvPatch.IDV = internalData.Data.idv_2;
+
+      const idvFields = ["idv_1", "idv_2", "idv_3", "idv_4"];
+      for (const key of idvFields) {
+        if (internalData?.Data?.[key] !== undefined) {
+          idvPatch[key] = internalData.Data[key];
+        }
       }
+
       if (Object.keys(idvPatch).length > 0) {
         await this.repo.update(
           "workflowInstance",
@@ -1459,6 +1464,7 @@ export class TransformService {
         console.log("contextData patched with IDV values:", idvPatch);
       }
     }
+    console.log(contextData, "idvvv");
 
     // Step 10: Health output fallback
     let output = mappedOutput;

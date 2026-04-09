@@ -81,8 +81,7 @@ d1f6a8c2-3b94-4e7f-9c5a-2d0b8e6f1a57,b2af7736-1293-4213-9323-8641aae4132f,18bbb0
   ""headerName"": ""Authorization"",
   ""scheme"": ""Bearer""
 }",15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",
-"c1b335e1-a6d0-4e72-87f2-8333aaf8caf2
-",f94cd392-37df-4c69-bce0-d04e85bb36c8,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://routetwo.royalsundaram.net/everguard/pc/Services/Product/PrivateCar/CalculatePremium,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+c1b335e1-a6d0-4e72-87f2-8333aaf8caf2,f94cd392-37df-4c69-bce0-d04e85bb36c8,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://routetwo.royalsundaram.net/everguard/pc/Services/Product/PrivateCar/CalculatePremium,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""tokenSource"": ""OAUTH2"",
   ""method"": ""POST"",
   ""tokenUrl"": ""https://routeone.royalsundaram.net/oauth2/token"",
@@ -102,3 +101,4 @@ d1f6a8c2-3b94-4e7f-9c5a-2d0b8e6f1a57,b2af7736-1293-4213-9323-8641aae4132f,18bbb0
   ""headerName"": ""Authorization"",
   ""scheme"": ""Bearer""
 }",15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",
+c8ea6fa8-9f0c-47ad-9564-7a53daf58b6f,6df57b3d-37b0-441e-93d8-8fc456e2feac,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://uat-gxapi.galaxyhealth.com/cbosgx-rpolicy/api/v2/createOrder,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,9a3d7c5e-2f84-4b61-8d29-6c1e5f7a3b42,"{""authConfigId"": ""7f3a9d2e-4c81-4a6e-9b72-2e3f8c9d1a54""}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",

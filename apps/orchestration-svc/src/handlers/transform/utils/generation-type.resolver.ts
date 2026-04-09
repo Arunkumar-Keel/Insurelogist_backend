@@ -434,6 +434,22 @@ export async function resolveBySourceType(
         resolvedValue = null;
         break;
       }
+ if (config.extract) {
+    switch (config.extract) {
+      case "month":
+        resolvedValue = m.month() + 1; // 1-12
+        break;
+      case "year":
+        resolvedValue = m.year();
+        break;
+      case "day":
+        resolvedValue = m.date();
+        break;
+      default:
+        resolvedValue = null;
+    }
+    break;
+  }
 
       if (config.operation === "add") {
         m.add(config.amount, config.unit);

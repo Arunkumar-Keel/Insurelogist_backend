@@ -487,7 +487,6 @@ export class StatusService {
 
     try {
       const instance = await this.repo.findActiveById<any>('workflowInstance', dto.id);
-
       if (!instance) {
         return ResponseFactory.notFound('Workflow instance not found');
       }
@@ -532,28 +531,34 @@ export class StatusService {
 
       const currentStepInstance = allStepInstances[0] ?? null;
 
-      const existingContextData = instance?.contextData ?? {};
-      const incomingIdv = (dto as any)?.IDV ?? null;
-      const idvPatch = incomingIdv != null && Number(incomingIdv) > 0
-        ? { IDV: Number(incomingIdv) }
-        : {};
+    const existingContextData = instance?.contextData ?? {};
 
-      await this.repo.update(
-        'workflowInstance',
-        { id: dto.id },
-        {
-          workflowStatus: 'paused',
-          updatedBy: meta?.createdBy,
-          contextData: {
-            ...existingContextData,
-            ...idvPatch,
-            pausedBy: meta?.createdBy ?? null,
-            pausedAt: new Date().toISOString(),
-            pausedReason: (dto as any)?.pausedReason ?? null,
-            pausedStepCodes: allStepInstances.map((si: any) => si.step?.stepCode),
-          },
-        },
-      );
+const incomingIdv = (dto as any)?.IDV;
+
+const idvPatch: Record<string, any> = {};
+
+// ✅ Update IDV only if provided
+// ✅ Update IDV only if provided
+if (incomingIdv != null && Number(incomingIdv) > 0) {
+  idvPatch.IDV = Number(incomingIdv);
+}
+
+// ✅ Preserve existing idv_2 from contextData
+if (existingContextData.idv_2 !== undefined) {
+  idvPatch.idv_2 = existingContextData.idv_2;
+}
+
+await this.repo.update(
+  "workflowInstance",
+  { id: instance.id },
+  {
+    workflowStatus: 'paused', 
+    contextData: {
+      ...existingContextData,
+      ...(Object.keys(idvPatch).length > 0 ? idvPatch : {}),
+    },
+  },
+);
 
       await this.auditHelper.log({
         entityTypeId: 'workflowPause',
@@ -1209,6 +1214,11 @@ export class StatusService {
         if (output.success === false) {
           return false;
         }
+        if (
+          typeof output.ErrorMessage === "string" &&
+          output.ErrorMessage.trim() !== ""
+        ) return false;
+
         if (
           output.success === false ||
           (typeof output.Status === "string" &&
