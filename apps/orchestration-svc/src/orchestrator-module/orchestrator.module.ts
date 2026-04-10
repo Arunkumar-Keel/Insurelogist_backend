@@ -13,6 +13,7 @@ import { DependencyEvaluationService } from "./dependency-evaluation.service";
 import { WorkflowPublisher } from "./workflow.publisher";
 import { WorkflowCompletionService } from "./workflow-completion.service";
 import { VaahanModule } from "../handlers/vaahan-fetch-handler/vaahan.module";
+import { PrepareContextHandler } from "../handlers/prepare-context-handler/prepare-context-handler.service";
 
 @Module({
   imports: [GrpcValidationModule, ApiCallHandlerModule,VaahanModule,
@@ -53,6 +54,7 @@ import { VaahanModule } from "../handlers/vaahan-fetch-handler/vaahan.module";
     PrismaService,
     WorkflowPublisher,
     WorkflowCompletionService,
+    PrepareContextHandler,
   ],
   exports: [WorkflowOrchestratorService, WorkflowCompletionService,WorkflowExecutorService],
 })

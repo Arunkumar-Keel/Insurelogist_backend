@@ -519,7 +519,7 @@ export class WorkflowExecutorService {
           success: step.isOptional,
           outputData: null,
           metadata: { skipped: true },
-        });
+        }, step.config);
 
         continue;
       }
@@ -657,7 +657,7 @@ export class WorkflowExecutorService {
     );
 
     // Update with result
-    await this.updateStepInstance(stepInstance.id, stepResult);
+    await this.updateStepInstance(stepInstance.id, stepResult, step.config);
 
     this.logger.debug('Step completed', {
       stepCode: step.stepCode,
@@ -739,18 +739,23 @@ export class WorkflowExecutorService {
   /**
    * Update step instance with result
    */
- private async updateStepInstance(stepInstanceId: string, result: any) {
+   private async updateStepInstance(stepInstanceId: string, result: any, stepConfig?: any) {
   try {
     const isSuccess =
       result.success === true &&
       (result?.metadata?.statusCode == null ||
         result?.metadata?.statusCode < 400);
 
+    const instanceKey = this.extractInstanceKey(result.outputData, stepConfig);
+    const transformedRequest = result.metadata?.transformedRequest;
+
     const updated = await this.prisma.workflowStepInstance.update({
       where: { id: stepInstanceId },
       data: {
         stepStatus: isSuccess ? 'completed' : 'failed',
         outputData: result.outputData ?? undefined,
+        inputData: transformedRequest ?? undefined,
+        instanceKey: instanceKey ?? undefined,
         errorMessage: !isSuccess
           ? result?.error?.message ?? result?.outputData?.message ?? null
           : null,
@@ -857,4 +862,32 @@ private async cascadeFailureToDependentSteps(
     });
   }
 }
+  private extractInstanceKey(outputData: any, config?: any): string | null {
+    if (!outputData) return null;
+
+    // 1. Check if a custom path is defined in configuration
+    const configObj = typeof config === 'string' ? JSON.parse(config) : config;
+    const customPath = configObj?.instanceKeyPath;
+    
+    if (customPath) {
+      const parts = customPath.split('.');
+      let current = outputData;
+      for (const part of parts) {
+        if (current == null) break;
+        current = current[part];
+      }
+      if (current) return String(current);
+    }
+
+    // 2. Fallback to default common keys
+    return (
+      outputData.quoteId ||
+      outputData.insurerQuoteId ||
+      outputData.proposalId ||
+      outputData.insurerProposalId ||
+      outputData.paymentId ||
+      outputData.transactionId ||
+      null
+    );
+  }
 }
