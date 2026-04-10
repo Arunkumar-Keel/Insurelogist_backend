@@ -94,7 +94,7 @@ export class WorkflowCompletionService {
       await this.prisma.workflowInstance.update({
         where: { id: workflowInstanceId },
         data: {
-          workflowStatus: finalStatus,
+          workflowStatus: 'completed',
           completedAt: new Date(),
         },
       });

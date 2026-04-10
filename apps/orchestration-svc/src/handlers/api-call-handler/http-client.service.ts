@@ -248,19 +248,9 @@ export class HttpClientService {
     authTypeName?: string,
   ): Promise<HttpResponse> {
     const protocol = (protocolName || "rest").toLowerCase();
-
     //  NEW: detect XML request
-    const isXmlRequest = operation.reqTemplate && !operation.soapAction;
 
-    if (protocol === "rest" && isXmlRequest) {
-      return this.executeXmlRequest(
-        endpoint,
-        operation,
-        data,
-        retryPolicy,
-        authTypeName,
-      );
-    }
+   
 
     switch (protocol) {
       case "rest":
@@ -287,96 +277,251 @@ export class HttpClientService {
           retryPolicy,
           authTypeName,
         );
+        case "rest_xml":
+           return this.executeXmlRequest(
+        endpoint,
+        operation,
+        data,
+        retryPolicy,
+        authTypeName,
+      );
       default:
         ResponseFactory.badRequest(`Unsupported protocol: ${protocol}`);
     }
   }
+private async executeXmlRequest(
+  endpoint: ApiEndpointConfig,
+  operation: ApiOperationConfig,
+  data: Record<string, any>,
+  retryPolicy?: RetryPolicyConfig,
+  authTypeName?: string,
+): Promise<HttpResponse> {
+  const axios = require("axios");
+  const startTime = Date.now();
 
-  private async executeXmlRequest(
-    endpoint: ApiEndpointConfig,
-    operation: ApiOperationConfig,
-    data: Record<string, any>,
-    retryPolicy?: RetryPolicyConfig,
-    authTypeName?: string,
-  ): Promise<HttpResponse> {
+  // ── [1] INPUTS ─────────────────────────────────────────────────────────
+  console.log("=".repeat(60));
+  console.log("[XML REQUEST] ── INPUTS");
+  console.log("  endpointId    :", endpoint.id);
+  console.log("  endpointUrl   :", endpoint.endpointUrl);
+  console.log("  operationId   :", operation.id);
+  console.log("  operationCode :", operation.operationCode);
+  console.log("  httpMethodId  :", operation.httpMethodId);
+  console.log("  soapAction    :", operation.soapAction);
+  console.log("  hasReqTemplate:", !!operation.reqTemplate);
+  console.log("  authTypeName  :", authTypeName);
+  console.log("  data keys     :", Object.keys(data));
+  console.log("  data (full)   :", JSON.stringify(data, null, 2));
+  console.log("=".repeat(60));
 
-    const axios = require("axios");
-    const startTime = Date.now();
+  // ── [2] URL ────────────────────────────────────────────────────────────
+  const url = this.buildUrl(endpoint.endpointUrl, operation.pathTemplate, data);
+  console.log("[XML REQUEST] ── URL");
+  console.log("  pathTemplate  :", operation.pathTemplate);
+  console.log("  resolved url  :", url);
 
-    this.logger.debug("Processing REST XML request", {
-      url: endpoint.endpointUrl,
-    });
+  // ── [3] HTTP METHOD ────────────────────────────────────────────────────
+  const method = (
+    await this.resolveKeyValueName(operation.httpMethodId || "POST")
+  ).toUpperCase();
+  console.log("[XML REQUEST] ── METHOD :", method);
 
-    //  Clean template
-    //  Ensure template exists
-    if (!operation.reqTemplate) {
-      throw new Error(`reqTemplate is required for XML request: ${operation.operationCode}`);
-    }
+  const validMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+  if (!validMethods.includes(method)) {
+    console.error("[XML REQUEST] Invalid HTTP method:", method);
+    ResponseFactory.badRequest(`Invalid HTTP method: ${method}`);
+  }
 
-    // Clean template
-    const template = this.cleanTemplate(operation.reqTemplate);
+  // ── [4] HEADERS ────────────────────────────────────────────────────────
+  const baseHeaders = await this.buildHeaders(endpoint, operation);
+  const headers: Record<string, string> = {
+    ...baseHeaders,
+    "Content-Type": "text/xml;charset=UTF-8",
+    Accept: "text/xml, application/xml, */*",
+  };
+  console.log("[XML REQUEST] ── HEADERS");
+  console.log("  baseHeaders   :", JSON.stringify(baseHeaders, null, 2));
+  console.log("  finalHeaders  :", JSON.stringify(headers, null, 2));
 
-    //  Build XML body
-    // const xmlBody = template.includes("{{XmlContent}}")
-    //   ? template.replace(
-    //     "{{XmlContent}}",
-    //     this.buildXmlContentFromData(data)
-    //   )
-    //   : template;
-let xmlContent: string;
-const dataKeys = Object.keys(data);
+  // ── [5] XML BODY CONSTRUCTION ──────────────────────────────────────────
+  console.log("[XML REQUEST] ── XML BODY CONSTRUCTION");
+  let xmlBody: string;
 
-if (dataKeys.length === 1 && typeof data[dataKeys[0]] === 'object') {
-  // data = { PolicyDetails: {...} } → unwrap, template already has <PolicyDetails>
-  xmlContent = this.buildXmlContentFromData(data[dataKeys[0]], null);
-} else {
-  xmlContent = this.buildXmlContentFromData(data, null);
-}
-
-const xmlBody = template.includes("{{XmlContent}}")
-  ? template.replace("{{XmlContent}}", xmlContent)
-  : template;
-
-// Add this to see the final XML before sending
-console.log('📤 FULL XML BODY SENT:\n', xmlBody);    
-    const headers = await this.buildHeaders(endpoint, operation);
-
-    headers["Content-Type"] = "application/xml";
-
-    // this.logger.debug("XML Request Prepared", {
-    //   xmlLength: xmlBody.length,
-    // });
+  if (operation.reqTemplate) {
+    console.log("  strategy      : using reqTemplate");
+    console.log("  template type :", typeof operation.reqTemplate);
+    console.log("  template preview (first 300):", 
+      typeof operation.reqTemplate === "string"
+        ? operation.reqTemplate.substring(0, 300)
+        : JSON.stringify(operation.reqTemplate).substring(0, 300)
+    );
 
     try {
-      const response = await axios.post(endpoint.endpointUrl, xmlBody, {
-        headers,
-        timeout: endpoint.timeoutMs || 30000,
-        validateStatus: () => true,
-      });
+      xmlBody = this.buildSoapEnvelopeFromTemplate(operation.reqTemplate, data);
+      console.log("  template build: SUCCESS");
+    } catch (templateErr) {
+      console.error("  template build: FAILED", templateErr.message);
+      throw templateErr;
+    }
+  } else {
+    const rootElement = operation.soapAction?.trim() || "Request";
+    console.log("  strategy      : auto-build from data");
+    console.log("  rootElement   :", rootElement);
 
-      //  Parse XML response → JSON
-      let parsedResponse: any;
+    try {
+      const innerXml = this.buildXmlContentFromData(data, rootElement);
+      xmlBody = `<?xml version="1.0" encoding="UTF-8"?>\n${innerXml}`;
+      console.log("  auto-build    : SUCCESS");
+    } catch (buildErr) {
+      console.error("  auto-build    : FAILED", buildErr.message);
+      throw buildErr;
+    }
+  }
 
-      try {
-        parsedResponse = this.xmlParser.parse(response.data);
-      } catch {
-        parsedResponse = response.data;
+  console.log("[XML REQUEST] ── XML BODY (full)");
+  console.log(xmlBody);
+  console.log("  xmlBody length:", xmlBody.length);
+  console.log("  starts with <?:", xmlBody.trimStart().startsWith("<?"));
+  console.log("  starts with < :", xmlBody.trimStart().startsWith("<"));
+
+  // ── [6] AXIOS CONFIG ───────────────────────────────────────────────────
+  const axiosConfig: any = {
+    method,
+    url,
+    headers,
+    timeout: endpoint.timeoutMs || 30_000,
+    validateStatus: () => true,
+  };
+
+  if (["POST", "PUT", "PATCH"].includes(method)) {
+    axiosConfig.data = xmlBody;
+  } else if (method === "GET") {
+    axiosConfig.params = data;
+  }
+
+  console.log("[XML REQUEST] ── AXIOS CONFIG");
+  console.log("  method        :", axiosConfig.method);
+  console.log("  url           :", axiosConfig.url);
+  console.log("  timeout       :", axiosConfig.timeout);
+  console.log("  hasBody       :", !!axiosConfig.data);
+  console.log("  hasParams     :", !!axiosConfig.params);
+
+  // ── [7] RETRY LOOP ─────────────────────────────────────────────────────
+  let lastError: any;
+  const maxRetries = retryPolicy?.maxRetries ?? 3;
+  let retryCount = 0;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    console.log(`[XML REQUEST] ── ATTEMPT ${attempt + 1}/${maxRetries + 1}`);
+
+    try {
+      const response = await axios(axiosConfig);
+
+      // ── [8] RAW RESPONSE ───────────────────────────────────────────────
+      console.log("[XML REQUEST] ── RAW RESPONSE");
+      console.log("  status        :", response.status);
+      console.log("  statusText    :", response.statusText);
+      console.log("  responseType  :", typeof response.data);
+      console.log("  headers       :", JSON.stringify(response.headers, null, 2));
+
+      if (typeof response.data === "string") {
+        console.log("  body (string) length :", response.data.length);
+        console.log("  body preview (500)   :");
+        console.log(response.data.substring(0, 500));
+        console.log("  starts with <        :", response.data.trimStart().startsWith("<"));
+        console.log("  starts with {        :", response.data.trimStart().startsWith("{"));
+        console.log("  starts with [        :", response.data.trimStart().startsWith("["));
+      } else {
+        console.log("  body (object):", JSON.stringify(response.data, null, 2));
       }
- 
+
+      // ── [9] PARSE RESPONSE ─────────────────────────────────────────────
+      console.log("[XML REQUEST] ── PARSING RESPONSE");
+      let body: any = response.data;
+
+      if (typeof body === "string") {
+        const trimmed = body.trim();
+
+        if (trimmed.startsWith("<")) {
+          console.log("  detected      : XML string — running xmlParser.parse()");
+          try {
+            const rawParsed = this.xmlParser.parse(trimmed);
+            console.log("  xmlParser raw :", JSON.stringify(rawParsed, null, 2));
+
+            const cleaned = this.cleanParsedXml(rawParsed);
+            console.log("  after clean   :", JSON.stringify(cleaned, null, 2));
+
+            body = this.parseInnerXmlStrings(cleaned);
+            console.log("  after innerXml:", JSON.stringify(body, null, 2));
+            console.log("  parse result  : SUCCESS");
+          } catch (parseError) {
+            console.error("  parse result  : FAILED");
+            console.error("  parseError    :", parseError.message);
+            console.error("  returning _rawXml fallback");
+            body = { _rawXml: trimmed };
+          }
+        } else {
+          console.log("  detected      : non-XML string — trying parseHybridResponse()");
+          try {
+            body = this.parseHybridResponse(trimmed);
+            console.log("  hybrid result :", JSON.stringify(body, null, 2));
+          } catch (hybridErr) {
+            console.warn("  hybrid parse failed, returning raw string:", hybridErr.message);
+            body = trimmed;
+          }
+        }
+      } else {
+        console.log("  body is already object/non-string, no parsing needed");
+        console.log("  body:", JSON.stringify(body, null, 2));
+      }
+
+      // ── [10] FINAL RETURN ──────────────────────────────────────────────
+      const duration = Date.now() - startTime;
+      console.log("[XML REQUEST] ── FINAL RETURN");
+      console.log("  statusCode    :", response.status);
+      console.log("  duration (ms) :", duration);
+      console.log("  retryCount    :", retryCount);
+      console.log("  body keys     :", typeof body === "object" ? Object.keys(body ?? {}) : "(primitive)");
+      console.log("  body (full)   :", JSON.stringify(body, null, 2));
+      console.log("=".repeat(60));
+
       return {
         statusCode: response.status,
-        headers: response.headers || {},
-        body: parsedResponse,
-        duration: Date.now() - startTime,
+        headers: response.headers ?? {},
+        body: body ?? {},
+        duration,
+        retryCount,
         metadata: {
           inputDataKeys: Object.keys(data),
+          protocol: "rest_xml",
         },
       };
 
     } catch (error) {
-      this.handleRequestError(error, 0);
+      lastError = error;
+      retryCount = attempt;
+
+      console.error(`[XML REQUEST] ── ATTEMPT ${attempt + 1} THREW`);
+      console.error("  error.message :", error.message);
+      console.error("  error.code    :", error.code);
+      console.error("  response status:", error.response?.status);
+      console.error("  response data  :", JSON.stringify(error.response?.data, null, 2));
+
+      if (attempt < maxRetries && this.isRetryableError(error)) {
+        const delay = this.calculateBackoff(attempt, retryPolicy);
+        console.warn(`[XML REQUEST]    retrying in ${delay}ms (attempt ${attempt + 1}/${maxRetries})`);
+        await this.sleep(delay);
+        continue;
+      }
+
+      console.error("[XML REQUEST] ── ALL RETRIES EXHAUSTED or non-retryable error");
+      break;
     }
   }
+
+  this.handleRequestError(lastError, retryCount);
+}
+
   // private async executeRestRequest(
   //   endpoint: ApiEndpointConfig,
   //   operation: ApiOperationConfig,
@@ -1421,107 +1566,142 @@ if (isHybridAuth && response.data?.results?.[0]?.encryptedData) {
   /**
    * Build SOAP envelope from database-stored template that contains actual values
    */
-  private buildSoapEnvelopeFromTemplate(
-    template: any,
-    data: Record<string, any>,
-  ): string {
-    // console.log("=== TEMPLATE DEBUG ===");
-    // console.log("1. Template type:", typeof template);
-    // console.log("2. Incoming data keys:", Object.keys(data));
-    // console.log("=====================");
+//   private buildSoapEnvelopeFromTemplate(
+//     template: any,
+//     data: Record<string, any>,
+//   ): string {
+//     // console.log("=== TEMPLATE DEBUG ===");
+//     // console.log("1. Template type:", typeof template);
+//     // console.log("2. Incoming data keys:", Object.keys(data));
+//     // console.log("=====================");
 
-    this.logger.debug("Building SOAP envelope from XML template", {
-      templateType: typeof template,
-      dataKeys: Object.keys(data),
-    });
+//     this.logger.debug("Building SOAP envelope from XML template", {
+//       templateType: typeof template,
+//       dataKeys: Object.keys(data),
+//     });
 
-    // Validate template is a string
-    if (typeof template !== "string") {
-      console.error("Invalid template type:", typeof template);
-      ResponseFactory.validationError(
-        [
-          {
-            code: "INVALID_TEMPLATE",
-            message: `Template must be an XML string, got ${typeof template}`,
-          },
-        ],
-        "Invalid SOAP template configuration",
-      );
-    }
-    // console.log("cleaning templateeeeeeeee");
+//     // Validate template is a string
+//     if (typeof template !== "string") {
+//       console.error("Invalid template type:", typeof template);
+//       ResponseFactory.validationError(
+//         [
+//           {
+//             code: "INVALID_TEMPLATE",
+//             message: `Template must be an XML string, got ${typeof template}`,
+//           },
+//         ],
+//         "Invalid SOAP template configuration",
+//       );
+//     }
+//     // console.log("cleaning templateeeeeeeee");
 
-    const trimmed = this.cleanTemplate(template);
-    console.log("trimmedtrimmedtrimmed", trimmed);
-console.log('🧹 CLEANED TEMPLATE:', JSON.stringify(trimmed.substring(0, 500)));
-console.log('🧹 STARTS WITH <:', trimmed.startsWith('<'));
-console.log('🧹 HAS PLACEHOLDER:', trimmed.includes('{{XmlContent}}'));
-    // Validate it's XML (starts with <)
-    if (!trimmed.startsWith("<")) {
-      console.error("Template does not start with <, not valid XML");
-      ResponseFactory.validationError(
-        [
-          {
-            code: "INVALID_TEMPLATE",
-            message: "Template must be valid XML starting with <",
-          },
-        ],
-        "Invalid SOAP template configuration",
-      );
-    }
+//     const trimmed = this.cleanTemplate(template);
+//     console.log("trimmedtrimmedtrimmed", trimmed);
+// console.log('🧹 CLEANED TEMPLATE:', JSON.stringify(trimmed.substring(0, 500)));
+// console.log('🧹 STARTS WITH <:', trimmed.startsWith('<'));
+// console.log('🧹 HAS PLACEHOLDER:', trimmed.includes('{{XmlContent}}'));
+//     // Validate it's XML (starts with <)
+//     if (!trimmed.startsWith("<")) {
+//       console.error("Template does not start with <, not valid XML");
+//       ResponseFactory.validationError(
+//         [
+//           {
+//             code: "INVALID_TEMPLATE",
+//             message: "Template must be valid XML starting with <",
+//           },
+//         ],
+//         "Invalid SOAP template configuration",
+//       );
+//     }
 
-    // console.log("Template is XML STRING");
-    // console.log("Template length:", trimmed.length);
-    // console.log("Template preview:", trimmed.substring(0, 300));
+//     // console.log("Template is XML STRING");
+//     // console.log("Template length:", trimmed.length);
+//     // console.log("Template preview:", trimmed.substring(0, 300));
 
-    // Check if template has {{XmlContent}} placeholder
-    if (!trimmed.includes("{{XmlContent}}")) {
-      // console.log("No {{XmlContent}} placeholder found, using template as-is");
-      return trimmed;
-    }
+//     // Check if template has {{XmlContent}} placeholder
+//     if (!trimmed.includes("{{XmlContent}}")) {
+//       // console.log("No {{XmlContent}} placeholder found, using template as-is");
+//       return trimmed;
+//     }
 
-    // console.log(
-    //   "Found {{XmlContent}} placeholder, generating XML from data...",
-    // );
+//     // console.log(
+//     //   "Found {{XmlContent}} placeholder, generating XML from data...",
+//     // );
 
-    // Generate XML content from data
-    let xmlContent: string;
-    const dataKeys = Object.keys(data);
+//     // Generate XML content from data
+//     let xmlContent: string;
+//     const dataKeys = Object.keys(data);
 
-    if (dataKeys.length === 1 && typeof data[dataKeys[0]] === "object") {
-      // Data has single root key: { "Root": { "Uid": "...", ... } }
-      // Generate XML with that root element
-      const rootKey = dataKeys[0];
-      const rootData = data[rootKey];
-      xmlContent = this.buildXmlContentFromData(rootData, rootKey);
-      // console.log(
-      //   `Data has single root key "${rootKey}", generated XML with root element`,
-      // );
-    } else {
-      // Data has multiple keys at top level: { "Uid": "...", "VendorCode": "...", ... }
-      // Generate XML without wrapper
-      xmlContent = this.buildXmlContentFromData(data, null);
-      // console.log(
-      //   "Data has multiple top-level keys, generated XML without root wrapper",
-      // );
-    }
+//     if (dataKeys.length === 1 && typeof data[dataKeys[0]] === "object") {
+//       // Data has single root key: { "Root": { "Uid": "...", ... } }
+//       // Generate XML with that root element
+//       const rootKey = dataKeys[0];
+//       const rootData = data[rootKey];
+//       xmlContent = this.buildXmlContentFromData(rootData, rootKey);
+//       // console.log(
+//       //   `Data has single root key "${rootKey}", generated XML with root element`,
+//       // );
+//     } else {
+//       // Data has multiple keys at top level: { "Uid": "...", "VendorCode": "...", ... }
+//       // Generate XML without wrapper
+//       xmlContent = this.buildXmlContentFromData(data, null);
+//       // console.log(
+//       //   "Data has multiple top-level keys, generated XML without root wrapper",
+//       // );
+//     }
 
-    // console.log("Generated XML content length:", xmlContent.length);
-    // console.log("Generated XML content preview:", xmlContent.substring(0, 300));
+//     // console.log("Generated XML content length:", xmlContent.length);
+//     // console.log("Generated XML content preview:", xmlContent.substring(0, 300));
 
-    // Replace {{XmlContent}} with generated XML
-    const result = trimmed.replace("{{XmlContent}}", xmlContent);
+//     // Replace {{XmlContent}} with generated XML
+//     const result = trimmed.replace("{{XmlContent}}", xmlContent);
 
-    // console.log("Final envelope length:", result.length);
-    // console.log("Final envelope preview:", result.substring(0, 500));
+//     // console.log("Final envelope length:", result.length);
+//     // console.log("Final envelope preview:", result.substring(0, 500));
 
-    this.logger.debug("SOAP envelope built from XML template", {
-      envelopeLength: result.length,
-      hasPlaceholder: true,
-    });
+//     this.logger.debug("SOAP envelope built from XML template", {
+//       envelopeLength: result.length,
+//       hasPlaceholder: true,
+//     });
 
-    return result;
+//     return result;
+//   }
+private buildSoapEnvelopeFromTemplate(
+  template: any,
+  data: Record<string, any>,
+): string {
+  const trimmed = this.cleanTemplate(template);
+  
+  if (!trimmed.includes("{{XmlContent}}")) {
+    return trimmed;
   }
 
+  // UNWRAP if data has a single key that matches template root
+  let contentData = data;
+  const dataKeys = Object.keys(data);
+  const templateRootMatch = trimmed.match(/^<(\w+)/);
+  const templateRoot = templateRootMatch ? templateRootMatch[1] : null;
+  
+  if (dataKeys.length === 1 && templateRoot === dataKeys[0]) {
+    // Data is wrapped with same root as template - unwrap it
+    contentData = data[dataKeys[0]];
+  }
+
+  // Generate XML content from unwrapped data
+  let xmlContent: string;
+  const contentKeys = Object.keys(contentData);
+  
+  if (contentKeys.length === 1 && typeof contentData[contentKeys[0]] === "object") {
+    const rootKey = contentKeys[0];
+    const rootData = contentData[rootKey];
+    xmlContent = this.buildXmlContentFromData(rootData, rootKey);
+  } else {
+    xmlContent = this.buildXmlContentFromData(contentData, null);
+  }
+
+  const result = trimmed.replace("{{XmlContent}}", xmlContent);
+  return result;
+}
   /**
    * Inject incoming data into template
    */
@@ -1589,56 +1769,103 @@ console.log('🧹 HAS PLACEHOLDER:', trimmed.includes('{{XmlContent}}'));
    * @param data - The JSON data to convert
    * @param rootElement - Optional root element name (e.g., "Root", "Request", "PolicyData")
    */
-  private buildXmlContentFromData(
-    data: Record<string, any>,
-    rootElement?: string | null,
-  ): string {
-    const buildXmlNode = (obj: any, indentLevel: number = 0): string => {
-      const indent = "\t".repeat(indentLevel);
-      let xml = "";
+  // private buildXmlContentFromData(
+  //   data: Record<string, any>,
+  //   rootElement?: string | null,
+  // ): string {
+  //   const buildXmlNode = (obj: any, indentLevel: number = 0): string => {
+  //     const indent = "\t".repeat(indentLevel);
+  //     let xml = "";
 
-      if (typeof obj === "object" && obj !== null && !Array.isArray(obj)) {
-        for (const [key, value] of Object.entries(obj)) {
-          if (value === null || value === undefined || value === "") {
-            // Empty element
-            xml += `${indent}<${key}/>\n`;
-          } else if (typeof value === "object" && !Array.isArray(value)) {
-            // Nested object
+  //     if (typeof obj === "object" && obj !== null && !Array.isArray(obj)) {
+  //       for (const [key, value] of Object.entries(obj)) {
+  //         if (value === null || value === undefined || value === "") {
+  //           // Empty element
+  //           xml += `${indent}<${key}/>\n`;
+  //         } else if (typeof value === "object" && !Array.isArray(value)) {
+  //           // Nested object
+  //           xml += `${indent}<${key}>\n`;
+  //           xml += buildXmlNode(value, indentLevel + 1);
+  //           xml += `${indent}</${key}>\n`;
+  //         } else if (Array.isArray(value)) {
+  //           // Array - each item becomes a separate element with the same tag
+  //           value.forEach((item) => {
+  //             xml += `${indent}<${key}>\n`;
+  //             if (typeof item === "object") {
+  //               xml += buildXmlNode(item, indentLevel + 1);
+  //             } else {
+  //               xml += `${indent}\t${item}\n`;
+  //             }
+  //             xml += `${indent}</${key}>\n`;
+  //           });
+  //         } else {
+  //           // Simple value
+  //           xml += `${indent}<${key}>${value}</${key}>\n`;
+  //         }
+  //       }
+  //     }
+
+  //     return xml;
+  //   };
+
+  //   const innerXml = buildXmlNode(data, rootElement ? 1 : 0);
+
+  //   // Wrap in root element if specified
+  //   if (rootElement) {
+  //     return `<${rootElement}>\n${innerXml}</${rootElement}>`;
+  //   }
+
+  //   // No wrapper - return just the inner XML
+  //   return innerXml;
+  // }
+private buildXmlContentFromData(
+  data: Record<string, any>,
+  rootElement?: string | null,
+): string {
+  const buildXmlNode = (obj: any, indentLevel: number = 0): string => {
+    const indent = "\t".repeat(indentLevel);
+    let xml = "";
+
+    if (typeof obj === "object" && obj !== null && !Array.isArray(obj)) {
+      for (const [key, value] of Object.entries(obj)) {
+        // Special handling for IsExistingRGICustomer
+        if (key === "IsExistingRGICustomer" && (!value || value === "" || value === null)) {
+          xml += `${indent}<${key} xsi:nil="true"/>\n`;
+        }
+        else if (value === null || value === undefined || value === "") {
+          xml += `${indent}<${key}/>\n`;
+        }
+        else if (typeof value === "object" && !Array.isArray(value)) {
+          xml += `${indent}<${key}>\n`;
+          xml += buildXmlNode(value, indentLevel + 1);
+          xml += `${indent}</${key}>\n`;
+        }
+        else if (Array.isArray(value)) {
+          value.forEach((item) => {
             xml += `${indent}<${key}>\n`;
-            xml += buildXmlNode(value, indentLevel + 1);
+            if (typeof item === "object") {
+              xml += buildXmlNode(item, indentLevel + 1);
+            } else {
+              xml += `${indent}\t${item}\n`;
+            }
             xml += `${indent}</${key}>\n`;
-          } else if (Array.isArray(value)) {
-            // Array - each item becomes a separate element with the same tag
-            value.forEach((item) => {
-              xml += `${indent}<${key}>\n`;
-              if (typeof item === "object") {
-                xml += buildXmlNode(item, indentLevel + 1);
-              } else {
-                xml += `${indent}\t${item}\n`;
-              }
-              xml += `${indent}</${key}>\n`;
-            });
-          } else {
-            // Simple value
-            xml += `${indent}<${key}>${value}</${key}>\n`;
-          }
+          });
+        }
+        else {
+          xml += `${indent}<${key}>${value}</${key}>\n`;
         }
       }
-
-      return xml;
-    };
-
-    const innerXml = buildXmlNode(data, rootElement ? 1 : 0);
-
-    // Wrap in root element if specified
-    if (rootElement) {
-      return `<${rootElement}>\n${innerXml}</${rootElement}>`;
     }
+    return xml;
+  };
 
-    // No wrapper - return just the inner XML
-    return innerXml;
+  const innerXml = buildXmlNode(data, rootElement ? 1 : 0);
+
+  if (rootElement) {
+    return `<${rootElement}>\n${innerXml}</${rootElement}>`;
   }
-
+  return innerXml;
+}
   /**
    * Process CDATA sections marked with @_cdata: true
    */
@@ -1750,134 +1977,260 @@ console.log('🧹 HAS PLACEHOLDER:', trimmed.includes('{{XmlContent}}'));
   /**
    * Parse SOAP XML response to JSON object
    */
+  // private parseSoapResponseToJson(xml: string): Record<string, any> {
+  //   try {
+  //     this.logger.debug("Parsing SOAP response", {
+  //       xmlLength: xml.length,
+  //       xmlPreview: xml.substring(0, 200),
+  //     });
+
+  //     // Parse outer SOAP XML to JSON
+  //     const parsed = this.xmlParser.parse(xml);
+
+  //     // console.log("=== SOAP RESPONSE PARSING DEBUG ===");
+  //     // console.log("Parsed keys:", Object.keys(parsed));
+
+  //     // Find SOAP Envelope
+  //     let envelope = null;
+  //     for (const key of Object.keys(parsed)) {
+  //       if (key === "Envelope" || key.endsWith(":Envelope")) {
+  //         envelope = parsed[key];
+  //         break;
+  //       }
+  //     }
+
+  //     if (!envelope) {
+  //       this.logger.error("SOAP envelope not found", {
+  //         availableKeys: Object.keys(parsed),
+  //       });
+  //       ResponseFactory.internalError("Invalid SOAP response: No envelope found");
+  //     }
+
+  //     // Find SOAP Body
+  //     let body = null;
+  //     for (const key of Object.keys(envelope)) {
+  //       if (key === "Body" || key.endsWith(":Body")) {
+  //         body = envelope[key];
+  //         break;
+  //       }
+  //     }
+
+  //     if (!body) {
+  //       this.logger.error("SOAP body not found");
+  //       ResponseFactory.internalError("Invalid SOAP response: No body found");
+  //     }
+
+  //     // Check for SOAP Fault
+  //     let fault: any = null;
+  //     for (const key of Object.keys(body)) {
+  //       if (key === "Fault" || key.endsWith(":Fault")) {
+  //         fault = body[key];
+  //         break;
+  //       }
+  //     }
+
+  //     if (fault) {
+  //       const faultCode =
+  //         (typeof fault.faultcode === "object"
+  //           ? fault.faultcode["#text"]
+  //           : fault.faultcode) ||
+  //         (typeof fault.Code === "object" ? fault.Code["#text"] : fault.Code) ||
+  //         "UNKNOWN";
+
+  //       const faultString =
+  //         (typeof fault.faultstring === "object"
+  //           ? fault.faultstring["#text"]
+  //           : fault.faultstring) ||
+  //         (typeof fault.Reason === "object"
+  //           ? fault.Reason["#text"]
+  //           : fault.Reason) ||
+  //         "Unknown SOAP fault";
+
+  //       return {
+  //         success: false,
+  //         error: {
+  //           type: "SOAP_FAULT",
+  //           code: faultCode,
+  //           message: faultString,
+  //           details: fault.detail || fault.Detail,
+  //         },
+  //       };
+  //     }
+
+  //     // Find response element
+  //     const responseKey = Object.keys(body).find((key) => {
+  //       if (key.startsWith("@_")) return false;
+  //       if (key.toLowerCase().includes("fault")) return false;
+  //       return true;
+  //     });
+
+  //     if (!responseKey) {
+  //       this.logger.warn("No response element found in SOAP body");
+  //       return {};
+  //     }
+
+  //     const responseData = body[responseKey];
+
+  //     // Clean parsed XML (remove @ attributes)
+  //     let cleanedResponse =
+  //       typeof responseData === "object" && responseData !== null
+  //         ? this.cleanParsedXml(responseData)
+  //         : { value: responseData };
+
+  //     // console.log("cleanedResponse (before inner XML parsing):", cleanedResponse);
+
+  //     // **NEW: Parse inner XML strings to JSON**
+  //     cleanedResponse = this.parseInnerXmlStrings(cleanedResponse);
+
+  //     // console.log("SOAP Parsed JSON Response:", JSON.stringify(cleanedResponse, null, 2));
+
+  //     return cleanedResponse;
+  //   } catch (error) {
+  //     this.logger.error("Failed to parse SOAP response", {
+  //       error: error.message,
+  //       stack: error.stack,
+  //     });
+
+  //     return {
+  //       success: false,
+  //       error: {
+  //         type: "PARSE_ERROR",
+  //         code: "XML_PARSE_FAILED",
+  //         message: error.message,
+  //         details: {
+  //           errorType: error.name,
+  //           xmlPreview: xml.substring(0, 500),
+  //         },
+  //       },
+  //     };
+  //   }
+  // }
   private parseSoapResponseToJson(xml: string): Record<string, any> {
-    try {
-      this.logger.debug("Parsing SOAP response", {
-        xmlLength: xml.length,
-        xmlPreview: xml.substring(0, 200),
+  // ── Guard: handle non-string input gracefully ─────────────────────────
+  if (!xml) return {};
+
+  if (typeof xml !== "string") {
+    this.logger.warn("parseSoapResponseToJson received non-string, cleaning directly", {
+      type: typeof xml,
+    });
+    const cleaned = this.cleanParsedXml(xml);
+    return this.parseInnerXmlStrings(cleaned);
+  }
+
+  // ── rest of your existing parseSoapResponseToJson code unchanged ──────
+  try {
+    this.logger.debug("Parsing SOAP response", {
+      xmlLength: xml.length,
+      xmlPreview: xml.substring(0, 200),
+    });
+
+    const parsed = this.xmlParser.parse(xml);
+
+    let envelope = null;
+    for (const key of Object.keys(parsed)) {
+      if (key === "Envelope" || key.endsWith(":Envelope")) {
+        envelope = parsed[key];
+        break;
+      }
+    }
+
+    if (!envelope) {
+      this.logger.error("SOAP envelope not found", {
+        availableKeys: Object.keys(parsed),
       });
+      ResponseFactory.internalError("Invalid SOAP response: No envelope found");
+    }
 
-      // Parse outer SOAP XML to JSON
-      const parsed = this.xmlParser.parse(xml);
-
-      // console.log("=== SOAP RESPONSE PARSING DEBUG ===");
-      // console.log("Parsed keys:", Object.keys(parsed));
-
-      // Find SOAP Envelope
-      let envelope = null;
-      for (const key of Object.keys(parsed)) {
-        if (key === "Envelope" || key.endsWith(":Envelope")) {
-          envelope = parsed[key];
-          break;
-        }
+    let body = null;
+    for (const key of Object.keys(envelope)) {
+      if (key === "Body" || key.endsWith(":Body")) {
+        body = envelope[key];
+        break;
       }
+    }
 
-      if (!envelope) {
-        this.logger.error("SOAP envelope not found", {
-          availableKeys: Object.keys(parsed),
-        });
-        ResponseFactory.internalError("Invalid SOAP response: No envelope found");
+    if (!body) {
+      this.logger.error("SOAP body not found");
+      ResponseFactory.internalError("Invalid SOAP response: No body found");
+    }
+
+    let fault: any = null;
+    for (const key of Object.keys(body)) {
+      if (key === "Fault" || key.endsWith(":Fault")) {
+        fault = body[key];
+        break;
       }
+    }
 
-      // Find SOAP Body
-      let body = null;
-      for (const key of Object.keys(envelope)) {
-        if (key === "Body" || key.endsWith(":Body")) {
-          body = envelope[key];
-          break;
-        }
-      }
+    if (fault) {
+      const faultCode =
+        (typeof fault.faultcode === "object"
+          ? fault.faultcode["#text"]
+          : fault.faultcode) ||
+        (typeof fault.Code === "object" ? fault.Code["#text"] : fault.Code) ||
+        "UNKNOWN";
 
-      if (!body) {
-        this.logger.error("SOAP body not found");
-        ResponseFactory.internalError("Invalid SOAP response: No body found");
-      }
-
-      // Check for SOAP Fault
-      let fault: any = null;
-      for (const key of Object.keys(body)) {
-        if (key === "Fault" || key.endsWith(":Fault")) {
-          fault = body[key];
-          break;
-        }
-      }
-
-      if (fault) {
-        const faultCode =
-          (typeof fault.faultcode === "object"
-            ? fault.faultcode["#text"]
-            : fault.faultcode) ||
-          (typeof fault.Code === "object" ? fault.Code["#text"] : fault.Code) ||
-          "UNKNOWN";
-
-        const faultString =
-          (typeof fault.faultstring === "object"
-            ? fault.faultstring["#text"]
-            : fault.faultstring) ||
-          (typeof fault.Reason === "object"
-            ? fault.Reason["#text"]
-            : fault.Reason) ||
-          "Unknown SOAP fault";
-
-        return {
-          success: false,
-          error: {
-            type: "SOAP_FAULT",
-            code: faultCode,
-            message: faultString,
-            details: fault.detail || fault.Detail,
-          },
-        };
-      }
-
-      // Find response element
-      const responseKey = Object.keys(body).find((key) => {
-        if (key.startsWith("@_")) return false;
-        if (key.toLowerCase().includes("fault")) return false;
-        return true;
-      });
-
-      if (!responseKey) {
-        this.logger.warn("No response element found in SOAP body");
-        return {};
-      }
-
-      const responseData = body[responseKey];
-
-      // Clean parsed XML (remove @ attributes)
-      let cleanedResponse =
-        typeof responseData === "object" && responseData !== null
-          ? this.cleanParsedXml(responseData)
-          : { value: responseData };
-
-      // console.log("cleanedResponse (before inner XML parsing):", cleanedResponse);
-
-      // **NEW: Parse inner XML strings to JSON**
-      cleanedResponse = this.parseInnerXmlStrings(cleanedResponse);
-
-      // console.log("SOAP Parsed JSON Response:", JSON.stringify(cleanedResponse, null, 2));
-
-      return cleanedResponse;
-    } catch (error) {
-      this.logger.error("Failed to parse SOAP response", {
-        error: error.message,
-        stack: error.stack,
-      });
+      const faultString =
+        (typeof fault.faultstring === "object"
+          ? fault.faultstring["#text"]
+          : fault.faultstring) ||
+        (typeof fault.Reason === "object"
+          ? fault.Reason["#text"]
+          : fault.Reason) ||
+        "Unknown SOAP fault";
 
       return {
         success: false,
         error: {
-          type: "PARSE_ERROR",
-          code: "XML_PARSE_FAILED",
-          message: error.message,
-          details: {
-            errorType: error.name,
-            xmlPreview: xml.substring(0, 500),
-          },
+          type: "SOAP_FAULT",
+          code: faultCode,
+          message: faultString,
+          details: fault.detail || fault.Detail,
         },
       };
     }
+
+    const responseKey = Object.keys(body).find((key) => {
+      if (key.startsWith("@_")) return false;
+      if (key.toLowerCase().includes("fault")) return false;
+      return true;
+    });
+
+    if (!responseKey) {
+      this.logger.warn("No response element found in SOAP body");
+      return {};
+    }
+
+    const responseData = body[responseKey];
+
+    let cleanedResponse =
+      typeof responseData === "object" && responseData !== null
+        ? this.cleanParsedXml(responseData)
+        : { value: responseData };
+
+    cleanedResponse = this.parseInnerXmlStrings(cleanedResponse);
+
+    return cleanedResponse;
+  } catch (error) {
+    this.logger.error("Failed to parse SOAP response", {
+      error: error.message,
+      stack: error.stack,
+    });
+
+    return {
+      success: false,
+      error: {
+        type: "PARSE_ERROR",
+        code: "XML_PARSE_FAILED",
+        message: error.message,
+        details: {
+          errorType: error.name,
+          xmlPreview: xml.substring(0, 500),
+        },
+      },
+    };
   }
+}
   /**
    * Recursively parse any inner XML strings to JSON objects
    */

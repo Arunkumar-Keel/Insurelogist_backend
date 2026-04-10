@@ -17,7 +17,7 @@ import { ArrayMappingHandler } from "../transform/array-mapping.handler";
 import { FileUploadService } from "@app/shared/uploads/file-upload/file-upload.service";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PATH UTILITIES
+// SECTION 1: PATH UTILITIES
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Read a dot-path from an object, stripping [*] and [0] notation */
@@ -146,10 +146,9 @@ function injectSourcePathIfNeeded(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CLASSIFICATION
+// SECTION 2: ARRAY CLASSIFICATION
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Motor-style: arrayMetadata has parentArrayPath (old nested-loop motor pattern) */
 /** Motor-style: arrayMetadata has parentArrayPath OR uses __root_array */
 function isMotorStyleArray(mapping: FieldMapping): boolean {
   const meta = parseArrayMeta(mapping);
@@ -163,7 +162,7 @@ function isHealthStyleArray(mapping: FieldMapping): boolean {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SOURCE ARRAY INFERENCE
+// SECTION 3: SOURCE ARRAY INFERENCE
 // ─────────────────────────────────────────────────────────────────────────────
 
 function resolveSourceArrayPath(
@@ -244,8 +243,38 @@ function collectArrayPaths(
   return paths;
 }
 
+function resolveArraySourceValue(
+  context: Record<string, any>,
+  arrayPath: string,
+): any[] | undefined {
+  if (!arrayPath) return undefined;
+
+  const candidates = [
+    arrayPath,
+    `quoteRequest.${arrayPath}`,
+    arrayPath.split(".").slice(1).join("."),
+    arrayPath.split(".").pop() ?? "",
+  ].filter(Boolean);
+
+  for (const candidate of candidates) {
+    const value = getPath(context, candidate);
+    if (Array.isArray(value) && value.length > 0) {
+      return value;
+    }
+  }
+
+  for (const candidate of candidates) {
+    const value = getPath(context, candidate);
+    if (Array.isArray(value)) {
+      return value;
+    }
+  }
+
+  return undefined;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
-// SINGLE FIELD RESOLVER
+// SECTION 4: SINGLE FIELD RESOLVER
 // ─────────────────────────────────────────────────────────────────────────────
 
 async function resolveOneField(
@@ -277,7 +306,7 @@ async function resolveOneField(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// GENERIC ARRAY PROCESSOR
+// SECTION 5: HEALTH ARRAY PROCESSOR
 // ─────────────────────────────────────────────────────────────────────────────
 
 interface ArrayGroup {
@@ -306,15 +335,19 @@ async function processGenericArrayMappings(
     const { arrayKey } = splitArrayPath(path);
     if (!arrayKey) continue;
 
-    if (!groups.has(arrayKey)) {
-      const meta = parseArrayMeta(mapping);
+    const meta = parseArrayMeta(mapping);
+    const isNested = meta?.iterationType === "NESTED_LOOP";
+    const childPath = isNested ? meta?.nestedGenericArrayPath : null;
+    const groupKey = childPath ? `${arrayKey}.${childPath}` : arrayKey;
+
+    if (!groups.has(groupKey)) {
       const genericArrayPath = resolveSourceArrayPath(
         arrayKey,
         meta,
         mappingContext,
       );
 
-      groups.set(arrayKey, {
+      groups.set(groupKey, {
         arrayKey,
         genericArrayPath,
         iterationType: (meta?.iterationType as any) ?? "FLAT",
@@ -324,14 +357,14 @@ async function processGenericArrayMappings(
       });
     }
 
-    groups.get(arrayKey)!.fieldMappings.push(mapping);
+    groups.get(groupKey)!.fieldMappings.push(mapping);
   }
 
   const output: Record<string, any> = {};
 
-  for (const group of groups.values()) {
+  for (const [groupKey, group] of groups.entries()) {
     const sourceArray = group.genericArrayPath
-      ? getPath(mappingContext, group.genericArrayPath)
+      ? resolveArraySourceValue(mappingContext, group.genericArrayPath)
       : null;
 
     if (!Array.isArray(sourceArray) || sourceArray.length === 0) {
@@ -351,7 +384,7 @@ async function processGenericArrayMappings(
     const useNested =
       group.iterationType === "NESTED_LOOP" && group.nestedGenericArrayPath;
 
-    output[group.arrayKey] = useNested
+    const processedResult = useNested
       ? await processNestedLoopGroup(
           group,
           sourceArray,
@@ -367,6 +400,23 @@ async function processGenericArrayMappings(
           mappingHandler,
         );
 
+    if (useNested) {
+      if (!output[group.arrayKey]) {
+        output[group.arrayKey] = processedResult;
+      } else {
+        for (let i = 0; i < processedResult.length; i++) {
+          if (!output[group.arrayKey][i]) output[group.arrayKey][i] = {};
+          const nestedKey =
+            group.nestedExternalArrayPath ??
+            group.nestedGenericArrayPath ??
+            "items";
+          output[group.arrayKey][i][nestedKey] = processedResult[i][nestedKey];
+        }
+      }
+    } else {
+      output[group.arrayKey] = processedResult;
+    }
+
     console.log(
       `[ARRAY] "${group.arrayKey}" — ${output[group.arrayKey].length} rows built`,
     );
@@ -374,8 +424,6 @@ async function processGenericArrayMappings(
 
   return output;
 }
-
-// ── FLAT: one output object per source item ───────────────────────────────────
 
 async function processFlatGroup(
   group: ArrayGroup,
@@ -420,8 +468,6 @@ async function processFlatGroup(
 
   return result;
 }
-
-// ── NESTED_LOOP: parent + child array per parent ──────────────────────────────
 
 async function processNestedLoopGroup(
   group: ArrayGroup,
@@ -484,6 +530,7 @@ async function processNestedLoopGroup(
           };
 
           const childOutput: Record<string, any> = {};
+
           for (const fm of childFields) {
             const fmPath = (fm as any).externalFieldPath ?? "";
             const stripped = stripFirstStar(fmPath);
@@ -500,6 +547,7 @@ async function processNestedLoopGroup(
             );
             setPath(childOutput, itemPath, value);
           }
+
           parentOutput[childKey].push(childOutput);
         }
       }
@@ -510,8 +558,9 @@ async function processNestedLoopGroup(
 
   return result;
 }
+
 // ─────────────────────────────────────────────────────────────────────────────
-// MOTOR ARRAY PROCESSOR
+// SECTION 6: MOTOR ARRAY PROCESSOR
 // ─────────────────────────────────────────────────────────────────────────────
 
 interface MotorArrayGroup {
@@ -541,15 +590,18 @@ async function processMotorArrayMappings(
     if (!arrayKey) continue;
 
     const meta = parseArrayMeta(mapping);
-    
+
     const isNested = meta?.iterationType === "NESTED_LOOP";
-    const childPath = isNested ? (meta?.nestedGenericArrayPath ?? meta?.childArrayPath) : null;
+    const childPath = isNested
+      ? (meta?.nestedGenericArrayPath ?? meta?.childArrayPath)
+      : null;
     const groupKey = childPath ? `${arrayKey}.${childPath}` : arrayKey;
 
     if (!groups.has(groupKey)) {
-      let genericArrayPath = meta?.genericArrayPath === "__root_array" 
-        ? "__root_array" 
-        : resolveSourceArrayPath(arrayKey, meta, mappingContext);
+      let genericArrayPath =
+        meta?.genericArrayPath === "__root_array"
+          ? "__root_array"
+          : resolveSourceArrayPath(arrayKey, meta, mappingContext);
 
       if (isNested && genericArrayPath !== "__root_array") {
         genericArrayPath = "__root_array";
@@ -559,8 +611,12 @@ async function processMotorArrayMappings(
         arrayKey,
         genericArrayPath,
         iterationType: (meta?.iterationType as any) ?? "FLAT",
-        nestedGenericArrayPath: meta?.nestedGenericArrayPath ?? meta?.childArrayPath,
-        nestedExternalArrayPath: meta?.nestedExternalArrayPath ?? meta?.nestedGenericArrayPath ?? meta?.childArrayPath,
+        nestedGenericArrayPath:
+          meta?.nestedGenericArrayPath ?? meta?.childArrayPath,
+        nestedExternalArrayPath:
+          meta?.nestedExternalArrayPath ??
+          meta?.nestedGenericArrayPath ??
+          meta?.childArrayPath,
         fieldMappings: [],
       });
     }
@@ -585,10 +641,24 @@ async function processMotorArrayMappings(
       continue;
     }
 
-    const useNested = group.iterationType === "NESTED_LOOP" && group.nestedGenericArrayPath;
+    const useNested =
+      group.iterationType === "NESTED_LOOP" && group.nestedGenericArrayPath;
+
     const processedResult = useNested
-      ? await processMotorNestedLoopGroup(group, sourceArray, mappingContext, fieldDicts, mappingHandler)
-      : await processMotorFlatGroup(group, sourceArray, mappingContext, fieldDicts, mappingHandler);
+      ? await processMotorNestedLoopGroup(
+          group,
+          sourceArray,
+          mappingContext,
+          fieldDicts,
+          mappingHandler,
+        )
+      : await processMotorFlatGroup(
+          group,
+          sourceArray,
+          mappingContext,
+          fieldDicts,
+          mappingHandler,
+        );
 
     if (useNested) {
       if (!output[group.arrayKey]) {
@@ -596,7 +666,10 @@ async function processMotorArrayMappings(
       } else {
         for (let i = 0; i < processedResult.length; i++) {
           if (!output[group.arrayKey][i]) output[group.arrayKey][i] = {};
-          const nestedKey = group.nestedExternalArrayPath ?? group.nestedGenericArrayPath ?? 'items';
+          const nestedKey =
+            group.nestedExternalArrayPath ??
+            group.nestedGenericArrayPath ??
+            "items";
           output[group.arrayKey][i][nestedKey] = processedResult[i][nestedKey];
         }
       }
@@ -620,7 +693,7 @@ async function processMotorFlatGroup(
   for (let idx = 0; idx < sourceArray.length; idx++) {
     const sourceItem = sourceArray[idx];
     const isRootItem = sourceItem === globalContext;
-    
+
     const itemContext = isRootItem
       ? { ...globalContext, _arrayIndex: idx }
       : { ...globalContext, ...flattenOneLevel(sourceItem), _arrayIndex: idx };
@@ -634,7 +707,13 @@ async function processMotorFlatGroup(
       if (!itemPath) continue;
 
       const patchedFm = injectSourcePathIfNeeded(fm, itemContext);
-      const value = await resolveOneField(patchedFm, itemPath, itemContext, fieldDicts, mappingHandler);
+      const value = await resolveOneField(
+        patchedFm,
+        itemPath,
+        itemContext,
+        fieldDicts,
+        mappingHandler,
+      );
       setPath(outputItem, itemPath, value);
     }
 
@@ -666,7 +745,11 @@ async function processMotorNestedLoopGroup(
 
     const parentContext = isRootItem
       ? { ...globalContext, _arrayIndex: pIdx }
-      : { ...globalContext, ...flattenOneLevel(parentItem), _arrayIndex: pIdx };
+      : {
+          ...globalContext,
+          ...flattenOneLevel(parentItem),
+          _arrayIndex: pIdx,
+        };
 
     const parentOutput: Record<string, any> = {};
 
@@ -676,18 +759,27 @@ async function processMotorNestedLoopGroup(
       if (!itemPath) continue;
 
       const patchedFm = injectSourcePathIfNeeded(fm, parentContext);
-      const value = await resolveOneField(patchedFm, itemPath, parentContext, fieldDicts, mappingHandler);
+      const value = await resolveOneField(
+        patchedFm,
+        itemPath,
+        parentContext,
+        fieldDicts,
+        mappingHandler,
+      );
       setPath(parentOutput, itemPath, value);
     }
 
     if (childFields.length > 0 && group.nestedGenericArrayPath) {
       let childArray = getPath(parentItem, group.nestedGenericArrayPath);
-      const childKey = group.nestedExternalArrayPath ?? group.nestedGenericArrayPath ?? "items";
-      
+      const childKey =
+        group.nestedExternalArrayPath ??
+        group.nestedGenericArrayPath ??
+        "items";
+
       if (!Array.isArray(childArray) || childArray.length === 0) {
         childArray = [{}];
       }
-      
+
       parentOutput[childKey] = [];
 
       for (let cIdx = 0; cIdx < childArray.length; cIdx++) {
@@ -700,6 +792,7 @@ async function processMotorNestedLoopGroup(
         };
 
         const childOutput: Record<string, any> = {};
+
         for (const fm of childFields) {
           const fmPath = (fm as any).externalFieldPath ?? "";
           const stripped = stripFirstStar(fmPath);
@@ -707,9 +800,16 @@ async function processMotorNestedLoopGroup(
           if (!itemPath) continue;
 
           const patchedFm = injectSourcePathIfNeeded(fm, childContext);
-          const value = await resolveOneField(patchedFm, itemPath, childContext, fieldDicts, mappingHandler);
+          const value = await resolveOneField(
+            patchedFm,
+            itemPath,
+            childContext,
+            fieldDicts,
+            mappingHandler,
+          );
           setPath(childOutput, itemPath, value);
         }
+
         parentOutput[childKey].push(childOutput);
       }
     }
@@ -719,8 +819,9 @@ async function processMotorNestedLoopGroup(
 
   return result;
 }
+
 // ─────────────────────────────────────────────────────────────────────────────
-// TRANSFORM SERVICE
+// SECTION 7: TRANSFORM SERVICE
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Injectable()
@@ -734,7 +835,6 @@ export class TransformService {
     private readonly repo: RepositoryService,
     private readonly dataDirectionService: DataDirectionService,
     private readonly fileUploadService: FileUploadService,
-    
   ) {
     this.mappingHandler = new MappingHandler(
       this.dataTransformer,
@@ -742,6 +842,8 @@ export class TransformService {
       this.validator,
     );
   }
+
+  // ── Private gRPC Helpers ──────────────────────────────────────────────────
 
   private getSchema = (id: string) =>
     this.grpc.verify("api_engine", "GetSchema", { id }, "schema", {
@@ -818,12 +920,356 @@ export class TransformService {
       { returnData: true },
     );
 
-  async transformData(internalData: any, mappings: any) {
+  // ── Context Enrichment: Motor ─────────────────────────────────────────────
 
+  private async enrichMotorContext(
+    contextData: Record<string, any>,
+    gInsurerId: string,
+  ): Promise<void> {
+    const makeId = contextData?.makeId ?? contextData?.vaahanData?.mMakeId;
+    const modelId = contextData?.modelId ?? contextData?.vaahanData?.mModelId;
+    const rtoId = contextData?.rtoId ?? contextData?.vaahanData?.mRtoId;
+    const variantId =
+      contextData?.variantId ?? contextData?.vaahanData?.mVariantId;
+
+    if (makeId) contextData.makeId = makeId;
+    if (modelId) contextData.modelId = modelId;
+    if (rtoId) contextData.rtoId = rtoId;
+    if (variantId) contextData.variantId = variantId;
+
+    console.log(JSON.stringify(contextData, null, 2), "Motor internalData");
+
+    const getKvs = (baseKvsId: string) =>
+      this.grpc.verify(
+        "motor_insurer",
+        "GetInsurerKeyValueByPolicy",
+        { baseKvsId, gInsurerId },
+        "kvs",
+        { returnData: true },
+      );
+
+    const [businessRes, policyTypeRes, subProductRes] = await Promise.all([
+      contextData.businessTypeId ? getKvs(contextData.businessTypeId) : null,
+      contextData.policyTypeId ? getKvs(contextData.policyTypeId) : null,
+      contextData.subProductId ? getKvs(contextData.subProductId) : null,
+    ]);
+
+    contextData.businessKeyName = businessRes?.keyName ?? null;
+    contextData.businesscode = businessRes?.code ?? null;
+    contextData.cover = (policyTypeRes as any)?.code ?? null;
+    contextData.vehicleTypeCode = subProductRes?.code ?? null;
+    contextData.policyTypeKeyName = (policyTypeRes as any)?.keyName ?? null;
+    contextData.subProductKeyName = (subProductRes as any)?.keyName ?? null;
+    contextData.subProductCode = (subProductRes as any)?.code ?? null;
+
+    if (gInsurerId) {
+      const motorInsurerRes = await this.grpc.verify(
+        "masters",
+        "GetInsurer",
+        { id: gInsurerId },
+        "insurer",
+        { returnData: true },
+      );
+      contextData.insurerLogoPath = motorInsurerRes?.logo
+        ? (this.fileUploadService.buildFileUrl(
+            "UPLOAD_PATH_GENERAL_INSURER",
+            motorInsurerRes.logo,
+          ) ?? null)
+        : null;
+    }
+
+    console.log("contextDatacontextDatacontextData", contextData);
+  }
+
+  // ── Context Enrichment: Health ────────────────────────────────────────────
+
+  private async enrichHealthContext(
+    contextData: Record<string, any>,
+    internalData: any,
+    gInsurerId: string,
+    gSubProductId: string,
+  ): Promise<void> {
+    console.log(
+      "Full Health Context Data:",
+      JSON.stringify(contextData, null, 2),
+    );
+
+    const maritalStatus = contextData?.basicDetails?.maritalStatus;
+    console.log("Marital Status ID:", maritalStatus);
+
+    const getKvs = (baseKvsId: string) =>
+      this.grpc.verify(
+        "motor_insurer",
+        "GetInsurerKeyValueByPolicy",
+        { baseKvsId, gInsurerId },
+        "kvs",
+        { returnData: true },
+      );
+
+    const [maritalStatusRes, planTypeRes] = await Promise.all([
+      contextData?.basicDetails?.maritalStatus
+        ? getKvs(contextData?.basicDetails?.maritalStatus)
+        : null,
+      contextData?.basicDetails?.planType
+        ? getKvs(contextData?.basicDetails?.planType)
+        : null,
+    ]);
+
+    let subProductRes: any = null;
+    let insurerRes: any = null;
+    let sumInsuredRes: any = null;
+
+    if (gSubProductId) {
+      subProductRes = await this.grpc.verify(
+        "masters",
+        "GetGeneralKeyValueStore",
+        { id: gSubProductId },
+        "subProduct",
+        { returnData: true },
+      );
+    }
+
+    if (gInsurerId) {
+      insurerRes = await this.grpc.verify(
+        "masters",
+        "GetInsurer",
+        { id: gInsurerId },
+        "insurer",
+        { returnData: true },
+      );
+    }
+
+    if (contextData?.basicDetails?.applicableSumInsured) {
+      sumInsuredRes = await getKvs(contextData.basicDetails.applicableSumInsured);
+    }
+
+    let policyTenureRes: any = null;
+    let premiumFrequencyRes: any = null;
+
+    if (contextData?.basicDetails?.policyTenure) {
+      policyTenureRes = await getKvs(contextData.basicDetails.policyTenure);
+    }
+
+    if (contextData?.basicDetails?.premiumFrequency) {
+      premiumFrequencyRes = await getKvs(
+        contextData.basicDetails.premiumFrequency,
+      );
+    }
+
+    contextData.maritalStatusKeyName = maritalStatusRes?.code ?? null;
+    contextData.planTypeKeyName = planTypeRes?.code ?? null;
+
+    const resolvedMembers =
+      resolveArraySourceValue(contextData, "members") ??
+      resolveArraySourceValue(contextData, "quoteRequest.members") ??
+      [];
+
+    if (
+      (!Array.isArray(contextData?.members) ||
+        contextData.members.length === 0) &&
+      resolvedMembers.length > 0
+    ) {
+      contextData.members = resolvedMembers;
+    }
+
+    contextData.proposerMaritalStatus =
+      contextData?.members?.[0]?.memberDetails?.maritalStatus ?? null;
+    contextData.proposerGender =
+      contextData?.members?.[0]?.memberDetails?.gender ?? null;
+    contextData.subProductName =
+      subProductRes?.keyName ?? subProductRes?.name ?? null;
+    contextData.insurerLogoPath = insurerRes?.logo
+      ? (this.fileUploadService.buildFileUrl(
+          "UPLOAD_PATH_GENERAL_INSURER",
+          insurerRes.logo,
+        ) ?? null)
+      : null;
+    contextData.sumInsuredValue =
+      sumInsuredRes?.keyName ?? sumInsuredRes?.code ?? null;
+    contextData.resolvedPolicyTenure = policyTenureRes?.code ?? null;
+    contextData.resolvedPremiumFrequency = premiumFrequencyRes?.code ?? null;
+    contextData.insurerResponse = internalData;
+
+    // ── GHI Specific Enrichment ──
+    const ghiRoot = Array.isArray(internalData) ? internalData[0] : internalData;
+    console.log("ghiRootghiRootghiRoot", ghiRoot);
+
+    const isGHI =
+      ghiRoot?.applicationNumber || ghiRoot?.productCode?.startsWith("GAL");
+    console.log("isGHIisGHIisGHIisGHI", isGHI);
+
+    if (isGHI) {
+      console.log("TransformService - GHI detected. Enriching context.");
+      contextData.quoteId = ghiRoot.applicationNumber ?? null;
+      contextData.productCode = ghiRoot.productCode ?? null;
+      contextData.quoteDate =
+        ghiRoot.quoteStartDate ?? new Date().toISOString().split("T")[0];
+
+      if (Array.isArray(contextData.members)) {
+        await Promise.all(
+          contextData.members.map(async (member: any) => {
+            if (
+              member.memberDetails?.relationship &&
+              member.memberDetails.relationship.length > 20
+            ) {
+              try {
+                const relRes = await getKvs(member.memberDetails.relationship);
+                if (relRes?.code)
+                  member.memberDetails.relationship = relRes.code;
+              } catch (e) {
+                /* fallback to original */
+              }
+            }
+          }),
+        );
+      }
+    }
+
+    console.log(maritalStatusRes, "maritalStatusRes");
+    console.log(planTypeRes, "planTypeRes");
+  }
+
+  // ── Output Post-processing: Health Fallback ───────────────────────────────
+
+  private applyHealthOutputFallback(
+    output: Record<string, any>,
+    contextData: Record<string, any>,
+  ): void {
+    if (
+      (!output?.premiumOptions || output.premiumOptions.length === 0) &&
+      contextData?.Premium
+    ) {
+      const members = Array.isArray(contextData?.InsuredDetailsList)
+        ? contextData.InsuredDetailsList.map((m: any) => ({
+            memberId: m.RelationshipWithProposerID,
+            relationship: m.RelationshipWithProposer,
+            premium: {
+              basePremium: null,
+              totalPremium: null,
+            },
+          }))
+        : [];
+
+      output.premiumOptions = [
+        {
+          premiumFrequency: "A",
+          premium: {
+            basePremium: Number(contextData.Premium.BasicPremium ?? 0),
+            totalDiscount: Number(
+              contextData.Premium.TotalDiscountAmount ?? 0,
+            ),
+            premiumAfterDiscount: Number(
+              contextData.Premium.FinalPremium ?? 0,
+            ),
+            totalLoading: Number(
+              contextData.Premium.TotalLoadingAmount ?? 0,
+            ),
+            tax: Array.isArray(contextData.Premium.LstTaxComponentDetails)
+              ? contextData.Premium.LstTaxComponentDetails.reduce(
+                  (sum: number, t: any) => sum + Number(t?.Amount ?? 0),
+                  0,
+                )
+              : 0,
+            totalPremium: Number(contextData.Premium.NetPremium ?? 0),
+          },
+          discounts: Array.isArray(contextData.LstDiscount)
+            ? contextData.LstDiscount.map((d: any) => ({
+                discountName: d.CoverName,
+                rate: Number(d.Rate ?? 0),
+                amount: Number(d.Premium ?? 0),
+              }))
+            : [],
+          members,
+        },
+      ];
+
+      output.subProductName = contextData.subProductName ?? null;
+      output.insurerLogoPath = contextData.insurerLogoPath ?? null;
+      output.sumInsured =
+        contextData.sumInsuredValue ??
+        contextData?.basicDetails?.applicableSumInsured ??
+        null;
+
+      if (contextData.quoteId) {
+        if (!output.quoteResponse) output.quoteResponse = {};
+        output.quoteResponse.quoteId = String(contextData.quoteId);
+        console.log(
+          "TransformService - Final QuoteId Force Success:",
+          output.quoteResponse.quoteId,
+        );
+      }
+
+      if (contextData.productCode) {
+        if (!output.quoteResponse) output.quoteResponse = {};
+        output.quoteResponse.productCode = contextData.productCode;
+      }
+    }
+  }
+
+  // ── Output Post-processing: Schema Overlay (request direction only) ───────
+
+  private async applySchemaOverlay(
+    output: Record<string, any>,
+    mappings: any,
+  ): Promise<Record<string, any>> {
+    const schemaRes = (await safeCall(
+      () =>
+        this.fetchApiSchema(
+          mappings.requestSchemaId,
+          mappings.apiCategoryId,
+          mappings.dataDirection,
+        ),
+      "SCHEMA",
+      mappings.requestSchemaId,
+    )) as any;
+    if (isSafeError(schemaRes)) return schemaRes;
+
+    const schemaOverlayRes = (await safeCall(
+      () =>
+        this.getSchemaOverlay(
+          schemaRes.requestSchemaId!,
+          mappings.iRegistryId,
+        ),
+      "SCHEMA_OVERLAY",
+      schemaRes.requestSchemaId,
+    )) as any;
+
+    const overlayRaw = schemaOverlayRes?.overlaySchema;
+    const overlayParsed =
+      typeof overlayRaw === "string" ? JSON.parse(overlayRaw) : overlayRaw;
+
+    if (overlayParsed?.order) {
+      const nestedOrder = buildNestedOverlay(
+        overlayParsed.order,
+        overlayParsed,
+      );
+      output = reorderByOverlay(output, nestedOrder);
+    }
+
+    const schemaId = schemaRes.requestSchemaId || mappings.requestSchemaId;
+    const schema = (await safeCall(
+      () => this.getSchema(schemaId),
+      "SCHEMA",
+      schemaId,
+    )) as any;
+    if (isSafeError(schema)) return schema;
+
+    if (schema?.jsonSchema && typeof schema.jsonSchema === "string") {
+      schema.jsonSchema = JSON.parse(schema.jsonSchema);
+    }
+
+    return output;
+  }
+
+  // ── Main Entry Point ──────────────────────────────────────────────────────
+
+  async transformData(internalData: any, mappings: any) {
+    // Step 1: Build context
     const workflowInstance = (await this.repo.findActiveById(
       "workflowInstance",
       mappings?.workflowInstanceId,
     )) as any;
+
     const contextData: Record<string, any> = {
       ...(workflowInstance?.contextData ?? {}),
       ...internalData,
@@ -831,139 +1277,29 @@ export class TransformService {
 
     const insurer = await this.getInsurerRegistry(mappings.iRegistryId);
     const gInsurerId: string = insurer?.insurerRegistry?.gInsurerId;
-     const gSubProductId = mappings?.gSubProductId;
-     const isValidGSubProductId = gSubProductId !== undefined && gSubProductId !== null && gSubProductId !== "";
+    const gSubProductId = mappings?.gSubProductId;
+    const isValidGSubProductId =
+      gSubProductId !== undefined &&
+      gSubProductId !== null &&
+      gSubProductId !== "";
 
     const productCategory =
       contextData?.productCategory ?? mappings?.productCategory;
     const isMotor = productCategory === "motor";
 
+    // Step 2: Product-specific context enrichment
     if (isMotor) {
-      const makeId = contextData?.makeId ?? contextData?.vaahanData?.mMakeId;
-      const modelId = contextData?.modelId ?? contextData?.vaahanData?.mModelId;
-      const rtoId = contextData?.rtoId ?? contextData?.vaahanData?.mRtoId;
-      const variantId =
-        contextData?.variantId ?? contextData?.vaahanData?.mVariantId;
-      if (makeId) contextData.makeId = makeId;
-      if (modelId) contextData.modelId = modelId;
-      if (rtoId) contextData.rtoId = rtoId;
-      if (variantId) contextData.variantId = variantId;
-
-      console.log(JSON.stringify(contextData, null, 2), "Motor internalData");
-
-      const getKvs = (baseKvsId: string) =>
-        this.grpc.verify(
-          "motor_insurer",
-          "GetInsurerKeyValueByPolicy",
-          { baseKvsId, gInsurerId },
-          "kvs",
-          { returnData: true },
-        );
-
-      const [businessRes, policyTypeRes, subProductRes] = await Promise.all([
-        contextData.businessTypeId ? getKvs(contextData.businessTypeId) : null,
-        contextData.policyTypeId ? getKvs(contextData.policyTypeId) : null,
-        contextData.subProductId ? getKvs(contextData.subProductId) : null,
-      ]);
-
-      contextData.businessKeyName = businessRes?.keyName ?? null;
-      contextData.businesscode = businessRes?.code ?? null;
-      contextData.cover = (policyTypeRes as any)?.code ?? null;
-      contextData.vehicleTypeCode = subProductRes?.code ?? null;
-      contextData.policyTypeKeyName = (policyTypeRes as any)?.keyName ?? null;
-      contextData.subProductKeyName = (subProductRes as any)?.keyName ?? null;
-      contextData.subProductCode = (subProductRes as any)?.code ?? null;
-      if (gInsurerId) {
-    const motorInsurerRes = await this.grpc.verify(
-      "masters",
-      "GetInsurer",
-      { id: gInsurerId },
-      "insurer",
-      { returnData: true }
-    );
-    contextData.insurerLogoPath = motorInsurerRes?.logo
-      ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_INSURER', motorInsurerRes.logo) ?? null
-      : null;
-  }
-
-      // console.log('contextDatacontextDatacontextData', contextData);
-
+      await this.enrichMotorContext(contextData, gInsurerId);
     } else if (productCategory === "health") {
-      console.log(
-        "Full Health Context Data:",
-        JSON.stringify(contextData, null, 2),
+      await this.enrichHealthContext(
+        contextData,
+        internalData,
+        gInsurerId,
+        gSubProductId,
       );
-      const maritalStatus = contextData?.basicDetails?.maritalStatus;
-      console.log("Marital Status ID:", maritalStatus);
-      const getKvs = (baseKvsId: string) =>
-        this.grpc.verify(
-          "motor_insurer",
-          "GetInsurerKeyValueByPolicy",
-          { baseKvsId, gInsurerId },
-          "kvs",
-          { returnData: true },
-        );
-          
-// First: only keep the first two inside Promise.all
-const [maritalStatusRes, planTypeRes] = await Promise.all([
-  contextData?.basicDetails?.maritalStatus
-    ? getKvs(contextData?.basicDetails?.maritalStatus)
-    : null,
-  contextData?.basicDetails?.planType
-    ? getKvs(contextData?.basicDetails?.planType)
-    : null,
-]);
-
-// Then: call remaining APIs separately
-let subProductRes : any = null;
-let insurerRes : any = null;
-let sumInsuredRes : any = null;
-
-if (gSubProductId) {
-  subProductRes = await this.grpc.verify(
-    "masters",
-    "GetGeneralKeyValueStore",
-    { id: gSubProductId },
-    "subProduct",
-    { returnData: true }
-  );
-}
-
-if (gInsurerId) {
-  insurerRes = await this.grpc.verify(
-    "masters",
-    "GetInsurer",
-    { id: gInsurerId },
-    "insurer",
-    { returnData: true }
-  );
-}
-
-if (contextData?.basicDetails?.applicableSumInsured) {
-  sumInsuredRes = await getKvs(
-    contextData.basicDetails.applicableSumInsured
-  );
-}
-
-// Logs
-console.log("subProductRes", subProductRes);
-console.log("insurerRes", insurerRes);
-console.log("sumInsuredRes", sumInsuredRes); 
-  
-      contextData.maritalStatusKeyName = maritalStatusRes?.code ?? null;
-      contextData.planTypeKeyName = planTypeRes?.code ?? null;
-      contextData.proposerMaritalStatus = contextData?.members?.[0]?.memberDetails?.maritalStatus ?? null;
-      contextData.proposerGender = contextData?.members?.[0]?.memberDetails?.gender ?? null;
-
-      contextData.subProductName = subProductRes?.keyName ?? subProductRes?.name ?? null;
-   contextData.insurerLogoPath = insurerRes?.logo
-  ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_INSURER', insurerRes.logo) ?? null
-  : null;
-    contextData.sumInsuredValue = sumInsuredRes?.keyName ?? sumInsuredRes?.code ?? null;
-      console.log(maritalStatusRes, "maritalStatusRes");
-      console.log(planTypeRes, "planTypeRes");      
     }
 
+    // Step 3: Resolve array configs
     let resolvedData: ResolvedData = { ...contextData };
 
     const arrayConfigs: ArrayConfig[] = mappings.arrayConfigs || [];
@@ -976,12 +1312,14 @@ console.log("sumInsuredRes", sumInsuredRes);
       );
     }
 
+    // Step 4: Resolve data direction
     const directionItem =
       await this.dataDirectionService.resolveDataDirectionItem(
         mappings.dataDirection,
       );
     if (isSafeError(directionItem)) return directionItem;
 
+    // Step 5: Fetch field mappings
     const mappingRes = await safeCall<{ items: FieldMapping[] }>(
       () =>
         isValidGSubProductId
@@ -1002,8 +1340,10 @@ console.log("sumInsuredRes", sumInsuredRes);
 
     if (isSafeError(mappingRes) || !(mappingRes as any).items?.length)
       return mappingRes;
+
     const mappingResTyped = mappingRes as { items: FieldMapping[] };
 
+    // Step 6: Fetch field dictionaries
     const mappingsWithFieldId = mappingResTyped.items.filter(
       (item) => item.fieldId,
     );
@@ -1019,40 +1359,38 @@ console.log("sumInsuredRes", sumInsuredRes);
       )
     ).filter((f) => f && !isSafeError(f)) as FieldDictionary[];
 
-  // ── Classification ────────────────────────────────────────────────────────
-// Step 1: collect motor anchor arrayKeys
-const motorArrayKeys = new Set<string>();
-for (const m of mappingResTyped.items) {
-  if (isMotorStyleArray(m)) {
-    const { arrayKey } = splitArrayPath((m as any).externalFieldPath ?? "");
-    if (arrayKey) motorArrayKeys.add(arrayKey);
-  }
-}
-
-console.log(`[CLASSIFY] Motor array keys: ${Array.from(motorArrayKeys).join(', ')}`);
-
-const scalarMappings: FieldMapping[] = [];
-const motorArrayMappings: FieldMapping[] = [];
-const healthArrayMappings: FieldMapping[] = [];
-
-for (const m of mappingResTyped.items) {
-  const path = (m as any).externalFieldPath ?? "";
-  if (typeof path === "string" && path.includes("[*]")) {
-    const { arrayKey } = splitArrayPath(path);
-    if (motorArrayKeys.has(arrayKey)) {
-      // All mappings for a motor array key go to motor
-      motorArrayMappings.push(m);
-    } else if (isHealthStyleArray(m)) {
-      healthArrayMappings.push(m);
-    } else {
-      scalarMappings.push(m);
+    // Step 7: Classify mappings
+    const motorArrayKeys = new Set<string>();
+    for (const m of mappingResTyped.items) {
+      if (isMotorStyleArray(m)) {
+        const { arrayKey } = splitArrayPath((m as any).externalFieldPath ?? "");
+        if (arrayKey) motorArrayKeys.add(arrayKey);
+      }
     }
-  } else {
-    scalarMappings.push(m);
-  }
-}
 
+    console.log(
+      `[CLASSIFY] Motor array keys: ${Array.from(motorArrayKeys).join(", ")}`,
+    );
 
+    const scalarMappings: FieldMapping[] = [];
+    const motorArrayMappings: FieldMapping[] = [];
+    const healthArrayMappings: FieldMapping[] = [];
+
+    for (const m of mappingResTyped.items) {
+      const path = (m as any).externalFieldPath ?? "";
+      if (typeof path === "string" && path.includes("[*]")) {
+        const { arrayKey } = splitArrayPath(path);
+        if (motorArrayKeys.has(arrayKey)) {
+          motorArrayMappings.push(m);
+        } else if (isHealthStyleArray(m)) {
+          healthArrayMappings.push(m);
+        } else {
+          scalarMappings.push(m);
+        }
+      } else {
+        scalarMappings.push(m);
+      }
+    }
 
     console.log(
       `[TRANSFORM] scalar=${scalarMappings.length}, ` +
@@ -1060,44 +1398,33 @@ for (const m of mappingResTyped.items) {
         `healthArray=${healthArrayMappings.length}`,
     );
 
+    // Step 8: Apply mappings
     const mappingContext: Record<string, any> = {
       ...resolvedData,
       ...contextData,
       gInsurerId,
     };
 
-    // for (const arrayMapping of motorArrayMappings) {
-    //   console.log(
-    //     `[MOTOR ARRAY] Processing: ${(arrayMapping as any).externalFieldPath}`,
-    //   );
-    //   if ((arrayMapping as any).arrayMetadata) {
-    //     const result = ArrayMappingHandler.processArrayMapping(
-    //       resolvedData,
-    //       arrayMapping,
-    //       contextData,
-    //     );
-    //     console.log(`[MOTOR ARRAY] Result:`, JSON.stringify(result, null, 2));
-    //   }
-    // }
-
     const mappedOutput = await this.mappingHandler.applyMappings(
       mappingContext,
       scalarMappings,
       fieldDicts,
     );
-if (motorArrayMappings.length > 0) {
-  const motorArrayOutput = await processMotorArrayMappings(
-    motorArrayMappings,
-    mappingContext,
-    fieldDicts,
-    this.mappingHandler,
-  );
 
-  for (const [arrayKey, arrayValue] of Object.entries(motorArrayOutput)) {
-    delete mappedOutput[`${arrayKey}[*]`];
-    mappedOutput[arrayKey] = arrayValue;
-  }
-}
+    if (motorArrayMappings.length > 0) {
+      const motorArrayOutput = await processMotorArrayMappings(
+        motorArrayMappings,
+        mappingContext,
+        fieldDicts,
+        this.mappingHandler,
+      );
+
+      for (const [arrayKey, arrayValue] of Object.entries(motorArrayOutput)) {
+        delete mappedOutput[`${arrayKey}[*]`];
+        mappedOutput[arrayKey] = arrayValue;
+      }
+    }
+
     if (healthArrayMappings.length > 0) {
       const arrayOutput = await processGenericArrayMappings(
         healthArrayMappings,
@@ -1112,11 +1439,17 @@ if (motorArrayMappings.length > 0) {
       }
     }
 
+    // Step 9: Patch IDV into workflowInstance if applicable
     if (mappings?.workflowInstanceId && internalData?.Data) {
       const idvPatch: Record<string, any> = {};
-      if (internalData.Data.idv_2 !== undefined) {
-        idvPatch.IDV = internalData.Data.idv_2;
+
+      const idvFields = ["idv_1", "idv_2", "idv_3", "idv_4"];
+      for (const key of idvFields) {
+        if (internalData?.Data?.[key] !== undefined) {
+          idvPatch[key] = internalData.Data[key];
+        }
       }
+
       if (Object.keys(idvPatch).length > 0) {
         await this.repo.update(
           "workflowInstance",
@@ -1131,106 +1464,38 @@ if (motorArrayMappings.length > 0) {
         console.log("contextData patched with IDV values:", idvPatch);
       }
     }
+    console.log(contextData, "idvvv");
 
+    // Step 10: Health output fallback
     let output = mappedOutput;
-    
-    if (
-      productCategory === "health" &&
-      (!mappedOutput?.premiumOptions ||
-        mappedOutput.premiumOptions.length === 0) &&
-      contextData?.Premium
-    ) {
-      const members = Array.isArray(contextData?.InsuredDetailsList)
-        ? contextData.InsuredDetailsList.map((m: any) => ({
-            memberId: m.RelationshipWithProposerID,
-            relationship: m.RelationshipWithProposer,
-            premium: {
-              basePremium: null,
-              totalPremium: null,
-            },
-          }))
-        : [];
 
-      output.premiumOptions = [
-        {
-          premiumFrequency: "A",
-          premium: {
-            basePremium: Number(contextData.Premium.BasicPremium ?? 0),
-            totalDiscount: Number(contextData.Premium.TotalDiscountAmount ?? 0),
-            premiumAfterDiscount: Number(contextData.Premium.FinalPremium ?? 0),
-            totalLoading: Number(contextData.Premium.TotalLoadingAmount ?? 0),
-            tax: Array.isArray(contextData.Premium.LstTaxComponentDetails)
-              ? contextData.Premium.LstTaxComponentDetails.reduce(
-                  (sum: number, t: any) => sum + Number(t?.Amount ?? 0),
-                  0,
-                )
-              : 0,
-            totalPremium: Number(contextData.Premium.NetPremium ?? 0),
-          },
-          discounts: Array.isArray(contextData.LstDiscount)
-            ? contextData.LstDiscount.map((d: any) => ({
-                discountName: d.CoverName,
-                rate: Number(d.Rate ?? 0),
-                amount: Number(d.Premium ?? 0),
-              }))
-            : [],
-          members: members, // ✅ FIXED HERE
-        },
-      ];
-
-  output.subProductName = contextData.subProductName ?? null;
-  output.insurerLogoPath = contextData.insurerLogoPath ?? null;
-  output.sumInsured = contextData.sumInsuredValue ?? contextData?.basicDetails?.applicableSumInsured ?? null;
+    if (productCategory === "health") {
+      this.applyHealthOutputFallback(output, contextData);
     }
+
+    // Step 11: Schema overlay (request direction only)
     if (mappings.dataDirection === "request") {
-      const schemaRes = (await safeCall(
-        () =>
-          this.fetchApiSchema(
-            mappings.requestSchemaId,
-            mappings.apiCategoryId,
-            mappings.dataDirection,
-          ),
-        "SCHEMA",
-        mappings.requestSchemaId,
-      )) as any;
-      if (isSafeError(schemaRes)) return schemaRes;
-
-      const schemaOverlayRes = (await safeCall(
-        () =>
-          this.getSchemaOverlay(
-            schemaRes.requestSchemaId!,
-            mappings.iRegistryId,
-          ),
-        "SCHEMA_OVERLAY",
-        schemaRes.requestSchemaId,
-      )) as any;
-
-      const overlayRaw = schemaOverlayRes?.overlaySchema;
-      const overlayParsed =
-        typeof overlayRaw === "string" ? JSON.parse(overlayRaw) : overlayRaw;
-
-      if (overlayParsed?.order) {
-        const nestedOrder = buildNestedOverlay(
-          overlayParsed.order,
-          overlayParsed,
-        );
-        output = reorderByOverlay(output, nestedOrder);
-      }
-
-      const schemaId = schemaRes.requestSchemaId || mappings.requestSchemaId;
-      const schema = (await safeCall(
-        () => this.getSchema(schemaId),
-        "SCHEMA",
-        schemaId,
-      )) as any;
-      if (isSafeError(schema)) return schema;
-
-      if (schema?.jsonSchema && typeof schema.jsonSchema === "string") {
-        schema.jsonSchema = JSON.parse(schema.jsonSchema);
-      }
+      output = await this.applySchemaOverlay(output, mappings);
+      if (isSafeError(output)) return output;
     }
 
-    console.log("FINAL REQUEST OUTPUT:\n", JSON.stringify(output, null, 2));
+    // Step 12: GHI final injector
+    const ghiData = Array.isArray(internalData)
+      ? internalData[0]
+      : internalData;
+    if (ghiData?.applicationNumber) {
+      if (!output.quoteResponse) output.quoteResponse = {};
+      output.quoteResponse.quoteId = String(ghiData.applicationNumber);
+    }
+    if (ghiData?.productCode && output.quoteResponse) {
+      output.quoteResponse.productCode = ghiData.productCode;
+    }
+
+    console.log(
+      "FINAL GHI OUTPUT (Forced):\n",
+      JSON.stringify(output, null, 2),
+    );
+
     return output;
   }
 }
