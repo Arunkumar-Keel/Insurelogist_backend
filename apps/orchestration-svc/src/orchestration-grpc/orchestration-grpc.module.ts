@@ -8,6 +8,7 @@ import { StepExecutorService } from '../orchestrator-module/step-executor.servic
 import { WorkflowStepExecutionController } from './workflow-step-execution.controller';
 import { WorkflowStepExecutionService } from './workflow-step-execution.service';
 import { VaahanModule } from '../handlers/vaahan-fetch-handler/vaahan.module';
+import { PrepareContextHandler } from '../handlers/prepare-context-handler/prepare-context-handler.service';
 
 // Controllers
 
@@ -24,6 +25,7 @@ import { VaahanModule } from '../handlers/vaahan-fetch-handler/vaahan.module';
   providers: [
     WorkflowStepExecutionService,
     StepExecutorService, 
+    PrepareContextHandler,
   ],
   exports: [
     WorkflowStepExecutionService,
