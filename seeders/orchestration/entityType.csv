@@ -1,0 +1,4 @@
+id,name,code,description,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+2c7670ae-b2b5-49d2-96c5-f1ac5a8d016e,Health Insurance Quote,HEALTH_QUICK_QUOTE,,,TRUE,FALSE,,,,"""2025-12-04 09:33:05.709""","""2025-12-04 09:33:05.709""",
+bb6a6470-f78f-43cf-8295-d32f340fc97f,Health Insurance Payment,HEALTH_PAYMENT,,,TRUE,FALSE,,,,"""2025-12-04 09:33:05.709""","""2025-12-04 09:33:05.709""",
+05a6f3fa-c087-4e82-bd5a-95a7221246c4,Health Save Full Proposal,HEALTH_SAVE_PROPOSAL,,,TRUE,FALSE,,,,"""2025-12-04 09:33:05.709""","""2025-12-04 09:33:05.709""",
