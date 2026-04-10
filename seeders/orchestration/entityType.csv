@@ -1,4 +1,7 @@
 id,name,code,description,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
-2c7670ae-b2b5-49d2-96c5-f1ac5a8d016e,Health Insurance Quote,HEALTH_QUICK_QUOTE,,,TRUE,FALSE,,,,"""2025-12-04 09:33:05.709""","""2025-12-04 09:33:05.709""",
-bb6a6470-f78f-43cf-8295-d32f340fc97f,Health Insurance Payment,HEALTH_PAYMENT,,,TRUE,FALSE,,,,"""2025-12-04 09:33:05.709""","""2025-12-04 09:33:05.709""",
-05a6f3fa-c087-4e82-bd5a-95a7221246c4,Health Save Full Proposal,HEALTH_SAVE_PROPOSAL,,,TRUE,FALSE,,,,"""2025-12-04 09:33:05.709""","""2025-12-04 09:33:05.709""",
+2c7670ae-b2b5-49d2-96c5-f1ac5a8d016e,Health Insurance Quote,HEALTH_QUICK_QUOTE,,,TRUE,FALSE,,,,"2025-12-04 09:33:05.709","2025-12-04 09:33:05.709",
+bb6a6470-f78f-43cf-8295-d32f340fc97f,Health Insurance Payment,HEALTH_PAYMENT,,,TRUE,FALSE,,,,"2025-12-04 09:33:05.709","2025-12-04 09:33:05.709",
+05a6f3fa-c087-4e82-bd5a-95a7221246c4,Health Save Full Proposal,HEALTH_SAVE_PROPOSAL,,,TRUE,FALSE,,,,"2025-12-04 09:33:05.709","2025-12-04 09:33:05.709",
+f3e58c1a-293e-4b2a-8c9d-d1b7a3e8f4c1,Motor Insurance Quote,MOTOR_QUICK_QUOTE,,,TRUE,FALSE,,,,"2025-12-04 09:33:05.709","2025-12-04 09:33:05.709",
+a7b2c9d1-e4f8-456a-9123-b6d8a0c2e3f4,Motor Insurance Payment,MOTOR_PAYMENT,,,TRUE,FALSE,,,,"2025-12-04 09:33:05.709","2025-12-04 09:33:05.709",
+d5e9f8a3-c6b2-4127-90a1-7e3f4d8e2c1b,Motor Save Full Proposal,MOTOR_SAVE_PROPOSAL,,,TRUE,FALSE,,,,"2025-12-04 09:33:05.709","2025-12-04 09:33:05.709",
