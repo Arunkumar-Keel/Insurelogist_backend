@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { WorkflowExecutorService } from './WorkflowExecutor.service';
 import { ResponseFactory } from '@app/shared';
 import { DynamicGrpcValidationService } from '@app/shared/grpc/validation/dynamic-grpc-validation.service';
+import { v4 as uuidv4 } from 'uuid';
 
 @Injectable()
 export class WorkflowOrchestratorService {
@@ -102,6 +103,36 @@ export class WorkflowOrchestratorService {
         stepCount: workflowDefinition.steps?.length || 0,
         hasInsurerOverride: !!request.insurerRegistryId
       });
+
+      // 1. Handle entityId generation for Quote workflows
+      if (request.workflowCode?.includes('QUOTE') && !request.entityId) {
+        request.entityId = uuidv4();
+        this.logger.debug('Generated new entityId for Quote workflow', { 
+          entityId: request.entityId 
+        });
+      }
+
+      // 2. Resolve entityTypeId dynamically if missing
+      if (!request.entityTypeId && request.workflowCode) {
+        const entityTypeCode = this.resolveEntityTypeCode(request.workflowCode);
+        if (entityTypeCode) {
+          const entityType = await this.prisma.entityType.findFirst({
+            where: { code: entityTypeCode, isActive: true, isDeleted: false },
+          });
+
+          if (entityType) {
+            request.entityTypeId = entityType.id;
+            this.logger.debug('Resolved dynamic entity type', { 
+              typeCode: entityTypeCode,
+              entityTypeId: entityType.id 
+            });
+          } else {
+            this.logger.warn('Dynamic entity type code not found in database', { 
+              typeCode: entityTypeCode 
+            });
+          }
+        }
+      }
         // console.log('insurerRegistryIdinsurerRegistryId', request.insurerRegistryId);
         
       // Step 2: Create workflow instance
@@ -145,6 +176,8 @@ if (hasAsyncSteps) {
   return ResponseFactory.success(
     {
       workflowInstanceId: workflowInstance.id,
+      entityId: workflowInstance.entityId,
+      entityTypeId: workflowInstance.entityTypeId,
       status: 'processing',
       mode: 'async',
       message: executionResult.metadata.message || 'Workflow running in background',
@@ -177,8 +210,10 @@ if (hasAsyncSteps) {
       return ResponseFactory.success(
         {
           workflowInstanceId: workflowInstance.id,
-           status:  'completed' ,
-           mode: 'sync',
+          entityId: workflowInstance.entityId,
+          entityTypeId: workflowInstance.entityTypeId,
+          status:  'completed' ,
+          mode: 'sync',
           success: executionResult.success,
           outputData: executionResult.outputData,
           error: executionResult.error
@@ -654,6 +689,25 @@ private mergeConfig(
       });
       // Don't throw here as this is a cleanup operation
     }
+  }
+
+  /**
+   * Resolve EntityType code based on workflowCode naming convention
+   */
+  private resolveEntityTypeCode(workflowCode: string): string | null {
+    const isHealth = workflowCode.startsWith('HLTH_');
+    const isMotor = workflowCode.startsWith('MTOR_');
+    
+    let prefix = '';
+    if (isHealth) prefix = 'HEALTH_';
+    else if (isMotor) prefix = 'MOTOR_';
+    else return null;
+
+    if (workflowCode.includes('QUOTE')) return prefix + 'QUICK_QUOTE';
+    if (workflowCode.includes('PYMT') || workflowCode.includes('PAYMENT')) return prefix + 'PAYMENT';
+    if (workflowCode.includes('PROPOSAL')) return prefix + 'SAVE_PROPOSAL';
+    
+    return null;
   }
 }
 
