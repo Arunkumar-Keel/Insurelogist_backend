@@ -218,6 +218,7 @@ if (apiEndpoint.apiRegistryId) {
         success: true,
         outputData: transformedResponse,
         metadata: {
+          transformedRequest,
           duration: Date.now() - startTime,
           retryCount,
           statusCode: response.statusCode,

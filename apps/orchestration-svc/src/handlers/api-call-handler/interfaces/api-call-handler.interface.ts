@@ -13,6 +13,7 @@ export interface ApiCallExecutionResult {
   outputData?: Record<string, any>;
   error?: ApiCallError;
   metadata: {
+    transformedRequest?: any;
     duration: number;
     retryCount: number;
     statusCode?: number;

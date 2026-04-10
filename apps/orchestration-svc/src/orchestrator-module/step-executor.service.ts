@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ApiCallHandler } from '../handlers/api-call-handler/api-call-handler.service';
 import { VaahanFetchHandler } from '../handlers/vaahan-fetch-handler/vaahan.handler';
 import { PrismaService } from '../prisma/prisma.service';
+import { PrepareContextHandler } from '../handlers/prepare-context-handler/prepare-context-handler.service';
 
 @Injectable()
 export class StepExecutorService {
@@ -11,6 +12,7 @@ export class StepExecutorService {
     private readonly apiCallHandler: ApiCallHandler,
     private readonly vaahanFetchHandler: VaahanFetchHandler,
     private readonly prisma: PrismaService,
+    private readonly prepareContextHandler: PrepareContextHandler,
   ) { }
 
   private async markStepInstanceSkipped(stepInstanceId: string) {
@@ -85,6 +87,13 @@ export class StepExecutorService {
             workFlowInPut,
             config,
             executionContext
+          );
+
+        case 'PREPARE_CONTEXT':
+          return await this.prepareContextHandler.execute(
+            stepInstance,
+            step,
+            workFlowInPut
           );
 
         case 'FORM':
