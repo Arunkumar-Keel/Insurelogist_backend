@@ -945,6 +945,8 @@ function applyTransformFn(
     default?: any;
     separator?: string;
     index?: number;
+    pattern?: string;
+    replacement?: string;
   },
 ): any {
   if (value === null || value === undefined || !transformFn) return value;
@@ -974,6 +976,11 @@ function applyTransformFn(
     return Math.round(num * factor) / factor;
   }
   return num;
+}
+case "regex_replace": {
+  if (typeof value !== "string") return value;
+  const pattern = new RegExp(transformFn.pattern ?? "");
+  return value.replace(pattern, transformFn.replacement ?? "");
 }
     case "date_format":
       return formatDate(value, transformFn.format);

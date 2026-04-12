@@ -1419,10 +1419,11 @@ export class TransformService {
         this.mappingHandler,
       );
 
-      for (const [arrayKey, arrayValue] of Object.entries(motorArrayOutput)) {
-        delete mappedOutput[`${arrayKey}[*]`];
-        mappedOutput[arrayKey] = arrayValue;
-      }
+     for (const [arrayKey, arrayValue] of Object.entries(motorArrayOutput)) {
+    delete mappedOutput[`${arrayKey}[*]`];
+    setPath(mappedOutput, arrayKey, arrayValue);  // ← use setPath, not direct assignment
+  }
+
     }
 
     if (healthArrayMappings.length > 0) {

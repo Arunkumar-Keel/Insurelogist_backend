@@ -299,26 +299,11 @@ private async executeXmlRequest(
   const axios = require("axios");
   const startTime = Date.now();
 
-  // ── [1] INPUTS ─────────────────────────────────────────────────────────
-  console.log("=".repeat(60));
-  console.log("[XML REQUEST] ── INPUTS");
-  console.log("  endpointId    :", endpoint.id);
-  console.log("  endpointUrl   :", endpoint.endpointUrl);
-  console.log("  operationId   :", operation.id);
-  console.log("  operationCode :", operation.operationCode);
-  console.log("  httpMethodId  :", operation.httpMethodId);
-  console.log("  soapAction    :", operation.soapAction);
-  console.log("  hasReqTemplate:", !!operation.reqTemplate);
-  console.log("  authTypeName  :", authTypeName);
-  console.log("  data keys     :", Object.keys(data));
-  console.log("  data (full)   :", JSON.stringify(data, null, 2));
-  console.log("=".repeat(60));
+  
 
   // ── [2] URL ────────────────────────────────────────────────────────────
   const url = this.buildUrl(endpoint.endpointUrl, operation.pathTemplate, data);
-  console.log("[XML REQUEST] ── URL");
-  console.log("  pathTemplate  :", operation.pathTemplate);
-  console.log("  resolved url  :", url);
+
 
   // ── [3] HTTP METHOD ────────────────────────────────────────────────────
   const method = (
@@ -339,10 +324,7 @@ private async executeXmlRequest(
     "Content-Type": "text/xml;charset=UTF-8",
     Accept: "text/xml, application/xml, */*",
   };
-  console.log("[XML REQUEST] ── HEADERS");
-  console.log("  baseHeaders   :", JSON.stringify(baseHeaders, null, 2));
-  console.log("  finalHeaders  :", JSON.stringify(headers, null, 2));
-
+ 
   // ── [5] XML BODY CONSTRUCTION ──────────────────────────────────────────
   console.log("[XML REQUEST] ── XML BODY CONSTRUCTION");
   let xmlBody: string;
@@ -364,7 +346,7 @@ private async executeXmlRequest(
       throw templateErr;
     }
   } else {
-    const rootElement = operation.soapAction?.trim() || "Request";
+const rootElement = operation.soapAction?.trim() || null;
     console.log("  strategy      : auto-build from data");
     console.log("  rootElement   :", rootElement);
 
@@ -378,12 +360,11 @@ private async executeXmlRequest(
     }
   }
 
-  console.log("[XML REQUEST] ── XML BODY (full)");
-  console.log(xmlBody);
+ console.log("[XML REQUEST] ── FINAL XML BODY");
   console.log("  xmlBody length:", xmlBody.length);
-  console.log("  starts with <?:", xmlBody.trimStart().startsWith("<?"));
-  console.log("  starts with < :", xmlBody.trimStart().startsWith("<"));
-
+  console.log("  starts with <? :", xmlBody.trimStart().startsWith("<?"));
+  console.log("  starts with <  :", xmlBody.trimStart().startsWith("<"));
+  console.log("  xmlBody (full) :\n", xmlBody);
   // ── [6] AXIOS CONFIG ───────────────────────────────────────────────────
   const axiosConfig: any = {
     method,
@@ -399,12 +380,7 @@ private async executeXmlRequest(
     axiosConfig.params = data;
   }
 
-  console.log("[XML REQUEST] ── AXIOS CONFIG");
-  console.log("  method        :", axiosConfig.method);
-  console.log("  url           :", axiosConfig.url);
-  console.log("  timeout       :", axiosConfig.timeout);
-  console.log("  hasBody       :", !!axiosConfig.data);
-  console.log("  hasParams     :", !!axiosConfig.params);
+  
 
   // ── [7] RETRY LOOP ─────────────────────────────────────────────────────
   let lastError: any;
@@ -412,48 +388,21 @@ private async executeXmlRequest(
   let retryCount = 0;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    console.log(`[XML REQUEST] ── ATTEMPT ${attempt + 1}/${maxRetries + 1}`);
 
     try {
       const response = await axios(axiosConfig);
-
-      // ── [8] RAW RESPONSE ───────────────────────────────────────────────
-      console.log("[XML REQUEST] ── RAW RESPONSE");
-      console.log("  status        :", response.status);
-      console.log("  statusText    :", response.statusText);
-      console.log("  responseType  :", typeof response.data);
-      console.log("  headers       :", JSON.stringify(response.headers, null, 2));
-
-      if (typeof response.data === "string") {
-        console.log("  body (string) length :", response.data.length);
-        console.log("  body preview (500)   :");
-        console.log(response.data.substring(0, 500));
-        console.log("  starts with <        :", response.data.trimStart().startsWith("<"));
-        console.log("  starts with {        :", response.data.trimStart().startsWith("{"));
-        console.log("  starts with [        :", response.data.trimStart().startsWith("["));
-      } else {
-        console.log("  body (object):", JSON.stringify(response.data, null, 2));
-      }
-
-      // ── [9] PARSE RESPONSE ─────────────────────────────────────────────
-      console.log("[XML REQUEST] ── PARSING RESPONSE");
       let body: any = response.data;
 
       if (typeof body === "string") {
         const trimmed = body.trim();
 
         if (trimmed.startsWith("<")) {
-          console.log("  detected      : XML string — running xmlParser.parse()");
           try {
             const rawParsed = this.xmlParser.parse(trimmed);
-            console.log("  xmlParser raw :", JSON.stringify(rawParsed, null, 2));
 
             const cleaned = this.cleanParsedXml(rawParsed);
-            console.log("  after clean   :", JSON.stringify(cleaned, null, 2));
 
             body = this.parseInnerXmlStrings(cleaned);
-            console.log("  after innerXml:", JSON.stringify(body, null, 2));
-            console.log("  parse result  : SUCCESS");
           } catch (parseError) {
             console.error("  parse result  : FAILED");
             console.error("  parseError    :", parseError.message);
@@ -461,30 +410,18 @@ private async executeXmlRequest(
             body = { _rawXml: trimmed };
           }
         } else {
-          console.log("  detected      : non-XML string — trying parseHybridResponse()");
           try {
             body = this.parseHybridResponse(trimmed);
-            console.log("  hybrid result :", JSON.stringify(body, null, 2));
           } catch (hybridErr) {
             console.warn("  hybrid parse failed, returning raw string:", hybridErr.message);
             body = trimmed;
           }
         }
-      } else {
-        console.log("  body is already object/non-string, no parsing needed");
-        console.log("  body:", JSON.stringify(body, null, 2));
-      }
+      } 
 
       // ── [10] FINAL RETURN ──────────────────────────────────────────────
       const duration = Date.now() - startTime;
-      console.log("[XML REQUEST] ── FINAL RETURN");
-      console.log("  statusCode    :", response.status);
-      console.log("  duration (ms) :", duration);
-      console.log("  retryCount    :", retryCount);
-      console.log("  body keys     :", typeof body === "object" ? Object.keys(body ?? {}) : "(primitive)");
-      console.log("  body (full)   :", JSON.stringify(body, null, 2));
-      console.log("=".repeat(60));
-
+    
       return {
         statusCode: response.status,
         headers: response.headers ?? {},
@@ -501,12 +438,7 @@ private async executeXmlRequest(
       lastError = error;
       retryCount = attempt;
 
-      console.error(`[XML REQUEST] ── ATTEMPT ${attempt + 1} THREW`);
-      console.error("  error.message :", error.message);
-      console.error("  error.code    :", error.code);
-      console.error("  response status:", error.response?.status);
-      console.error("  response data  :", JSON.stringify(error.response?.data, null, 2));
-
+   
       if (attempt < maxRetries && this.isRetryableError(error)) {
         const delay = this.calculateBackoff(attempt, retryPolicy);
         console.warn(`[XML REQUEST]    retrying in ${delay}ms (attempt ${attempt + 1}/${maxRetries})`);
@@ -1113,7 +1045,6 @@ private async executeRestRequest(
     validateStatus: () => true,
   };
 
-  console.log('configconfigconfigconfigconfigconfigconfig', config);
   
 
   if (["POST", "PUT", "PATCH"].includes(method)) {
