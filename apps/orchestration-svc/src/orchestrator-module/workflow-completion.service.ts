@@ -82,7 +82,7 @@ export class WorkflowCompletionService {
     // Check if workflow is complete
     const isComplete = pendingSteps === 0;
 
-    if (isComplete && workflowInstance.workflowStatus === 'running') {
+    if (isComplete && (workflowInstance.workflowStatus === 'running' || workflowInstance.workflowStatus === 'processing')) {
       // Determine final status
       const failedRequiredSteps = workflowInstance.stepInstances.filter(
         (s) => s.stepStatus === 'failed' && !s.step.isOptional,
@@ -94,7 +94,7 @@ export class WorkflowCompletionService {
       await this.prisma.workflowInstance.update({
         where: { id: workflowInstanceId },
         data: {
-          workflowStatus: 'completed',
+          workflowStatus: finalStatus,
           completedAt: new Date(),
         },
       });
