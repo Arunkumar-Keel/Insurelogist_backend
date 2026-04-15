@@ -16,13 +16,13 @@ import { VaahanModule } from "../handlers/vaahan-fetch-handler/vaahan.module";
 import { PrepareContextHandler } from "../handlers/prepare-context-handler/prepare-context-handler.service";
 
 @Module({
-  imports: [GrpcValidationModule, ApiCallHandlerModule,VaahanModule,
-       ClientsModule.registerAsync([
+  imports: [GrpcValidationModule, ApiCallHandlerModule, VaahanModule,
+    ClientsModule.registerAsync([
       {
         name: "WORKFLOW_QUEUE",
         inject: [ConfigService],
         useFactory: (config: ConfigService) => {
-       const host = config.get<string>("RMQ_HOST", "localhost");
+          const host = config.get<string>("RMQ_HOST", "localhost");
           const port = config.get<string>("RMQ_PORT", "5672");
           const user = config.get<string>("RMQ_USER", "guest");
           const password = config.get<string>("RMQ_PASSWORD", "guest");
@@ -31,7 +31,7 @@ import { PrepareContextHandler } from "../handlers/prepare-context-handler/prepa
           return {
             transport: Transport.RMQ,
             options: {
-              urls: [`amqp://${user}:${password}@${host}:${port}`], 
+              urls: [`amqp://${user}:${password}@${host}:${port}`],
               queue,
               queueOptions: {
                 durable: true,
@@ -56,6 +56,6 @@ import { PrepareContextHandler } from "../handlers/prepare-context-handler/prepa
     WorkflowCompletionService,
     PrepareContextHandler,
   ],
-  exports: [WorkflowOrchestratorService, WorkflowCompletionService,WorkflowExecutorService],
+  exports: [WorkflowOrchestratorService, WorkflowCompletionService, WorkflowExecutorService],
 })
-export class WorkflowOrchestratorModule {}
+export class WorkflowOrchestratorModule { }

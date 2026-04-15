@@ -366,11 +366,19 @@ const rootElement = operation.soapAction?.trim() || null;
   console.log("  starts with <  :", xmlBody.trimStart().startsWith("<"));
   console.log("  xmlBody (full) :\n", xmlBody);
   // ── [6] AXIOS CONFIG ───────────────────────────────────────────────────
+  // Per-attempt timeout is intentionally capped at 15s so that up to 3 retries
+  // fit within the gRPC deadline budget (120s).
+  const perAttemptTimeoutMs = endpoint.timeoutMs || 15_000;
+  if (!endpoint.timeoutMs) {
+    this.logger.warn(
+      `[XML REQUEST] No timeoutMs on endpoint ${endpoint.id} — defaulting to ${perAttemptTimeoutMs}ms per attempt`,
+    );
+  }
   const axiosConfig: any = {
     method,
     url,
     headers,
-    timeout: endpoint.timeoutMs || 30_000,
+    timeout: perAttemptTimeoutMs,
     validateStatus: () => true,
   };
 
@@ -1037,11 +1045,19 @@ private async executeRestRequest(
 
   // ═══════════════════════════════════════════════════════════════
 
+  // Per-attempt timeout is intentionally capped at 15s so that up to 3 retries
+  // fit within the gRPC deadline budget (120s).
+  const perAttemptTimeoutMs = endpoint.timeoutMs || 15_000;
+  if (!endpoint.timeoutMs) {
+    this.logger.warn(
+      `[REST REQUEST] No timeoutMs on endpoint ${endpoint.id} — defaulting to ${perAttemptTimeoutMs}ms per attempt`,
+    );
+  }
   const config: any = {
     method,
     url,
     headers,
-    timeout: endpoint.timeoutMs || 30000,
+    timeout: perAttemptTimeoutMs,
     validateStatus: () => true,
   };
 
@@ -1229,7 +1245,11 @@ if (isHybridAuth && response.data?.results?.[0]?.encryptedData) {
         this.logger.warn(`Request failed, retrying in ${delay}ms`, {
           attempt: attempt + 1,
           maxRetries,
-          error: error.message,
+          errorType: error.constructor?.name,
+          errorMessage: error.message,
+          errorCode: error.code,
+          statusCode: error.response?.status,
+          url,
         });
         await this.sleep(delay);
         continue;

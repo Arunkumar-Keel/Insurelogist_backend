@@ -276,12 +276,13 @@ export class StatusService {
       const totalExpectedQuotes = totalSteps;
 
       // ── Overall status ────────────────────────────────────────────────────
-      let overallStatus: 'running' | 'completed' | 'failed' =
+      let overallStatus: 'running' | 'processing' | 'completed' | 'failed' =
         workflowStatus?.code ?? workflowStatus ?? 'running';
-      if (!overallStatus) {
+      if (!overallStatus || overallStatus === 'running') {
         if (failedSteps.length > 0) overallStatus = 'failed';
-        else if (completedCount === totalSteps) overallStatus = 'completed';
-        else overallStatus = 'running';
+        else if (completedCount === totalSteps && totalSteps > 0) overallStatus = 'completed';
+        else if (runningSteps.length > 0) overallStatus = 'running';
+        else overallStatus = (workflowStatus as any) || 'running';
       }
 
       const nextAction = resolveNextAction(workflowStatus ?? null, currentStepDetail, upcomingStep);

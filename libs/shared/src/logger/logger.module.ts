@@ -7,16 +7,25 @@ import { HttpLoggingInterceptor } from './http-logging.interceptor';
 const logDir = join(process.cwd(), 'logs');
 if (!fs.existsSync(logDir)) fs.mkdirSync(logDir, { recursive: true });
 
+const resolvedLevel = process.env.LOG_LEVEL || "debug";
+
 const logger = pino({
-  level: process.env.LOG_LEVEL || "info",
+  level: resolvedLevel,
   transport: {
     targets: [
       {
+        // Console target: honour the full LOG_LEVEL so debug/verbose logs are visible
         target: "pino-pretty",
-        level: "info",
-        options: { colorize: true },
+        level: resolvedLevel,
+        options: {
+          colorize: true,
+          translateTime: "SYS:HH:MM:ss.l",
+          ignore: "pid,hostname",
+          singleLine: false,
+        },
       },
       {
+        // File target: keep at "info" to avoid bloating log files
         target: "pino/file",
         level: "info",
         options: {
