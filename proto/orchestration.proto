@@ -1063,6 +1063,7 @@ message GetWorkflowResultResponse {
   string errorJson = 5; // JSON stringified WorkflowError
   string metadata = 6; // JSON stringified WorkflowMetadata
   string completedStepOutputsJson = 7;
+  string entityId=8;
 }
 
 // Note: These message types are for reference only

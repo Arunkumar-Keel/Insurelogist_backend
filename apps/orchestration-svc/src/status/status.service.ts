@@ -1553,8 +1553,9 @@ await this.repo.update(
             ? businessData
             : this.sanitizeBusinessData(businessData),
           entityType: workflowInstance.entityType?.name,
-          entityId: workflowInstance.entityId,
+          // entityId: workflowInstance.entityId,
         },
+        entityId: workflowInstance.entityId,
         metadata: this.buildMetadata(workflowInstance),
       };
 
