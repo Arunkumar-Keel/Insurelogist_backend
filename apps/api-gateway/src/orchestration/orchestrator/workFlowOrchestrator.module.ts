@@ -7,5 +7,6 @@ import { GrpcModule } from '@app/shared';
   imports: [GrpcModule],
   controllers: [OrchestratorController],
   providers: [OrchestratorService],
+  exports: [OrchestratorService, GrpcModule],
 })
 export class WorkFlowOrchestratorModule {}

@@ -11,6 +11,7 @@ import { StatusModule } from "./status/status.module";
 import { WorkFlowOrchestratorModule } from "./orchestrator/workFlowOrchestrator.module";
 import { VaahanModule } from "./vaahan/vaahan.module";
 import { SchedulerModule } from "./scheduler/scheduler.module";
+import { WebhookModule } from "./webhook/webhook.module";
 
 @Module({
   imports: [    
@@ -25,7 +26,8 @@ import { SchedulerModule } from "./scheduler/scheduler.module";
     StatusModule,
     WorkFlowOrchestratorModule,
     VaahanModule,
-    SchedulerModule
+    SchedulerModule,
+    WebhookModule
   ],
 })
 export class OrchestrationModule {}

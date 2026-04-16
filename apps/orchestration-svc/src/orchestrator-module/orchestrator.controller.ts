@@ -2,6 +2,7 @@ import { Controller, Logger } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import { WorkflowOrchestratorService } from './orchestrator.service';
 import { WorkflowCompletionService } from './workflow-completion.service';
+import { WebhookHandlerService } from './webhook.handler.service';
 
 @Controller()
 export class WorkflowOrchestratorGrpcController {
@@ -10,6 +11,7 @@ export class WorkflowOrchestratorGrpcController {
   constructor(
     private readonly workflowOrchestratorService: WorkflowOrchestratorService,
     private readonly completionService: WorkflowCompletionService,
+    private readonly webhookHandler: WebhookHandlerService,
   ) {}
 
   /**
@@ -260,6 +262,85 @@ export class WorkflowOrchestratorGrpcController {
         error: {
           code: error.error?.code || 'RETRY_STEP_ERROR',
           message: error.message || error.error?.message
+        }
+      };
+    }
+  }
+
+  /**
+   * Handle Webhook Authentication via gRPC
+   */
+  @GrpcMethod('OrchestrationService', 'HandleWebhookAuthentication')
+  async handleWebhookAuthentication(data: any) {
+    try {
+      this.logger.log('gRPC: Received webhook authentication request', {
+        insurerCode: data.insurerCode,
+      });
+
+      const payload = data.payload ? JSON.parse(data.payload) : {};
+      const result = await this.webhookHandler.authenticateWebhook(data.insurerCode, payload);
+
+      return {
+        success: result.success,
+        message: result.message,
+        data: result.data || '',
+        error: result.error ? {
+          code: result.error.code,
+          message: result.error.message
+        } : null
+      };
+    } catch (error) {
+      this.logger.error('gRPC: Webhook authentication failed', {
+        insurerCode: data.insurerCode,
+        error: error.message
+      });
+
+      return {
+        success: false,
+        message: 'Webhook authentication failed',
+        error: {
+          code: 'WEBHOOK_AUTH_ERROR',
+          message: error.message
+        }
+      };
+    }
+  }
+
+  /**
+   * Handle Webhook Callback via gRPC
+   */
+  @GrpcMethod('OrchestrationService', 'HandleWebhookCallback')
+  async handleWebhookCallback(data: any) {
+    try {
+      this.logger.log('gRPC: Received webhook callback request', {
+        insurerCode: data.insurerCode,
+        eventType: data.eventType
+      });
+
+      const payload = data.payload ? JSON.parse(data.payload) : {};
+      const result = await this.webhookHandler.handleWebhookCallback(data.insurerCode, payload, data.eventType);
+
+      return {
+        success: result.success,
+        message: result.message,
+        data: result.data || '',
+        error: result.error ? {
+          code: result.error.code,
+          message: result.error.message
+        } : null
+      };
+    } catch (error) {
+      this.logger.error('gRPC: Webhook callback failed', {
+        insurerCode: data.insurerCode,
+        error: error.message
+      });
+
+      return {
+        success: false,
+        message: 'Webhook callback failed',
+        error: {
+          code: 'WEBHOOK_CALLBACK_ERROR',
+          message: error.message
         }
       };
     }
