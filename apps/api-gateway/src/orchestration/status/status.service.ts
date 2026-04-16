@@ -130,6 +130,7 @@ completeResults: response.completedStepOutputsJson
   metadata: response.metadataJson
     ? JSON.parse(response.metadataJson)
     : {},
+    entityId: response.entityId ?? null,
 };
   }
 

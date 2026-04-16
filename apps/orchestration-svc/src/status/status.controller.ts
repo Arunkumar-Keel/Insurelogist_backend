@@ -96,6 +96,7 @@ export class StatusController {
       completedStepOutputsJson: result.completedStepOutputs
         ? JSON.stringify(result.completedStepOutputs)
         : '[]',
+      entityId: result.entityId ?? null,
     };
   }
 
