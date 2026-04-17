@@ -1,0 +1,16 @@
+id,name,description,maxLimit,autoApply,mandatory,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+bc3488d1-13ca-4a2e-82e8-1a54b45b037a,Referral Discount,Trial,100,TRUE,TRUE,FALSE,TRUE,system,,system,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z"""
+e55b1533-7baa-4965-9c3f-dc55ae78e1e8,Voluntary Deductible,"Voluntary Deductible
+",0,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",
+53811cce-b1bf-432e-9f2d-adbfbd23c878,AutoMobile Member,"AutoMobile Membership
+",0,TRUE,TRUE,FALSE,TRUE,system,,system,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z"""
+ee350d0c-dc43-4f85-bb9a-b1be5833f2a0,AntiTheft Device,"AntiTheft Device
+",0,TRUE,TRUE,FALSE,TRUE,system,,system,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z"""
+4b4ec97c-fef4-4ae5-95e1-ace28c487ebb,AntiTheft Device,"AntiTheft Device
+",0,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",
+f2733c08-2b09-4613-90de-e1a816624369,AutoMobile Member,"AutoMobile Membership
+",0,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",
+1c1b052a-3ff9-4838-97ef-2035b8016cba,Handicapped Discount,"Handicapped Discount
+",0,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",
+8cb69579-eade-478b-bcc3-513075932be3,TPPD Discount,"TPPD Discount
+",0,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",
