@@ -8810,6 +8810,14 @@ aadcb351-527e-4578-b1ca-be73c3dd818f,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283f
   ""sourcePath"": ""MotorPolicy.TotalAddonPremium"",
   ""transformFn"": { ""type"": ""currency_to_number"", ""decimals"": 0 }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+45f9b52d-90e4-48a9-9473-64868b3c9d06,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,premium.igst,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourceType"": ""USER_INPUT"",
+  ""sourcePath"": ""MotorPolicy.LstTaxComponentDetails.TaxComponent.Amount"",
+  ""transformFn"": {
+    ""type"": ""currency_to_number"",
+    ""decimals"": 0
+  }
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 730b4e08-8461-44da-983e-b97df767be35,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,premium.discountAmount,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""ARRAY_FILTER"",
   ""arrayPath"": ""MotorPolicy.lstPricingResponse"",
