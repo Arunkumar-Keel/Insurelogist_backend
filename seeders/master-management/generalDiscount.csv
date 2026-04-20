@@ -1,5 +1,5 @@
 id,name,description,maxLimit,autoApply,mandatory,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
-bc3488d1-13ca-4a2e-82e8-1a54b45b037b,Referral Discount,Trial,100,TRUE,TRUE,FALSE,TRUE,system,,system,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z"""
+bc3488d1-13ca-4a2e-82e8-1a54b45b037a,Referral Discount,Trial,100,TRUE,TRUE,FALSE,TRUE,system,,system,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z"""
 e55b1533-7baa-4965-9c3f-dc55ae78e1e8,Voluntary Deductible,"Voluntary Deductible
 ",0,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",
 53811cce-b1bf-432e-9f2d-adbfbd23c878,AutoMobile Member,"AutoMobile Membership
