@@ -75,9 +75,9 @@ export class WebhookService implements OnModuleInit {
       const decodedData = response.data ? JSON.parse(response.data) : {};
       
       return { 
-        responseCode: "200", 
-        responseMessage: "Success",
-        details: decodedData 
+        success: response.success,
+        message: response.message,
+        data: decodedData 
       };
     } catch (error) {
       this.logger.error(`Failed to process callback via orchestration-svc: ${error.message}`);

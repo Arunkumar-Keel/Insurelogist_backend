@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Param, Headers, UnauthorizedException, Logger, HttpCode } from '@nestjs/common';
+import { Controller, Post, Body, Param, Headers, UnauthorizedException, Logger, HttpCode, SetMetadata } from '@nestjs/common';
 import { ApiOperation, ApiTags, ApiParam, ApiResponse, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
 import { WebhookService } from './webhook.service';
 import { WebhookAuthDto } from './dto/webhook.dto';
@@ -58,6 +58,8 @@ export class GenericWebhookController {
     status: 401,
     description: 'Unauthorized - Missing or invalid Bearer token'
   })
+  @SetMetadata('bypassResponseInterceptor', true)
+  @HttpCode(200)
   async processCallback(
     @Param('insurerCode') insurerCode: string,
     @Param('eventType') eventType: string,
