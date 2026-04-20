@@ -119,6 +119,7 @@ if (apiEndpoint.apiRegistryId) {
         );
 
         this.logger.debug(`TransformeddddddddddddddddReqqqqqqqqqqqqqqqq`,  transformedRequest );
+console.log('transformedRequesttransformedRequest', JSON.stringify(transformedRequest, null, 2));
 
       this.logger.debug(`Transformed request`, {
         inputKeys: Object.keys(workFlowInPut),

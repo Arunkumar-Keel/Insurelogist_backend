@@ -631,8 +631,8 @@ if (formula === 'buildGHIPremiumOptions') {
 
     return {
       sumInsured: String(contextData.sumInsuredValue ?? contextData?.basicDetails?.applicableSumInsured ?? ''),
-      premiumFrequency: opt.frequency,
-      policyTenure: matchedTenure.policyTenure,
+      premiumFrequency: contextData.premiumFrequency ?? opt.frequency,
+      policyTenure: contextData.policyTenure ?? matchedTenure.policyTenure,
       basePremium: parseFloat(opt.basePremium ?? '0'),
       discount: parseFloat(opt.discount ?? '0'),
       premiumAfterDiscount: parseFloat(opt.premiumAfterDiscount ?? '0'),
