@@ -7,7 +7,7 @@ import { WorkflowOrchestratorGrpcController } from "./orchestrator.controller";
 import { WorkflowOrchestratorService } from "./orchestrator.service";
 import { StepExecutorService } from "./step-executor.service";
 import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validation.module";
-import { TransformerModule } from "@app/shared";
+import { TransformerModule, GrpcModule } from "@app/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { WorkflowExecutorService } from "./WorkflowExecutor.service";
 import { DependencyEvaluationService } from "./dependency-evaluation.service";
@@ -19,7 +19,12 @@ import { WebhookHandlerService } from "./webhook.handler.service";
 import { StoreDomainRecordHandler } from "../handlers/store-domain-record-handler/store-domain-record-handler.service";
 
 @Module({
-  imports: [GrpcValidationModule, ApiCallHandlerModule, VaahanModule, TransformerModule,
+  imports: [
+    GrpcValidationModule,
+    ApiCallHandlerModule,
+    VaahanModule,
+    TransformerModule,
+    GrpcModule,
     ClientsModule.registerAsync([
       {
         name: "WORKFLOW_QUEUE",
@@ -45,18 +50,6 @@ import { StoreDomainRecordHandler } from "../handlers/store-domain-record-handle
             },
           };
         },
-      },
-      {
-        name: "INSURELOGIST_SERVICE",
-        inject: [ConfigService],
-        useFactory: (config: ConfigService) => ({
-          transport: Transport.GRPC,
-          options: {
-            package: "insurelogist",
-            protoPath: "proto/insurelogist.proto",
-            url: `${config.get<string>("GRPC_INSURELOGIST_HOST")}:${config.get<string>("GRPC_INSURELOGIST_PORT")}`,
-          },
-        }),
       },
     ]),
   ],

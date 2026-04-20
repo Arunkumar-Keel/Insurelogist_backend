@@ -29,8 +29,8 @@ export class StoreDomainRecordHandler implements OnModuleInit {
   private insurelogistService: any;
 
   constructor(
-    @Inject("INSURELOGIST_SERVICE") private readonly client: microservices.ClientGrpc
-  ) {}
+    @Inject("INSURELOGIST") private readonly client: microservices.ClientGrpc
+  ) { }
 
   onModuleInit() {
     this.insurelogistService = this.client.getService<any>("InsurelogistService");
@@ -50,8 +50,8 @@ export class StoreDomainRecordHandler implements OnModuleInit {
         stepInstanceId: workflowStepInstance.id,
       });
 
-      const config = typeof workflowStep.config === 'string' 
-        ? JSON.parse(workflowStep.config) 
+      const config = typeof workflowStep.config === 'string'
+        ? JSON.parse(workflowStep.config)
         : workflowStep.config || {};
 
       // Prepare payload for insurelogist-svc

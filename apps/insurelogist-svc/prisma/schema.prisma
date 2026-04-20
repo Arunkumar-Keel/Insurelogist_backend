@@ -475,7 +475,6 @@ model PaymentTransaction {
   deletedAt          DateTime?            @map("deleted_at")
 
   @@index([entityId])
-  @@index([workflowInstanceId])
-  @@unique([transactionId], where: { isDeleted: false }, map: "payment_transactions_transaction_id_unique")
+  @@index([workflowInstanceId])  
   @@map("payment_transactions")
 }
