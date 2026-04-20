@@ -421,3 +421,61 @@ model Page {
   @@index([isDeleted])
   @@map("pages")
 }
+
+enum PaymentStatus {
+  INITIATED
+  PENDING
+  SUCCESS
+  FAILURE
+  CANCELLED
+}
+
+enum PaymentGateway {
+  EXTERNAL
+  INTERNAL
+  PHONEPE
+  RAZORPAY
+  CASHFREE
+}
+
+enum PaymentMode {
+  UPI
+  NET_BANKING
+  CREDIT_CARD
+  DEBIT_CARD
+  WALLET
+  EMI
+  NEFT_RTGS
+  CASH
+  CHEQUE
+}
+
+model PaymentTransaction {
+  id                 String               @id @default(uuid())
+  entityId           String?              @map("entity_id") // Journey ID (Lead ID)
+  instanceKey        String?              @map("instance_key")
+  transactionId      String?              @map("transaction_id") // External Ref ID
+  orderId            String?              @map("order_id")
+  bankRefNo          String?              @map("bank_ref_no")
+  workflowInstanceId String?              @map("workflow_instance_id") // Link to orchestrator
+  paymentGateway     PaymentGateway       @default(EXTERNAL) @map("payment_gateway")
+  paymentMode        PaymentMode          @default(UPI) @map("payment_mode")
+  amount             Decimal?             @map("amount")
+  currency           String               @default("INR") @map("currency")
+  paymentStatus      PaymentStatus        @default(INITIATED) @map("payment_status")
+  paymentDate        DateTime?            @map("payment_date")
+  metadata           Json?                @map("metadata")
+  isActive           Boolean              @default(true) @map("is_active")
+  isDeleted          Boolean              @default(false) @map("is_deleted")
+  createdBy          String?              @map("created_by")
+  updatedBy          String?              @map("updated_by")
+  deletedBy          String?              @map("deleted_by")
+  createdAt          DateTime             @default(now()) @map("created_at")
+  updatedAt          DateTime             @updatedAt @map("updated_at")
+  deletedAt          DateTime?            @map("deleted_at")
+
+  @@index([entityId])
+  @@index([workflowInstanceId])
+  @@unique([transactionId], where: { isDeleted: false }, map: "payment_transactions_transaction_id_unique")
+  @@map("payment_transactions")
+}

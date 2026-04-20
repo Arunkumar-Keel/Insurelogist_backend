@@ -34,6 +34,9 @@ service InsurelogistService  {
   rpc UpdatePage(UpdatePageRequest)returns (PageResponse);
   rpc DeletePage(DeleteRequest)returns (PageResponse);
   rpc ListPage(ListPageRequest) returns (ListPageResponse);
+  rpc CreatePaymentTransaction(PaymentTransactionRequest) returns (PaymentTransactionResponse);
+  rpc GetPaymentTransaction(GetPaymentTransactionRequest) returns (PaymentTransactionResponse);
+  rpc UpdatePaymentTransactionStatus(UpdatePaymentTransactionStatusRequest) returns (PaymentTransactionResponse);
 }
 
 
@@ -561,5 +564,58 @@ message ListPageResponse {
   int32 total = 2;
   int32 page = 3;
   int32 limit = 4;
+}
+
+message PaymentTransactionRequest {
+  optional string entityId = 1;
+  optional string instanceKey = 2;
+  optional string transactionId = 3;
+  optional string orderId = 4;
+  optional string bankRefNo = 5;
+  optional string workflowInstanceId = 6;
+  optional string paymentGateway = 7;
+  optional string paymentMode = 8;
+  optional double amount = 9;
+  optional string currency = 10;
+  optional string paymentStatus = 11;
+  optional string paymentDate = 12;
+  optional string metadata = 13; // JSON string
+  RequestMetadata meta = 14;
+}
+
+message PaymentTransactionResponse {
+  string id = 1;
+  optional string entityId = 2;
+  optional string instanceKey = 3;
+  optional string transactionId = 4;
+  optional string orderId = 5;
+  optional string bankRefNo = 6;
+  optional string workflowInstanceId = 7;
+  optional string paymentGateway = 8;
+  optional string paymentMode = 9;
+  optional double amount = 10;
+  optional string currency = 11;
+  optional string paymentStatus = 12;
+  optional string paymentDate = 13;
+  optional string metadata = 14;
+  string createdAt = 15;
+  string updatedAt = 16;
+  bool success = 17;
+  string message = 18;
+}
+
+message GetPaymentTransactionRequest {
+  string id = 1;
+  optional string transactionId = 2;
+  RequestMetadata meta = 3;
+}
+
+message UpdatePaymentTransactionStatusRequest {
+  string id = 1;
+  string paymentStatus = 2;
+  optional string bankRefNo = 3;
+  optional string transactionId = 4;
+  optional string metadata = 5;
+  RequestMetadata meta = 6;
 }
 

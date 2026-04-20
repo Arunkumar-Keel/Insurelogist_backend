@@ -281,7 +281,7 @@ model WorkflowInstance {
   instanceKey          String?        @map("instance_key") //quote_id, proposal_id
   iRegistryId          String?        @map("i_registry_id")
   entityTypeId         String?        @map("entity_type_id")
-  entityId             String?        @map("entity_id")
+  entityId             String?        @map("entity_id")  //act as full journey id
   workflowStatus       WorkflowStatus @map("workflow_status")
   startedBy            String?        @map("started_by")
   startedAt            DateTime       @default(now()) @map("started_at")

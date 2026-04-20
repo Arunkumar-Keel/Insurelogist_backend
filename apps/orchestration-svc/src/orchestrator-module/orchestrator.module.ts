@@ -16,6 +16,7 @@ import { WorkflowCompletionService } from "./workflow-completion.service";
 import { VaahanModule } from "../handlers/vaahan-fetch-handler/vaahan.module";
 import { PrepareContextHandler } from "../handlers/prepare-context-handler/prepare-context-handler.service";
 import { WebhookHandlerService } from "./webhook.handler.service";
+import { StoreDomainRecordHandler } from "../handlers/store-domain-record-handler/store-domain-record-handler.service";
 
 @Module({
   imports: [GrpcValidationModule, ApiCallHandlerModule, VaahanModule, TransformerModule,
@@ -45,6 +46,18 @@ import { WebhookHandlerService } from "./webhook.handler.service";
           };
         },
       },
+      {
+        name: "INSURELOGIST_SERVICE",
+        inject: [ConfigService],
+        useFactory: (config: ConfigService) => ({
+          transport: Transport.GRPC,
+          options: {
+            package: "insurelogist",
+            protoPath: "proto/insurelogist.proto",
+            url: `${config.get<string>("GRPC_INSURELOGIST_HOST")}:${config.get<string>("GRPC_INSURELOGIST_PORT")}`,
+          },
+        }),
+      },
     ]),
   ],
   controllers: [WorkflowOrchestratorGrpcController],
@@ -58,6 +71,7 @@ import { WebhookHandlerService } from "./webhook.handler.service";
     WorkflowCompletionService,
     PrepareContextHandler,
     WebhookHandlerService,
+    StoreDomainRecordHandler,
   ],
   exports: [WorkflowOrchestratorService, WorkflowCompletionService, WorkflowExecutorService],
 })
