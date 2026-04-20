@@ -736,7 +736,7 @@ id,name,gProductId,apiCategoryId,version,jsonSchema,effectiveFrom,effectiveTo,is
   ""additionalProperties"": true
 }","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
 00b398d1-abd4-498b-aed8-a4250ec88893,RELIANCE_MOTOR_COVERAGE,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8299,"""1.0""","{
-  ""title"": ""RELIANCE_QUOTE_REQUEST"",
+  ""title"": ""RELIANCE_COVERAGE_REQUEST"",
   ""type"": ""object"",
   ""required"": [
     ""PolicyDetails""
@@ -1376,4 +1376,399 @@ cb1a4abd-9f54-4e75-9117-03e96937af99,RS_MOT_PREM_CALC_REQ,683ce302-7eae-404c-ae2
 
   ""additionalProperties"": true
 }","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-74df3eff-706c-4bd2-86f6-dcddbe9a205e,Galaxy Marvel Quote Request,286e0c4f-47b5-41e6-a841-d780cf7c1edd,d283fa5d-2809-498a-8f13-d92085ff8288,	"""1.0""",	"{""type"": ""object"", ""required"": [""requestData""], ""properties"": {""requestData"": {""type"": ""object"", ""required"": [""productCode"", ""applicationNumber"", ""basicDetails"", ""members"", ""discountLoads""], ""properties"": {""members"": {""type"": ""array"", ""items"": {""type"": ""object"", ""required"": [""memberDetails"", ""covers""], ""properties"": {""covers"": {""type"": ""array"", ""items"": {""type"": ""object"", ""required"": [""coverCode""], ""properties"": {""coverCode"": {""type"": ""string"", ""description"": ""Cover code e.g. CNSMBL, VOLAGGDUD, ENHANMUL""}, ""coverName"": {""type"": [""string"", ""null""], ""description"": ""Cover display name (optional, null for most)""}, ""coverProperty"": {""type"": [""string"", ""null""], ""description"": ""Cover property (optional)""}, ""coverAttribute"": {""type"": [""array"", ""null""], ""items"": {""type"": ""object"", ""required"": [""name"", ""value""], ""properties"": {""name"": {""type"": ""string"", ""description"": ""Attribute name e.g. Voluntary Aggregate Deductible""}, ""value"": {""type"": ""string"", ""description"": ""Attribute value e.g. 0.25""}}}, ""description"": ""Cover-specific attribute list e.g. deductible value, PA limit""}, ""lstBenefitType"": {""type"": [""array"", ""null""], ""items"": {""type"": ""object""}, ""description"": ""List of benefit types (optional)""}}}, ""minItems"": 1, ""description"": ""List of cover codes applicable to this member""}, ""memberDetails"": {""type"": ""object"", ""required"": [""gender"", ""relationship"", ""dateOfBirth"", ""applicableSumInsured""], ""properties"": {""hba1c"": {""type"": ""string"", ""description"": ""HbA1c level if diabetes is Y (optional)""}, ""gender"": {""enum"": [""M"", ""F"", ""T""], ""type"": ""string"", ""description"": ""Gender key — resolved to insurer code via KVS""}, ""diabetes"": {""enum"": [""Y"", ""N""], ""type"": ""string"", ""description"": ""Diabetes PED flag""}, ""memberId"": {""type"": ""string"", ""description"": ""Member ID — defaults to 0 for new quotes""}, ""table1Ad"": {""type"": ""string"", ""description"": ""PA Table 1 AD cover amount (optional)""}, ""riskClass"": {""type"": ""string"", ""description"": ""Risk class (optional)""}, ""dateOfBirth"": {""type"": ""string"", ""pattern"": ""^[0-9]{4}-[0-9]{2}-[0-9]{2}$"", ""description"": ""Date of birth in YYYY-MM-DD format""}, ""relationship"": {""type"": ""string"", ""description"": ""Relationship KVS ID — resolved to insurer code via KVS""}, ""whetherAnNRI"": {""enum"": [""Y"", ""N""], ""type"": ""string"", ""description"": ""Whether the member is an NRI. Default: N""}, ""monthlySalary"": {""type"": ""string"", ""description"": ""Monthly salary for PA covers (optional)""}, ""table2AdandPtd"": {""type"": ""string"", ""description"": ""PA Table 2 AD+PTD cover amount (optional)""}, ""table3AdandTtd"": {""type"": ""string"", ""description"": ""PA Table 3 AD+TTD cover amount (optional)""}, ""totalSumInsured"": {""type"": ""string"", ""description"": ""Total sum insured for the member (optional)""}, ""deductibleOptions"": {""type"": ""string"", ""description"": ""Deductible options. Default: NA""}, ""deductiblePerClaim"": {""type"": ""string"", ""description"": ""Deductible per claim. Default: NA""}, ""physicalDisability"": {""type"": ""string"", ""description"": ""Physical disability details (optional)""}, ""applicableSumInsured"": {""type"": ""string"", ""description"": ""Per-member sum insured key — resolved via KVS""}, ""whetherAnEarningMember"": {""type"": ""string"", ""description"": ""Whether the member is an earning member (optional)""}}}}}, ""minItems"": 1, ""description"": ""List of members to be insured""}, ""productCode"": {""type"": ""string"", ""description"": ""GHI product code e.g. GXGLXYMRVL""}, ""basicDetails"": {""type"": ""object"", ""required"": [""proposerPinCode"", ""plan"", ""planType"", ""policyTenure"", ""premiumFrequency"", ""numberOfMembers"", ""applicableSumInsured"", ""policyStartDate""], ""properties"": {""plan"": {""type"": ""string"", ""description"": ""Plan name key e.g. STANDARD — resolved to insurer code via KVS""}, ""planType"": {""enum"": [""IND"", ""FLO""], ""type"": ""string"", ""description"": ""IND = Individual, FLO = Floater""}, ""emiAmount"": {""type"": ""string"", ""description"": ""EMI amount for loan-linked policies (optional)""}, ""familySize"": {""type"": ""string"", ""description"": ""Family size descriptor (optional)""}, ""pedBuyBack"": {""type"": ""string"", ""description"": ""PED buy-back option. Default: NA""}, ""sourceCode"": {""type"": ""string"", ""description"": ""Channel source code e.g. PARTNEREG""}, ""annualIncome"": {""type"": ""string"", ""description"": ""Proposer annual income (optional)""}, ""policyTenure"": {""enum"": [""1Y"", ""2Y"", ""3Y""], ""type"": ""string"", ""description"": ""Policy tenure key — resolved to insurer code via KVS""}, ""producerCode"": {""type"": ""string"", ""description"": ""Broker / producer code""}, ""loanAccountNo"": {""type"": ""string"", ""description"": ""Loan account number if policy is linked to a loan (optional)""}, ""quoteStartDate"": {""type"": ""string"", ""pattern"": ""^[0-9]{4}-[0-9]{2}-[0-9]{2}$"", ""description"": ""Quote start date in YYYY-MM-DD format""}, ""sourceOfIncome"": {""type"": ""string"", ""description"": ""Source of income (optional)""}, ""typeOfBusiness"": {""enum"": [""NB"", ""RN"", ""PO""], ""type"": ""string"", ""description"": ""NB=New Business, RN=Renewal, PO=Portability""}, ""numberOfMembers"": {""type"": ""string"", ""pattern"": ""^[0-9]+$"", ""description"": ""Total number of members to be insured""}, ""policyStartDate"": {""type"": ""string"", ""pattern"": ""^[0-9]{4}-[0-9]{2}-[0-9]{2}$"", ""description"": ""Policy start date in YYYY-MM-DD format""}, ""proposerPinCode"": {""type"": ""string"", ""pattern"": ""^[0-9]{6}$"", ""description"": ""6-digit PIN code of the proposer""}, ""quoteExpiryDate"": {""type"": ""string"", ""pattern"": ""^[0-9]{4}-[0-9]{2}-[0-9]{2}$"", ""description"": ""Quote expiry date — computed as policyStartDate + 1 year - 1 day""}, ""totalSumInsured"": {""type"": ""string"", ""description"": ""Aggregate sum insured (optional)""}, ""intermediaryName"": {""type"": ""string"", ""description"": ""Name of the intermediary / broker""}, ""premiumFrequency"": {""enum"": [""A"", ""H"", ""Q"", ""M"", ""B""], ""type"": ""string"", ""description"": ""A=Annual, H=Half-yearly, Q=Quarterly, M=Monthly, B=Biennial""}, ""applicableSumInsured"": {""type"": ""string"", ""description"": ""Sum insured key — resolved to insurer code via KVS""}, ""proofOfIncomeSubmitted"": {""type"": ""string"", ""description"": ""Whether income proof is submitted (optional)""}, ""discountInlieuOfComission"": {""type"": ""string"", ""description"": ""Discount in lieu of commission (optional)""}, ""doYouHaveAnyHealthPolicyWithGHI"": {""type"": ""string"", ""description"": ""Existing GHI health policy flag (optional)""}}}, ""discountLoads"": {""type"": ""array"", ""items"": {""type"": ""object"", ""required"": [""typeofloadingdiscount"", ""userInput""], ""properties"": {""userInput"": {""enum"": [""Y"", ""N""], ""type"": ""string"", ""description"": ""Whether the discount/loading is applicable""}, ""typeofloadingdiscount"": {""type"": ""string"", ""description"": ""Type of discount or loading e.g. Employee Discount""}}}, ""description"": ""List of discount or loading entries""}, ""applicationNumber"": {""type"": ""string"", ""description"": ""System-generated UUID per quote request""}}}}}","""2025-12-04 09:33:05.709""",,TRUE,FALSE,,,,"""2025-12-04 09:33:05.709""","""2025-12-04 09:33:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+74df3eff-706c-4bd2-86f6-dcddbe9a205e,Galaxy Marvel Quote Request,286e0c4f-47b5-41e6-a841-d780cf7c1edd,d283fa5d-2809-498a-8f13-d92085ff8288,"	""""""1.0""""""","	""{""""type"""": """"object""""","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+ba7746ca-d8b6-4eb1-bc12-37963a8fb045,RELIANCE_MOTOR_QUOTE,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
+  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
+  ""type"": ""object"",
+  ""title"": ""RELIANCE_MOTOR_QUOTE_REQUEST"",
+  ""description"": ""Schema for Reliance Motor Quote Request"",
+  ""required"": [
+    ""PolicyDetails""
+  ],
+  ""properties"": {
+    ""PolicyDetails"": {
+      ""type"": ""object"",
+      ""properties"": {
+        ""ClientDetails"": {
+          ""type"": ""object"",
+          ""properties"": {
+            ""ClientType"": {
+              ""type"": ""string"",
+              ""description"": ""0 = Individual, 1 = Corporate"",
+              ""enum"": [""0"", ""1""]
+            },
+            ""IsExistingRGICustomer"": {
+              ""type"": [""boolean"", ""null""],
+              ""default"": null
+            }
+          },
+          ""additionalProperties"": false
+        },
+        ""Policy"": {
+          ""type"": ""object"",
+          ""required"": [
+            ""BusinessType"",
+            ""Cover_From"",
+            ""Cover_To"",
+            ""Branch_Code"",
+            ""productcode"",
+            ""PolicyTenure""
+          ],
+          ""properties"": {
+            ""BusinessType"": {
+              ""type"": ""string"",
+              ""description"": ""1 = New Business, 2 = Renewal"",
+              ""enum"": [""1"", ""2""]
+            },
+            ""Cover_From"": {
+              ""type"": ""string"",
+              ""pattern"": ""^[0-9]{2}/[0-9]{2}/[0-9]{4}$"",
+              ""description"": ""Start date in DD/MM/YYYY format""
+            },
+            ""Cover_To"": {
+              ""type"": ""string"",
+              ""pattern"": ""^[0-9]{2}/[0-9]{2}/[0-9]{4}$"",
+              ""description"": ""End date in DD/MM/YYYY format""
+            },
+            ""Branch_Code"": {
+              ""type"": ""string""
+            },
+            ""AgentName"": {
+              ""type"": ""string""
+            },
+            ""productcode"": {
+              ""type"": ""string"",
+              ""description"": ""Product code (e.g., 2373, 2374)""
+            },
+            ""OtherSystemName"": {
+              ""type"": ""string"",
+              ""default"": ""1""
+            },
+            ""isMotorQuote"": {
+              ""type"": ""boolean"",
+              ""default"": false
+            },
+            ""isMotorQuoteFlow"": {
+              ""type"": ""boolean"",
+              ""default"": true
+            },
+            ""PolicyTenure"": {
+              ""type"": ""integer"",
+              ""minimum"": 1,
+              ""maximum"": 3,
+              ""description"": ""Policy tenure in years (1, 2, or 3)""
+            }
+          },
+          ""additionalProperties"": false
+        },
+        ""Risk"": {
+          ""type"": ""object"",
+          ""required"": [
+            ""VehicleMakeID"",
+            ""VehicleModelID"",
+            ""RTOLocationID"",
+            ""ExShowroomPrice"",
+            ""DateOfPurchase"",
+            ""ManufactureYear"",
+            ""StateOfRegistrationID""
+          ],
+          ""properties"": {
+            ""VehicleMakeID"": {
+              ""type"": ""string"",
+              ""description"": ""Vehicle manufacturer ID""
+            },
+            ""VehicleModelID"": {
+              ""type"": ""string"",
+              ""description"": ""Vehicle model ID""
+            },
+            ""VehicleVariant"": {
+              ""type"": ""string"",
+              ""description"": ""Vehicle variant name""
+            },
+            ""CubicCapacity"": {
+              ""type"": ""integer"",
+              ""description"": ""Engine CC""
+            },
+            ""RTOLocationID"": {
+              ""type"": ""string"",
+              ""description"": ""RTO location ID (e.g., 571 for TN14)""
+            },
+            ""Rto_RegionCode"": {
+              ""type"": ""string"",
+              ""description"": ""RTO region code (e.g., TN14)""
+            },
+            ""ExShowroomPrice"": {
+              ""type"": ""number"",
+              ""minimum"": 0,
+              ""description"": ""Ex-showroom price of the vehicle""
+            },
+            ""DateOfPurchase"": {
+              ""type"": ""string"",
+              ""format"": ""date"",
+              ""description"": ""Date of purchase in YYYY-MM-DD format""
+            },
+            ""IDV"": {
+              ""type"": ""number"",
+              ""minimum"": 0,
+              ""description"": ""Insured Declared Value (calculated if empty)""
+            },
+            ""ManufactureMonth"": {
+              ""type"": ""string"",
+              ""pattern"": ""^(0[1-9]|1[0-2])$"",
+              ""description"": ""Manufacture month (01-12)""
+            },
+            ""ManufactureYear"": {
+              ""type"": ""string"",
+              ""pattern"": ""^[0-9]{4}$"",
+              ""description"": ""Manufacture year (YYYY)""
+            },
+            ""IsVehicleHypothicated"": {
+              ""type"": ""boolean"",
+              ""default"": false,
+              ""description"": ""Whether vehicle is hypothecated to a bank""
+            },
+            ""StateOfRegistrationID"": {
+              ""type"": ""string"",
+              ""description"": ""State ID (e.g., 21 for Tamil Nadu)""
+            },
+            ""IsBHVehicle"": {
+              ""type"": ""boolean"",
+              ""default"": false,
+              ""description"": ""Bharat series vehicle""
+            }
+          },
+          ""additionalProperties"": false
+        },
+        ""Vehicle"": {
+          ""type"": ""object"",
+          ""required"": [
+            ""Registration_Number"",
+            ""Registration_date"",
+            ""TypeOfFuel"",
+            ""ISNewVehicle""
+          ],
+          ""properties"": {
+            ""Registration_Number"": {
+              ""type"": ""string"",
+              ""description"": ""Registration number or 'New' for new vehicle""
+            },
+            ""Registration_date"": {
+              ""type"": ""string"",
+              ""format"": ""date"",
+              ""description"": ""Registration date in YYYY-MM-DD format""
+            },
+            ""TypeOfFuel"": {
+              ""type"": ""string"",
+              ""enum"": [""0"", ""1"", ""2"", ""3"", ""4""],
+              ""description"": ""0=Petrol, 1=Diesel, 2=CNG, 3=LPG, 4=Electric""
+            },
+            ""MiscTypeOfVehicleID"": {
+              ""type"": ""string"",
+              ""description"": ""Miscellaneous vehicle type ID""
+            },
+            ""ISNewVehicle"": {
+              ""type"": ""boolean"",
+              ""description"": ""Whether vehicle is new""
+            },
+            ""DiscountCouponCode"": {
+              ""type"": ""string"",
+              ""description"": ""Discount coupon code if any""
+            },
+            ""IstransferOfOwnership"": {
+              ""type"": ""string"",
+              ""description"": ""Transfer of ownership flag""
+            },
+            ""ODDiscount"": {
+              ""type"": ""string"",
+              ""description"": ""Own Damage discount""
+            }
+          },
+          ""additionalProperties"": false
+        },
+        ""PreviousInsuranceDetails"": {
+          ""type"": ""object"",
+          ""properties"": {
+            ""PrevInsuranceID"": {
+              ""type"": ""string""
+            },
+            ""IsVehicleOfPreviousPolicySold"": {
+              ""type"": ""string""
+            },
+            ""IsNCBApplicable"": {
+              ""type"": ""string"",
+              ""enum"": [""0"", ""1"", """"],
+              ""description"": ""0=No, 1=Yes""
+            },
+            ""PrevYearInsurer"": {
+              ""type"": ""string""
+            },
+            ""PrevYearPolicyNo"": {
+              ""type"": ""string""
+            },
+            ""PrevYearInsurerAddress"": {
+              ""type"": ""string""
+            },
+            ""DocumentProof"": {
+              ""type"": ""string""
+            },
+            ""PrevYearPolicyType"": {
+              ""type"": ""string""
+            },
+            ""PrevYearPolicyStartDate"": {
+              ""type"": ""string"",
+              ""format"": ""date""
+            },
+            ""PrevYearPolicyEndDate"": {
+              ""type"": ""string"",
+              ""format"": ""date""
+            },
+            ""MTAReason"": {
+              ""type"": ""string""
+            },
+            ""PrevYearNCB"": {
+              ""type"": ""string""
+            },
+            ""IsInspectionDone"": {
+              ""type"": ""string""
+            },
+            ""InspectionDate"": {
+              ""type"": ""string""
+            },
+            ""Inspectionby"": {
+              ""type"": ""string""
+            },
+            ""InspectorName"": {
+              ""type"": ""string""
+            },
+            ""IsNCBEarnedAbroad"": {
+              ""type"": ""string""
+            },
+            ""ODLoading"": {
+              ""type"": ""string""
+            },
+            ""IsClaimedLastYear"": {
+              ""type"": ""string"",
+              ""enum"": [""true"", ""false"", """"]
+            },
+            ""ODLoadingReason"": {
+              ""type"": ""string""
+            },
+            ""PreRateCharged"": {
+              ""type"": ""string""
+            },
+            ""PreSpecialTermsAndConditions"": {
+              ""type"": ""string""
+            },
+            ""IsTrailerNCB"": {
+              ""type"": ""string""
+            },
+            ""InspectionID"": {
+              ""type"": ""string""
+            }
+          },
+          ""additionalProperties"": false
+        },
+        ""ProductCode"": {
+          ""type"": ""string"",
+          ""description"": ""Product code (same as Policy/productcode)""
+        },
+        ""NCBEligibility"": {
+          ""type"": ""object"",
+          ""properties"": {
+            ""NCBEligibilityCriteria"": {
+              ""type"": ""string""
+            },
+            ""NCBReservingLetter"": {
+              ""type"": ""string""
+            },
+            ""PreviousNCB"": {
+              ""type"": ""string"",
+              ""description"": ""Previous NCB percentage (0, 20, 25, 35, 45, 50)""
+            }
+          },
+          ""additionalProperties"": false
+        },
+        ""LstCoveragePremium"": {
+          ""type"": ""array"",
+          ""items"": {
+            ""type"": ""object""
+          },
+          ""default"": []
+        },
+        ""ValidateFlag"": {
+          ""type"": ""boolean"",
+          ""default"": false
+        },
+        ""UserID"": {
+          ""type"": ""string""
+        },
+        ""SourceSystemID"": {
+          ""type"": ""string""
+        },
+        ""AuthToken"": {
+          ""type"": ""string""
+        },
+        ""LstTaxComponentDetails"": {
+          ""type"": ""array"",
+          ""items"": {
+            ""type"": ""object""
+          },
+          ""default"": []
+        }
+      },
+      ""additionalProperties"": true
+    }
+  },
+  ""additionalProperties"": false
+}","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+f214df4d-998e-459e-b9ff-1565a8befa0d,GHI Create Order,286e0c4f-47b5-41e6-a841-d780cf7c1edd,18bce86c-8fe9-4413-ac40-3fb55d7a60a4,"""1.0""","{
+  ""type"": ""object"",
+  ""title"": ""PAYMENT_REQUEST"",
+  ""required"": [
+    ""refId"",
+    ""txnAmount"",
+    ""txnCurr"",
+    ""mobileNo"",
+    ""emailId"",
+    ""orderType""  ],
+  ""properties"": {
+    ""refId"": {
+      ""type"": ""string""
+    },
+    ""txnAmount"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""txnCurr"": {
+      ""type"": ""string""
+    },
+    ""referenceNo"": {
+      ""type"": ""string""
+    },
+    ""firstName"": {
+      ""type"": ""string""
+    },
+    ""mobileNo"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[0-9]{10}$""
+    },
+    ""emailId"": {
+      ""type"": ""string"",
+      ""format"": ""email""
+    },
+    ""orderType"": {
+      ""type"": ""string""
+    },
+    ""lastName"": {
+      ""type"": ""string""
+    },
+    ""partyCode"": {
+      ""type"": ""string""
+    },
+    ""partyType"": {
+      ""type"": ""string""
+    },
+    ""customerId"": {
+      ""type"": ""string""
+    }  },
+  ""additionalProperties"": false
+}","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,

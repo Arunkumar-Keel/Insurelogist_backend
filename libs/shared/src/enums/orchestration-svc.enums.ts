@@ -1,5 +1,6 @@
 export enum WorkflowStatus {
   running = 'running',
+  processing = 'processing',
   completed = 'completed',
   failed = 'failed',
   cancelled = 'cancelled',

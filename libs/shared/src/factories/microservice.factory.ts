@@ -19,7 +19,7 @@ export interface MicroserviceConfig {
 
 export async function createGrpcMicroservice(config: MicroserviceConfig) {
   const appContext = await NestFactory.createApplicationContext(config.module, {
-    logger: ["error", "warn"],
+    logger: ["error", "warn", "log", "debug", "verbose"],
   });
   const configService = appContext.get(ConfigService);
 
@@ -29,7 +29,7 @@ export async function createGrpcMicroservice(config: MicroserviceConfig) {
   const app = await NestFactory.createMicroservice<MicroserviceOptions>(
     config.module,
     {
-      logger: ["error", "warn"],
+      logger: ["error", "warn", "log", "debug", "verbose"],
       transport: Transport.GRPC,
       options: {
         package: config.packageName,

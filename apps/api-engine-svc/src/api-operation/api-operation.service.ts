@@ -189,7 +189,7 @@ export class ApiOperationService {
 
   async getApiOperation(id: string, meta?: any) {
 
-    console.log('hey im thereeeeeeeeeeee');
+    console.log('hey im thereeeeeeeeeeee', id, meta);
     
     try {
       const apiOperation = await this.repo.findActiveById<ApiOperationRelation>(

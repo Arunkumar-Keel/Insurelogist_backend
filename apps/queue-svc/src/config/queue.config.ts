@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { 
-  IRetryConfig, 
-  IDeadLetterConfig, 
+import {
+  IRetryConfig,
+  IDeadLetterConfig,
   ILoggingConfig,
   IRabbitMQConfig,
 } from '../core/interfaces';
@@ -10,7 +10,7 @@ import { RetryStrategy } from '../core/enums/queue-status.enum';
 
 @Injectable()
 export class QueueConfigService {
-  constructor(private readonly configService: ConfigService) {}
+  constructor(private readonly configService: ConfigService) { }
 
   getRabbitMQConfig(): IRabbitMQConfig {
     return {

@@ -26,3 +26,7 @@ export * from "./constants/grpc.constants";
 export * from "./grpc/validation/grpc-validation.module";
 export * from "./grpc/client/grpc-module";
 export * from "./factories/microservice.factory";
+
+// Data Transformers
+export * from "./data-transformers/transforms.module";
+export * from "./data-transformers/crypto-transform.service";

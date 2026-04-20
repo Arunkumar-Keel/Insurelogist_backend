@@ -218,11 +218,12 @@ export interface GetWorkflowResultResponse {
   resultData?: {
     businessData: any;
     entityType:   string | undefined;
-    entityId:     string;
+    // entityId:     string;
   };
   metadata?:    WorkflowMetadata;
   stepResults?: WorkflowStepResult[];
   error?:       WorkflowError;   // used by buildErrorResponse
+  entityId?: string; 
 }
 export class GetWorkflowResultResponseGrpc {
   workflowInstanceId: string;

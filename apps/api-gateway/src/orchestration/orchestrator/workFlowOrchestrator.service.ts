@@ -29,6 +29,8 @@ interface OrchestratorServiceGrpc {
   GetWorkflowCompletion(data: GetWorkflowCompletionRequest): Observable<any>;
   GetWorkflowSummary(data: GetWorkflowSummaryRequest): Observable<any>;
   IsWorkflowComplete(data: IsWorkflowCompleteRequest): Observable<any>;
+  HandleWebhookAuthentication(data: any): Observable<any>;
+  HandleWebhookCallback(data: any): Observable<any>;
 }
 
 @Injectable()

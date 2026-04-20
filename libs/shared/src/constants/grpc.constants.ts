@@ -45,7 +45,7 @@ export const GRPC_CLIENT_OPTIONS = {
             "INTERNAL",
           ],
         },
-        timeout: "30s",
+        timeout: "120s",
       },
     ],
   }),
