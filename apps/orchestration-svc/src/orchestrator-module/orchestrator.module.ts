@@ -7,6 +7,7 @@ import { WorkflowOrchestratorGrpcController } from "./orchestrator.controller";
 import { WorkflowOrchestratorService } from "./orchestrator.service";
 import { StepExecutorService } from "./step-executor.service";
 import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validation.module";
+import { TransformerModule } from "@app/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { WorkflowExecutorService } from "./WorkflowExecutor.service";
 import { DependencyEvaluationService } from "./dependency-evaluation.service";
@@ -14,9 +15,10 @@ import { WorkflowPublisher } from "./workflow.publisher";
 import { WorkflowCompletionService } from "./workflow-completion.service";
 import { VaahanModule } from "../handlers/vaahan-fetch-handler/vaahan.module";
 import { PrepareContextHandler } from "../handlers/prepare-context-handler/prepare-context-handler.service";
+import { WebhookHandlerService } from "./webhook.handler.service";
 
 @Module({
-  imports: [GrpcValidationModule, ApiCallHandlerModule, VaahanModule,
+  imports: [GrpcValidationModule, ApiCallHandlerModule, VaahanModule, TransformerModule,
     ClientsModule.registerAsync([
       {
         name: "WORKFLOW_QUEUE",
@@ -55,6 +57,7 @@ import { PrepareContextHandler } from "../handlers/prepare-context-handler/prepa
     WorkflowPublisher,
     WorkflowCompletionService,
     PrepareContextHandler,
+    WebhookHandlerService,
   ],
   exports: [WorkflowOrchestratorService, WorkflowCompletionService, WorkflowExecutorService],
 })

@@ -17,11 +17,6 @@ export interface SwaggerConfig {
 
 export class SwaggerDocumentationConfig {
   private static readonly BASE_PATH = "docs";
-  // static readonly SERVERS = [
-  //   { url: "http://localhost:3000", description: "Local Development" },
-  //   { url: "https://ipldevbk.athithishala.com/", description: "Development" },
-  //   { url: "https://iplbk.keelistest.in/", description: "Testing" },
-  // ];
   private static readonly SERVICE_CONFIGS: SwaggerConfig[] = [
     {
       title: "Master Management Service",
@@ -48,7 +43,7 @@ export class SwaggerDocumentationConfig {
       title: "Insurelogist Service",
       description: "Insurelogist APIs",
       version: "1.1",
-      path: "insurelogist",
+      path: "api-engine",
       module: InsurelogistModule,
     },
     {
@@ -92,7 +87,7 @@ export class SwaggerDocumentationConfig {
           scheme: "bearer",
           bearerFormat: "JWT",
         },
-        "access-token",
+        "webhook-auth",
       );
 
     this.applyServers(builder, configService);
@@ -107,13 +102,11 @@ export class SwaggerDocumentationConfig {
         urls: this.getSwaggerUrls(),
         persistAuthorization: true,
         docExpansion: "none",
-        // filter: true,
         displayRequestDuration: true,
         tagsSorter: "alpha",
         operationsSorter: "alpha",
       },
       customSiteTitle: "IPL API Gateway",
-      // customCss: this.getCustomCss(),
       jsonDocumentUrl: `/${this.BASE_PATH}/swagger.json`,
       yamlDocumentUrl: `/${this.BASE_PATH}/swagger.yaml`,
     });
@@ -134,7 +127,7 @@ export class SwaggerDocumentationConfig {
           scheme: "bearer",
           bearerFormat: "JWT",
         },
-        "access-token",
+        "webhook-auth",
       );
 
     this.applyServers(builder, configService);
@@ -152,7 +145,6 @@ export class SwaggerDocumentationConfig {
         urls: this.getSwaggerUrls(),
         persistAuthorization: true,
         docExpansion: "list",
-        // filter: true,
         displayRequestDuration: true,
         tagsSorter: "alpha",
         operationsSorter: "alpha",
@@ -174,56 +166,5 @@ export class SwaggerDocumentationConfig {
         url: `/${this.BASE_PATH}/${config.path}/swagger.json`,
       })),
     ];
-  }
-
-  private static getCustomCss(): string {
-    return `
-      .swagger-ui .topbar { 
-        background-color: #2c3e50; 
-      }
-      .swagger-ui .topbar .download-url-wrapper { 
-        display: none; 
-      }
-      .swagger-ui .info { 
-        margin: 20px 0; 
-      }
-      .swagger-ui .info .title { 
-        color: #2c3e50; 
-      }
-      .swagger-ui .scheme-container {
-        background: #f7f7f7;
-        padding: 15px;
-        border-radius: 4px;
-      }
-    `;
-  }
-
-  //for cicd
-  static async exportSwaggerSpecs(app: INestApplication): Promise<void> {
-    const fs = await import("fs");
-    const path = await import("path");
-
-    const docsDir = path.join(process.cwd(), "swagger-output");
-    if (!fs.existsSync(docsDir)) {
-      fs.mkdirSync(docsDir, { recursive: true });
-    }
-
-    for (const serviceConfig of this.SERVICE_CONFIGS) {
-      const config = new DocumentBuilder()
-        .setTitle(serviceConfig.title)
-        .setDescription(serviceConfig.description)
-        .setVersion(serviceConfig.version)
-        .build();
-
-      const document = SwaggerModule.createDocument(app, config, {
-        include: [serviceConfig.module],
-      });
-
-      const fileName = `${serviceConfig.path}.swagger.json`;
-      const filePath = path.join(docsDir, fileName);
-
-      fs.writeFileSync(filePath, JSON.stringify(document, null, 2));
-      console.log(`Exported: ${fileName}`);
-    }
   }
 }

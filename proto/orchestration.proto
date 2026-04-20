@@ -76,6 +76,8 @@ rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (W
  rpc GetVaahanByVehicleNo(getVaahan) returns (GetRcVehicleResponse);
  rpc TriggerKeyRotation (TriggerKeyRotationRequest) returns (TriggerKeyRotationResponse);
 
+ rpc HandleWebhookAuthentication (WebhookAuthRequest) returns (WebhookAuthResponse);
+ rpc HandleWebhookCallback (WebhookCallbackRequest) returns (WebhookCallbackResponse);
 }
 
 message ExecuteApiCallRequest {
@@ -1389,4 +1391,33 @@ message TriggerKeyRotationRequest {
 message TriggerKeyRotationResponse {
   bool success = 1;
   string message = 2;
+}
+
+// ============================================================================
+// Webhook Handling Messages
+// ============================================================================
+
+message WebhookAuthRequest {
+  string insurerCode = 1;
+  string payload = 2; // JSON string
+}
+
+message WebhookAuthResponse {
+  bool success = 1;
+  string message = 2;
+  string data = 3; // JSON string containing tokens, expiry, etc.
+  optional Error error = 4;
+}
+
+message WebhookCallbackRequest {
+  string insurerCode = 1;
+  string payload = 2; // JSON string
+  string eventType = 3;
+}
+
+message WebhookCallbackResponse {
+  bool success = 1;
+  string message = 2;
+  string data = 3; // JSON string
+  optional Error error = 4;
 }
