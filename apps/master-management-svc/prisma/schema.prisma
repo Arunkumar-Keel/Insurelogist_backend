@@ -435,9 +435,12 @@ model GeneralAddon {
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
 
+  motorCategoryId String @map("motor_category_id")
+
   productMappings GeneralProductAddonMap[] @relation("AddonProduct")
 
   //@@unique([name, isDeleted])
+  @@index([motorCategoryId])
   @@index([isActive])
   @@index([isDeleted])
   @@map("general_addon")
@@ -459,10 +462,13 @@ model GeneralCoverage {
   updatedAt      DateTime  @updatedAt @map("updated_at")
   deletedAt      DateTime? @map("deleted_at")
 
+  motorCategoryId String @map("motor_category_id")
+
   productMappings GeneralProductCoverageMap[] @relation("CoverageProduct")
   coverageType    GeneralKeyValueStore        @relation("CoveragePolicyType", fields: [coverageTypeId], references: [id])
 
   // @@unique([name, coverageTypeId, isDeleted])
+   @@index([motorCategoryId])
   @@index([coverageTypeId])
   @@index([isActive])
   @@index([isDeleted])
@@ -484,10 +490,12 @@ model GeneralDiscount {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
+  motorCategoryId String @map("motor_category_id")
 
   productMappings GeneralProductDiscountMap[] @relation("DiscountProduct")
 
   //@@unique([name, isDeleted])
+   @@index([motorCategoryId])
   @@index([isActive])
   @@index([isDeleted])
   @@map("general_discount")

@@ -15,6 +15,7 @@ export class CreateGeneralDiscountDto {
 
 
   iplPolicyTypeId: string;
+   motorCategoryId: string;
 
  
 }

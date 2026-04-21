@@ -39,6 +39,7 @@ async listGeneralDiscount(data: {
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
   dropdown?: boolean;
+    motorCategoryId: string;
 }): Promise<{
   items: any[];
   total: number;
@@ -54,6 +55,12 @@ async listGeneralDiscount(data: {
     searchTerm,
     ...filters
   } = data;
+
+  console.log(data,"data");
+  
+
+ 
+  
   // Remove undefined values from filters
   const cleanFilters: Record<string, any> = {};
   Object.keys(filters).forEach(key => {
