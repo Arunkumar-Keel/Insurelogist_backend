@@ -2,7 +2,7 @@ import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { Inject, Injectable } from '@nestjs/common';
 import { CreatePaymentTransactionDto, UpdatePaymentTransactionStatusDto } from './dto/payment.dto';
-import { Logger } from 'nestjs-pino';
+import type { Logger } from 'pino';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 
@@ -39,8 +39,7 @@ export class PaymentService {
 
   async createTransaction(payload: { meta?: any } & CreatePaymentTransactionDto) {
     const { meta, ...dto } = payload;
-    try {
-      this.logger.log({ action: 'CREATE_PAYMENT_TRANSACTION_START', dto }, 'Creating payment transaction');
+    try {      
 
       const transaction = await this.repo.create<any, any>(
         'paymentTransaction',
