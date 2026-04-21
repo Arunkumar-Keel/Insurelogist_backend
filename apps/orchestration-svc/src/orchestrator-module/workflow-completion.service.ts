@@ -82,7 +82,7 @@ export class WorkflowCompletionService {
     // Check if workflow is complete
     const isComplete = pendingSteps === 0;
 
-    if (isComplete && (workflowInstance.workflowStatus === 'running' || workflowInstance.workflowStatus === 'processing')) {
+    if (isComplete && (workflowInstance.workflowStatus === 'running')) {
       // Determine final status
       const failedRequiredSteps = workflowInstance.stepInstances.filter(
         (s) => s.stepStatus === 'failed' && !s.step.isOptional,

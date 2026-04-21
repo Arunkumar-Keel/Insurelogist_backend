@@ -72,6 +72,7 @@ export class HybridAuthService {
   private async loadAuthConfig(authConfigId: string): Promise<AuthConfig> {
     try {
       this.logger.debug("Loading auth config via gRPC", { authConfigId });
+console.log('authConfigIdauthConfigId', authConfigId);
 
       const authConfigResponse = await this.grpcValidation.execute(
         "api_engine",
