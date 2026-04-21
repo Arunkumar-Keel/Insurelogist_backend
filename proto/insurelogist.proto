@@ -430,6 +430,7 @@ variant variant=57;
   variant rto =58;
   variant model=59;
   variant make=60;
+  variant insurer=61;
 
 
 }
