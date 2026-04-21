@@ -18,16 +18,8 @@ export class RcService {
 
   ) { }
 
-  private mapRawRc(rc: RawRC) {
-    return {
-      id: rc.id,
-      registrationNo: rc.registrationNo,
-      source: rc.source,
-      raw: rc.raw,
-      isActive: rc.isActive,
-      createdAt: rc.createdAt,
-    };
-  }
+  
+
   private mapToGrpc(vehicle: any) {
     return {
       id: vehicle.id ?? '',
@@ -75,10 +67,153 @@ export class RcService {
       mMakeId: vehicle.mMakeId ?? '',
       mModelId: vehicle.mModelId ?? '',
       mVariantId: vehicle.mVariantId ?? '',
-      mRtoId:vehicle.mRtoId??''
+      mRtoId: vehicle.mRtoId ?? ''
     };
   }
+  private formatDate(date: Date | string | null | undefined): string {
+  if (!date) return '';
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return '';
+  return d.toISOString().split('T')[0];
+}
+private async enrichRcVehicle(vehicle: any) {
+  const [make, model, variant, rto, insurer] = await Promise.allSettled([
+    vehicle.mMakeId
+      ? this.grpcValidator.verify('masters', 'GetMake', { id: vehicle.mMakeId }, 'motor make', { returnData: true })
+      : Promise.resolve(null),
 
+    vehicle.mModelId
+      ? this.grpcValidator.verify('masters', 'GetModel', { id: vehicle.mModelId }, 'motor model', { returnData: true })
+      : Promise.resolve(null),
+
+    vehicle.mVariantId
+      ? this.grpcValidator.verify('masters', 'GetVariant', { id: vehicle.mVariantId }, 'motor variant', { returnData: true })
+      : Promise.resolve(null),
+
+    vehicle.mRtoId
+      ? this.grpcValidator.verify('masters', 'GetRTO', { id: vehicle.mRtoId }, 'motor rto', { returnData: true })
+      : Promise.resolve(null),
+
+    vehicle.gPrevInsuranceId
+      ? this.grpcValidator.verify('masters', 'GetInsurer', { id: vehicle.gPrevInsuranceId }, 'general insurer', { returnData: true })
+      : Promise.resolve(null),
+  ]);
+
+  const resolve = (result: PromiseSettledResult<any>, id: string, nameField = 'name') => {
+    if (result.status === 'fulfilled' && result.value) {
+      return { id, name: result.value[nameField] ?? null };
+    }
+    return null;
+  };
+
+  return {
+    ...vehicle,
+    registrationDate:    this.formatDate(vehicle.registrationDate),
+    insuranceExpiryDate: this.formatDate(vehicle.insuranceExpiryDate),
+    rcExpiryDate:        this.formatDate(vehicle.rcExpiryDate),
+    rcFitUpto:           this.formatDate(vehicle.rcFitUpto),
+    pucExpiryDate:       this.formatDate(vehicle.pucExpiryDate),
+    createdAt:           this.formatDate(vehicle.createdAt),
+    updatedAt:           this.formatDate(vehicle.updatedAt),
+    deletedAt:           this.formatDate(vehicle.deletedAt),
+    make:    resolve(make,    vehicle.mMakeId),
+    model:   resolve(model,   vehicle.mModelId),
+    variant: resolve(variant, vehicle.mVariantId),
+    rto:     resolve(rto,     vehicle.mRtoId),
+    insurer: resolve(insurer, vehicle.gPrevInsuranceId, 'companyName'),
+  };
+}
+  private normalizeInsuranceName(name: string): string {
+    return (name || '')
+      .toLowerCase()
+      .replace(/\b(ltd|limited|pvt|private|inc|corp|corporation|co|company|general|insurance|llp|the)\b/g, '')
+      .replace(/[^a-z0-9 ]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  private scoreInsuranceMatch(vahanName: string, masterName: string): number {
+    const vahanTokens = new Set(this.normalizeInsuranceName(vahanName).split(' ').filter(Boolean));
+    const masterTokens = new Set(this.normalizeInsuranceName(masterName).split(' ').filter(Boolean));
+
+    if (vahanTokens.size === 0 || masterTokens.size === 0) return 0;
+
+    let matches = 0;
+    for (const token of vahanTokens) {
+      if (masterTokens.has(token)) matches++;
+    }
+
+    // Jaccard-style: intersection / union
+    const union = new Set([...vahanTokens, ...masterTokens]).size;
+    return matches / union;
+  }
+
+
+  private async resolveInsurerId(insuranceCompanyName?: string): Promise<string | undefined> {
+    if (!insuranceCompanyName?.trim()) return undefined;
+
+    try {
+      // Fetch all insurers via gRPC list call
+      const response = await this.grpcValidator.verify(
+        'masters',
+        'ListInsurers',
+        {
+          page: 1,
+          limit: 500,  // fetch all at once, insurers list is small
+          filters: { isActive: 'true', isDeleted: 'false' }
+        },
+        'general insurer list',
+        { returnData: true }
+      );
+
+      const allInsurers: any[] = response?.items ?? [];
+      if (!allInsurers.length) return undefined;
+
+      const normalizedInput = this.normalizeInsuranceName(insuranceCompanyName);
+      let bestMatch: { id: string; score: number } | null = null;
+
+      for (const insurer of allInsurers) {
+        const normalizedMaster = this.normalizeInsuranceName(insurer.companyName);
+
+        // Exact normalized match — return immediately
+        if (normalizedMaster === normalizedInput) {
+          return insurer.id;
+        }
+
+        // Score-based fuzzy match
+        const score = this.scoreInsuranceMatch(insuranceCompanyName, insurer.companyName);
+        if (score > 0.5 && (!bestMatch || score > bestMatch.score)) {
+          bestMatch = { id: insurer.id, score };
+        }
+      }
+
+      if (bestMatch) {
+        this.logger.info({
+          action: 'INSURANCE_FUZZY_MATCH',
+          vahanName: insuranceCompanyName,
+          score: bestMatch.score,
+          matchedId: bestMatch.id,
+        });
+        return bestMatch.id;
+      }
+
+      this.logger.warn({
+        action: 'INSURANCE_MATCH_NOT_FOUND',
+        vahanName: insuranceCompanyName,
+      });
+      return undefined;
+
+    } catch (error) {
+      this.logger.warn({
+        action: 'RESOLVE_INSURER_FAILED',
+        insuranceCompanyName,
+        error: error.message,
+      });
+      return undefined;
+    }
+  }
+ 
+  
   private extractModelAndVariant(modelRaw?: string): {
     model?: string;
     variant?: string;
@@ -141,6 +276,7 @@ export class RcService {
       .replace(/\s+/g, " ")
       .trim();
   }
+
   private async fetchVariantById(mVariantId?: string) {
     if (!mVariantId) return null;
 
@@ -163,6 +299,7 @@ export class RcService {
       return null;
     }
   }
+
   private async resolveAlias(vehicleQuery?: string) {
     if (!vehicleQuery) return null;
 
@@ -206,28 +343,28 @@ export class RcService {
     });
   }
 
-private async resolveRtoIdByCode(rtoCode?: string): Promise<string | undefined> {
-  if (!rtoCode) return undefined;
+  private async resolveRtoIdByCode(rtoCode?: string): Promise<string | undefined> {
+    if (!rtoCode) return undefined;
 
-  try {
-    const rto = await this.grpcValidator.verify(
-      'masters',
-      'GetRTOByCode',   
-      { code: rtoCode },
-      'motor rto',
-      { returnData: true }
-    );
+    try {
+      const rto = await this.grpcValidator.verify(
+        'masters',
+        'GetRTOByCode',
+        { code: rtoCode },
+        'motor rto',
+        { returnData: true }
+      );
 
-    return rto?.id;
-  } catch (error) {
-    this.logger.warn({
-      action: 'RTO_LOOKUP_FAILED',
-      rtoCode,
-      error: error.message,
-    });
-    return undefined;
+      return rto?.id;
+    } catch (error) {
+      this.logger.warn({
+        action: 'RTO_LOOKUP_FAILED',
+        rtoCode,
+        error: error.message,
+      });
+      return undefined;
+    }
   }
-}
 
   async createRto(payload: { meta?: any } & RawRCDto) {
 
@@ -239,18 +376,23 @@ private async resolveRtoIdByCode(rtoCode?: string): Promise<string | undefined> 
         { registrationNo: dto.registrationNo }
       );
 
-      if (existingRc) {
-        return ResponseFactory.conflict('RC already exists');
-      }
+      // if (existingRc) {
+      //   return ResponseFactory.conflict('RC already exists');
+      // }
 
       const existingVehicle = await this.repo.findFirst<RcVehicle>(
         'RcVehicle',
         { registrationNo: dto.registrationNo }
       );
 
-      if (existingVehicle) {
-        return ResponseFactory.conflict('Vehicle already exists');
-      }
+       if (existingVehicle) {
+      this.logger.info({
+        action: 'RC_ALREADY_EXISTS_RETURNING',
+        registrationNo: dto.registrationNo,
+        vehicleId: existingVehicle.id,
+      });
+const enriched = await this.enrichRcVehicle(existingVehicle);
+  return { vehicle: enriched };    }
       const rcResponse = await this.externalRcApiService.fetchRc(dto.registrationNo);
       const rcData = rcResponse?.data ?? {};
       // const rcData =
@@ -325,8 +467,8 @@ private async resolveRtoIdByCode(rtoCode?: string): Promise<string | undefined> 
         rcData.rto_code && rcData.rto_code.trim() !== ""
           ? rcData.rto_code
           : dto.registrationNo?.substring(0, 4);
-                  let mRtoId = await this.resolveRtoIdByCode(rtoCode);
-
+      let mRtoId = await this.resolveRtoIdByCode(rtoCode);
+      let gPrevInsuranceId = await this.resolveInsurerId(rcData.insurance_company);
       const alias = await this.resolveAlias(rcData.maker_model);
       const variantInfo = await this.fetchVariantById(alias?.mVariantId);
       if (!alias) {
@@ -363,7 +505,7 @@ private async resolveRtoIdByCode(rtoCode?: string): Promise<string | undefined> 
         registrationDate: rcData.registration_date ? new Date(rcData.registration_date) : undefined,
         registrationLocation: rcData.registered_at,
         rtoCode: rtoCode,
-        mRtoId:mRtoId,
+        mRtoId: mRtoId,
         stateName: rcData.registered_at?.split(',').pop()?.trim(),
         stateCode: undefined,
 
@@ -397,7 +539,7 @@ private async resolveRtoIdByCode(rtoCode?: string): Promise<string | undefined> 
         insuranceCompany: rcData.insurance_company,
         insurancePolicyNumber: rcData.insurance_policy_number,
         insuranceExpiryDate: rcData.insurance_upto ? new Date(rcData.insurance_upto) : undefined,
-
+        gPrevInsuranceId,
         rcFitUpto: rcData.fit_up_to ? new Date(rcData.fit_up_to) : undefined,
         rcExpiryDate: rcData.tax_upto ? new Date(rcData.tax_upto) : undefined,
 
@@ -447,7 +589,7 @@ private async resolveRtoIdByCode(rtoCode?: string): Promise<string | undefined> 
 
 
       const createdVehicle = await this.repo.create<RcVehicle, Partial<RcVehicle>>('RcVehicle', vehicleData);
-
+const enriched = await this.enrichRcVehicle(createdVehicle);
       this.logger.info({
         action: 'CREATE_RTO_SUCCESS',
         registrationNo: dto.registrationNo,
@@ -487,11 +629,8 @@ private async resolveRtoIdByCode(rtoCode?: string): Promise<string | undefined> 
             error: err.message,
           })
         );
-      return {
-        vehicle: createdVehicle,
-      };
+     return { vehicle: enriched };
 
-      // return this.mapRawRc(newRc);
 
     } catch (error) {
       this.logger.error({

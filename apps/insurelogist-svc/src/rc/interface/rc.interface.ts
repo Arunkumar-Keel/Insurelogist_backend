@@ -64,7 +64,7 @@ export interface RcVehicle {
   insuranceCompany?: string;
   insurancePolicyNumber?: string;
   insuranceExpiryDate?: Date;
-
+  gPrevInsuranceId ?: string;
   // Fitness / PUCC
   rcExpiryDate?: Date;
   rcFitUpto?: Date;
