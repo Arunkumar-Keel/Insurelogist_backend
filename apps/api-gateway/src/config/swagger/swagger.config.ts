@@ -88,6 +88,14 @@ export class SwaggerDocumentationConfig {
           bearerFormat: "JWT",
         },
         "webhook-auth",
+      )
+      .addBearerAuth(
+        {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "JWT",
+        },
+        "access-token",
       );
 
     this.applyServers(builder, configService);
@@ -128,6 +136,14 @@ export class SwaggerDocumentationConfig {
           bearerFormat: "JWT",
         },
         "webhook-auth",
+      )
+      .addBearerAuth(
+        {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "JWT",
+        },
+        "access-token",
       );
 
     this.applyServers(builder, configService);

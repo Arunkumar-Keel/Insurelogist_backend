@@ -590,7 +590,8 @@ model MotorMake {
   models        MotorModel[]
   motorCategory GeneralKeyValueStore? @relation("MotorCategoryMakes", fields: [motorCategoryId], references: [id])
 
-  //@@unique([name, isDeleted])
+ //@@unique([name, motorCategoryId, isDeleted])
+  @@index([motorCategoryId])
   @@index([isActive])
   @@index([isDeleted])
   @@map("motor_make")
