@@ -85,6 +85,9 @@ export class StatusController {
       includeContextData: data.includeContextData,
       meta: parsedMeta,
     });
+        console.log( result," resultsss")
+
+    console.log( result.entityId,"result.entityId")
     // Serialize complex objects to JSON strings for gRPC
     return {
       workflowInstanceId: result.workflowInstanceId,
