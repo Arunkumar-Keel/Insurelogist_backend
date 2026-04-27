@@ -116,7 +116,7 @@ b021b7e6-5e12-4759-98fd-f5714a47cec1,f3502bf1-d234-4778-81a9-e10a727487bd,1f6160
   ""tokenUrl"": ""https://developeruat.cholainsurance.com/oauth2/token"",
   ""grantType"": ""client_credentials"",
   ""tokenPath"": ""access_token"",
-  ""basicToken"": ""R050SmZLUzE0amFGVWY1ekxoc3EzTGlnS3RVYTpsMUZ6QlpoWGUyNG9DTnh0TGpkQWdzVG5aM0Vh"",
+  ""basicToken"": ""MENUSUZBc2Z5MlBGN2ROeFVMR1RyWVBjekFzYTpsMjFxVWpKQ1VfV2k1MU8wc1FIUVU4ZGpnT2dh"",
   ""headerName"": ""Authorization"",
   ""tokenSource"": ""OAUTH2"",
   ""expiresInPath"": ""expires_in""
