@@ -7,7 +7,7 @@ import { WorkflowOrchestratorGrpcController } from "./orchestrator.controller";
 import { WorkflowOrchestratorService } from "./orchestrator.service";
 import { StepExecutorService } from "./step-executor.service";
 import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validation.module";
-import { TransformerModule } from "@app/shared";
+import { TransformerModule, GrpcModule } from "@app/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { WorkflowExecutorService } from "./WorkflowExecutor.service";
 import { DependencyEvaluationService } from "./dependency-evaluation.service";
@@ -16,9 +16,15 @@ import { WorkflowCompletionService } from "./workflow-completion.service";
 import { VaahanModule } from "../handlers/vaahan-fetch-handler/vaahan.module";
 import { PrepareContextHandler } from "../handlers/prepare-context-handler/prepare-context-handler.service";
 import { WebhookHandlerService } from "./webhook.handler.service";
+import { StoreDomainRecordHandler } from "../handlers/store-domain-record-handler/store-domain-record-handler.service";
 
 @Module({
-  imports: [GrpcValidationModule, ApiCallHandlerModule, VaahanModule, TransformerModule,
+  imports: [
+    GrpcValidationModule,
+    ApiCallHandlerModule,
+    VaahanModule,
+    TransformerModule,
+    GrpcModule,
     ClientsModule.registerAsync([
       {
         name: "WORKFLOW_QUEUE",
@@ -58,6 +64,7 @@ import { WebhookHandlerService } from "./webhook.handler.service";
     WorkflowCompletionService,
     PrepareContextHandler,
     WebhookHandlerService,
+    StoreDomainRecordHandler,
   ],
   exports: [WorkflowOrchestratorService, WorkflowCompletionService, WorkflowExecutorService],
 })

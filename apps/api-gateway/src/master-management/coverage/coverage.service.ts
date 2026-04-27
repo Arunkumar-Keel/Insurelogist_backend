@@ -9,7 +9,7 @@ import { DeleteDto } from '@app/shared/dtos/pagination.dto';
 interface IMasterManagementServiceGrpc {
 
     CreateGeneralCoverage(data: CreateGeneralCoveragesDto,meta?: Record<string, any>): Observable<CoverageValue>;
-    ListGeneralCoverage(data: { page: number; limit: number }): Observable<{
+    ListGeneralCoverage(data: { page: number; limit: number,  motorCategoryId: string; }): Observable<{
         items: CoverageValue[];
         totalItems: number;
         currentPage: number;

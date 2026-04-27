@@ -28,5 +28,6 @@ export interface GeneralCoverage {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date | null;
+  motorCategoryId:string;
 }
 

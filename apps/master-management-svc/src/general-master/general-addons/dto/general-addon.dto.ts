@@ -1,4 +1,4 @@
-import { PartialType } from '@nestjs/mapped-types';
+import { PartialType } from "@nestjs/mapped-types";
 
 export class CreateAddonsDto {
   name: string;
@@ -6,29 +6,31 @@ export class CreateAddonsDto {
   autoApply: boolean;
   mandatory: boolean;
   isActive?: boolean;
-  productIds: string[];    // array
+  productIds: string[]; // array
   policyTypeIds: string[]; // array
+  motorCategoryId: string;
 }
-export class UpdateAddonsDto extends PartialType(CreateAddonsDto) { }
+export class UpdateAddonsDto extends PartialType(CreateAddonsDto) {}
 
 export class ListAddonsDto {
-   page?: number; 
+  page?: number;
   limit?: number;
   isActive?: boolean;
   productId?: string;
   policyTypeId?: string;
-  categoryId?:string;
- createdBy?: string;
+  categoryId?: string;
+  createdBy?: string;
   updatedBy?: string;
   deleted?: boolean;
   name?: string;
   description?: string;
   autoApply?: boolean;
   mandatory?: boolean;
-searchTerm?: string;
+  searchTerm?: string;
   sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
+  sortOrder?: "asc" | "desc";
   dropdown?: boolean;
+  motorCategoryId?: string;
 }
 
 export class SearchAddonsDto {

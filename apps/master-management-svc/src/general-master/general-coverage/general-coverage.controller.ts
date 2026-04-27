@@ -47,7 +47,8 @@ async listGeneralCoverage(data: ListCoveragedto): Promise<{
     sortBy = 'createdAt',
     sortOrder = 'desc',
     searchTerm,
-    dropdown = false
+    dropdown = false,
+    motorCategoryId
   } = data; 
 
   const filters = {
@@ -63,6 +64,7 @@ async listGeneralCoverage(data: ListCoveragedto): Promise<{
     policyTypeId,
     categoryId,
     coverageTypeId,
+    motorCategoryId
   };
 
   const result = await this.generalCoverageService.listGeneralCoverage(

@@ -9,6 +9,8 @@ import { WorkflowStepExecutionController } from './workflow-step-execution.contr
 import { WorkflowStepExecutionService } from './workflow-step-execution.service';
 import { VaahanModule } from '../handlers/vaahan-fetch-handler/vaahan.module';
 import { PrepareContextHandler } from '../handlers/prepare-context-handler/prepare-context-handler.service';
+import { StoreDomainRecordHandler } from '../handlers/store-domain-record-handler/store-domain-record-handler.service';
+import { GrpcModule } from '@app/shared';
 
 // Controllers
 
@@ -17,7 +19,8 @@ import { PrepareContextHandler } from '../handlers/prepare-context-handler/prepa
     PrismaModule,
     ApiCallHandlerModule, 
     StatusModule,
-    VaahanModule
+    VaahanModule,
+    GrpcModule
   ],
   controllers: [
     WorkflowStepExecutionController,
@@ -26,6 +29,7 @@ import { PrepareContextHandler } from '../handlers/prepare-context-handler/prepa
     WorkflowStepExecutionService,
     StepExecutorService, 
     PrepareContextHandler,
+    StoreDomainRecordHandler
   ],
   exports: [
     WorkflowStepExecutionService,

@@ -538,16 +538,12 @@ const incomingIdv = (dto as any)?.IDV;
 
 const idvPatch: Record<string, any> = {};
 
-// ✅ Update IDV only if provided
-// ✅ Update IDV only if provided
+
 if (incomingIdv != null && Number(incomingIdv) > 0) {
   idvPatch.IDV = Number(incomingIdv);
+  idvPatch.idv_2 = Number(incomingIdv); 
 }
 
-// ✅ Preserve existing idv_2 from contextData
-if (existingContextData.idv_2 !== undefined) {
-  idvPatch.idv_2 = existingContextData.idv_2;
-}
 
 await this.repo.update(
   "workflowInstance",
@@ -574,6 +570,8 @@ await this.repo.update(
           totalStepsReset: allStepInstances.length,
           idvUpdated: Object.keys(idvPatch).length > 0,
           idv: idvPatch?.IDV ?? null,
+         idv_2: idvPatch?.idv_2 ?? existingContextData?.idv_2 ?? null, // ← ADD THIS
+
         },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
@@ -714,7 +712,7 @@ await this.repo.update(
         'workflowInstance',
         { id: dto.id },
         {
-          workflowStatus: 'running',
+          workflowStatus: 'processing',
           updatedBy: meta?.createdBy,
           contextData: {
             ...remainingContext,
@@ -1220,13 +1218,7 @@ await this.repo.update(
           output.ErrorMessage.trim() !== ""
         ) return false;
 
-        if (
-          output.success === false ||
-          (typeof output.Status === "string" &&
-            output.Status.toLowerCase() === "fail")
-        ) {
-          return false;
-        }
+      
 
         return true;
       });

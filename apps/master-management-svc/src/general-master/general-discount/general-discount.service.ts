@@ -403,6 +403,8 @@ export class GeneralDiscountService {
 
       const { productId, policyTypeId, ...mainFilters } = filters;
 
+      
+
       const queryOptions = buildQueryOptions({
         entityName: "discount",
         filters: mainFilters,
