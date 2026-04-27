@@ -189,6 +189,8 @@ export class GeneralCoverageService {
         coverageTypeId: dto.coverageTypeId,
         isActive: dto.isActive ?? true,
         createdBy: meta?.createdBy,
+            motorCategoryId: dto.motorCategoryId,
+
       });
 
       for (const pt of policyTypes) {

@@ -31,17 +31,17 @@ async function bootstrap() {
   const origins =
     rawOrigins && rawOrigins.trim().length > 0
       ? rawOrigins.split(",").map((o) => o.trim())
-      : ["http://localhost:3000"];
+      : ["http://localhost:3000","http://localhost:3001"];
 
-  // app.enableCors({
-  //   origin: origins,
-  //   credentials: true,
-  //   maxAge: 3600,
-  // });
-app.enableCors({
-  origin: true,
-  credentials: true,
-});
+  app.enableCors({
+    origin: origins,
+    credentials: true,
+    maxAge: 3600,
+  });
+// app.enableCors({
+//   origin: true,
+//   credentials: true,
+// });
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

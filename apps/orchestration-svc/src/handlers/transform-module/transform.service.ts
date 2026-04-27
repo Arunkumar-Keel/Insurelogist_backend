@@ -1006,6 +1006,15 @@ export class TransformService {
         { returnData: true },
       );
 
+      const GetGeneralKeyValueStore = (id: string) =>
+        this.grpc.verify(
+          "masters",
+          "GetGeneralKeyValueStore",
+          { id },
+          "generalKeyValueStore",
+          { returnData: true },
+        );
+
     const [maritalStatusRes, planTypeRes] = await Promise.all([
       contextData?.basicDetails?.maritalStatus
         ? getKvs(contextData?.basicDetails?.maritalStatus)
@@ -1047,7 +1056,7 @@ export class TransformService {
     let premiumFrequencyRes: any = null;
 
     if (contextData?.basicDetails?.policyTenure) {
-      policyTenureRes = await getKvs(contextData.basicDetails.policyTenure);
+      policyTenureRes = await GetGeneralKeyValueStore(contextData.basicDetails.policyTenure);
     }
 
     if (contextData?.basicDetails?.premiumFrequency) {
@@ -1086,8 +1095,13 @@ export class TransformService {
       : null;
     contextData.sumInsuredValue =
       sumInsuredRes?.keyName ?? sumInsuredRes?.code ?? null;
-    contextData.resolvedPolicyTenure = policyTenureRes?.code ?? null;
+    contextData.resolvedPolicyTenure = policyTenureRes?.keyName ?? null;
     contextData.resolvedPremiumFrequency = premiumFrequencyRes?.code ?? null;
+    contextData.policyTenure = policyTenureRes?.keyName ?? contextData.policyTenure;
+    contextData.premiumFrequency =
+      premiumFrequencyRes?.keyName ??
+      premiumFrequencyRes?.code ??
+      contextData.premiumFrequency;
     contextData.insurerResponse = internalData;
 
     // ── GHI Specific Enrichment ──
@@ -1499,6 +1513,7 @@ console.log('mappingResmappingRes', mappingRes);
     if (ghiData?.members && Array.isArray(ghiData.members) && output.quoteResponse) {
       output.quoteResponse.members = ghiData.members;
     }
+    console.log(JSON.stringify(output, null, 2), "FINAL OUTPUT");
 
     return output;
   }

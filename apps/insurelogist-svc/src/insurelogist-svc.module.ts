@@ -8,6 +8,7 @@ import { RcModule } from './rc/rc.module';
 import { GrpcHealthModule } from '@app/shared/health-check/health-check.module';
 import { ConfigService } from '@nestjs/config';
 import { PageModule } from './page/page.module';
+import { PaymentModule } from './payment/payment.module';
 
 
 @Module({
@@ -28,6 +29,7 @@ import { PageModule } from './page/page.module';
       }),
     }),
     PageModule,
+    PaymentModule,
   ],
   controllers: [InsurelogistSvcController],
   providers: [InsurelogistSvcService],

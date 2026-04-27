@@ -3,6 +3,7 @@ import { ApiCallHandler } from '../handlers/api-call-handler/api-call-handler.se
 import { VaahanFetchHandler } from '../handlers/vaahan-fetch-handler/vaahan.handler';
 import { PrismaService } from '../prisma/prisma.service';
 import { PrepareContextHandler } from '../handlers/prepare-context-handler/prepare-context-handler.service';
+import { StoreDomainRecordHandler } from '../handlers/store-domain-record-handler/store-domain-record-handler.service';
 
 @Injectable()
 export class StepExecutorService {
@@ -13,6 +14,7 @@ export class StepExecutorService {
     private readonly vaahanFetchHandler: VaahanFetchHandler,
     private readonly prisma: PrismaService,
     private readonly prepareContextHandler: PrepareContextHandler,
+    private readonly storeDomainRecordHandler: StoreDomainRecordHandler,
   ) { }
 
   private async markStepInstanceSkipped(stepInstanceId: string) {
@@ -91,6 +93,13 @@ export class StepExecutorService {
 
         case 'PREPARE_CONTEXT':
           return await this.prepareContextHandler.execute(
+            stepInstance,
+            step,
+            workFlowInPut
+          );
+
+        case 'STORE_DOMAIN_RECORD':
+          return await this.storeDomainRecordHandler.execute(
             stepInstance,
             step,
             workFlowInPut

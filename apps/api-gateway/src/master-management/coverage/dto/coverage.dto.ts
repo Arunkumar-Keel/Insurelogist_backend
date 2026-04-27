@@ -78,6 +78,15 @@ export class CreateGeneralCoveragesDto {
   @IsArray()
   @IsUUID("all", { each: true })
   policyTypeId: string[];
+
+
+   @ApiProperty({
+      example: "uuid-of-motor-Category-id",
+      description: "product two wheeler or pravite card id ",
+    })
+    @IsString()
+    @MaxLength(255)
+    motorCategoryId: string;
 }
 
 export class UpdateCoveragedto extends PartialType(CreateGeneralCoveragesDto) {}
@@ -99,6 +108,11 @@ export class ListGeneralCoveragesDto extends PaginationDto {
   @IsOptional()
   @IsUUID()
   coverageTypeId: string;
+
+   @ApiProperty({ required: false, description: "Filter by motor Category Id" })
+  @IsOptional()
+  @IsUUID()
+  motorCategoryId?: string;
 }
 
 export class SearchGeneralCoverageDto {

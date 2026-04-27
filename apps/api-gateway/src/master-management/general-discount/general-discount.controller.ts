@@ -75,6 +75,9 @@ export class GeneralDiscountController {
       dropdown = false,
       ...filters
     } = query;
+
+    
+    
     const result = await this.generalDiscountService.listGeneralDiscount({
       page: Number(page),
       limit: Number(limit),

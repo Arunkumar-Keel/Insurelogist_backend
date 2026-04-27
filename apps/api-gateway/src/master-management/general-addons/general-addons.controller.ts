@@ -71,6 +71,8 @@ export class GeneralAddonsController {
       sortOrder,
       dropdown = false,
       ...filters } = query;
+
+      
     const result = await this.generalAddonsService.listGeneralAddons({
       page: Number(page),
       limit: Number(limit),
@@ -78,6 +80,7 @@ export class GeneralAddonsController {
       sortBy,
       sortOrder,
       dropdown,
+      
     });
 
     const { items = [], total = 0, currentPage = Number(page) } = result;

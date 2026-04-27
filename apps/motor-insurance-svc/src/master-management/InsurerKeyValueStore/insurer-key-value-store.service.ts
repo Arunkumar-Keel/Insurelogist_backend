@@ -367,12 +367,14 @@ export class InsuranceKeyValueStoreService {
   }
 
   async getPolicy(baseKvsId: string, gInsurerId?: string) {
+    console.log(baseKvsId,gInsurerId,"gInsurerIdgInsurerIdgInsurerId")
 
     try {
       const store = await this.repo.findFirst("insurerKeyValueStore", {
         baseKvsId,
         gInsurerId,
       });
+      console.log(store,"storeeeeee")
       if (!store) {
         this.logger.warn(
           { action: "GET_INSURER_KEY_VALUE_STORE", baseKvsId, gInsurerId },
