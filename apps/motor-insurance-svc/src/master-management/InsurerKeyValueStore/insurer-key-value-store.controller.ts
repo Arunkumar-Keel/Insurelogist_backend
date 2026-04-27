@@ -22,6 +22,7 @@ export class InsuranceKeyValueStoreController {
 
   @GrpcMethod('MotorInsuranceService', 'GetInsurerKeyValueByPolicy')
   async getInsurerKeyValueStore(data: { baseKvsId: string; gInsurerId?: string }) {
+    console.log(data,"dataaaaaaaaaaa")
     let result = await this.storeService.getPolicy(data.baseKvsId, data.gInsurerId);
     return result
   }
