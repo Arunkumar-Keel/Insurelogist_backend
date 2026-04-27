@@ -532,30 +532,30 @@ export class StatusService {
 
       const currentStepInstance = allStepInstances[0] ?? null;
 
-    const existingContextData = instance?.contextData ?? {};
+      const existingContextData = instance?.contextData ?? {};
 
-const incomingIdv = (dto as any)?.IDV;
+      const incomingIdv = (dto as any)?.IDV;
 
-const idvPatch: Record<string, any> = {};
-
-
-if (incomingIdv != null && Number(incomingIdv) > 0) {
-  idvPatch.IDV = Number(incomingIdv);
-  idvPatch.idv_2 = Number(incomingIdv); 
-}
+      const idvPatch: Record<string, any> = {};
 
 
-await this.repo.update(
-  "workflowInstance",
-  { id: instance.id },
-  {
-    workflowStatus: 'paused', 
-    contextData: {
-      ...existingContextData,
-      ...(Object.keys(idvPatch).length > 0 ? idvPatch : {}),
-    },
-  },
-);
+      if (incomingIdv != null && Number(incomingIdv) > 0) {
+        idvPatch.IDV = Number(incomingIdv);
+        idvPatch.idv_2 = Number(incomingIdv);
+      }
+
+
+      await this.repo.update(
+        "workflowInstance",
+        { id: instance.id },
+        {
+          workflowStatus: 'paused',
+          contextData: {
+            ...existingContextData,
+            ...(Object.keys(idvPatch).length > 0 ? idvPatch : {}),
+          },
+        },
+      );
 
       await this.auditHelper.log({
         entityTypeId: 'workflowPause',
@@ -570,7 +570,7 @@ await this.repo.update(
           totalStepsReset: allStepInstances.length,
           idvUpdated: Object.keys(idvPatch).length > 0,
           idv: idvPatch?.IDV ?? null,
-         idv_2: idvPatch?.idv_2 ?? existingContextData?.idv_2 ?? null, // ← ADD THIS
+          idv_2: idvPatch?.idv_2 ?? existingContextData?.idv_2 ?? null, // ← ADD THIS
 
         },
         requestId: meta?.requestId,
@@ -1139,7 +1139,7 @@ await this.repo.update(
           entityType: true,
         },
       );
-
+console.log(workflowInstance,"workflowInstanceworkflowInstance")
       if (!workflowInstance) {
         this.logger.warn({ instanceId: id, meta }, 'Workflow instance not found');
 
@@ -1206,7 +1206,11 @@ await this.repo.update(
         const output = step.outputData || {};
 
         // remove VAAHAN step
-        if (stepCode === "VAAHAN_FETCH") {
+        if (
+          stepCode === "VAAHAN_FETCH" ||
+          stepCode === "CHOLA_IDV_CALC" ||
+          stepCode === "CHOLA_PREMIUM_CALC"
+        ) {
           return false;
         }
 
@@ -1218,7 +1222,7 @@ await this.repo.update(
           output.ErrorMessage.trim() !== ""
         ) return false;
 
-      
+
 
         return true;
       });
