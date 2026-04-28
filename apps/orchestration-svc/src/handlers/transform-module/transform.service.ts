@@ -995,7 +995,7 @@ export class TransformService {
     );
 
     const maritalStatus = contextData?.basicDetails?.maritalStatus;
-    console.log("Marital Status ID:", maritalStatus);
+   
 
     const getKvs = (baseKvsId: string) =>
       this.grpc.verify(
@@ -1023,7 +1023,7 @@ export class TransformService {
         ? getKvs(contextData?.basicDetails?.planType)
         : null,
     ]);
-
+ console.log("Marital Status ID:",maritalStatusRes,planTypeRes);
     let subProductRes: any = null;
     let insurerRes: any = null;
     let sumInsuredRes: any = null;
@@ -1351,6 +1351,7 @@ export class TransformService {
       "MAPPING",
       directionItem.id,
     );
+console.log('mappingResmappingRes', mappingRes);
 
     if (isSafeError(mappingRes) || !(mappingRes as any).items?.length)
       return mappingRes;
