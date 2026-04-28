@@ -5,6 +5,7 @@ export interface KeyValueStore {
   parentKeyId?: string | null;
   sortOrder: number;
   active: boolean;
+  isTW?:boolean | null ;
  }
 
 export interface ListKeyValueStoreParams {
@@ -15,4 +16,5 @@ export interface ListKeyValueStoreParams {
   sortOrder?: 'asc' | 'desc';
   searchTerm?: string;
   dropdown?: boolean;
+  isTW?:boolean;
 }

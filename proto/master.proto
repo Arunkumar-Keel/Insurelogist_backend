@@ -521,6 +521,7 @@ message CreateKeyValueStoreRequest {
   int32 sortOrder = 4;
   bool isActive = 5;
   RequestMetadata meta =6;
+ optional bool  isTW=7;
 }
 
 message KeyValueCategory {
@@ -529,6 +530,7 @@ message KeyValueCategory {
   string description = 3;
   string categoryName=4;
   string code =5;
+    bool  isTW=6;
 }
 
 message CreateKeyValueStoreResponse {
@@ -548,6 +550,7 @@ message CreateKeyValueStoreResponse {
   repeated CreateKeyValueStoreResponse keyValues = 14;
   string categoryName=15;
   string code=16;
+  bool isTw=17;
   
 }
 
@@ -559,6 +562,7 @@ message UpdateKeyValueStoreRequest {
  optional int32 sortOrder = 5;
  optional bool isActive = 6;
  optional RequestMetadata meta =7;
+ optional bool  isTW=8;
 }
 
 message GetKeyValueStoreRequest {
@@ -582,6 +586,7 @@ optional  string categoryId = 3;
  optional bool parent =13;  
  optional string parentKeyId=14;
  optional string code=15;          
+ optional bool isTW=16;          
 }
 
 message KeyValueStoreList {
