@@ -1,20 +1,26 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { CreateKeyValueStoreDto, UpdateKeyValueStoreDto } from './dto/motor-key-value-store.dto';
-import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { MotorCategoryRelation, MotorKeyValueCategory } from '../motor-key-value-category/interface/motor-key-value-category.interface';
-import { MotorKeyValueStore } from './interface/motor-key-value-store.interface';
-import { ResponseFactory } from '@app/shared';
-import { ResponseMessages } from '@app/shared/utils/response-messages';
-import { buildQueryOptions } from '@app/shared/utils/query-utils';
-import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
-import type { Logger } from 'pino';
+import { Inject, Injectable } from "@nestjs/common";
+import {
+  CreateKeyValueStoreDto,
+  UpdateKeyValueStoreDto,
+} from "./dto/motor-key-value-store.dto";
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import {
+  MotorCategoryRelation,
+  MotorKeyValueCategory,
+} from "../motor-key-value-category/interface/motor-key-value-category.interface";
+import { MotorKeyValueStore } from "./interface/motor-key-value-store.interface";
+import { ResponseFactory } from "@app/shared";
+import { ResponseMessages } from "@app/shared/utils/response-messages";
+import { buildQueryOptions } from "@app/shared/utils/query-utils";
+import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
+import type { Logger } from "pino";
 @Injectable()
 export class MotorKeyValueStoreService {
   constructor(
     private readonly auditHelper: AuditPublisher,
     private readonly repo: RepositoryService,
-    @Inject('LOGGER') private readonly logger: Logger,
-  ) { }
+    @Inject("LOGGER") private readonly logger: Logger,
+  ) {}
 
   private keyvaluestoreToResponse(item: any): any {
     return {
@@ -27,21 +33,25 @@ export class MotorKeyValueStoreService {
       code: item?.code,
       isActive: item?.isActive,
       parentCategoryId: item?.parentCategoryId,
-      category: item?.category ? {
-        id: item?.category?.id,
-        categoryName: item?.category?.categoryName,
-        code: item?.category?.code
-      } : null,
-      parent: item?.parent ? {
-        id: item?.parent?.id,
-        keyName: item?.parent?.keyName,
-        isActive: item?.parent?.isActive
-
-      } : null,
+      category: item?.category
+        ? {
+            id: item?.category?.id,
+            categoryName: item?.category?.categoryName,
+            code: item?.category?.code,
+          }
+        : null,
+      parent: item?.parent
+        ? {
+            id: item?.parent?.id,
+            keyName: item?.parent?.keyName,
+            isActive: item?.parent?.isActive,
+          }
+        : null,
       createdBy: item?.createdBy,
       updatedBy: item?.updatedBy,
       createdAt: item?.createdAt,
-      updatedAt: item?.updatedAt
+      updatedAt: item?.updatedAt,
+      isTW: item?.isTW,
     };
   }
 
@@ -49,55 +59,73 @@ export class MotorKeyValueStoreService {
     const { meta, ...dto } = payload;
     try {
       const category = await this.repo.findFirst<MotorKeyValueCategory>(
-        'motorKeyValueCategory',
-        { id: dto.categoryId, isDeleted: false }
+        "motorKeyValueCategory",
+        { id: dto.categoryId, isDeleted: false },
       );
       if (!category) {
-        this.logger.warn({
-          action: 'CREATE_MOTOR_KEY_VALUE_STORE_CATEGORY_NOT_FOUND',
-          categoryId: dto.categoryId,
-        }, 'Category not found for key value creation');
-        return ResponseFactory.notFound(`Category with ID ${dto.categoryId} not found`);
+        this.logger.warn(
+          {
+            action: "CREATE_MOTOR_KEY_VALUE_STORE_CATEGORY_NOT_FOUND",
+            categoryId: dto.categoryId,
+          },
+          "Category not found for key value creation",
+        );
+        return ResponseFactory.notFound(
+          `Category with ID ${dto.categoryId} not found`,
+        );
       }
       if (dto.parentKeyId) {
         const parent = await this.repo.findFirst<MotorKeyValueStore>(
-          'motorKeyValueStore',
-          { id: dto.parentKeyId, isDeleted: false }
+          "motorKeyValueStore",
+          { id: dto.parentKeyId, isDeleted: false },
         );
         if (!parent) {
-          return ResponseFactory.notFound(`Parent key with ID ${dto.parentKeyId} not found`);
+          return ResponseFactory.notFound(
+            `Parent key with ID ${dto.parentKeyId} not found`,
+          );
         }
 
         const existingKey = await this.repo.findFirst<MotorKeyValueStore>(
-          'motorKeyValueStore',
-          { categoryId: dto.categoryId, keyName: dto.keyName, isDeleted: false }
+          "motorKeyValueStore",
+          {
+            categoryId: dto.categoryId,
+            keyName: dto.keyName,
+            isDeleted: false,
+          },
         );
 
         if (existingKey)
-          return ResponseFactory.conflict(`Key '${dto.keyName}' already exists in this category`);
+          return ResponseFactory.conflict(
+            `Key '${dto.keyName}' already exists in this category`,
+          );
       }
-      const newStore = await this.repo.create<MotorKeyValueStore, Partial<MotorKeyValueStore>>(
-        'motorKeyValueStore',
-        {
-          categoryId: dto.categoryId,
-          keyName: dto.keyName,
-          parentKeyId: dto.parentKeyId ?? null,
-          sortOrder: dto.sortOrder ?? 0,
-          isActive: dto.isActive ?? true,
-          createdBy: meta?.createdBy,
-        }
-      );
-      this.logger.info({
-        action: 'CREATE_MOTOR_KEY_VALUE_STORE_SUCCESS',
-        storeId: newStore.id,
+
+      const newStore = await this.repo.create<
+        MotorKeyValueStore,
+        Partial<MotorKeyValueStore>
+      >("motorKeyValueStore", {
         categoryId: dto.categoryId,
-      }, 'Motor key value store created successfully');
+        keyName: dto.keyName,
+        parentKeyId: dto.parentKeyId ?? null,
+        sortOrder: dto.sortOrder ?? 0,
+        isActive: dto.isActive ?? true,
+        createdBy: meta?.createdBy,
+        isTW: dto.isTW,
+      });
+      this.logger.info(
+        {
+          action: "CREATE_MOTOR_KEY_VALUE_STORE_SUCCESS",
+          storeId: newStore.id,
+          categoryId: dto.categoryId,
+        },
+        "Motor key value store created successfully",
+      );
       await this.auditHelper.log({
-        entityTypeId: 'motorKeyValueStore',
+        entityTypeId: "motorKeyValueStore",
         entityId: newStore.id,
-        actionDesc: 'CREATE',
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
+        actionDesc: "CREATE",
+        sourceService: "master-management-svc",
+        severity: "INFO",
         deltaData: newStore,
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
@@ -105,21 +133,24 @@ export class MotorKeyValueStoreService {
         userAgent: meta?.userAgent,
         performedByName: meta?.username,
         performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
+        eventCategory: "DOMAIN",
       });
       return this.keyvaluestoreToResponse(newStore);
-    } catch (error) {
-      this.logger.error({
-        action: 'CREATE_MOTOR_KEY_VALUE_STORE_ERROR',
-        categoryId: dto.categoryId,
-        error: error.message,
-        stack: error.stack,
-      }, 'Error occurred while creating motor key value store');
+    } catch (error: any) {
+      this.logger.error(
+        {
+          action: "CREATE_MOTOR_KEY_VALUE_STORE_ERROR",
+          categoryId: dto.categoryId,
+          error: error.message,
+          stack: error.stack,
+        },
+        "Error occurred while creating motor key value store",
+      );
       await this.auditHelper.log({
-        entityTypeId: 'motorKeyValueStore',
-        actionDesc: 'CREATE',
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
+        entityTypeId: "motorKeyValueStore",
+        actionDesc: "CREATE",
+        sourceService: "master-management-svc",
+        severity: "ERROR",
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
@@ -127,7 +158,7 @@ export class MotorKeyValueStoreService {
         userAgent: meta?.userAgent,
         performedByName: meta?.username,
         performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
+        eventCategory: "DOMAIN",
       });
 
       throw error;
@@ -137,18 +168,32 @@ export class MotorKeyValueStoreService {
   async getKeyValueStore(id: string, meta?: any) {
     try {
       const keyValue = await this.repo.findFirst<MotorKeyValueStore>(
-        'motorKeyValueStore',
+        "motorKeyValueStore",
         { id, isDeleted: false },
         undefined,
         {
-          category: { select: { id: true, categoryName: true, description: true, code: true } },
-          parent: { select: { id: true, keyName: true, sortOrder: true, isActive: true } },
-        }
+          category: {
+            select: {
+              id: true,
+              categoryName: true,
+              description: true,
+              code: true,
+            },
+          },
+          parent: {
+            select: {
+              id: true,
+              keyName: true,
+              sortOrder: true,
+              isActive: true,
+            },
+          },
+        },
       );
 
       if (!keyValue) {
         this.logger.warn(
-          { action: 'GET_MOTOR_KEY_VALUE_STORE', storeId: id },
+          { action: "GET_MOTOR_KEY_VALUE_STORE", storeId: id },
           `Key value store with ID ${id} not found`,
         );
         return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
@@ -157,34 +202,40 @@ export class MotorKeyValueStoreService {
       const result = this.keyvaluestoreToResponse(keyValue);
 
       if (meta?.authorization) {
-        await this.auditHelper.log({
-          entityTypeId: 'motorKeyValueStore',
-          entityId: result.id,
-          actionDesc: 'VIEW',
-          sourceService: 'master-management-svc',
-          severity: 'INFO',
-          deltaData: result,
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
-        }).catch((err) => this.logger.error("Audit log failed", err));
+        await this.auditHelper
+          .log({
+            entityTypeId: "motorKeyValueStore",
+            entityId: result.id,
+            actionDesc: "VIEW",
+            sourceService: "master-management-svc",
+            severity: "INFO",
+            deltaData: result,
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: "DOMAIN",
+          })
+          .catch((err) => this.logger.error("Audit log failed", err));
       }
       return result;
     } catch (error) {
       this.logger.error(
-        { action: 'GET_MOTOR_KEY_VALUE_STORE_ERROR', storeId: id, error: error.message },
-        'Failed to fetch key value store',
+        {
+          action: "GET_MOTOR_KEY_VALUE_STORE_ERROR",
+          storeId: id,
+          error: error.message,
+        },
+        "Failed to fetch key value store",
       );
       if (meta?.authorization) {
         await this.auditHelper.log({
-          entityTypeId: 'motorKeyValueStore',
-          actionDesc: 'VIEW',
-          sourceService: 'master-management-svc',
-          severity: 'ERROR',
+          entityTypeId: "motorKeyValueStore",
+          actionDesc: "VIEW",
+          sourceService: "master-management-svc",
+          severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
@@ -192,7 +243,7 @@ export class MotorKeyValueStoreService {
           userAgent: meta?.userAgent,
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
+          eventCategory: "DOMAIN",
         });
       }
       throw error;
@@ -203,8 +254,8 @@ export class MotorKeyValueStoreService {
     page: number,
     limit: number,
     filters: Record<string, any> = {},
-    sortBy: string = 'createdAt',
-    sortOrder: 'asc' | 'desc' = 'desc',
+    sortBy: string = "createdAt",
+    sortOrder: "asc" | "desc" = "desc",
     searchTerm?: string,
     dropdown: boolean = false,
     parent?: boolean,
@@ -222,7 +273,10 @@ export class MotorKeyValueStoreService {
         isDeleted,
         createdBy,
         updatedBy,
+        isTW,
       } = filters;
+
+      console.log(filters, "filters");
 
       let items: any[] = [];
       let total = 0;
@@ -230,41 +284,79 @@ export class MotorKeyValueStoreService {
       // ----- Parent Mode -----
       if (parent) {
         if (!categoryId) {
-          return { items: [], total: 0, currentPage: parsedPage, totalPages: 0, limit: parsedLimit };
+          return {
+            items: [],
+            total: 0,
+            currentPage: parsedPage,
+            totalPages: 0,
+            limit: parsedLimit,
+          };
         }
 
         // Find parent category relation
-        const relation = await this.repo.findFirst<MotorCategoryRelation>('motorCategoryRelation', {
-          childCategoryId: categoryId, isActive: true,
-        });
+        const relation = await this.repo.findFirst<MotorCategoryRelation>(
+          "motorCategoryRelation",
+          {
+            childCategoryId: categoryId,
+            isActive: true,
+          },
+        );
 
         if (!relation?.parentCategoryId) {
-          return { items: [], total: 0, currentPage: parsedPage, totalPages: 0, limit: parsedLimit };
+          return {
+            items: [],
+            total: 0,
+            currentPage: parsedPage,
+            totalPages: 0,
+            limit: parsedLimit,
+          };
         }
 
         const parentCategoryId = relation.parentCategoryId;
 
-        const where: any = { categoryId: parentCategoryId, isActive: true, isDeleted: false };
+        const where: any = {
+          categoryId: parentCategoryId,
+          isActive: true,
+          isDeleted: false,
+        };
 
         // Dropdown mode
         if (dropdown) {
-          const { select } = buildQueryOptions({ entityName: 'motorKeyValueStore', dropdown: true });
-          items = await this.repo.findAll('motorKeyValueStore', { where, select, orderBy: { [sortBy]: sortOrder } });
+          const { select } = buildQueryOptions({
+            entityName: "motorKeyValueStore",
+            dropdown: true,
+          });
+          items = await this.repo.findAll("motorKeyValueStore", {
+            where,
+            select,
+            orderBy: { [sortBy]: sortOrder },
+          });
           total = items.length;
-          return { items, total, currentPage: parsedPage, totalPages: Math.ceil(total / parsedLimit), limit: parsedLimit };
+          return {
+            items,
+            total,
+            currentPage: parsedPage,
+            totalPages: Math.ceil(total / parsedLimit),
+            limit: parsedLimit,
+          };
         }
 
         // Paginated mode
-        const paginated = await this.repo.findAllPaginated<MotorKeyValueStore>('motorKeyValueStore', {
-          where,
-          skip: (parsedPage - 1) * parsedLimit,
-          take: parsedLimit,
-          orderBy: { [sortBy]: sortOrder },
-          include: {
-            category: { select: { id: true, categoryName: true, code: true } },
-            parent: { select: { id: true, keyName: true } },
+        const paginated = await this.repo.findAllPaginated<MotorKeyValueStore>(
+          "motorKeyValueStore",
+          {
+            where,
+            skip: (parsedPage - 1) * parsedLimit,
+            take: parsedLimit,
+            orderBy: { [sortBy]: sortOrder },
+            include: {
+              category: {
+                select: { id: true, categoryName: true, code: true },
+              },
+              parent: { select: { id: true, keyName: true } },
+            },
           },
-        });
+        );
 
         const responseItems = paginated.data.map((store: any) => ({
           id: store.id,
@@ -276,49 +368,82 @@ export class MotorKeyValueStoreService {
           updatedBy: store.updatedBy,
           createdAt: store.createdAt,
           updatedAt: store.updatedAt,
-          category: store.category ? { id: store.category.id, categoryName: store.category.categoryName, code: store.category.code } : null,
-          parent: store.parent ? { id: store.parent.id, keyName: store.parent.keyName } : null,
+          category: store.category
+            ? {
+                id: store.category.id,
+                categoryName: store.category.categoryName,
+                code: store.category.code,
+              }
+            : null,
+          parent: store.parent
+            ? { id: store.parent.id, keyName: store.parent.keyName }
+            : null,
         }));
 
-        return { items: responseItems, total: paginated.total, currentPage: parsedPage, totalPages: Math.ceil(paginated.total / parsedLimit), limit: parsedLimit };
+        return {
+          items: responseItems,
+          total: paginated.total,
+          currentPage: parsedPage,
+          totalPages: Math.ceil(paginated.total / parsedLimit),
+          limit: parsedLimit,
+        };
       }
 
       // ----- Normal Mode -----
       const where: any = {
         ...(isActive !== undefined ? { isActive } : {}),
-        ...(isDeleted !== undefined ? { isDeleted: false } : { isDeleted: false }),
+        ...(isDeleted !== undefined
+          ? { isDeleted: false }
+          : { isDeleted: false }),
         ...(categoryId ? { categoryId } : {}),
         ...(parentKeyId ? { parentKeyId } : {}),
         ...(keyName ? { keyName } : {}),
         ...(createdBy ? { createdBy } : {}),
         ...(updatedBy ? { updatedBy } : {}),
         ...(code ? { category: { code } } : {}),
+        ...(isTW ? { isTW } : {}),
       };
 
       // Search filter
       if (searchTerm) {
         where.OR = [
-          { keyName: { contains: searchTerm, mode: 'insensitive' } },
-          { category: { categoryName: { contains: searchTerm, mode: 'insensitive' } } },
+          { keyName: { contains: searchTerm, mode: "insensitive" } },
+          {
+            category: {
+              categoryName: { contains: searchTerm, mode: "insensitive" },
+            },
+          },
         ];
       }
 
       // Dropdown mode
       if (dropdown) {
-        const { select } = buildQueryOptions({ entityName: 'motorKeyValueStore', dropdown: true });
-        items = await this.repo.findAll('motorKeyValueStore', { where, select, orderBy: { [sortBy]: sortOrder } });
+        const { select } = buildQueryOptions({
+          entityName: "motorKeyValueStore",
+          dropdown: true,
+        });
+        items = await this.repo.findAll("motorKeyValueStore", {
+          where,
+          select,
+          orderBy: { [sortBy]: sortOrder },
+        });
         total = items.length;
       } else {
-        const paginated = await this.repo.findAllPaginated<MotorKeyValueStore>('motorKeyValueStore', {
-          where,
-          skip: (parsedPage - 1) * parsedLimit,
-          take: parsedLimit,
-          orderBy: { [sortBy]: sortOrder },
-          include: {
-            category: { select: { id: true, categoryName: true, code: true } },
-            parent: { select: { id: true, keyName: true } },
+        const paginated = await this.repo.findAllPaginated<MotorKeyValueStore>(
+          "motorKeyValueStore",
+          {
+            where,
+            skip: (parsedPage - 1) * parsedLimit,
+            take: parsedLimit,
+            orderBy: { [sortBy]: sortOrder },
+            include: {
+              category: {
+                select: { id: true, categoryName: true, code: true },
+              },
+              parent: { select: { id: true, keyName: true } },
+            },
           },
-        });
+        );
 
         items = paginated.data;
         total = paginated.total;
@@ -335,12 +460,28 @@ export class MotorKeyValueStoreService {
         updatedBy: store.updatedBy,
         createdAt: store.createdAt,
         updatedAt: store.updatedAt,
-        category: store.category ? { id: store.category.id, categoryName: store.category.categoryName, code: store.category.code } : null,
-        parent: store.parent ? { id: store.parent.id, keyName: store.parent.keyName } : null,
+        category: store.category
+          ? {
+              id: store.category.id,
+              categoryName: store.category.categoryName,
+              code: store.category.code,
+            }
+          : null,
+        parent: store.parent
+          ? { id: store.parent.id, keyName: store.parent.keyName }
+          : null,
+        isTW: store.isTW,
       }));
 
-      return { items: responseItems, total, currentPage: parsedPage, totalPages: Math.ceil(total / parsedLimit), limit: parsedLimit };
-    } catch (error) {
+  
+      return {
+        items: responseItems,
+        total,
+        currentPage: parsedPage,
+        totalPages: Math.ceil(total / parsedLimit),
+        limit: parsedLimit,
+      };
+    } catch (error: any) {
       this.logger.error(
         {
           action: "LIST_MOTOR_KEY_VALUE_STORE_ERROR",
@@ -350,7 +491,7 @@ export class MotorKeyValueStoreService {
           page,
           limit,
         },
-        "Error occurred while listing motor key value store"
+        "Error occurred while listing motor key value store",
       );
 
       throw error;
@@ -360,22 +501,20 @@ export class MotorKeyValueStoreService {
   async updateKeyValueStore(
     id: string,
     dto: UpdateKeyValueStoreDto,
-    meta?: any
+    meta?: any,
   ) {
     try {
       const existing = await this.repo.findFirst<MotorKeyValueStore>(
-        'motorKeyValueStore',
-        { id, isDeleted: false }
+        "motorKeyValueStore",
+        { id, isDeleted: false },
       );
 
       if (!existing) {
         this.logger.warn(
-          { action: 'UPDATE_MOTOR_KEY_VALUE_STORE_NOT_FOUND', storeId: id },
-          'Key value store not found for update'
+          { action: "UPDATE_MOTOR_KEY_VALUE_STORE_NOT_FOUND", storeId: id },
+          "Key value store not found for update",
         );
-        return ResponseFactory.notFound(
-          ResponseMessages.KEY_VALUE.NOT_FOUND
-        );
+        return ResponseFactory.notFound(ResponseMessages.KEY_VALUE.NOT_FOUND);
       }
 
       // ---------- DUPLICATE CHECK ----------
@@ -384,25 +523,25 @@ export class MotorKeyValueStoreService {
         (dto.categoryId && dto.categoryId !== existing.categoryId)
       ) {
         const duplicate = await this.repo.findFirst<MotorKeyValueStore>(
-          'motorKeyValueStore',
+          "motorKeyValueStore",
           {
             keyName: dto.keyName ?? existing.keyName,
             categoryId: dto.categoryId ?? existing.categoryId,
             isDeleted: false,
-          }
+          },
         );
 
         if (duplicate && duplicate.id !== id) {
           this.logger.warn(
             {
-              action: 'UPDATE_MOTOR_KEY_VALUE_STORE_DUPLICATE',
+              action: "UPDATE_MOTOR_KEY_VALUE_STORE_DUPLICATE",
               keyName: dto.keyName,
               categoryId: dto.categoryId,
             },
-            'Duplicate key name found while updating key value store'
+            "Duplicate key name found while updating key value store",
           );
           return ResponseFactory.conflict(
-            ResponseMessages.KEY_VALUE.ALREADY_EXISTS
+            ResponseMessages.KEY_VALUE.ALREADY_EXISTS,
           );
         }
       }
@@ -410,49 +549,46 @@ export class MotorKeyValueStoreService {
       // ---------- PARENT KEY VALIDATION ----------
       if (dto.parentKeyId) {
         const parentKey = await this.repo.findFirst<MotorKeyValueStore>(
-          'motorKeyValueStore',
+          "motorKeyValueStore",
           {
             id: dto.parentKeyId,
             isDeleted: false,
             isActive: true,
-          }
+          },
         );
 
         if (!parentKey) {
           this.logger.warn(
             {
-              action: 'UPDATE_MOTOR_KEY_VALUE_STORE_PARENT_NOT_FOUND',
+              action: "UPDATE_MOTOR_KEY_VALUE_STORE_PARENT_NOT_FOUND",
               parentKeyId: dto.parentKeyId,
             },
-            'Parent key not found or inactive during update'
+            "Parent key not found or inactive during update",
           );
           return ResponseFactory.notFound(
-            `Parent key with ID ${dto.parentKeyId} does not exist or is inactive`
+            `Parent key with ID ${dto.parentKeyId} does not exist or is inactive`,
           );
         }
       }
 
       // ---------- CATEGORY VALIDATION ----------
       if (dto.categoryId) {
-        const category = await this.repo.findFirst(
-          'motorKeyValueCategory',
-          {
-            id: dto.categoryId,
-            isDeleted: false,
-            isActive: true,
-          }
-        );
+        const category = await this.repo.findFirst("motorKeyValueCategory", {
+          id: dto.categoryId,
+          isDeleted: false,
+          isActive: true,
+        });
 
         if (!category) {
           this.logger.warn(
             {
-              action: 'UPDATE_MOTOR_KEY_VALUE_STORE_CATEGORY_NOT_FOUND',
+              action: "UPDATE_MOTOR_KEY_VALUE_STORE_CATEGORY_NOT_FOUND",
               categoryId: dto.categoryId,
             },
-            'Category not found or inactive during update'
+            "Category not found or inactive during update",
           );
           return ResponseFactory.notFound(
-            `Category with ID ${dto.categoryId} does not exist or is inactive`
+            `Category with ID ${dto.categoryId} does not exist or is inactive`,
           );
         }
       }
@@ -462,7 +598,7 @@ export class MotorKeyValueStoreService {
         MotorKeyValueStore,
         Partial<MotorKeyValueStore>
       >(
-        'motorKeyValueStore',
+        "motorKeyValueStore",
         { id },
         {
           keyName: dto.keyName ?? existing.keyName,
@@ -472,23 +608,23 @@ export class MotorKeyValueStoreService {
           isActive: dto.isActive ?? existing.isActive,
           updatedAt: new Date(),
           updatedBy: meta?.createdBy,
-        }
+        },
       );
 
       this.logger.info(
         {
-          action: 'UPDATE_MOTOR_KEY_VALUE_STORE_SUCCESS',
+          action: "UPDATE_MOTOR_KEY_VALUE_STORE_SUCCESS",
           storeId: updated.id,
         },
-        'Key value store updated successfully'
+        "Key value store updated successfully",
       );
 
       await this.auditHelper.log({
-        entityTypeId: 'motorKeyValueStore',
+        entityTypeId: "motorKeyValueStore",
         entityId: updated.id,
-        actionDesc: 'UPDATE',
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
+        actionDesc: "UPDATE",
+        sourceService: "master-management-svc",
+        severity: "INFO",
         fullBeforeData: existing,
         fullAfterData: updated,
         requestId: meta?.requestId,
@@ -497,27 +633,27 @@ export class MotorKeyValueStoreService {
         userAgent: meta?.userAgent,
         performedByName: meta?.username,
         performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
+        eventCategory: "DOMAIN",
       });
 
       return this.keyvaluestoreToResponse(updated);
     } catch (error) {
       this.logger.error(
         {
-          action: 'UPDATE_MOTOR_KEY_VALUE_STORE_ERROR',
+          action: "UPDATE_MOTOR_KEY_VALUE_STORE_ERROR",
           storeId: id,
           error: error.message,
           stack: error.stack,
         },
-        'Error updating key value store'
+        "Error updating key value store",
       );
 
       await this.auditHelper.log({
-        entityTypeId: 'motorKeyValueStore',
+        entityTypeId: "motorKeyValueStore",
         entityId: id,
-        actionDesc: 'UPDATE',
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
+        actionDesc: "UPDATE",
+        sourceService: "master-management-svc",
+        severity: "ERROR",
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
@@ -525,57 +661,61 @@ export class MotorKeyValueStoreService {
         userAgent: meta?.userAgent,
         performedByName: meta?.username,
         performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
+        eventCategory: "DOMAIN",
       });
 
       throw error;
     }
   }
 
-
   async deletekeyValueStore(ids: string[] | string, meta?: any) {
     try {
       const idArray = Array.isArray(ids)
         ? ids.filter(Boolean)
-        : ids.split(',').map(id => id.trim()).filter(Boolean);
+        : ids
+            .split(",")
+            .map((id) => id.trim())
+            .filter(Boolean);
 
-      const existing = await this.repo.findAll<MotorKeyValueStore>('motorKeyValueStore', {
-        where: { id: { in: idArray }, isDeleted: false },
-      });
+      const existing = await this.repo.findAll<MotorKeyValueStore>(
+        "motorKeyValueStore",
+        {
+          where: { id: { in: idArray }, isDeleted: false },
+        },
+      );
 
       const foundIds = existing.map((kv) => kv.id);
       const notFoundIds = idArray.filter((id) => !foundIds.includes(id));
 
       if (notFoundIds.length > 0) {
         this.logger.warn(
-          { action: 'DELETE_KEY_VALUE_STORE_NOT_FOUND', ids: notFoundIds },
+          { action: "DELETE_KEY_VALUE_STORE_NOT_FOUND", ids: notFoundIds },
           `Motor key value store(s) not found or already deleted`,
         );
         return ResponseFactory.notFound(
-          `Motor Key Value Store with IDs ${notFoundIds.join(', ')} not found or already deleted`
+          `Motor Key Value Store with IDs ${notFoundIds.join(", ")} not found or already deleted`,
         );
       }
 
-
       await this.repo.updateMany(
-        'motorKeyValueStore',
+        "motorKeyValueStore",
         { id: { in: foundIds } },
         {
           isDeleted: true,
           deletedAt: new Date(),
           deletedBy: meta?.createdBy,
-        }
+        },
       );
       this.logger.info(
-        { action: 'DELETE_KEY_VALUE_STORE_SUCCESS', ids: foundIds },
-        'Motor Key Value Store(s) marked as deleted successfully',
+        { action: "DELETE_KEY_VALUE_STORE_SUCCESS", ids: foundIds },
+        "Motor Key Value Store(s) marked as deleted successfully",
       );
       await this.auditHelper.log({
-        entityTypeId: 'motorKeyValueStore',
-        entityId: foundIds.join(','),
-        actionDesc: 'DELETE',
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
+        entityTypeId: "motorKeyValueStore",
+        entityId: foundIds.join(","),
+        actionDesc: "DELETE",
+        sourceService: "master-management-svc",
+        severity: "INFO",
         metadata: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
@@ -583,23 +723,27 @@ export class MotorKeyValueStoreService {
         userAgent: meta?.userAgent,
         performedByName: meta?.username,
         performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
+        eventCategory: "DOMAIN",
       });
       return ResponseFactory.success(
         { deletedCount: foundIds.length },
-        ResponseMessages.KEY_VALUE.DELETE_SUCCESS
+        ResponseMessages.KEY_VALUE.DELETE_SUCCESS,
       );
     } catch (error) {
       this.logger.error(
-        { action: 'DELETE_MOTOR_KEY_VALUE_STORE_ERROR', error: error.message, stack: error.stack },
-        'Error occurred while deleting insurer'
+        {
+          action: "DELETE_MOTOR_KEY_VALUE_STORE_ERROR",
+          error: error.message,
+          stack: error.stack,
+        },
+        "Error occurred while deleting insurer",
       );
       await this.auditHelper.log({
-        entityTypeId: 'motorKeyValueStore',
-        entityId: Array.isArray(ids) ? ids.join(',') : ids,
-        actionDesc: 'DELETE',
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
+        entityTypeId: "motorKeyValueStore",
+        entityId: Array.isArray(ids) ? ids.join(",") : ids,
+        actionDesc: "DELETE",
+        sourceService: "master-management-svc",
+        severity: "ERROR",
         metadata: { error: error.message, stack: error.stack },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
@@ -607,11 +751,10 @@ export class MotorKeyValueStoreService {
         userAgent: meta?.userAgent,
         performedByName: meta?.username,
         performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
+        eventCategory: "DOMAIN",
       });
       throw error;
     }
-
   }
 
   // async keyValueStoreSearch(dto: SearchKeyValueStoreDto) {
@@ -641,8 +784,4 @@ export class MotorKeyValueStoreService {
 
   //   return { items, total, page, limit };
   // }
-
-
-
-
 }

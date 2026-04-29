@@ -1,20 +1,23 @@
 import { PartialType } from "@nestjs/swagger";
 
 export class CreateKeyValueStoreDto {
-  categoryId: string; 
-  keyName: string; 
-  parentKeyId?: string | null; 
+  categoryId: string;
+  keyName: string;
+  parentKeyId?: string | null;
   sortOrder?: number;
-  isActive?: boolean; 
+  isActive?: boolean;
+  isTW?: boolean;
 }
 
-export class UpdateKeyValueStoreDto extends PartialType(CreateKeyValueStoreDto) {}
+export class UpdateKeyValueStoreDto extends PartialType(
+  CreateKeyValueStoreDto,
+) {}
 
 export class ListKeyValueStoreDto {
   page?: number;
   limit?: number;
   categoryId?: string;
-  code?:string;
+  code?: string;
   parentKeyId?: string;
   keyName?: string;
   isActive?: boolean;
@@ -26,6 +29,7 @@ export class ListKeyValueStoreDto {
   searchTerm?: string;
   dropdown?: boolean;
   parent?: boolean;
+  isTW?: boolean;
 }
 export class SearchKeyValueStoreDto {
   search?: string;

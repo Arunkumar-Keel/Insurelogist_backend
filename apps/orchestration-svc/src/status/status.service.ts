@@ -532,34 +532,30 @@ export class StatusService {
 
       const currentStepInstance = allStepInstances[0] ?? null;
 
-    const existingContextData = instance?.contextData ?? {};
+      const existingContextData = instance?.contextData ?? {};
 
-const incomingIdv = (dto as any)?.IDV;
+      const incomingIdv = (dto as any)?.IDV;
 
-const idvPatch: Record<string, any> = {};
+      const idvPatch: Record<string, any> = {};
 
-// ✅ Update IDV only if provided
-// ✅ Update IDV only if provided
-if (incomingIdv != null && Number(incomingIdv) > 0) {
-  idvPatch.IDV = Number(incomingIdv);
-}
 
-// ✅ Preserve existing idv_2 from contextData
-if (existingContextData.idv_2 !== undefined) {
-  idvPatch.idv_2 = existingContextData.idv_2;
-}
+      if (incomingIdv != null && Number(incomingIdv) > 0) {
+        idvPatch.IDV = Number(incomingIdv);
+        idvPatch.idv_2 = Number(incomingIdv);
+      }
 
-await this.repo.update(
-  "workflowInstance",
-  { id: instance.id },
-  {
-    workflowStatus: 'paused', 
-    contextData: {
-      ...existingContextData,
-      ...(Object.keys(idvPatch).length > 0 ? idvPatch : {}),
-    },
-  },
-);
+
+      await this.repo.update(
+        "workflowInstance",
+        { id: instance.id },
+        {
+          workflowStatus: 'paused',
+          contextData: {
+            ...existingContextData,
+            ...(Object.keys(idvPatch).length > 0 ? idvPatch : {}),
+          },
+        },
+      );
 
       await this.auditHelper.log({
         entityTypeId: 'workflowPause',
@@ -574,6 +570,8 @@ await this.repo.update(
           totalStepsReset: allStepInstances.length,
           idvUpdated: Object.keys(idvPatch).length > 0,
           idv: idvPatch?.IDV ?? null,
+          idv_2: idvPatch?.idv_2 ?? existingContextData?.idv_2 ?? null, // ← ADD THIS
+
         },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
@@ -714,7 +712,7 @@ await this.repo.update(
         'workflowInstance',
         { id: dto.id },
         {
-          workflowStatus: 'running',
+          workflowStatus: 'processing',
           updatedBy: meta?.createdBy,
           contextData: {
             ...remainingContext,
@@ -1141,7 +1139,7 @@ await this.repo.update(
           entityType: true,
         },
       );
-
+console.log(workflowInstance,"workflowInstanceworkflowInstance")
       if (!workflowInstance) {
         this.logger.warn({ instanceId: id, meta }, 'Workflow instance not found');
 
@@ -1203,30 +1201,29 @@ await this.repo.update(
       );
 
       stepInstances = stepInstances.filter((step: any) => {
+  if (step.outputData === null || step.outputData === undefined) return false;
 
         const stepCode = step.step?.stepCode || step.stepCode;
         const output = step.outputData || {};
 
         // remove VAAHAN step
-        if (stepCode === "VAAHAN_FETCH") {
+        if (
+          stepCode === "VAAHAN_FETCH" ||
+          stepCode === "CHOLA_IDV_CALC" ||
+          stepCode === "CHOLA_PREMIUM_CALC"
+        ) {
           return false;
         }
 
-        if (output.success === false) {
-          return false;
-        }
+        // if (output.success === false) {
+        //   return false;
+        // }
         if (
           typeof output.ErrorMessage === "string" &&
           output.ErrorMessage.trim() !== ""
         ) return false;
 
-        if (
-          output.success === false ||
-          (typeof output.Status === "string" &&
-            output.Status.toLowerCase() === "fail")
-        ) {
-          return false;
-        }
+
 
         return true;
       });
@@ -1529,21 +1526,22 @@ await this.repo.update(
       );
 
       // ── Only include terminal step outputs ──
-      const completedStepOutputs = stepInstances
-        .filter((si) =>
-          si.stepStatus === 'completed' &&
-          si.outputData != null &&
-          terminalStepCodes.has(si.step?.stepCode)
-        )
-        .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
-        .map((si) => ({
-          stepCode: si.step?.stepCode ?? null,
-          stepName: si.step?.stepName ?? null,
-          stepOrder: si.step?.stepOrder ?? null,
-          completedAt: si.completedAt ?? null,
-          outputData: si.outputData,
-        }));
-
+  const completedStepOutputs = stepInstances
+  .filter((si) =>
+    terminalStepCodes.has(si.step?.stepCode) &&
+    (si.stepStatus === 'completed' || si.stepStatus === 'failed') && // ✅ include failed
+    (si.outputData != null || si.stepStatus === 'failed')
+  )
+  .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
+  .map((si) => ({
+    stepCode: si.step?.stepCode ?? null,
+    stepName: si.step?.stepName ?? null,
+    stepOrder: si.step?.stepOrder ?? null,
+    completedAt: si.completedAt ?? null,
+    stepStatus: si.stepStatus,              // ✅ shows 'failed' or 'completed'
+    outputData: si.outputData ?? null,
+    errorMessage: si.errorMessage ?? null,  // ✅ shows failure reason
+  }));
       const response: GetWorkflowResultResponse = {
         workflowInstanceId: workflowInstance.id,
         workflowStatus: workflowInstance.workflowStatus,
@@ -1591,19 +1589,21 @@ await this.repo.update(
       );
 
       const completedStepOutputs = stepInstances
-        .filter((si) =>
-          si.stepStatus === 'completed' &&
-          si.outputData != null &&
-          terminalStepCodes.has(si.step?.stepCode)
-        )
-        .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
-        .map((si) => ({
-          stepCode: si.step?.stepCode ?? null,
-          stepName: si.step?.stepName ?? null,
-          stepOrder: si.step?.stepOrder ?? null,
-          completedAt: si.completedAt ?? null,
-          outputData: si.outputData,
-        }));
+  .filter((si) =>
+    terminalStepCodes.has(si.step?.stepCode) &&
+    (si.stepStatus === 'completed' || si.stepStatus === 'failed') && // ✅ include failed
+    (si.outputData != null || si.stepStatus === 'failed')
+  )
+  .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
+  .map((si) => ({
+    stepCode: si.step?.stepCode ?? null,
+    stepName: si.step?.stepName ?? null,
+    stepOrder: si.step?.stepOrder ?? null,
+    completedAt: si.completedAt ?? null,
+    stepStatus: si.stepStatus,              // ✅ shows 'failed' or 'completed'
+    outputData: si.outputData ?? null,
+    errorMessage: si.errorMessage ?? null,  // ✅ shows failure reason
+  }));
 
       const response: GetWorkflowResultResponse = {
         workflowInstanceId: workflowInstance.id,

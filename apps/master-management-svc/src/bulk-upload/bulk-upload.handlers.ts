@@ -331,6 +331,7 @@ export async function createGeneralAddonWithMapping(prisma: PrismaService, row: 
       autoApply: row.autoApply ?? false,
       mandatory: row.mandatory ?? false,
       isActive: row.isActive ?? true,
+      motorCategoryId: row.motorCategoryId 
 
     },
   });
@@ -368,6 +369,8 @@ export async function createGeneralDiscountWithMapping(prisma: PrismaService, ro
       autoApply: row.autoApply ?? false,
       mandatory: row.mandatory ?? false,
       isActive: row.active ?? true,
+            motorCategoryId: row.motorCategoryId 
+
 
     },
   });
@@ -485,6 +488,8 @@ export async function createGeneralCoverageWithMapping(
       autoApply: row.autoApply ?? false,
       mandatory: row.mandatory ?? false,
       isActive: row.active ?? true,
+            motorCategoryId: row.motorCategoryId 
+
     },
   });
 

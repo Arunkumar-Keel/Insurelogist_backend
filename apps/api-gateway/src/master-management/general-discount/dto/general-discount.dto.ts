@@ -66,6 +66,14 @@ export class CreateGeneralDiscountDto {
   @IsArray()
   @IsUUID("4", { each: true })
   policyTypeId: string[];
+
+    @ApiProperty({
+    example: "uuid-of-motor-Category-id",
+    description: "product two wheeler or pravite card id ",
+  })
+  @IsString()
+  @MaxLength(255)
+  motorCategoryId: string;
 }
 
 export class UpdateGeneralDiscountDto extends PartialType(
@@ -85,4 +93,9 @@ export class ListDiscountDto extends PaginationDto {
   @IsOptional()
   @IsUUID()
   policyTypeId: string;
+
+    @ApiProperty({ required: false, description: "Filter by motor Category Id" })
+    @IsOptional()
+    @IsUUID()
+    motorCategoryId?: string;
 }

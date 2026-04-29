@@ -29,6 +29,9 @@ export class GeneralAddonsController {
     currentPage: number;
     totalPages: number;
   }> {
+
+    console.log(data,"data");
+    
     const {
       page = 1,
       limit = 10,
@@ -46,7 +49,8 @@ export class GeneralAddonsController {
       sortBy = 'createdAt',
       sortOrder = 'desc',
       searchTerm,
-      dropdown = false
+      dropdown = false,
+      motorCategoryId
     } = data;
     const filters = {
       isActive,
@@ -60,6 +64,7 @@ export class GeneralAddonsController {
       mandatory,
       policyTypeId,
       categoryId,
+      motorCategoryId
     };
     const result = await this.generalAddonsService.listGeneralAddons(
       page,
