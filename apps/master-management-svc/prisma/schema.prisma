@@ -468,7 +468,7 @@ model GeneralCoverage {
   coverageType    GeneralKeyValueStore        @relation("CoveragePolicyType", fields: [coverageTypeId], references: [id])
 
   // @@unique([name, coverageTypeId, isDeleted])
-   @@index([motorCategoryId])
+  @@index([motorCategoryId])
   @@index([coverageTypeId])
   @@index([isActive])
   @@index([isDeleted])
@@ -476,26 +476,26 @@ model GeneralCoverage {
 }
 
 model GeneralDiscount {
-  id          String    @id @default(uuid())
-  name        String
-  description String?
-  maxLimit    Decimal?  @db.Decimal(10, 2)
-  autoApply   Boolean   @default(false) @map("auto_apply")
-  mandatory   Boolean   @default(false)
-  isActive    Boolean   @default(true) @map("is_active")
-  isDeleted   Boolean   @default(false) @map("is_deleted")
-  createdBy   String?   @map("created_by")
-  updatedBy   String?   @map("updated_by")
-  deletedBy   String?   @map("deleted_by")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
-  deletedAt   DateTime? @map("deleted_at")
-  motorCategoryId String @map("motor_category_id")
+  id              String    @id @default(uuid())
+  name            String
+  description     String?
+  maxLimit        Decimal?  @db.Decimal(10, 2)
+  autoApply       Boolean   @default(false) @map("auto_apply")
+  mandatory       Boolean   @default(false)
+  isActive        Boolean   @default(true) @map("is_active")
+  isDeleted       Boolean   @default(false) @map("is_deleted")
+  createdBy       String?   @map("created_by")
+  updatedBy       String?   @map("updated_by")
+  deletedBy       String?   @map("deleted_by")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+  motorCategoryId String    @map("motor_category_id")
 
   productMappings GeneralProductDiscountMap[] @relation("DiscountProduct")
 
   //@@unique([name, isDeleted])
-   @@index([motorCategoryId])
+  @@index([motorCategoryId])
   @@index([isActive])
   @@index([isDeleted])
   @@map("general_discount")
@@ -590,7 +590,7 @@ model MotorMake {
   models        MotorModel[]
   motorCategory GeneralKeyValueStore? @relation("MotorCategoryMakes", fields: [motorCategoryId], references: [id])
 
- //@@unique([name, motorCategoryId, isDeleted])
+  //@@unique([name, motorCategoryId, isDeleted])
   @@index([motorCategoryId])
   @@index([isActive])
   @@index([isDeleted])
@@ -797,6 +797,7 @@ model MotorKeyValueStore {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
+  isTW        Boolean?   @default(false) @map("is_t_w")
 
   category         MotorKeyValueCategory @relation(fields: [categoryId], references: [id], name: "MotorCategoryKeyValues")
   parent           MotorKeyValueStore?   @relation("ParentChild", fields: [parentKeyId], references: [id])
@@ -808,6 +809,7 @@ model MotorKeyValueStore {
   //@@unique([categoryId, keyName, parentKeyId, isDeleted])
   @@index([categoryId, parentKeyId])
   @@index([categoryId])
+  @@index([isTW])
   @@index([isActive])
   @@index([isDeleted])
   @@index([sortOrder])
