@@ -765,45 +765,69 @@ export async function resolveBySourceType(
     /* =========================
        MULTI ARRAY FILTER SUM
     ========================== */
-    case "MULTI_ARRAY_FILTER_SUM": {
-      if (!Array.isArray(config.filterGroups)) {
-        validator.addSimple(
-          ValidationStage.GENERATION,
-          "Missing filterGroups for MULTI_ARRAY_FILTER_SUM",
-          fieldPath,
-          config,
-        );
-        return null;
-      }
-      try {
-        let total = 0;
-        for (const filterConfig of config.filterGroups) {
-          const arr =
-            resolvePath(contextData, filterConfig.arrayPath) ??
-            getNestedValue(contextData, filterConfig.arrayPath);
-          if (Array.isArray(arr)) {
-            const match = arr.find((el: any) =>
-              Object.entries(filterConfig.filters).every(
-                ([k, v]) => el[k] === v,
-              ),
-            );
-            total += match ? Number(match[filterConfig.returnField] ?? 0) : 0;
-          }
+    // case "MULTI_ARRAY_FILTER_SUM": {
+    //   if (!Array.isArray(config.filterGroups)) {
+    //     validator.addSimple(
+    //       ValidationStage.GENERATION,
+    //       "Missing filterGroups for MULTI_ARRAY_FILTER_SUM",
+    //       fieldPath,
+    //       config,
+    //     );
+    //     return null;
+    //   }
+    //   try {
+    //     let total = 0;
+    //     for (const filterConfig of config.filterGroups) {
+    //       const arr =
+    //         resolvePath(contextData, filterConfig.arrayPath) ??
+    //         getNestedValue(contextData, filterConfig.arrayPath);
+    //       if (Array.isArray(arr)) {
+    //         const match = arr.find((el: any) =>
+    //           Object.entries(filterConfig.filters).every(
+    //             ([k, v]) => el[k] === v,
+    //           ),
+    //         );
+    //         total += match ? Number(match[filterConfig.returnField] ?? 0) : 0;
+    //       }
+    //     }
+    //     resolvedValue = total;
+    //   } catch (err) {
+    //     validator.add({
+    //       stage: ValidationStage.GENERATION,
+    //       fieldPath,
+    //       message: "MULTI_ARRAY_FILTER_SUM failed",
+    //       value: inputValue,
+    //       meta: err,
+    //     });
+    //     return null;
+    //   }
+    //   break;
+    // }
+case "MULTI_ARRAY_FILTER_SUM": {
+  let total = 0;
+  for (const filterConfig of config.filterGroups) {
+    const arr =
+      resolvePath(contextData, filterConfig.arrayPath) ??
+      getNestedValue(contextData, filterConfig.arrayPath);
+    if (Array.isArray(arr)) {
+      const match = arr.find((el: any) =>
+        Object.entries(filterConfig.filters).every(
+          ([k, v]) => el[k] === v,
+        ),
+      );
+      if (match) {
+        let val = Number(match[filterConfig.returnField] ?? 0);
+        // ✅ Apply per-group transformFn
+        if (filterConfig.transformFn?.type === "multiply") {
+          val = val * (filterConfig.transformFn.factor ?? 1);
         }
-        resolvedValue = total;
-      } catch (err) {
-        validator.add({
-          stage: ValidationStage.GENERATION,
-          fieldPath,
-          message: "MULTI_ARRAY_FILTER_SUM failed",
-          value: inputValue,
-          meta: err,
-        });
-        return null;
+        total += val;
       }
-      break;
     }
-
+  }
+  resolvedValue = total;
+  break;
+}
     /* =========================
        UNKNOWN SOURCE TYPE
     ========================== */
@@ -858,7 +882,16 @@ function resolveConditionalLogic(
     if (when === "DEFAULT") return then;
 
     let matches = false;
+if (when === "CONTAINS") {
+  const compareValue = field
+    ? (resolvePath(contextData, field) ?? getNestedValue(contextData, field))
+    : inputValue;
 
+  matches =
+    typeof compareValue === "string" &&
+    typeof equals === "string" &&
+    compareValue.includes(equals);
+}
     if (when === "EQUALS") {
       const compareValue = field
         ? (resolvePath(contextData, field) ?? getNestedValue(contextData, field))

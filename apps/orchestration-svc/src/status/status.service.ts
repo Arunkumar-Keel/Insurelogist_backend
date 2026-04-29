@@ -1201,6 +1201,7 @@ console.log(workflowInstance,"workflowInstanceworkflowInstance")
       );
 
       stepInstances = stepInstances.filter((step: any) => {
+  if (step.outputData === null || step.outputData === undefined) return false;
 
         const stepCode = step.step?.stepCode || step.stepCode;
         const output = step.outputData || {};
@@ -1214,9 +1215,9 @@ console.log(workflowInstance,"workflowInstanceworkflowInstance")
           return false;
         }
 
-        if (output.success === false) {
-          return false;
-        }
+        // if (output.success === false) {
+        //   return false;
+        // }
         if (
           typeof output.ErrorMessage === "string" &&
           output.ErrorMessage.trim() !== ""
@@ -1525,21 +1526,22 @@ console.log(workflowInstance,"workflowInstanceworkflowInstance")
       );
 
       // ── Only include terminal step outputs ──
-      const completedStepOutputs = stepInstances
-        .filter((si) =>
-          si.stepStatus === 'completed' &&
-          si.outputData != null &&
-          terminalStepCodes.has(si.step?.stepCode)
-        )
-        .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
-        .map((si) => ({
-          stepCode: si.step?.stepCode ?? null,
-          stepName: si.step?.stepName ?? null,
-          stepOrder: si.step?.stepOrder ?? null,
-          completedAt: si.completedAt ?? null,
-          outputData: si.outputData,
-        }));
-
+  const completedStepOutputs = stepInstances
+  .filter((si) =>
+    terminalStepCodes.has(si.step?.stepCode) &&
+    (si.stepStatus === 'completed' || si.stepStatus === 'failed') && // ✅ include failed
+    (si.outputData != null || si.stepStatus === 'failed')
+  )
+  .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
+  .map((si) => ({
+    stepCode: si.step?.stepCode ?? null,
+    stepName: si.step?.stepName ?? null,
+    stepOrder: si.step?.stepOrder ?? null,
+    completedAt: si.completedAt ?? null,
+    stepStatus: si.stepStatus,              // ✅ shows 'failed' or 'completed'
+    outputData: si.outputData ?? null,
+    errorMessage: si.errorMessage ?? null,  // ✅ shows failure reason
+  }));
       const response: GetWorkflowResultResponse = {
         workflowInstanceId: workflowInstance.id,
         workflowStatus: workflowInstance.workflowStatus,
@@ -1587,19 +1589,21 @@ console.log(workflowInstance,"workflowInstanceworkflowInstance")
       );
 
       const completedStepOutputs = stepInstances
-        .filter((si) =>
-          si.stepStatus === 'completed' &&
-          si.outputData != null &&
-          terminalStepCodes.has(si.step?.stepCode)
-        )
-        .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
-        .map((si) => ({
-          stepCode: si.step?.stepCode ?? null,
-          stepName: si.step?.stepName ?? null,
-          stepOrder: si.step?.stepOrder ?? null,
-          completedAt: si.completedAt ?? null,
-          outputData: si.outputData,
-        }));
+  .filter((si) =>
+    terminalStepCodes.has(si.step?.stepCode) &&
+    (si.stepStatus === 'completed' || si.stepStatus === 'failed') && // ✅ include failed
+    (si.outputData != null || si.stepStatus === 'failed')
+  )
+  .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
+  .map((si) => ({
+    stepCode: si.step?.stepCode ?? null,
+    stepName: si.step?.stepName ?? null,
+    stepOrder: si.step?.stepOrder ?? null,
+    completedAt: si.completedAt ?? null,
+    stepStatus: si.stepStatus,              // ✅ shows 'failed' or 'completed'
+    outputData: si.outputData ?? null,
+    errorMessage: si.errorMessage ?? null,  // ✅ shows failure reason
+  }));
 
       const response: GetWorkflowResultResponse = {
         workflowInstanceId: workflowInstance.id,
