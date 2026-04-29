@@ -9,6 +9,7 @@ import { OrchestrationModule } from './orchestration/orchestration.module';
 import { WorkFlowOrchestratorModule } from './orchestration/orchestrator/workFlowOrchestrator.module';
 import { InsurelogistModule } from './insurelogist/insurelogist.module';
 import { AuthModule } from './auth/auth.module';
+import { MediaModule } from './common/media/media.module';
 
 @Module({
   imports: [
@@ -16,11 +17,12 @@ import { AuthModule } from './auth/auth.module';
     MasterManagementModule,
     MotorInsuranceModule,
     OrchestrationModule,
-    ApiEngineModule,    
+    ApiEngineModule,
     AppLoggerModule,
     WorkFlowOrchestratorModule,
     InsurelogistModule,
     AuthModule,
+    MediaModule,
   ],
   controllers: [ApiGatewayController],  
 })

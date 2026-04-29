@@ -116,4 +116,18 @@ export class LeadController {
     await this.leadService.deleteLead(data.ids); return {};
   }
 
+  @GrpcMethod('InsurelogistService', 'ReassignLead')
+  async reassignLead(payload: { leadId: string; newAssigneeId: string; meta?: any }) {
+    return await this.leadService.reassignLead(payload.leadId, payload.newAssigneeId, payload.meta);
+  }
+
+  @GrpcMethod('InsurelogistService', 'GetLeadHistory')
+  async getLeadHistory(payload: { id: string; meta?: any }) {
+    return await this.leadService.getLeadHistory(payload.id, payload.meta);
+  }
+
+  @GrpcMethod('InsurelogistService', 'ListLeadHistory')
+  async listLeadHistory(payload: any) {
+    return await this.leadService.listLeadHistory(payload, payload.meta);
+  }
 }

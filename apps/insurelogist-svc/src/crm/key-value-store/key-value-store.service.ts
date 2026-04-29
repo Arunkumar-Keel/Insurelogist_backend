@@ -9,6 +9,7 @@ import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { CreateKeyValueStoreDto, UpdateKeyValueStoreDto } from './dto/key-value-store.dto';
 import { CategoryRelation, KeyValueCategory } from '../key-value-category/interface/key-value-category.interface';
 import { KeyValueStore } from './interface/key-value-store.interface';
+import { KeyValueCategoryCode, KeyValueCode } from '@app/shared';
 
 @Injectable()
 export class KeyValueStoreService {
@@ -347,7 +348,14 @@ export class KeyValueStoreService {
         isDeleted: false,
         ...(code ? { code } : {}),
       },
+      // ── Business Logic: Exclude 'FRESH' status from lead status dropdowns ──
+      // Always exclude 'FRESH' from Lead Status category as it's system-assigned
+      NOT: {
+        category: { code: KeyValueCategoryCode.LEAD_STATUS },
+        code: KeyValueCode.FRESH,
+      },
     };
+
 
     if (searchTerm) {
       where.OR = [
