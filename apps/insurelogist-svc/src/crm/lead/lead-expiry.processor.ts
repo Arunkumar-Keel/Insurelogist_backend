@@ -13,7 +13,7 @@ export class LeadExpiryProcessor {
     private readonly notificationService: NotificationService,
   ) {}
 
-  @Cron(CronExpression.EVERY_MINUTE)
+  // @Cron(CronExpression.EVERY_MINUTE)
   async handleIdleLeads() {
     this.logger.log('Checking for idle leads...');
     
@@ -53,7 +53,7 @@ export class LeadExpiryProcessor {
     }
   }
 
-  @Cron(CronExpression.EVERY_MINUTE)
+  // @Cron(CronExpression.EVERY_MINUTE)
   async handleFollowUpReminders() {
     this.logger.log('Checking for upcoming follow-ups...');
     

@@ -327,9 +327,11 @@ message ListLeadRequest {
  optional string statusId = 12;
  optional string gProductId = 13;
  optional string gSubProductId = 14;
-optional string dispositionId = 15;
-  RequestMetadata meta =16;
-
+  optional string dispositionId = 15;
+  RequestMetadata meta = 16;
+  optional string assignedToOpsId = 17;
+  optional string clusterLeadId = 18;
+  optional bool deleted = 19;
 }
 
 message ListLeadResponse {

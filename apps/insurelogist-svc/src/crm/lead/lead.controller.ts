@@ -81,7 +81,10 @@ export class LeadController {
       sortBy = 'createdAt',
       sortOrder = 'desc',
       searchTerm,
-      dropdown = false
+      dropdown = false,
+      assignedToOpsId,
+      clusterLeadId,
+      deleted
     } = payload;
     const filters: Record<string, any> = {};
     if (isActive !== undefined) filters.isActive = isActive;
@@ -93,6 +96,9 @@ export class LeadController {
     if (gProductId !== undefined) filters.gProductId = gProductId;
     if (gSubProductId !== undefined) filters.gSubProductId = gSubProductId;
     if (dispositionId !== undefined) filters.dispositionId = dispositionId;
+    if (assignedToOpsId !== undefined) filters.assignedToOpsId = assignedToOpsId;
+    if (clusterLeadId !== undefined) filters.clusterLeadId = clusterLeadId;
+    if (deleted !== undefined) filters.isDeleted = deleted;
 
     const result = await this.leadService.listLead({
       page,
