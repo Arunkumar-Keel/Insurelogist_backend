@@ -352,6 +352,7 @@ model Lead {
   dateOfBirth     DateTime? @map("date_of_birth")
   sourceTypeId    String    @map("source_type_id")
   pospId          String?   @map("posp_id")
+  pospCode        String?   @map("posp_code")
   pospType        String?   @map("posp_type")
   statusId        String    @map("status_id")
   statusUpdatedAt DateTime? @map("status_updated_at")

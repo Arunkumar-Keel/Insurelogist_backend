@@ -242,8 +242,7 @@ optional  string authToken = 20;
     optional double premiumAmount = 43;
     optional string insuranceCompany = 44;
     optional string paymentProofUrl = 45;
-
-  
+    optional string pospCode = 46;  
 }
 message posp{
   string id=1;
@@ -332,6 +331,7 @@ message ListLeadRequest {
   optional string assignedToOpsId = 17;
   optional string clusterLeadId = 18;
   optional bool deleted = 19;
+  optional string pospCode = 20;
 }
 
 message ListLeadResponse {

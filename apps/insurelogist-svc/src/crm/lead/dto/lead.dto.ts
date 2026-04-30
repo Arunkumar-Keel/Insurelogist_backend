@@ -18,6 +18,7 @@ export class LeadDto {
   @IsOptional() @IsDateString() dateOfBirth?: Date;
   @IsOptional() @IsString() sourceTypeId?: string;
   @IsOptional() @IsString() pospId?: string;
+  @IsOptional() @IsString() pospCode?: string;
   @IsOptional() @IsString() statusId?: string;
   @IsString() gProductId: string;
   @IsString() gSubProductId: string;

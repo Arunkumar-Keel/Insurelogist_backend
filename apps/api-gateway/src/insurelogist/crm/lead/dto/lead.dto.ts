@@ -85,6 +85,11 @@ export class CreateLeadDto {
   @IsString()
   pospId?: string;
 
+  @ApiPropertyOptional({ description: 'POSP Code' })
+  @IsOptional()
+  @IsString()
+  pospCode?: string;
+
   @ApiPropertyOptional({ description: 'Lead status ID (KeyValueStore)' })
   @IsOptional()
   @IsString()
@@ -267,6 +272,11 @@ export class UpdateLeadDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  pospCode?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   statusId?: string;
 
   @ApiPropertyOptional()
@@ -434,6 +444,11 @@ export class ListLeadRequestDto extends PaginationDto {
   @IsOptional()
   @IsString()
   pospId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by POSP Code' })
+  @IsOptional()
+  @IsString()
+  pospCode?: string;
 
   @ApiPropertyOptional({ description: 'Filter by status ID' })
   @IsOptional()

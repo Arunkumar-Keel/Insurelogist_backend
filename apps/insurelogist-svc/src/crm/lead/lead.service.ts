@@ -26,17 +26,30 @@ export class LeadService {
     this.repo = new RepositoryService(prisma);
   }
 
-  private async getClusterManager(pospId: string, token?: string) {
+  private async getClusterManager(pospCode: string, token?: string) {
     const baseUrl = process.env.POSP_API_URL;
-    const url = `${baseUrl}/cluster-manager-by-posp/${pospId}/`;
+    // User requested to use person-hierarchy-cluster/?code=
+    const url = `${baseUrl}/person-hierarchy-cluster/?code=${pospCode}`;
     try {
       const response = await lastValueFrom(
         this.httpService.get(url, {
           headers: token ? { Authorization: token } : undefined,
         }),
       );
-      return response?.data?.data ?? null;
+      
+      const hierarchy = response?.data?.data?.hierarchy || [];
+      const clusterManager = hierarchy.find((h: any) => h.role === 'Cluster Manager');
+
+      if (clusterManager) {
+        return {
+          id: String(clusterManager.employee_id),
+          name: clusterManager.employee_name,
+          email: '' // Not provided in the hierarchy response
+        };
+      }
+      return null;
     } catch (error) {
+      this.logger.error(`Error fetching cluster manager for ${pospCode}:`, error?.message);
       return null;
     }
   }
@@ -159,37 +172,30 @@ export class LeadService {
       const lead = await this.prisma.lead.findUnique({
         where: { id: leadId },
       });
-      if (!lead || !lead.pospId) return;
+      if (!lead || (!lead.pospId && !lead.pospCode)) return;
 
-      // 1. Get Cluster Manager (MOCKED FOR TESTING)
-      const clusterLead = { 
-        id: 'MOCK_CLUSTER_001', 
-        name: 'Mock Cluster Manager',
-        email: 'mock.manager@example.com' 
-      };
-      /*
-      const clusterLead = await this.getClusterManager(lead.pospId, token);
+      const pospIdentifier = lead.pospCode || lead.pospId;
+      if (!pospIdentifier) return;
+
+      const clusterLead = await this.getClusterManager(pospIdentifier, token);
       if (!clusterLead) {
-        this.logger.warn(`AutoAssign: No cluster manager found for POSP ${lead.pospId}`);
+        this.logger.warn(`AutoAssign: No cluster manager found for POSP ${pospIdentifier}`);
         return;
-      }
-      */
+      }      
 
       // 2. Get Telecallers (MOCKED FOR TESTING)
-      const telecallers = [
-        { id: 'TC_001', name: 'Telecaller Alpha', email: 'alpha@example.com' },
-        { id: 'TC_002', name: 'Telecaller Beta', email: 'beta@example.com' },
-        { id: 'TC_003', name: 'Telecaller Gamma', email: 'gamma@example.com' },
-        { id: 'TC_004', name: 'Telecaller Delta', email: 'delta@example.com' },
-        { id: 'TC_005', name: 'Telecaller Epsilon', email: 'epsilon@example.com' },
-      ];
-      /*
+      // const telecallers = [
+      //   { id: 'TC_001', name: 'Telecaller Alpha', email: 'alpha@example.com' },
+      //   { id: 'TC_002', name: 'Telecaller Beta', email: 'beta@example.com' },
+      //   { id: 'TC_003', name: 'Telecaller Gamma', email: 'gamma@example.com' },
+      //   { id: 'TC_004', name: 'Telecaller Delta', email: 'delta@example.com' },
+      //   { id: 'TC_005', name: 'Telecaller Epsilon', email: 'epsilon@example.com' },
+      // ];      
       const telecallers = await this.getTelecallers(clusterLead.id, token);
       if (!telecallers || telecallers.length === 0) {
         this.logger.warn(`AutoAssign: No telecallers found for Cluster ${clusterLead.id}`);
         return;
       }
-      */
 
       // Sort telecallers by ID to ensure a consistent sequence for round-robin
       telecallers.sort((a, b) => String(a.id).localeCompare(String(b.id)));
@@ -425,6 +431,7 @@ export class LeadService {
           : null,
         sourceTypeId,
         pospId: dto.pospId,
+        pospCode: dto.pospCode,
         pospType: dto.pospType,
         statusId,
         gProductId: dto.gProductId,
@@ -609,6 +616,7 @@ export class LeadService {
           : null,
         sourceTypeId,
         pospId: dto.pospId,
+        pospCode: dto.pospCode,
         pospType: dto.pospType,
         statusId,
         gProductId: dto.gProductId,
@@ -854,6 +862,7 @@ export class LeadService {
             : existingLead.dateOfBirth,
           sourceTypeId: dto.sourceTypeId ?? existingLead.sourceTypeId,
           pospId: dto.pospId ?? existingLead.pospId,
+          pospCode: dto.pospCode ?? existingLead.pospCode,
           pospType: dto.pospType ?? existingLead.pospType,
           statusId: dto.statusId ?? existingLead.statusId,
           gProductId: dto.gProductId ?? existingLead.gProductId,
