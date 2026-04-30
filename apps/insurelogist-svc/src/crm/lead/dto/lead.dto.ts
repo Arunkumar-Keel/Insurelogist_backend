@@ -16,18 +16,33 @@ export class LeadDto {
   @IsString() firstName: string;
   @IsString() lastName: string;
   @IsOptional() @IsDateString() dateOfBirth?: Date;
-  @IsString() sourceTypeId: string;
-  @IsString() pospId: string;
-  @IsString() statusId: string;
+  @IsOptional() @IsString() sourceTypeId?: string;
+  @IsOptional() @IsString() pospId?: string;
+  @IsOptional() @IsString() statusId?: string;
   @IsString() gProductId: string;
   @IsString() gSubProductId: string;
   @IsOptional() @IsString() dispositionId?: string;
   @IsOptional() @IsString() remarks?: string;
   @IsOptional() @IsBoolean() isActive?: boolean = true;
   @IsOptional() @IsString() pospType?:string;
-   @IsOptional()
-  @IsString()
-  authToken?: string;
+  @IsOptional() @IsString() clusterLeadId?: string;
+  @IsOptional() @IsString() assignedToOpsId?: string;
+  @IsOptional() @IsString() nextFollowUp?: string;
+  @IsOptional() @IsString() callbackReasonId?: string;
+  @IsOptional() @IsString() callbackReasonText?: string;
+  @IsOptional() @IsString() notInterestedReasonId?: string;
+  @IsOptional() @IsString() notInterestedText?: string;
+  @IsOptional() @IsString() policyNumber?: string;
+  @IsOptional() @IsString() policyDocumentUrl?: string;
+  @IsOptional() @IsBoolean() isConverted?: boolean;
+  @IsOptional() @IsString() quoteDocumentUrl?: string;
+  @IsOptional() @IsString() paymentMode?: string;
+  @IsOptional() @IsString() transactionRefNo?: string;
+  @IsOptional() @IsString() paymentDateTime?: string;
+  @IsOptional() premiumAmount?: number;
+  @IsOptional() @IsString() insuranceCompany?: string;
+  @IsOptional() @IsString() paymentProofUrl?: string;
+  @IsOptional() @IsString() authToken?: string;
   meta?: RequestMetadata;
 }
 

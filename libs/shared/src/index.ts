@@ -21,6 +21,7 @@ export * from "./database";
 export * from "./resilience";
 //constants
 export * from "./constants/grpc.constants";
+export * from "./constants/insurelogist.constants";
 
 // gRPC related exports
 export * from "./grpc/validation/grpc-validation.module";

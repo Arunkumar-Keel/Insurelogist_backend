@@ -17,12 +17,18 @@ export class EmailService {
         });
     }
 
-    async sendMail(to: string, subject: string, text: string) {
+    async sendMail(to: string, subject: string, text: string, html?: string, cc?: string) {
         await this.transporter.sendMail({
-            from: `"OTP Verification" <${process.env.EMAIL_USER}>`,
+            from: `"Insurologist" <${process.env.EMAIL_USER}>`,
             to,
+            cc,
             subject,
             text,
+            html,
         });
+    }
+
+    async sendEmail(to: string, subject: string, html: string, cc?: string) {
+        await this.sendMail(to, subject, html.replace(/<[^>]*>?/gm, ''), html, cc);
     }
 }

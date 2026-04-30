@@ -43,7 +43,7 @@ export class SwaggerDocumentationConfig {
       title: "Insurelogist Service",
       description: "Insurelogist APIs",
       version: "1.1",
-      path: "api-engine",
+      path: "insurelogist",
       module: InsurelogistModule,
     },
     {
