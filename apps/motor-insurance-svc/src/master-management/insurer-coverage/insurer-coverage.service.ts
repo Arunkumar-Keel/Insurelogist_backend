@@ -264,7 +264,45 @@ export class InsurerCoverageService {
       throw error
     }
   }
+ async getInsurerCoverages(gCoverageId: string, gInsurerId?: string, meta?: any) {
+  try {
+    const where: any = {
+      gCoverageId,
+      isDeleted: false,
+    };
 
+    if (gInsurerId) {
+      where.gInsurerId = gInsurerId;
+    }
+
+    const coverage: any = await this.repo.findFirst("insurerCoverage", where);
+
+    if (!coverage) {
+      return ResponseFactory.notFound(
+        `Coverage not found for given criteria`
+      );
+    }
+
+    this.logger.info(
+      { action: "GET_COVERAGE_SUCCESS", coverageId: coverage.id },
+      "Coverage fetched successfully"
+    );
+
+    const enriched = await this.enrichWithNames(coverage);
+
+    return enriched;
+  } catch (error: any) {
+    this.logger.error(
+      {
+        action: "GET_COVERAGE_ERROR",
+        error: error.message,
+        stack: error.stack,
+      },
+      "Error occurred while fetching coverage"
+    );
+    throw error;
+  }
+}
   async listInsurerCoverage(
     page = 1,
     limit = 10,
