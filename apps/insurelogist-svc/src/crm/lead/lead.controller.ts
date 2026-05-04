@@ -74,6 +74,7 @@ export class LeadController {
       createdBy,
       updatedBy,
       pospId,
+      pospCode,
       statusId,
       gProductId,
       gSubProductId,
@@ -92,6 +93,7 @@ export class LeadController {
     if (createdBy) filters.createdBy = createdBy;
     if (updatedBy) filters.updatedBy = updatedBy;
     if (pospId !== undefined) filters.pospId = pospId;
+    if (pospCode !== undefined) filters.pospCode = pospCode;
     if (statusId !== undefined) filters.statusId = statusId;
     if (gProductId !== undefined) filters.gProductId = gProductId;
     if (gSubProductId !== undefined) filters.gSubProductId = gSubProductId;
