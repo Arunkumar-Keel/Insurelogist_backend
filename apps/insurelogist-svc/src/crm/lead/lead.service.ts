@@ -11,6 +11,7 @@ import { safe } from "@app/shared/utils/safe-execute";
 
 import { NotificationService } from "../../notification/notification.service";
 import { KeyValueCode } from "@app/shared";
+import { RedisService } from "@app/shared/redis/redis.service";
 
 @Injectable()
 export class LeadService {
@@ -22,8 +23,71 @@ export class LeadService {
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly httpService: HttpService,
     private readonly notificationService: NotificationService,
+    private readonly redisService: RedisService,
   ) {
     this.repo = new RepositoryService(prisma);
+  }
+
+  private async getHrmsUserDetail(employeeId: string) {
+    if (!employeeId) return null;
+    try {
+      const cacheKey = `hrms_user:${employeeId}`;
+      let cached: string | null = null;
+      try {
+        cached = await this.redisService.get(cacheKey);
+      } catch (redisError) {
+        this.logger.warn(`Redis get failed for ${cacheKey}, proceeding without cache. Error: ${redisError?.message}`);
+      }
+      
+      if (cached) {
+        return JSON.parse(cached);
+      }
+
+      const hrmsUrl = process.env.HRMS_API_URL || 'https://hrmsdev.keelis.in/graphql/';
+      const query = `
+        query getUserDetail($id: String!) {
+          userDetail(Id: $id) {
+            id
+            firstName
+            lastName
+            isActive
+            email    
+            contactNumber
+            emergencyContact    
+            empid
+            role {
+              id
+              description
+              role
+            }
+            officialMail
+          }
+        }
+      `;
+      
+      const response = await lastValueFrom(
+        this.httpService.post(hrmsUrl, {
+          query,
+          variables: { id: String(employeeId) }
+        })
+      );
+
+      console.log(`HRMS API response for ${employeeId}:`, JSON.stringify(response?.data));
+
+      const userDetail = response?.data?.data?.userDetail;
+      if (userDetail) {
+        try {
+          await this.redisService.set(cacheKey, JSON.stringify(userDetail), 3600); // cache for 1 hour
+        } catch (redisError) {
+          this.logger.warn(`Redis set failed for ${cacheKey}. Error: ${redisError?.message}`);
+        }
+        return userDetail;
+      }
+      return null;
+    } catch (error) {
+      this.logger.error(`Error fetching HRMS user detail for ${employeeId}:`, error?.message);
+      return null;
+    }
   }
 
   private async getClusterManager(pospCode: string, token?: string) {
@@ -41,10 +105,12 @@ export class LeadService {
       const clusterManager = hierarchy.find((h: any) => h.role === 'Cluster Manager');
 
       if (clusterManager) {
+        const hrmsDetail = await this.getHrmsUserDetail(String(clusterManager.employee_id));
         return {
           id: String(clusterManager.employee_id),
           name: clusterManager.employee_name,
-          email: '' // Not provided in the hierarchy response
+          email: hrmsDetail?.email || '',
+          mobile: hrmsDetail?.contactNumber || ''
         };
       }
       return null;
@@ -56,29 +122,69 @@ export class LeadService {
 
   private async getTelecallers(clusterLeadId: string, token?: string) {
     const baseUrl = process.env.POSP_API_URL;
-    const url = `${baseUrl}/telecallers-by-cluster/${clusterLeadId}/`;
+    const url = `${baseUrl}/target-management/telecaller-details-cluster/${clusterLeadId}/`;
     try {
       const response = await lastValueFrom(
         this.httpService.get(url, {
           headers: token ? { Authorization: token } : undefined,
         }),
       );
-      return response?.data?.data ?? null;
+      // The API returns an object in data, and the array is inside the "telecallers" property
+      const telecallers = response?.data?.data?.telecallers ?? [];
+      
+      if (Array.isArray(telecallers)) {
+        await Promise.all(telecallers.map(async (tc: any) => {
+          const hrmsId = tc.id || tc.employee_id;
+          
+          // Set the "id" property explicitly because autoAssignLead relies on it 
+          // (your JSON only has "employee_id")
+          if (hrmsId) {
+            tc.id = String(hrmsId); 
+            
+            const hrmsDetail = await this.getHrmsUserDetail(String(hrmsId));
+            if (hrmsDetail) {
+              tc.email = hrmsDetail.email || tc.email;
+              tc.mobile = hrmsDetail.contactNumber || tc.mobile;
+            }
+          }
+        }));
+      }
+
+      console.log(telecallers, "teh Telecaller")
+      
+      return telecallers;
     } catch (error) {
       return [];
     }
   }
 
-  private async getPospHierarchy(pospId: string, token?: string) {
-    const baseUrl = process.env.POSP_API_URL;
-    const url = `${baseUrl}/posp-hierarchy/${pospId}/`;
+  private async getPospHierarchy(pospCode: string, token?: string) {
+    const baseUrl = process.env.POSP_API_URL;    
+    const url = `${baseUrl}/person-hierarchy-cluster/?code=${pospCode}`;
     try {
       const response = await lastValueFrom(
         this.httpService.get(url, {
           headers: token ? { Authorization: token } : undefined,
         }),
       );
-      return response?.data?.data ?? null;
+      const hierarchy = response?.data?.data ?? null;
+      
+      if (hierarchy) {
+        const roles = ['rm', 'am', 'clusterLead'];
+        for (const role of roles) {
+          if (hierarchy[role]) {
+            const hrmsId = hierarchy[role].id || hierarchy[role].employee_id;
+            if (hrmsId) {
+              const hrmsDetail = await this.getHrmsUserDetail(String(hrmsId));
+              if (hrmsDetail) {
+                hierarchy[role].email = hrmsDetail.email || hierarchy[role].email;
+                hierarchy[role].mobile = hrmsDetail.contactNumber || hierarchy[role].mobile;
+              }
+            }
+          }
+        }
+      }
+      return hierarchy;
     } catch (error) {
       return null;
     }
@@ -183,6 +289,8 @@ export class LeadService {
         return;
       }      
 
+      console.log(clusterLead, "dhbfvjsdbcsc")
+
       // 2. Get Telecallers (MOCKED FOR TESTING)
       // const telecallers = [
       //   { id: 'TC_001', name: 'Telecaller Alpha', email: 'alpha@example.com' },
@@ -197,6 +305,7 @@ export class LeadService {
         return;
       }
 
+      console.log(telecallers, "dhdfdcjsdbcsc te;eca;" )
       // Sort telecallers by ID to ensure a consistent sequence for round-robin
       telecallers.sort((a, b) => String(a.id).localeCompare(String(b.id)));
 
