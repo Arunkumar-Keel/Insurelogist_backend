@@ -30,7 +30,7 @@ export class LeadService {
     this.repo = new RepositoryService(prisma);
   }
 
-  private async getHrmsUserDetail(employeeId: string) {
+  public async getHrmsUserDetail(employeeId: string) {
     if (!employeeId) return null;
     try {
       const cacheKey = `hrms_user:${employeeId}`;
