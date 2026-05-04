@@ -6,14 +6,21 @@ import { ConfigModule } from "@nestjs/config";
 import { HttpModule } from "@nestjs/axios";
 import { AuditModule } from "@app/shared/audit-log/audit.module";
 
+import { ScheduleModule } from "@nestjs/schedule";
+import { NotificationModule } from "../../notification/notification.module";
+import { LeadExpiryProcessor } from "./lead-expiry.processor";
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     HttpModule,
     GrpcValidationModule,
     AuditModule,
+    ScheduleModule.forRoot(),
+    NotificationModule,
   ],
   controllers: [LeadController],
-  providers: [LeadService],
+  providers: [LeadService, LeadExpiryProcessor],
+  exports: [LeadService],
 })
 export class LeadModule {}
