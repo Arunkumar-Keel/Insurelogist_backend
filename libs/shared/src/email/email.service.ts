@@ -1,16 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 
 @Injectable()
 export class EmailService {
     private readonly logger = new Logger(EmailService.name);
 
-    constructor() {}
+    constructor(private readonly configService: ConfigService) {}
 
     private async getAccessToken(): Promise<string> {
-        const tenantId = process.env.MS_TENANT_ID;
-        const clientId = process.env.MS_CLIENT_ID;
-        const clientSecret = process.env.MS_CLIENT_SECRET;
+        const tenantId = this.configService.get('MS_TENANT_ID');
+        const clientId = this.configService.get('MS_CLIENT_ID');
+        const clientSecret = this.configService.get('MS_CLIENT_SECRET');
 
         if (!tenantId || !clientId || !clientSecret) {
             throw new Error('Microsoft 365 OAuth credentials are not configured in environment variables.');
@@ -43,7 +44,7 @@ export class EmailService {
             }
 
             const accessToken = await this.getAccessToken();
-            const userEmail = process.env.MS_USER_EMAIL;
+            const userEmail = this.configService.get('MS_USER_EMAIL');
 
             if (!userEmail) {
                 throw new Error('MS_USER_EMAIL is not configured in environment variables.');

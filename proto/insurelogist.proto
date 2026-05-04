@@ -243,6 +243,15 @@ optional  string authToken = 20;
     optional string insuranceCompany = 44;
     optional string paymentProofUrl = 45;
     optional string pospCode = 46;  
+    optional HrmsUser assignedToOps = 47;
+    optional HrmsUser clusterLead = 48;
+}
+
+message HrmsUser {
+  string id = 1;
+  string name = 2;
+  string email = 3;
+  string mobile = 4;
 }
 message posp{
   string id=1;

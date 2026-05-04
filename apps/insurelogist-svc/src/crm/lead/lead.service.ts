@@ -12,6 +12,7 @@ import { safe } from "@app/shared/utils/safe-execute";
 import { NotificationService } from "../../notification/notification.service";
 import { KeyValueCode } from "@app/shared";
 import { RedisService } from "@app/shared/redis/redis.service";
+import { ConfigService } from "@nestjs/config";
 
 @Injectable()
 export class LeadService {
@@ -24,6 +25,7 @@ export class LeadService {
     private readonly httpService: HttpService,
     private readonly notificationService: NotificationService,
     private readonly redisService: RedisService,
+    private readonly configService: ConfigService,
   ) {
     this.repo = new RepositoryService(prisma);
   }
@@ -43,7 +45,7 @@ export class LeadService {
         return JSON.parse(cached);
       }
 
-      const hrmsUrl = process.env.HRMS_API_URL || 'https://hrmsdev.keelis.in/graphql/';
+      const hrmsUrl = this.configService.get("HRMS_API_URL") || ""
       const query = `
         query getUserDetail($id: String!) {
           userDetail(Id: $id) {
@@ -72,20 +74,26 @@ export class LeadService {
         })
       );
 
-      console.log(`HRMS API response for ${employeeId}:`, JSON.stringify(response?.data));
+
 
       const userDetail = response?.data?.data?.userDetail;
       if (userDetail) {
+        const result = {
+          id: userDetail.id,
+          name: `${userDetail.firstName || ""} ${userDetail.lastName || ""}`.trim(),
+          email: userDetail.email,
+          mobile: userDetail.contactNumber,
+        };
         try {
-          await this.redisService.set(cacheKey, JSON.stringify(userDetail), 3600); // cache for 1 hour
+          await this.redisService.set(cacheKey, JSON.stringify(result), 3600); // cache for 1 hour
         } catch (redisError) {
           this.logger.warn(`Redis set failed for ${cacheKey}. Error: ${redisError?.message}`);
         }
-        return userDetail;
+        return result;
       }
       return null;
     } catch (error) {
-      this.logger.error(`Error fetching HRMS user detail for ${employeeId}:`, error?.message);
+      this.logger.error(`Error fetching HRMS user detail for ${employeeId}:`, error);
       return null;
     }
   }
@@ -110,7 +118,7 @@ export class LeadService {
           id: String(clusterManager.employee_id),
           name: clusterManager.employee_name,
           email: hrmsDetail?.email || '',
-          mobile: hrmsDetail?.contactNumber || ''
+          mobile: hrmsDetail?.mobile || ''
         };
       }
       return null;
@@ -145,7 +153,7 @@ export class LeadService {
             const hrmsDetail = await this.getHrmsUserDetail(String(hrmsId));
             if (hrmsDetail) {
               tc.email = hrmsDetail.email || tc.email;
-              tc.mobile = hrmsDetail.contactNumber || tc.mobile;
+              tc.mobile = hrmsDetail.mobile || tc.mobile;
             }
           }
         }));
@@ -160,33 +168,45 @@ export class LeadService {
   }
 
   private async getPospHierarchy(pospCode: string, token?: string) {
-    const baseUrl = process.env.POSP_API_URL;    
-    const url = `${baseUrl}/person-hierarchy-cluster/?code=${pospCode}`;
+    const baseUrl = process.env.POSP_API_URL;
+    const url = `${baseUrl}/target-management/cluster-details-telecaller/${pospCode}/`;
     try {
       const response = await lastValueFrom(
         this.httpService.get(url, {
           headers: token ? { Authorization: token } : undefined,
         }),
       );
-      const hierarchy = response?.data?.data ?? null;
-      
-      if (hierarchy) {
-        const roles = ['rm', 'am', 'clusterLead'];
-        for (const role of roles) {
-          if (hierarchy[role]) {
-            const hrmsId = hierarchy[role].id || hierarchy[role].employee_id;
-            if (hrmsId) {
-              const hrmsDetail = await this.getHrmsUserDetail(String(hrmsId));
-              if (hrmsDetail) {
-                hierarchy[role].email = hrmsDetail.email || hierarchy[role].email;
-                hierarchy[role].mobile = hrmsDetail.contactNumber || hierarchy[role].mobile;
-              }
-            }
-          }
+      const data = response?.data?.data;
+      if (!data) return null;
+
+      const path = data.hierarchy_path || [];
+      const hierarchy: any = {};
+
+      for (const item of path) {
+        const hrmsId = item.employee_id;
+        const member: any = {
+          id: String(hrmsId),
+          name: item.employee_name,
+          employee_id: hrmsId,
+          role: item.role,
+          email: '',
+          mobile: '',
+        };
+
+        const hrmsDetail = await this.getHrmsUserDetail(String(hrmsId));
+        if (hrmsDetail) {
+          member.email = hrmsDetail.email || '';
+          member.mobile = hrmsDetail.contactNumber || '';
         }
+        
+        // Use the role name directly as the key (e.g., "Reporting Manager")
+        hierarchy[item.role] = member;
       }
+
+      console.log(hierarchy, "The Hierarchy");
       return hierarchy;
     } catch (error) {
+      this.logger.error(`Error fetching POSP hierarchy for ${pospCode}:`, error.message);
       return null;
     }
   }
@@ -541,7 +561,7 @@ export class LeadService {
           : null,
         sourceTypeId,
         pospId: dto.pospId,
-        pospCode: dto.pospCode,
+        pospCode: dto.pospCode || dto.pospId,
         pospType: dto.pospType,
         statusId,
         gProductId: dto.gProductId,
@@ -855,19 +875,20 @@ export class LeadService {
         }
 
         if (statusCode === "MEETING_IN_PERSON") {
-          // Auto assign based on hierarchy: RM -> AM -> Cluster Lead
+          // Auto assign based on hierarchy: Reporting Manager -> Area Manager -> Cluster Manager
           const hierarchy = await this.getPospHierarchy(existingLead.pospId, dto.authToken);
           let assigneeId = null;
           
-          if (hierarchy?.rm?.id) assigneeId = hierarchy.rm.id;
-          else if (hierarchy?.am?.id) assigneeId = hierarchy.am.id;
-          else if (hierarchy?.clusterLead?.id) assigneeId = hierarchy.clusterLead.id;
+          if (hierarchy?.['Reporting Manager']?.id) assigneeId = hierarchy['Reporting Manager'].id;
+          else if (hierarchy?.['Area Manager']?.id) assigneeId = hierarchy['Area Manager'].id;
+          else if (hierarchy?.['Cluster Manager']?.id) assigneeId = hierarchy['Cluster Manager'].id;
 
           if (assigneeId) {
             dto.assignedToOpsId = String(assigneeId);
             dto.assignedAt = new Date();
             // Notification
-            await this.notificationService.sendMeetingNotification(existingLead, { id: assigneeId, ...hierarchy?.rm || hierarchy?.am || hierarchy?.clusterLead });
+            const manager = hierarchy?.['Reporting Manager'] || hierarchy?.['Area Manager'] || hierarchy?.['Cluster Manager'];
+            await this.notificationService.sendMeetingNotification(existingLead, manager);
           }
         }
 
@@ -1112,11 +1133,7 @@ export class LeadService {
         }
       }
 
-      return {
-        ...updatedLead,
-        addresses: updatedAddresses,
-        contacts: updatedContacts,
-      };
+      return await this.getLead(id, meta);
     } catch (error) {
       console.error("Lead update failed:", error);
       throw error;
@@ -1184,6 +1201,12 @@ export class LeadService {
               ),
             )
           : null,
+      ]);
+
+      // Fetch Assignee and Cluster Lead details from HRMS
+      const [assignedToOps, clusterLead] = await Promise.all([
+        lead.assignedToOpsId ? this.getHrmsUserDetail(lead.assignedToOpsId) : null,
+        lead.clusterLeadId ? this.getHrmsUserDetail(lead.clusterLeadId) : null,
       ]);
 
       if (!gProduct || !gSubProduct) {
@@ -1287,6 +1310,8 @@ export class LeadService {
         gSubProduct,
         addresses,
         contacts,
+        assignedToOps,
+        clusterLead,
       };
     } catch (error) {
       console.error("Get lead failed:", error);
@@ -1315,6 +1340,8 @@ export class LeadService {
       //  Area Manager / Regional Manager / Reporting Manager / CEO → see all
       const roleName: string = meta?.user?.role ?? meta?.user?.roleName ?? '';
 
+
+
       if (roleName === 'Telecaller') {
         // Telecaller can only see leads assigned to them
         where.assignedToOpsId = meta.user.id;
@@ -1338,8 +1365,10 @@ export class LeadService {
       const allLeads = await this.repo.findAll<any>("lead", {
         where,
         orderBy,
-        select,
+        select: select ? { ...select, assignedToOpsId: true, clusterLeadId: true } : undefined,
       });
+
+
 
       if (!allLeads.length) {
         return {
@@ -1497,6 +1526,14 @@ export class LeadService {
             : null,
         ]);
 
+        // Fetch Assignee and Cluster Lead details from HRMS
+        const [assignedToOps, clusterLead] = await Promise.all([
+          lead.assignedToOpsId ? this.getHrmsUserDetail(lead.assignedToOpsId) : null,
+          lead.clusterLeadId ? this.getHrmsUserDetail(lead.clusterLeadId) : null,
+        ]);
+
+
+
         const contacts = entityTypeId
           ? await this.repo.findAll<any>("contact", {
               where: { entityId: lead.id, entityTypeId, isDeleted: false },
@@ -1577,7 +1614,9 @@ export class LeadService {
           gSubProduct,
           addresses: validAddresses,
           contacts,
-          posp: posp
+          posp: posp,
+          assignedToOps,
+          clusterLead,
         });
       }
 
