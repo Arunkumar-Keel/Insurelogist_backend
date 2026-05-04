@@ -121,3 +121,21 @@ b021b7e6-5e12-4759-98fd-f5714a47cec1,f3502bf1-d234-4778-81a9-e10a727487bd,1f6160
   ""tokenSource"": ""OAUTH2"",
   ""expiresInPath"": ""expires_in""
 }",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+ba9ed172-f52e-4c73-8240-7309718a1e0b,8812bc91-5aaa-40bd-9aec-c62ff84777af,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://developeruat.cholainsurance.com/endpoint/Health-flexiretail/v1.0.0/PremiumComputation,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,47c63b24-4ffb-47fb-a562-9d2b0cce6050,"{
+  ""body"": {
+    ""grant_type"": ""client_credentials""
+  },
+  ""method"": ""POST"",
+  ""scheme"": ""Bearer"",
+  ""headers"": {
+    ""Content-Type"": ""application/x-www-form-urlencoded""
+  },
+  ""authMode"": ""BASIC"",
+  ""tokenUrl"": ""https://developeruat.cholainsurance.com/oauth2/token"",
+  ""grantType"": ""client_credentials"",
+  ""tokenPath"": ""access_token"",
+  ""basicToken"": ""MENUSUZBc2Z5MlBGN2ROeFVMR1RyWVBjekFzYTpsMjFxVWpKQ1VfV2k1MU8wc1FIUVU4ZGpnT2dh"",
+  ""headerName"": ""Authorization"",
+  ""tokenSource"": ""OAUTH2"",
+  ""expiresInPath"": ""expires_in""
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",

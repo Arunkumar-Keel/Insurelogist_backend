@@ -66,16 +66,4 @@ c5e1c94c-1d9b-49c3-a518-0efc40ead1fb,,f11bf690-87ca-43b0-918d-af5e10e473a4,d283f
   ""sourceType"": ""USER_INPUT"",
   ""sourcePath"": ""TotalPremiumPayable_InclGST""
 }","""1.0""",TRUE,FALSE,,,,"""2026-04-24T00:00:00.000Z""","""2026-04-24T00:00:00.000Z""",,FALSE,870a52a9-52fb-4660-9de0-d1acd2e7e197
-ee790d71-765c-4576-8f03-4cd3c2fbb611,,f11bf690-87ca-43b0-918d-af5e10e473a4,d283fa5d-2809-498a-8f13-d92085ff8288,Insurerlogo,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,FALSE,"{
-  ""resolver"": {
-    ""type"": ""GRPC"",
-    ""method"": ""GetInsurer"",
-    ""params"": [
-      ""gInsurerId""
-    ],
-    ""service"": ""masters"",
-    ""payloadKey"": ""id"",
-    ""responseKey"": ""logo""
-  },
-  ""sourceType"": ""MASTER_TABLE_LOOKUP""
-}","""1.0""",TRUE,FALSE,,,,"""2026-04-24T00:00:00.000Z""","""2026-04-24T00:00:00.000Z""",,FALSE,870a52a9-52fb-4660-9de0-d1acd2e7e197
+ee790d71-765c-4576-8f03-4cd3c2fbb611,,f11bf690-87ca-43b0-918d-af5e10e473a4,d283fa5d-2809-498a-8f13-d92085ff8288,Insurerlogo,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,FALSE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""insurerLogoPath""}","""1.0""",TRUE,FALSE,,,,"""2026-04-24T00:00:00.000Z""","""2026-04-24T00:00:00.000Z""",,FALSE,870a52a9-52fb-4660-9de0-d1acd2e7e197
