@@ -34,9 +34,8 @@ export class GeneralCoverageService {
       name: item?.name,
       description: item?.description,
       coverageType: item?.coverageType
-    ? { id: item?.coverageType?.id, keyName:
-  item?.coverageType?.keyName }
-    : null,
+        ? { id: item?.coverageType?.id, keyName: item?.coverageType?.keyName }
+        : null,
       autoApply: item?.autoApply,
       mandatory: item?.mandatory,
       isActive: item?.isActive,
@@ -189,8 +188,8 @@ export class GeneralCoverageService {
         coverageTypeId: dto.coverageTypeId,
         isActive: dto.isActive ?? true,
         createdBy: meta?.createdBy,
-            motorCategoryId: dto.motorCategoryId,
-
+        motorCategoryId: dto.motorCategoryId,
+        isPreviousPolicy: dto.isPreviousPolicy,
       });
 
       for (const pt of policyTypes) {

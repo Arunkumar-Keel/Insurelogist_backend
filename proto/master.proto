@@ -1415,7 +1415,7 @@ message ListGeneralAddonsResponse {
 
 message CreateGeneralCoverageRequest {
   string name = 1;
-optional  string description = 2;
+  optional  string description = 2;
   string coverageTypeId = 3;
   bool autoApply = 4;
   bool mandatory = 5;
@@ -1423,7 +1423,8 @@ optional  string description = 2;
   string productId = 7;
   repeated string policyTypeIds = 8;
   RequestMetadata meta =9;
-   string motorCategoryId =12;
+  string motorCategoryId =12;
+  optional bool isPreviousPolicy = 13;
 }
 
 
@@ -1439,6 +1440,7 @@ optional   string productId = 8;
 repeated  string policyTypeIds = 9;
 optional  RequestMetadata meta =10;
 optional string motorCategoryId =12;
+optional bool isPreviousPolicy = 13;
 }
 
 message GetGeneralCoverageRequest {

@@ -579,7 +579,9 @@ message CreateFieldMappingRequest {
   string version = 8;
   optional bool isActive = 9;
   RequestMetadata meta =10;
-  optional bool isExternalOnlyField=11;
+  
+  
+  
 
 }
 message UpdateFieldMappingRequest {
@@ -595,6 +597,7 @@ message UpdateFieldMappingRequest {
  optional bool isActive = 10;
  optional RequestMetadata meta =11;
    optional bool isExternalOnlyField=12;
+   
 
 
 }

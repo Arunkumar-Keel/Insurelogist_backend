@@ -77,6 +77,9 @@ export class CreateAddonsDto {
   @IsString()
   @MaxLength(255)
   motorCategoryId: string;
+
+
+   
 }
 
 export class UpdateAddonsDto extends PartialType(CreateAddonsDto) {}

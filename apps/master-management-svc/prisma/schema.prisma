@@ -463,12 +463,14 @@ model GeneralCoverage {
   deletedAt      DateTime? @map("deleted_at")
 
   motorCategoryId String @map("motor_category_id")
+  isPreviousPolicy Boolean @map("is_previous_policy")
 
   productMappings GeneralProductCoverageMap[] @relation("CoverageProduct")
   coverageType    GeneralKeyValueStore        @relation("CoveragePolicyType", fields: [coverageTypeId], references: [id])
 
   // @@unique([name, coverageTypeId, isDeleted])
   @@index([motorCategoryId])
+  @@index([isPreviousPolicy])
   @@index([coverageTypeId])
   @@index([isActive])
   @@index([isDeleted])

@@ -11,7 +11,9 @@ export class CreateGeneralCoveragesDto {
   autoApply?: boolean;
   mandatory?: boolean;
   isActive?: boolean;
-   motorCategoryId: string;
+  motorCategoryId: string;
+
+  isPreviousPolicy?:boolean;
 }
 
 export class UpdateCoveragedto extends PartialType(CreateGeneralCoveragesDto) {}
@@ -35,7 +37,7 @@ export class ListCoveragedto {
   sortBy?: string;
   sortOrder?: "asc" | "desc";
   dropdown?: boolean;
-  motorCategoryId?:string
+  motorCategoryId?: string;
 }
 
 export class SearchGeneralCoverageDto {
