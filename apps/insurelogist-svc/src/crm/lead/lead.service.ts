@@ -140,6 +140,7 @@ export class LeadService {
           // (your JSON only has "employee_id")
           if (hrmsId) {
             tc.id = String(hrmsId); 
+            tc.name = tc.name || tc.employee_name || 'Telecaller';
             
             const hrmsDetail = await this.getHrmsUserDetail(String(hrmsId));
             if (hrmsDetail) {
