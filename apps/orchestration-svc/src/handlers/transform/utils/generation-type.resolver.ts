@@ -650,6 +650,230 @@ export async function resolveBySourceType(
         break;
       }
 
+      if (formula === 'buildCanonicalGHIPremiumBreakdown') {
+        // HACK: Delete old premiumOptions from context if it was carried over from previous retry states
+        if (contextData?.quoteResponse && contextData.quoteResponse.premiumOptions) {
+            delete contextData.quoteResponse.premiumOptions;
+        }
+
+        const requestedFrequency = resolvePath(contextData, 'resolvedPremiumFrequency')
+          ?? getNestedValue(contextData, 'resolvedPremiumFrequency');
+
+        const requestedTenure = resolvePath(contextData, 'resolvedPolicyTenure')
+          ?? getNestedValue(contextData, 'resolvedPolicyTenure');
+
+        const tenureOptions =
+          resolvePath(contextData, 'insurerResponse.quotePremiumDetails.tenureOptions')
+          ?? getNestedValue(contextData, 'insurerResponse.quotePremiumDetails.tenureOptions')
+          ?? [];
+
+        if (!Array.isArray(tenureOptions) || tenureOptions.length === 0) {
+          resolvedValue = { error: 'No tenureOptions found' };
+          break;
+        }
+
+        let matchedTenure = tenureOptions.find(
+          (t: any) => t.policyTenure === requestedTenure,
+        );
+
+        if (!matchedTenure && tenureOptions.length > 0) {
+          matchedTenure = tenureOptions[0];
+        }
+
+        if (!matchedTenure || !Array.isArray(matchedTenure.premiumOptions)) {
+          resolvedValue = { error: 'No premiumOptions found in matched tenure' };
+          break;
+        }
+
+        const matchedPremiumOptions = matchedTenure.premiumOptions.filter(
+          (opt: any) => opt.frequency === requestedFrequency,
+        );
+
+        const opt = matchedPremiumOptions[0] || matchedTenure.premiumOptions[0];
+        if (!opt) {
+          resolvedValue = { error: 'No matching premium option found' };
+          break;
+        }
+
+        const memberOptions = Array.isArray(opt.lstMembers) ? opt.lstMembers : [];
+        const firstMemberProp = memberOptions[0]?.property ?? {};
+
+        resolvedValue = {
+          basePremium: parseFloat(opt.basePremium ?? '0'),
+          tax: parseFloat(opt.tax ?? '0'),
+          loading: parseFloat(opt.loading ?? '0'),
+          discount: parseFloat(opt.discount ?? '0'),
+          familyDiscount: parseFloat(firstMemberProp.familyDiscount ?? '0'),
+          employeeDiscount: parseFloat(firstMemberProp.employeeDiscount ?? '0'),
+          longTermDiscount: parseFloat(firstMemberProp.longTermDiscount ?? '0'),
+          affiliateDiscount: parseFloat(firstMemberProp.affiliateDiscount ?? '0'),
+          premiumAfterLoading: parseFloat(opt.premiumAfterLoading ?? '0'),
+          premiumAfterDiscount: parseFloat(opt.premiumAfterDiscount ?? '0'),
+          totalPremium: parseFloat(opt.premiumAfterTax ?? '0'),
+          premiumFrequency: contextData.premiumFrequency ?? opt.frequency
+        };
+
+        break;
+      }
+
+      if (formula === 'buildCanonicalGHIPremium') {
+        const requestedFrequency = resolvePath(contextData, 'resolvedPremiumFrequency')
+          ?? getNestedValue(contextData, 'resolvedPremiumFrequency');
+
+        const requestedTenure = resolvePath(contextData, 'resolvedPolicyTenure')
+          ?? getNestedValue(contextData, 'resolvedPolicyTenure');
+
+        const tenureOptions =
+          resolvePath(contextData, 'insurerResponse.quotePremiumDetails.tenureOptions')
+          ?? getNestedValue(contextData, 'insurerResponse.quotePremiumDetails.tenureOptions')
+          ?? [];
+
+        if (!Array.isArray(tenureOptions) || tenureOptions.length === 0) {
+          resolvedValue = 0;
+          break;
+        }
+
+        let matchedTenure = tenureOptions.find(
+          (t: any) => t.policyTenure === requestedTenure,
+        );
+
+        if (!matchedTenure && tenureOptions.length > 0) {
+          matchedTenure = tenureOptions[0];
+        }
+
+        if (!matchedTenure || !Array.isArray(matchedTenure.premiumOptions)) {
+          resolvedValue = 0;
+          break;
+        }
+
+        const matchedPremiumOptions = matchedTenure.premiumOptions.filter(
+          (opt: any) => opt.frequency === requestedFrequency,
+        );
+
+        const opt = matchedPremiumOptions[0] || matchedTenure.premiumOptions[0];
+        if (!opt) {
+          resolvedValue = 0;
+          break;
+        }
+
+        resolvedValue = parseFloat(opt.premiumAfterTax ?? '0');
+        break;
+      }
+
+      if (formula === 'buildCanonicalGHICovers') {
+        const findMembers = (obj: any, depth = 0): any[] | null => {
+           if (depth > 5 || !obj || typeof obj !== 'object') return null;
+           if (Array.isArray(obj) && obj.length > 0 && (obj[0].memberDetails || obj[0].covers)) return obj;
+           for (const key of Object.keys(obj)) {
+              const res = findMembers(obj[key], depth + 1);
+              if (res) return res;
+           }
+           return null;
+        };
+        const rawMembers = findMembers(contextData) || [];
+
+        if (!Array.isArray(rawMembers) || rawMembers.length === 0) {
+          resolvedValue = [];
+          break;
+        }
+        
+        const coversMap = new Map<string, any>();
+        rawMembers.forEach((member: any) => {
+           if (Array.isArray(member.covers)) {
+              member.covers.forEach((c: any) => {
+                 if (!coversMap.has(c.coverCode)) {
+                    coversMap.set(c.coverCode, {
+                       coverCode: c.coverCode,
+                       coverName: c.coverName || c.coverCode
+                    });
+                 }
+              });
+           }
+        });
+        
+        resolvedValue = Array.from(coversMap.values());
+        break;
+      }
+
+      if (formula === 'buildCanonicalGHIMembers') {
+        const findMembers = (obj: any, depth = 0): any[] | null => {
+           if (depth > 5 || !obj || typeof obj !== 'object') return null;
+           if (Array.isArray(obj) && obj.length > 0 && (obj[0].memberDetails || obj[0].covers)) return obj;
+           for (const key of Object.keys(obj)) {
+              const res = findMembers(obj[key], depth + 1);
+              if (res) return res;
+           }
+           return null;
+        };
+        const rawMembers = findMembers(contextData) || [];
+        
+        if (!Array.isArray(rawMembers) || rawMembers.length === 0) {
+          resolvedValue = [];
+          break;
+        }
+
+        resolvedValue = rawMembers.map((member: any, index: number) => {
+          const details = Array.isArray(member.memberDetails) ? member.memberDetails[0] : member.memberDetails;
+          
+          if (!details) return { memberId: String(index) };
+          
+          return {
+            memberId: String(details.memberId ?? index),
+            relationship: details.relationship ?? '',
+            age: details.age ? Number(details.age) : 0,
+            gender: details.gender ?? '',
+            dateOfBirth: details.dateOfBirth ?? '',
+            riskClass: details.riskClass ?? '',
+            deductibleOptions: details.deductibleOptions ?? 'NA',
+            deductiblePerClaim: details.deductiblePerClaim ?? 'NA',
+            applicableSumInsured: details.applicableSumInsured ? Number(details.applicableSumInsured) : 0
+          };
+        });
+        
+        // HACK: The orchestrator performs a deep merge which retains the old `covers` and `memberDetails` objects
+        // from the request context. To ensure the final output strictly matches the canonical schema, 
+        // we mutate the original array reference in memory to completely replace its contents.
+        while (rawMembers.length > 0) rawMembers.pop();
+        resolvedValue.forEach((item: any) => rawMembers.push(item));
+        
+        break;
+      }
+
+      if (formula === 'buildGHISumInsured') {
+        let rawSum = contextData.sumInsuredValue 
+          ?? contextData?.basicDetails?.applicableSumInsured 
+          ?? resolvePath(contextData, 'basicDetails.applicableSumInsured');
+          
+        // If it's a UUID or missing, try to find the real number from rawMembers
+        if (!rawSum || (typeof rawSum === 'string' && rawSum.includes('-'))) {
+           const findMembers = (obj: any, depth = 0): any[] | null => {
+              if (depth > 5 || !obj || typeof obj !== 'object') return null;
+              if (Array.isArray(obj) && obj.length > 0 && (obj[0].memberDetails || obj[0].covers)) return obj;
+              for (const key of Object.keys(obj)) {
+                 const res = findMembers(obj[key], depth + 1);
+                 if (res) return res;
+              }
+              return null;
+           };
+           const rawMembers = findMembers(contextData) || [];
+           if (rawMembers.length > 0) {
+              const details = Array.isArray(rawMembers[0].memberDetails) ? rawMembers[0].memberDetails[0] : rawMembers[0].memberDetails;
+              if (details && details.applicableSumInsured) {
+                 rawSum = details.applicableSumInsured;
+              }
+           }
+        }
+        
+        resolvedValue = Number(rawSum) || 0;
+        break;
+      }
+
+      if (formula === 'buildGHIPolicyTenure') {
+        const requestedTenure = String(resolvePath(contextData, 'resolvedPolicyTenure')
+          ?? getNestedValue(contextData, 'resolvedPolicyTenure') ?? '1');
+        resolvedValue = requestedTenure.toLowerCase().includes('year') ? requestedTenure : `${requestedTenure} Year`;
+        break;
+      }
 
       try {
         const values: Record<string, any> = {};
