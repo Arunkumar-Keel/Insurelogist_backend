@@ -469,7 +469,7 @@ export class LeadService {
       // if (dto.pospId) {
       //   await this.validatePospId(dto.pospId, dto.authToken);
       // }
-      if (dto.pospId && dto.pospType) {
+      if (dto.pospId && dto.pospType && dto.authToken) {
         await this.validatePospId(dto.pospId, dto.pospType, dto.authToken);
       }
       let statusId = dto.statusId;
@@ -582,9 +582,7 @@ export class LeadService {
       const lead = await this.repo.create<{ id: string }, any>("lead", {
         firstName: dto.firstName,
         lastName: dto.lastName,
-        dateOfBirth: dto.dateOfBirth
-          ? new Date(`${dto.dateOfBirth}T00:00:00.000Z`)
-          : null,
+        dateOfBirth: dto.dateOfBirth ? new Date(dto.dateOfBirth) : null,
         sourceTypeId,
         pospId: dto.pospId,
         pospCode: dto.pospCode || dto.pospId,
@@ -838,7 +836,7 @@ export class LeadService {
           firstName: dto.firstName ?? existingLead.firstName,
           lastName: dto.lastName ?? existingLead.lastName,
           dateOfBirth: dto.dateOfBirth
-            ? new Date(`${dto.dateOfBirth}T00:00:00.000Z`)
+            ? new Date(dto.dateOfBirth)
             : existingLead.dateOfBirth,
           sourceTypeId: dto.sourceTypeId ?? existingLead.sourceTypeId,
           pospId: dto.pospId ?? existingLead.pospId,
@@ -1163,8 +1161,7 @@ export class LeadService {
         assignedToOps,
         clusterLead,
         premiumAmount: lead.premiumAmount ? Number(lead.premiumAmount) : null,
-        nextFollowUpDate: lead.nextFollowUp ? lead.nextFollowUp.toISOString().split("T")[0] : null,
-        nextFollowUpTime: lead.nextFollowUp ? lead.nextFollowUp.toISOString().split("T")[1].substring(0, 5) : null,
+        nextFollowUp: lead.nextFollowUp ? lead.nextFollowUp.toISOString().replace("T", " ").split(".")[0] : null,
         dateOfBirth: lead.dateOfBirth ? lead.dateOfBirth.toISOString() : null,
         statusUpdatedAt: lead.statusUpdatedAt ? lead.statusUpdatedAt.toISOString() : null,
         assignedAt: lead.assignedAt ? lead.assignedAt.toISOString() : null,
@@ -1492,8 +1489,7 @@ export class LeadService {
           assignedToOps,
           clusterLead,
           premiumAmount: lead.premiumAmount ? Number(lead.premiumAmount) : null,
-          nextFollowUpDate: lead.nextFollowUp ? lead.nextFollowUp.toISOString().split("T")[0] : null,
-          nextFollowUpTime: lead.nextFollowUp ? lead.nextFollowUp.toISOString().split("T")[1].substring(0, 5) : null,
+          nextFollowUp: lead.nextFollowUp ? lead.nextFollowUp.toISOString().replace("T", " ").split(".")[0] : null,
           dateOfBirth: lead.dateOfBirth ? lead.dateOfBirth.toISOString() : null,
           statusUpdatedAt: lead.statusUpdatedAt ? lead.statusUpdatedAt.toISOString() : null,
           assignedAt: lead.assignedAt ? lead.assignedAt.toISOString() : null,
@@ -1687,4 +1683,5 @@ export class LeadService {
       totalPages: Math.ceil(total / Number(limit)),
     };
   }
+
 }
