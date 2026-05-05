@@ -9,6 +9,7 @@ import { AuditModule } from "@app/shared/audit-log/audit.module";
 import { ScheduleModule } from "@nestjs/schedule";
 import { NotificationModule } from "../../notification/notification.module";
 import { LeadExpiryProcessor } from "./lead-expiry.processor";
+import { RedisModule } from "@app/shared/redis/redis.module";
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { LeadExpiryProcessor } from "./lead-expiry.processor";
     AuditModule,
     ScheduleModule.forRoot(),
     NotificationModule,
+    RedisModule,
   ],
   controllers: [LeadController],
   providers: [LeadService, LeadExpiryProcessor],

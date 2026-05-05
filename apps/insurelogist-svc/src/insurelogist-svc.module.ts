@@ -10,10 +10,11 @@ import { ConfigService } from '@nestjs/config';
 import { PageModule } from './page/page.module';
 import { PaymentModule } from './payment/payment.module';
 import { NotificationModule } from './notification/notification.module';
-
+import { EmailModule } from '@app/shared/email/email.module';
 
 @Module({
   imports: [
+    EmailModule,
     CrmModule,
     VerificationModule,
     PrismaModule,
