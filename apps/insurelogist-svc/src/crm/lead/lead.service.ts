@@ -98,10 +98,10 @@ export class LeadService {
     }
   }
 
-  private async getClusterManager(pospCode: string, token?: string) {
+  private async getClusterManager(pospCode: string, token?: string, tenantId?: string) {
     const baseUrl = process.env.POSP_API_URL;
     // User requested to use person-hierarchy-cluster/?code=
-    const url = `${baseUrl}/person-hierarchy-cluster/?code=${pospCode}`;
+    const url = `${baseUrl}/person-hierarchy-cluster/?code=${pospCode}${tenantId ? `&tenant=${tenantId}` : ""}`;
     try {
       const response = await lastValueFrom(
         this.httpService.get(url, {
@@ -128,9 +128,9 @@ export class LeadService {
     }
   }
 
-  private async getTelecallers(clusterLeadId: string, token?: string) {
+  private async getTelecallers(clusterLeadId: string, token?: string, tenantId?: string) {
     const baseUrl = process.env.POSP_API_URL;
-    const url = `${baseUrl}/target-management/telecaller-details-cluster/${clusterLeadId}/`;
+    const url = `${baseUrl}/target-management/telecaller-details-cluster/${clusterLeadId}/${tenantId ? `?tenant=${tenantId}` : ""}`;
     try {
       const response = await lastValueFrom(
         this.httpService.get(url, {
@@ -165,9 +165,9 @@ export class LeadService {
     }
   }
 
-  private async getPospHierarchy(pospCode: string, token?: string) {
+  private async getPospHierarchy(pospCode: string, token?: string, tenantId?: string) {
     const baseUrl = process.env.POSP_API_URL;
-    const url = `${baseUrl}/person-hierarchy-cluster/?code=${pospCode}`;
+    const url = `${baseUrl}/person-hierarchy-cluster/?code=${pospCode}${tenantId ? `&tenant=${tenantId}` : ""}`;
     try {
       const response = await lastValueFrom(
         this.httpService.get(url, {
@@ -208,10 +208,10 @@ export class LeadService {
     }
   }
 
-  private async getTelecallerHierarchy(telecallerId: string, token?: string) {
+  private async getTelecallerHierarchy(telecallerId: string, token?: string, tenantId?: string) {
     if (!telecallerId) return null;
     const baseUrl = this.configService.get("POSP_API_URL");
-    const url = `${baseUrl}/target-management/cluster-details-telecaller/${telecallerId}/`;
+    const url = `${baseUrl}/target-management/cluster-details-telecaller/${telecallerId}/${tenantId ? `?tenant=${tenantId}` : ""}`;
     try {
       const response = await lastValueFrom(
         this.httpService.get(url, {
@@ -323,7 +323,7 @@ export class LeadService {
 
 
 
-  async autoAssignLead(leadId: string, token?: string) {
+  async autoAssignLead(leadId: string, token?: string, tenantId?: string) {
     try {
       const lead = await this.prisma.lead.findUnique({
         where: { id: leadId },
@@ -333,7 +333,7 @@ export class LeadService {
       const pospIdentifier = lead.pospCode || lead.pospId;
       if (!pospIdentifier) return;
 
-      const clusterLead = await this.getClusterManager(pospIdentifier, token);
+      const clusterLead = await this.getClusterManager(pospIdentifier, token, tenantId);
       if (!clusterLead) {
         this.logger.warn(`AutoAssign: No cluster manager found for POSP ${pospIdentifier}`);
         return;
@@ -348,7 +348,7 @@ export class LeadService {
       //   { id: 'TC_004', name: 'Telecaller Delta', email: 'delta@example.com' },
       //   { id: 'TC_005', name: 'Telecaller Epsilon', email: 'epsilon@example.com' },
       // ];      
-      const telecallers = await this.getTelecallers(clusterLead.id, token);
+      const telecallers = await this.getTelecallers(clusterLead.id, token, tenantId);
       if (!telecallers || telecallers.length === 0) {
         this.logger.warn(`AutoAssign: No telecallers found for Cluster ${clusterLead.id}`);
         return;
@@ -466,6 +466,8 @@ export class LeadService {
 
   async createLead(dto: any, meta?: any) {
     try {
+
+      console.log(dto, "dhfdgf")
       // if (dto.pospId) {
       //   await this.validatePospId(dto.pospId, dto.authToken);
       // }
@@ -597,7 +599,7 @@ export class LeadService {
       });
 
       // Auto-assignment
-      await this.autoAssignLead(lead.id, dto.authToken);
+      await this.autoAssignLead(lead.id, dto.authToken, dto.tenantId);
 
       let entity = await this.repo.findFirst<any>("entityType", {
         name: "Lead",
