@@ -51,6 +51,11 @@ export class RequiredMobileAndEmailValidator
 // ---------------------------------------------------------------------------
 export class CreateLeadDto {
   // ── Basic ──────────────────────────────────────────────────────────────────
+  @ApiProperty({ example: 'TENANT-001', description: 'Tenant ID' })
+  @IsOptional()
+  @IsString()
+  tenantId?: string;
+
   @ApiProperty({ example: 'Arun', description: 'Lead first name' })
   @IsString()
   firstName: string;

@@ -13,6 +13,7 @@ import { PartialType } from '@nestjs/mapped-types';
 import { RequestMetadata } from '../interface/lead.interface';
 
 export class LeadDto {
+  @IsOptional() @IsString() tenantId?: string;
   @IsString() firstName: string;
   @IsString() lastName: string;
   @IsOptional() @IsDateString() dateOfBirth?: Date;

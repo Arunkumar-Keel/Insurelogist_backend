@@ -248,6 +248,8 @@ optional  string authToken = 20;
     optional string statusUpdatedAt = 49;
     optional ParentKeyValue callbackReason = 50;
     optional ParentKeyValue notInterestedReason = 51;
+    optional string nextFollowUp = 52;
+    optional string tenantId = 53;
 }
 
 message HrmsUser {
