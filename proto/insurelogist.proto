@@ -245,6 +245,9 @@ optional  string authToken = 20;
     optional string pospCode = 46;  
     optional HrmsUser assignedToOps = 47;
     optional HrmsUser clusterLead = 48;
+    optional string statusUpdatedAt = 49;
+    optional ParentKeyValue callbackReason = 50;
+    optional ParentKeyValue notInterestedReason = 51;
 }
 
 message HrmsUser {
