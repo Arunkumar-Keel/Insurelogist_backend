@@ -91,6 +91,22 @@ export class GeneralCoverageService {
     const mappings: any[] = rawCoverage?.productMappings ?? [];
     const firstMapping = mappings[0];
 
+    let newvalue: any = null;
+
+    if (rawCoverage?.config?.fieldType === "SELECT_VALUE") {
+      newvalue = {
+        isSelect: true,
+        selectOptions: [],
+      };
+    } else {
+      newvalue = {
+        isSelect: false,
+        selectOptions: null,
+      };
+    }
+
+    console.log(newvalue, "newvalue");
+
     return {
       ...rawCoverage,
       productId: firstMapping?.productId ?? null,
@@ -228,7 +244,7 @@ export class GeneralCoverageService {
         );
 
       return this.mapCoverage(newCoverage);
-    } catch (error) {
+    } catch (error: any) {
       this.logger.error(
         {
           action: "CREATE_COVERAGE_ERROR",
@@ -479,6 +495,8 @@ export class GeneralCoverageService {
         }),
         await this.repo.count("generalCoverage", repoQuery.where),
       ]);
+
+      console.log(items, "items");
 
       const filteredItems = items.filter(
         (coverage) =>

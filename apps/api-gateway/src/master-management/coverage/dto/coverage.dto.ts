@@ -87,6 +87,47 @@ export class CreateGeneralCoveragesDto {
   @IsString()
   @MaxLength(255)
   motorCategoryId: string;
+
+  @ApiProperty({
+    example: false,
+    description: "",
+     required: false,
+  })
+  @Transform(({ value }) => {
+    if (typeof value === "string") {
+      const val = value.toLowerCase().trim();
+
+      if (val === "true" || val === "1") return true;
+      if (val === "false" || val === "0") return false;
+
+      return undefined; // important for @IsOptional()
+    }
+    return value;
+  })
+  @IsOptional()
+  @IsBoolean()
+  isPreviousPolicy?: boolean;
+
+  @ApiProperty({
+    example: {
+      sourceType: "INPUT_VALUE",
+      sourceOptionCode: "Eg_0001",
+    },
+    description: "Custom configuration (JSON)",
+    required: true,
+  })
+  @Transform(({ value }) => {
+    if (typeof value === "string") {
+      try {
+        return JSON.parse(value);
+      } catch {
+        throw new Error("mappingConfig must be valid JSON");
+      }
+    }
+    return value;
+  })
+  @IsObject()
+  config?: string;
 }
 
 export class UpdateCoveragedto extends PartialType(CreateGeneralCoveragesDto) {}
@@ -113,34 +154,6 @@ export class ListGeneralCoveragesDto extends PaginationDto {
   @IsOptional()
   @IsUUID()
   motorCategoryId?: string;
-
-  @ApiProperty({
-    example: false,
-    description: "",
-  })
-  @IsBoolean()
-  isPreviousPolicy?: boolean;
-
-  @ApiProperty({
-    example: {
-      sourceType: "INPUT_VALUE",
-      sourceOptionCode: "Eg_0001",
-    },
-    description: "Custom configuration (JSON)",
-    required: true,
-  })
-  @Transform(({ value }) => {
-    if (typeof value === "string") {
-      try {
-        return JSON.parse(value);
-      } catch {
-        throw new Error("mappingConfig must be valid JSON");
-      }
-    }
-    return value;
-  })
-  @IsObject()
-  config?: string;
 }
 
 export class SearchGeneralCoverageDto {

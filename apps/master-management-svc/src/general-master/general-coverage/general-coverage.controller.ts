@@ -67,6 +67,9 @@ async listGeneralCoverage(data: ListCoveragedto): Promise<{
     motorCategoryId
   };
 
+  
+  
+
   const result = await this.generalCoverageService.listGeneralCoverage(
     page, 
     limit, 
