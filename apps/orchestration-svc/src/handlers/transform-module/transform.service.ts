@@ -1139,7 +1139,7 @@ export class TransformService {
       }
     }
 
-    console.log(maritalStatusRes, "maritalStatusRes");
+    console.log(maritalStatusRes,insurerRes,"maritalStatusRes");
     console.log(planTypeRes, "planTypeRes");
   }
 
