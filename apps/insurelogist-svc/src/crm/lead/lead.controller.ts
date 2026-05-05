@@ -25,7 +25,7 @@ export class LeadController {
   async createLeadNew(dto: CreateLeadRequestDto) {
     const { lead, addresses, contacts } = dto;
     const meta = lead?.meta;
-    const result = await this.leadService.createLeadNew({
+    const result = await this.leadService.createLead({
       ...lead,
       addresses,
       contacts,
