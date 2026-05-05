@@ -157,7 +157,7 @@ export class LeadService {
             }
           }
         }));
-      }      
+      }
 
       return telecallers;
     } catch (error) {
@@ -166,7 +166,7 @@ export class LeadService {
   }
 
   private async getPospHierarchy(pospCode: string, token?: string) {
-    const baseUrl = process.env.POSP_API_URL;    
+    const baseUrl = process.env.POSP_API_URL;
     const url = `${baseUrl}/person-hierarchy-cluster/?code=${pospCode}`;
     try {
       const response = await lastValueFrom(
@@ -200,7 +200,7 @@ export class LeadService {
         // Use the role name directly as the key (e.g., "Reporting Manager")
         hierarchy[item.role] = member;
       }
-      
+
       return hierarchy;
     } catch (error) {
       this.logger.error(`Error fetching POSP hierarchy for ${pospCode}:`, error.message);
@@ -238,7 +238,7 @@ export class LeadService {
       return null;
     }
   }
-  
+
   private getPospUrl(pospType: string, pospId: string): string {
     const baseUrl = process.env.POSP_API_URL;
 
@@ -338,7 +338,7 @@ export class LeadService {
         this.logger.warn(`AutoAssign: No cluster manager found for POSP ${pospIdentifier}`);
         return;
       }
-      
+
 
       // 2. Get Telecallers (MOCKED FOR TESTING)
       // const telecallers = [
@@ -353,7 +353,7 @@ export class LeadService {
         this.logger.warn(`AutoAssign: No telecallers found for Cluster ${clusterLead.id}`);
         return;
       }
-      
+
       // Sort telecallers by ID to ensure a consistent sequence for round-robin
       telecallers.sort((a, b) => String(a.id).localeCompare(String(b.id)));
 
@@ -423,7 +423,7 @@ export class LeadService {
 
   private mapPosp(posps: any, pospType: string) {
     if (!posps) return null;
-    
+
 
     switch (pospType) {
       case "posp":
@@ -853,7 +853,7 @@ export class LeadService {
     }
   }
 
-  async updateLead(id: string, dto: any, meta?: any) {    
+  async updateLead(id: string, dto: any, meta?: any) {
     try {
       const existingLead = await this.repo.findFirst<any>("lead", {
         id,
@@ -872,7 +872,7 @@ export class LeadService {
         const newStatus = await this.repo.findFirst<any>("keyValueStore", {
           id: dto.statusId,
         });
-        const statusCode = newStatus?.code;        
+        const statusCode = newStatus?.code;
 
         if (statusCode === "CONVERTED") {
           if (!dto.policyNumber) {
@@ -1188,7 +1188,7 @@ export class LeadService {
         : null;
       const posp = this.mapPosp(posps, lead.pospType);
 
-      const [sourceType, status, disposition] = await Promise.all([
+      const [sourceType, status, disposition, callbackReason, notInterestedReason] = await Promise.all([
         lead.sourceTypeId
           ? this.repo.findFirst<any>("keyValueStore", {
             id: lead.sourceTypeId,
@@ -1204,6 +1204,18 @@ export class LeadService {
         lead.dispositionId
           ? this.repo.findFirst<any>("keyValueStore", {
             id: lead.dispositionId,
+            isDeleted: false,
+          })
+          : null,
+        lead.callbackReasonId
+          ? this.repo.findFirst<any>("keyValueStore", {
+            id: lead.callbackReasonId,
+            isDeleted: false,
+          })
+          : null,
+        lead.notInterestedReasonId
+          ? this.repo.findFirst<any>("keyValueStore", {
+            id: lead.notInterestedReasonId,
             isDeleted: false,
           })
           : null,
@@ -1320,30 +1332,29 @@ export class LeadService {
       });
 
       return {
-        id: lead.id,
-        firstName: lead.firstName,
-        lastName: lead.lastName,
-        dateOfBirth: lead.dateOfBirth,
-        pospId: lead.pospId,
+        ...lead,
         posp,
-        dispositionId: lead.dispositionId,
-        disposition,
-        sourceTypeId: lead.sourceTypeId,
-        statusId: lead.statusId,
-        gProductId: lead.gProductId,
-        gSubProductId: lead.gSubProductId,
-        remarks: lead.remarks,
-        isActive: lead.isActive,
-        createdAt: lead.createdAt,
-        updatedAt: lead.updatedAt,
         sourceType,
         status,
+        disposition,
+        callbackReason,
+        notInterestedReason,
         gProduct,
         gSubProduct,
         addresses,
         contacts,
         assignedToOps,
         clusterLead,
+        premiumAmount: lead.premiumAmount ? Number(lead.premiumAmount) : null,
+        nextFollowUpDate: lead.nextFollowUp ? lead.nextFollowUp.toISOString().split("T")[0] : null,
+        nextFollowUpTime: lead.nextFollowUp ? lead.nextFollowUp.toISOString().split("T")[1].substring(0, 5) : null,
+        dateOfBirth: lead.dateOfBirth ? lead.dateOfBirth.toISOString() : null,
+        statusUpdatedAt: lead.statusUpdatedAt ? lead.statusUpdatedAt.toISOString() : null,
+        assignedAt: lead.assignedAt ? lead.assignedAt.toISOString() : null,
+        lastActionedAt: lead.lastActionedAt ? lead.lastActionedAt.toISOString() : null,
+        paymentDateTime: lead.paymentDateTime ? lead.paymentDateTime.toISOString() : null,
+        createdAt: lead.createdAt ? lead.createdAt.toISOString() : null,
+        updatedAt: lead.updatedAt ? lead.updatedAt.toISOString() : null,
       };
     } catch (error) {
       console.error("Get lead failed:", error);
@@ -1511,7 +1522,7 @@ export class LeadService {
          NORMAL RESPONSE (FETCH EXTRA DATA)
       ===================================================== */
 
-        const [sourceType, status, disposition] = await Promise.all([
+        const [sourceType, status, disposition, callbackReason, notInterestedReason] = await Promise.all([
           lead.sourceTypeId
             ? this.repo.findFirst<any>("keyValueStore", {
               id: lead.sourceTypeId,
@@ -1527,6 +1538,18 @@ export class LeadService {
           lead.dispositionId
             ? this.repo.findFirst<any>("keyValueStore", {
               id: lead.dispositionId,
+              isDeleted: false,
+            })
+            : null,
+          lead.callbackReasonId
+            ? this.repo.findFirst<any>("keyValueStore", {
+              id: lead.callbackReasonId,
+              isDeleted: false,
+            })
+            : null,
+          lead.notInterestedReasonId
+            ? this.repo.findFirst<any>("keyValueStore", {
+              id: lead.notInterestedReasonId,
               isDeleted: false,
             })
             : null,
@@ -1642,6 +1665,8 @@ export class LeadService {
           sourceType,
           status,
           disposition,
+          callbackReason,
+          notInterestedReason,
           gProduct,
           gSubProduct,
           addresses: validAddresses,
@@ -1649,6 +1674,16 @@ export class LeadService {
           posp: posp,
           assignedToOps,
           clusterLead,
+          premiumAmount: lead.premiumAmount ? Number(lead.premiumAmount) : null,
+          nextFollowUpDate: lead.nextFollowUp ? lead.nextFollowUp.toISOString().split("T")[0] : null,
+          nextFollowUpTime: lead.nextFollowUp ? lead.nextFollowUp.toISOString().split("T")[1].substring(0, 5) : null,
+          dateOfBirth: lead.dateOfBirth ? lead.dateOfBirth.toISOString() : null,
+          statusUpdatedAt: lead.statusUpdatedAt ? lead.statusUpdatedAt.toISOString() : null,
+          assignedAt: lead.assignedAt ? lead.assignedAt.toISOString() : null,
+          lastActionedAt: lead.lastActionedAt ? lead.lastActionedAt.toISOString() : null,
+          paymentDateTime: lead.paymentDateTime ? lead.paymentDateTime.toISOString() : null,
+          createdAt: lead.createdAt ? lead.createdAt.toISOString() : null,
+          updatedAt: lead.updatedAt ? lead.updatedAt.toISOString() : null,
         });
       }
 

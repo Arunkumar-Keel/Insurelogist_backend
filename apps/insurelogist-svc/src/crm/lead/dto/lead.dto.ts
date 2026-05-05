@@ -25,7 +25,7 @@ export class LeadDto {
   @IsOptional() @IsString() dispositionId?: string;
   @IsOptional() @IsString() remarks?: string;
   @IsOptional() @IsBoolean() isActive?: boolean = true;
-  @IsOptional() @IsString() pospType?:string;
+  @IsOptional() @IsString() pospType?: string;
   @IsOptional() @IsString() clusterLeadId?: string;
   @IsOptional() @IsString() assignedToOpsId?: string;
   @IsOptional() @IsString() nextFollowUp?: string;
@@ -49,7 +49,7 @@ export class LeadDto {
 
 export class UpdateLeadDto extends PartialType(LeadDto) {
   @IsString()
-  id: string; 
+  id: string;
 }
 
 
