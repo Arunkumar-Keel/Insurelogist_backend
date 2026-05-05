@@ -1,6 +1,6 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { ApiProperty, PartialType } from "@nestjs/swagger";
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import {
   IsBoolean,
   IsOptional,
@@ -12,6 +12,7 @@ import {
   IsArray,
   ArrayNotEmpty,
   IsNotEmpty,
+  IsObject,
 } from "class-validator";
 
 export class CreateGeneralCoveragesDto {
@@ -118,7 +119,28 @@ export class ListGeneralCoveragesDto extends PaginationDto {
     description: "",
   })
   @IsBoolean()
-  isPreviousPolicy: boolean;
+  isPreviousPolicy?: boolean;
+
+  @ApiProperty({
+    example: {
+      sourceType: "INPUT_VALUE",
+      sourceOptionCode: "Eg_0001",
+    },
+    description: "Custom configuration (JSON)",
+    required: true,
+  })
+  @Transform(({ value }) => {
+    if (typeof value === "string") {
+      try {
+        return JSON.parse(value);
+      } catch {
+        throw new Error("mappingConfig must be valid JSON");
+      }
+    }
+    return value;
+  })
+  @IsObject()
+  config?: string;
 }
 
 export class SearchGeneralCoverageDto {

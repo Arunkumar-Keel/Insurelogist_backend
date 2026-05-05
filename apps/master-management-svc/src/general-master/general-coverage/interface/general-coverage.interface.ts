@@ -28,4 +28,5 @@ export interface GeneralCoverage {
   deletedAt?: Date | null;
   motorCategoryId: string;
   isPreviousPolicy?: boolean;
+  config?: Record<string, any>;
 }

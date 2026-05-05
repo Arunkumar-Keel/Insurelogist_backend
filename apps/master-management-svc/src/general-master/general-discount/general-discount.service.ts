@@ -225,6 +225,7 @@ export class GeneralDiscountService {
         mandatory: dto.mandatory ?? false,
         isActive: dto.isActive ?? true,
         createdBy: meta?.createdBy,
+        isPreviousPolicy: dto.isPreviousPolicy ?? false,
       });
 
       // if (product && policyType) {
@@ -402,8 +403,6 @@ export class GeneralDiscountService {
       const parsedLimit = Number(limit) > 0 ? Number(limit) : 0;
 
       const { productId, policyTypeId, ...mainFilters } = filters;
-
-      
 
       const queryOptions = buildQueryOptions({
         entityName: "discount",
@@ -919,6 +918,8 @@ export class GeneralDiscountService {
           isActive: dto.isActive ?? existing.isActive,
           updatedAt: new Date(),
           updatedBy: meta?.createdBy,
+          isPreviousPolicy:
+            dto.isPreviousPolicy ?? existing.isPreviousPolicy ?? false,
         },
       );
 
@@ -1013,8 +1014,8 @@ export class GeneralDiscountService {
         eventCategory: "DOMAIN",
       });
 
-    const rawUpdate = await this.getRawDiscountById(id)
-    return this.mapDiscount(this.normalizeDiscount(rawUpdate))
+      const rawUpdate = await this.getRawDiscountById(id);
+      return this.mapDiscount(this.normalizeDiscount(rawUpdate));
     } catch (error) {
       this.logger.error(
         {

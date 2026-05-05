@@ -1306,8 +1306,8 @@ message CreateGeneralAddonsRequest {
   repeated string productIds = 8;    
   repeated string policyTypeIds = 9; 
   RequestMetadata meta =11;
-
- string motorCategoryId =12;
+  string motorCategoryId =12;
+  optional bool isPreviousPolicy = 13;
 }
 
 message UpdateGeneralAddonsRequest {
@@ -1319,9 +1319,10 @@ optional  bool mandatory = 5;
 optional  int32 sortOrder = 6;
 optional  bool isActive = 7;
 optional  string updatedBy = 8;
- repeated string productIds = 9;    
-  repeated string policyTypeIds = 10; 
-  optional RequestMetadata meta = 11;
+repeated string productIds = 9;    
+repeated string policyTypeIds = 10; 
+optional RequestMetadata meta = 11;
+optional bool isPreviousPolicy = 12;
 }
 
 message GetGeneralAddonsRequest {
@@ -1384,6 +1385,8 @@ message GeneralAddons {
   repeated string policyTypeIds = 13;   // was: string policyTypeId
   repeated Product products = 14;       // was: Product product
   repeated PolicyType policyTypes = 15; // was: PolicyType policyType
+
+
 }
 
 message Product {
@@ -1425,6 +1428,7 @@ message CreateGeneralCoverageRequest {
   RequestMetadata meta =9;
   string motorCategoryId =12;
   optional bool isPreviousPolicy = 13;
+   optional string config = 14;
 }
 
 
@@ -1441,6 +1445,7 @@ repeated  string policyTypeIds = 9;
 optional  RequestMetadata meta =10;
 optional string motorCategoryId =12;
 optional bool isPreviousPolicy = 13;
+ optional string config = 14;
 }
 
 message GetGeneralCoverageRequest {
@@ -1493,7 +1498,7 @@ message GeneralCoverage {
   string updatedBy = 9;
   string createdAt = 10;
   string updatedAt = 11;
- string coverageTypeId = 12;       
+  string coverageTypeId = 12;       
   string productId = 13;             
   repeated string policyTypeIds = 14;         
   Product product = 15;
@@ -1551,20 +1556,22 @@ message CreateGeneralDiscountRequest {
   repeated string policyTypeIds = 8;
   RequestMetadata meta =9;
   string motorCategoryId =10;
+  optional bool isPreviousPolicy = 12;
 
 }
 
 message UpdateGeneralDiscountRequest {
- optional string id = 1;
- optional string name = 2;
- optional string description = 3;
- optional double maxLimit = 4;
- optional bool autoApply = 5;
- optional  bool mandatory = 6;
- optional bool isActive = 7;
- optional RequestMetadata meta =8;
- repeated string policyTypeIds = 9;
- optional string motorCategoryId =12;
+optional string id = 1;
+optional string name = 2;
+optional string description = 3;
+optional double maxLimit = 4;
+optional bool autoApply = 5;
+optional  bool mandatory = 6;
+optional bool isActive = 7;
+optional RequestMetadata meta =8;
+repeated string policyTypeIds = 9;
+optional string motorCategoryId =12;
+optional bool isPreviousPolicy = 13;
 
 }
 

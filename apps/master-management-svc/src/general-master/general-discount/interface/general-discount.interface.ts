@@ -13,6 +13,7 @@ export interface GeneralDiscount {
   createdAt?: Date;
   updatedAt?: Date;
   deletedAt?: Date | null;
+  isPreviousPolicy?: boolean;
 }
 
 export interface GeneralProductDiscountMap {

@@ -190,6 +190,7 @@ export class GeneralCoverageService {
         createdBy: meta?.createdBy,
         motorCategoryId: dto.motorCategoryId,
         isPreviousPolicy: dto.isPreviousPolicy,
+        config: dto.config,
       });
 
       for (const pt of policyTypes) {
@@ -597,6 +598,7 @@ export class GeneralCoverageService {
           isActive: dto.isActive ?? existing.isActive,
           updatedAt: new Date(),
           updatedBy: meta?.createdBy,
+          config: dto.config ?? existing?.config,
         },
       );
 

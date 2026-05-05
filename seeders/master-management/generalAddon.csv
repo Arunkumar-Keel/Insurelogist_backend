@@ -1,13 +1,13 @@
-id,name,description,autoApply,mandatory,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,motorCategoryId
-a8a2b9a9-ded6-4bbf-829c-7d74a4098df7,Battery Guard,Battery Guard,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f
-c0bea10a-341a-4d5f-8cc0-c7da52947d4d,Towing cover ,Towing cover ,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f
-b4521f84-8ee1-4c36-9f2f-8bcc07c9de09,NCB Protector,NCB Protector,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f
-aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6,Tyre & Rim Secure,Tyre and Rim Secure,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f
-14167dd3-748a-4473-89f7-437e91e05388,Loss of Personal Belongings ,Loss of Personal Belongings ,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f
-01180ba3-01da-4c23-813b-d18112b49303,Daily Cash Allowance,Daily Cash Allowance,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f
-67ab28e6-97c5-42c2-912c-23eb7a349388,Engine Protector,Engine Protector,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f
-7db0a527-7e6a-4a05-87c6-b36383169ec7,Consumable Cover,Consumable Cover,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f
-7c2088a4-899a-4632-b0ce-7a4bab1ba1c9,RoadSide Assistance,RoadSide Assistance,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f
-d3c324cc-909a-40cc-b41c-c9b1d25c31f6,Return To Invoice,Return To Invoice,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f
-9da02772-55cd-4ca9-8dd2-c0cb63db8b00,Key Replacement,Key Replacement,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1
-fbbb186b-60d5-4348-a744-1abb5af3e076,Zero Depreciation,Zero Depreciation,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1
+id,name,description,autoApply,mandatory,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,motorCategoryId,isPreviousPolicy
+a8a2b9a9-ded6-4bbf-829c-7d74a4098df7,Battery Guard,Battery Guard,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
+c0bea10a-341a-4d5f-8cc0-c7da52947d4d,Towing cover ,Towing cover ,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
+b4521f84-8ee1-4c36-9f2f-8bcc07c9de09,NCB Protector,NCB Protector,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
+aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6,Tyre & Rim Secure,Tyre and Rim Secure,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
+14167dd3-748a-4473-89f7-437e91e05388,Loss of Personal Belongings ,Loss of Personal Belongings ,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
+01180ba3-01da-4c23-813b-d18112b49303,Daily Cash Allowance,Daily Cash Allowance,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
+67ab28e6-97c5-42c2-912c-23eb7a349388,Engine Protector,Engine Protector,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
+7db0a527-7e6a-4a05-87c6-b36383169ec7,Consumable Cover,Consumable Cover,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
+7c2088a4-899a-4632-b0ce-7a4bab1ba1c9,RoadSide Assistance,RoadSide Assistance,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
+d3c324cc-909a-40cc-b41c-c9b1d25c31f6,Return To Invoice,Return To Invoice,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
+9da02772-55cd-4ca9-8dd2-c0cb63db8b00,Key Replacement,Key Replacement,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
+fbbb186b-60d5-4348-a744-1abb5af3e076,Zero Depreciation,Zero Depreciation,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE

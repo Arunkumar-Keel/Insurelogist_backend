@@ -7,6 +7,8 @@ export interface CoverageValue {
   mandatory: boolean;
   isActive: boolean;
   isDeleted: boolean;
+  isPreviousPolicy?: boolean;
+  config?: Record<string, any>;
 }
 
 export interface ListGeneralCoverageParams {

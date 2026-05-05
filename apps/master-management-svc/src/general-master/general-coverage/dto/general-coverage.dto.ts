@@ -13,7 +13,8 @@ export class CreateGeneralCoveragesDto {
   isActive?: boolean;
   motorCategoryId: string;
 
-  isPreviousPolicy?:boolean;
+  isPreviousPolicy?: boolean;
+  config?: Record<string, any>;
 }
 
 export class UpdateCoveragedto extends PartialType(CreateGeneralCoveragesDto) {}

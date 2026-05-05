@@ -15,7 +15,8 @@ export class CreateGeneralDiscountDto {
 
 
   iplPolicyTypeId: string;
-   motorCategoryId: string;
+  motorCategoryId: string;
+  isPreviousPolicy?:boolean;
 
  
 }
@@ -31,6 +32,6 @@ export class ListDiscountDto {
   isActive?: boolean;
   mandatory?: boolean;
   autoApply?: boolean;
- 
+  
 }
 
