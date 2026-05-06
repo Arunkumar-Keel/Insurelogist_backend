@@ -165,6 +165,49 @@ export class LeadService {
     }
   }
 
+  async getTelecallersDropdown(clusterLeadId: string, token?: string, tenantId?: string) {
+    const baseUrl = process.env.POSP_API_URL;
+    const url = `${baseUrl}/target-management/telecaller-details-cluster/${clusterLeadId}/${tenantId ? `?tenant=${tenantId}` : ""}`;
+    try {
+      const response = await lastValueFrom(
+        this.httpService.get(url, {
+          headers: token ? { Authorization: token } : undefined,
+        }),
+      );
+
+      const apiData = response?.data?.data;
+      if (!apiData) {
+        return { success: false, data: null };
+      }
+
+      const clusterManager = apiData.cluster_manager || {};
+      const telecallers = apiData.telecallers || [];
+
+      const formattedTelecallers = telecallers.map((tc: any) => ({
+        id: String(tc.id || tc.employee_id),
+        name: tc.name || tc.employee_name || 'Telecaller',
+        reportingId: tc.reporting_id ? String(tc.reporting_id) : undefined,
+      }));
+
+      return {
+        success: true,
+        data: {
+          clusterManager: {
+            employeeId: Number(clusterManager.employee_id),
+            employeeCode: clusterManager.employee_code,
+            employeeName: clusterManager.employee_name,
+          },
+          totalTelecallers: apiData.total_telecallers || formattedTelecallers.length,
+          telecallers: formattedTelecallers,
+        },
+      };
+    } catch (error) {
+      const errorMsg = error.response?.data?.message || error.message;
+      this.logger.error(`Error in getTelecallersDropdown for cluster ${clusterLeadId}:`, errorMsg);
+      return { success: false, data: null, message: errorMsg };
+    }
+  }
+
   private async getPospHierarchy(pospCode: string, token?: string, tenantId?: string) {
     const baseUrl = process.env.POSP_API_URL;
     const url = `${baseUrl}/person-hierarchy-cluster/?code=${pospCode}${tenantId ? `&tenant=${tenantId}` : ""}`;
@@ -831,6 +874,18 @@ export class LeadService {
         }
       }
 
+      let finalClusterLeadId = dto.clusterLeadId ?? existingLead.clusterLeadId;
+      let finalAssignedAt = dto.assignedAt ?? existingLead.assignedAt;
+
+      // Handle re-assignment logic
+      if (dto.assignedToOpsId) {
+        const hierarchy = await this.getTelecallerHierarchy(dto.assignedToOpsId, dto.authToken, dto.tenantId);
+        if (hierarchy?.['Cluster Manager']?.id) {
+          finalClusterLeadId = hierarchy['Cluster Manager'].id;
+        }
+        finalAssignedAt = new Date();
+      }
+
       const updatedLead = await this.repo.update(
         "lead",
         { id },
@@ -853,8 +908,8 @@ export class LeadService {
 
           // New fields
           assignedToOpsId: dto.assignedToOpsId ?? existingLead.assignedToOpsId,
-          assignedAt: dto.assignedAt ?? existingLead.assignedAt,
-          clusterLeadId: dto.clusterLeadId ?? existingLead.clusterLeadId,
+          assignedAt: finalAssignedAt,
+          clusterLeadId: finalClusterLeadId,
           lastActionedAt: new Date(),
 
           nextFollowUp: dto.nextFollowUp ? new Date(dto.nextFollowUp) : existingLead.nextFollowUp,
