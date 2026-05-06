@@ -20,6 +20,7 @@ interface InsurelogistGrpc {
   DeleteLead(data: { ids: string[] }): Observable<any>;
   GetLeadHistory(data: { id: string; meta?: Record<string, any> }): Observable<any>;
   ListLeadHistory(data: any): Observable<any>;
+  GetTelecallersDropdown(data: { clusterLeadId: string; tenantId?: string; meta?: any }): Observable<any>;
 }
 
 // ---------------------------------------------------------------------------
@@ -158,6 +159,12 @@ export class LeadService implements OnModuleInit {
   async listLeadHistory(input: any, meta?: any): Promise<any> {
     return firstValueFrom(
       this.grpcService.ListLeadHistory({ ...input, meta }),
+    );
+  }
+
+  async getTelecallersDropdown(clusterLeadId: string, tenantId?: string, meta?: any): Promise<any> {
+    return firstValueFrom(
+      this.grpcService.GetTelecallersDropdown({ clusterLeadId, tenantId, meta }),
     );
   }
 }

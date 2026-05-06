@@ -28,6 +28,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { StatusService } from '../status/status.service';
 import { StepExecutorService } from '../orchestrator-module/step-executor.service';
+import { log } from 'util';
 
 @Injectable()
 export class WorkflowStepExecutionService {
@@ -158,6 +159,7 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
       data: {
         stepStatus: result.success ? 'completed' : 'failed',
         outputData: result.outputData || undefined,
+        inputData: result.metadata?.transformedRequest || undefined,
         errorMessage: result.error?.message || null,
         completedAt: new Date(),
       },

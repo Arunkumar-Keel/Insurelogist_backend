@@ -21,6 +21,13 @@ export class InsurerAddonsController {
   return {addon : getById}
   }
 
+   @GrpcMethod('MotorInsuranceService', 'GetInsurerAddons')
+async getInsurerAddonByInsurer(payload: { gAddonId: string; gInsurerId: string }) {
+  const { gAddonId, gInsurerId } = payload;
+  const getById = await this.insurerAddonsService.getInsurerAddons(gAddonId, gInsurerId);
+  return getById;
+}
+
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerAddon')
   async updateInsurerAddons(data: { id: string , meta?: any} & UpdateAddonsDto) {
     const { id, meta, ...dto } = data;

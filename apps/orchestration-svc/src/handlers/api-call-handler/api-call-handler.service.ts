@@ -93,7 +93,7 @@ if (apiEndpoint.apiRegistryId) {
     { returnData: true },
   );
 }
-// console.log('apiRegistryDataapiRegistryData',apiRegistryData);
+console.log('apiRegistryDataapiRegistryData',apiRegistryData);
 
     // Step 4: Resolve protocol and auth type
       const protocolName = await this.resolveKeyValueName(

@@ -13,18 +13,20 @@ import { PartialType } from '@nestjs/mapped-types';
 import { RequestMetadata } from '../interface/lead.interface';
 
 export class LeadDto {
+  @IsOptional() @IsString() tenantId?: string;
   @IsString() firstName: string;
   @IsString() lastName: string;
   @IsOptional() @IsDateString() dateOfBirth?: Date;
   @IsOptional() @IsString() sourceTypeId?: string;
   @IsOptional() @IsString() pospId?: string;
+  @IsOptional() @IsString() pospCode?: string;
   @IsOptional() @IsString() statusId?: string;
   @IsString() gProductId: string;
   @IsString() gSubProductId: string;
   @IsOptional() @IsString() dispositionId?: string;
   @IsOptional() @IsString() remarks?: string;
   @IsOptional() @IsBoolean() isActive?: boolean = true;
-  @IsOptional() @IsString() pospType?:string;
+  @IsOptional() @IsString() pospType?: string;
   @IsOptional() @IsString() clusterLeadId?: string;
   @IsOptional() @IsString() assignedToOpsId?: string;
   @IsOptional() @IsString() nextFollowUp?: string;
@@ -48,7 +50,7 @@ export class LeadDto {
 
 export class UpdateLeadDto extends PartialType(LeadDto) {
   @IsString()
-  id: string; 
+  id: string;
 }
 
 

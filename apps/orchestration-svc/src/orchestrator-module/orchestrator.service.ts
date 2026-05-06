@@ -329,11 +329,15 @@ export class WorkflowOrchestratorService {
         }
       });
 
+      console.log('result.metadata?.transformedRequestresult.metadata?.transformedRequest', result.metadata?.transformedRequest);
+console.log('result.metadata?result.metadata?result.metadata?', result.metadata)
+
       await this.prisma.workflowStepInstance.update({
         where: { id: stepInstance.id },
         data: {
           stepStatus: status.id,
           outputData: result.outputData,
+          inputData: result.metadata?.transformedRequest || undefined,
           errorMessage: result.error?.message,
           completedAt: new Date()
         }

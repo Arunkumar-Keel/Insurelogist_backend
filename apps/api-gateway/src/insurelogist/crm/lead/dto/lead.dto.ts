@@ -51,6 +51,11 @@ export class RequiredMobileAndEmailValidator
 // ---------------------------------------------------------------------------
 export class CreateLeadDto {
   // ── Basic ──────────────────────────────────────────────────────────────────
+  @ApiProperty({ example: 'TENANT-001', description: 'Tenant ID' })
+  @IsOptional()
+  @IsString()
+  tenantId?: string;
+
   @ApiProperty({ example: 'Arun', description: 'Lead first name' })
   @IsString()
   firstName: string;
@@ -84,6 +89,11 @@ export class CreateLeadDto {
   @IsOptional()
   @IsString()
   pospId?: string;
+
+  @ApiPropertyOptional({ description: 'POSP Code' })
+  @IsOptional()
+  @IsString()
+  pospCode?: string;
 
   @ApiPropertyOptional({ description: 'Lead status ID (KeyValueStore)' })
   @IsOptional()
@@ -267,6 +277,11 @@ export class UpdateLeadDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  pospCode?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   statusId?: string;
 
   @ApiPropertyOptional()
@@ -434,6 +449,11 @@ export class ListLeadRequestDto extends PaginationDto {
   @IsOptional()
   @IsString()
   pospId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by POSP Code' })
+  @IsOptional()
+  @IsString()
+  pospCode?: string;
 
   @ApiPropertyOptional({ description: 'Filter by status ID' })
   @IsOptional()

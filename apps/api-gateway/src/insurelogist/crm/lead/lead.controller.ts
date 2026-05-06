@@ -126,6 +126,25 @@ export class LeadController {
     );
   }
 
+  @Get('telecallers/:clusterLeadId')
+  @ApiOperation({
+    summary: 'Get telecallers for a cluster lead',
+    description: 'Fetches the list of telecallers associated with a cluster manager employee ID.',
+  })
+  @ApiParam({ name: 'clusterLeadId', description: 'Cluster Lead Employee ID' })
+  @ApiResponse({ status: 200, description: ResponseMessages.LEAD.TELECALLERS_FETCH_SUCCESS, type: BaseResponse })
+  async getTelecallers(
+    @Param('clusterLeadId') clusterLeadId: string,
+    @Req() req: ExpressRequest,
+  ): Promise<BaseResponse<any>> {
+    const meta = extractMeta(req);
+    const result = await this.leadService.getTelecallersDropdown(clusterLeadId, undefined, meta);
+    if (!result?.success) {
+      throw ResponseFactory.badRequest(result?.message || 'Telecallers not found for this cluster');
+    }
+    return ResponseFactory.success(result.data, ResponseMessages.LEAD.TELECALLERS_FETCH_SUCCESS);
+  }
+
   // ── Update ───────────────────────────────────────────────────────────────
   @Put(':id')
   @ApiOperation({

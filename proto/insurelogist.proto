@@ -25,6 +25,7 @@ service InsurelogistService  {
   rpc ReassignLead(ReassignLeadRequest) returns (LeadResponse);
   rpc GetLeadHistory(GetRequest) returns (LeadHistoryResponse);
   rpc ListLeadHistory(ListLeadHistoryRequest) returns (ListLeadHistoryResponse);
+  rpc GetTelecallersDropdown(GetTelecallersDropdownRequest) returns (TelecallersDropdownResponse);
   rpc SendVerification (SendVerificationRequest) returns (SendVerificationResponse);
   rpc OtpVerification  (OtpVerificationRequest)  returns (Empty);
   rpc ResendOtp (ResendOtp) returns (SendVerificationResponse);
@@ -242,8 +243,21 @@ optional  string authToken = 20;
     optional double premiumAmount = 43;
     optional string insuranceCompany = 44;
     optional string paymentProofUrl = 45;
+    optional string pospCode = 46;  
+    optional HrmsUser assignedToOps = 47;
+    optional HrmsUser clusterLead = 48;
+    optional string statusUpdatedAt = 49;
+    optional ParentKeyValue callbackReason = 50;
+    optional ParentKeyValue notInterestedReason = 51;
+    optional string nextFollowUp = 52;
+    optional string tenantId = 53;
+}
 
-  
+message HrmsUser {
+  string id = 1;
+  string name = 2;
+  string email = 3;
+  string mobile = 4;
 }
 message posp{
   string id=1;
@@ -332,6 +346,7 @@ message ListLeadRequest {
   optional string assignedToOpsId = 17;
   optional string clusterLeadId = 18;
   optional bool deleted = 19;
+  optional string pospCode = 20;
 }
 
 message ListLeadResponse {
@@ -686,4 +701,34 @@ message ListLeadHistoryResponse {
   int32 page = 3;
   int32 limit = 4;
   int32 totalPages = 5;
+}
+
+message GetTelecallersDropdownRequest {
+  string clusterLeadId = 1;
+  optional string tenantId = 2;
+  RequestMetadata meta = 3;
+}
+
+message DropdownTelecaller {
+  string id = 1;
+  string name = 2;
+  optional string reportingId = 3;
+}
+
+message DropdownClusterManager {
+  int32 employeeId = 1;
+  string employeeCode = 2;
+  string employeeName = 3;
+}
+
+message TelecallersDropdownData {
+  DropdownClusterManager clusterManager = 1;
+  int32 totalTelecallers = 2;
+  repeated DropdownTelecaller telecallers = 3;
+}
+
+message TelecallersDropdownResponse {
+  bool success = 1;
+  TelecallersDropdownData data = 2;
+  optional string message = 3;
 }
