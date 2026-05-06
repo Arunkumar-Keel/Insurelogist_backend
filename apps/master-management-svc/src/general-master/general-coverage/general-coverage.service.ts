@@ -62,6 +62,9 @@ export class GeneralCoverageService {
           }
         : null,
       policyTypes: item?.policyTypes ?? [],
+
+      isSelect: item?.isSelect,
+      selectOptions: item?.selectOptions ?? [],
     };
   }
 
@@ -87,33 +90,47 @@ export class GeneralCoverageService {
     return await value;
   }
 
-  private normalizeCoverage(rawCoverage: any) {
+  private async normalizeCoverage(rawCoverage: any) {
     const mappings: any[] = rawCoverage?.productMappings ?? [];
     const firstMapping = mappings[0];
 
     let newvalue: any = null;
 
-    async ()=>{
-        console.log("inside");
-        
-    }
-
     if (rawCoverage?.config?.fieldType === "SELECT_VALUE") {
+      const item = await this.repo.findAll<any>("motorKeyValueCategory", {
+        where: {
+          code: rawCoverage?.config?.sourceOptions?.categoryCode,
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      const code = item[0]?.id;
+
+      const data = await this.repo.findAll<any>("motorKeyValueStore", {
+        where: {
+          categoryId: code,
+        },
+        select: {
+          keyName: true,
+        },
+      });
+
       newvalue = {
         isSelect: true,
-        selectOptions: [],
+        selectOptions: [...new Set(data.map((m) => m.keyName).filter(Boolean))],
       };
     } else {
       newvalue = {
         isSelect: false,
-        selectOptions: null,
+        selectOptions: [],
       };
     }
 
-    console.log(newvalue, "newvalue");
-
     return {
       ...rawCoverage,
+      ...newvalue,
       productId: firstMapping?.productId ?? null,
       product: firstMapping?.product ?? null,
       policyTypeId: [
@@ -296,9 +313,8 @@ export class GeneralCoverageService {
         );
       }
 
-      const response = this.mapCoverage(this.normalizeCoverage(coverage));
+      const response = this.mapCoverage(await this.normalizeCoverage(coverage));
 
-      console.log(response, "response");
       this.logger.info(
         { action: "GET_COVERAGE_SUCCESS", coverageId: id },
         "Coverage fetched successfully",
@@ -328,7 +344,7 @@ export class GeneralCoverageService {
           );
       }
       return response;
-    } catch (error) {
+    } catch (error: any) {
       this.logger.error(
         {
           action: "GET_COVERAGE_ERROR",
@@ -501,16 +517,23 @@ export class GeneralCoverageService {
         await this.repo.count("generalCoverage", repoQuery.where),
       ]);
 
-      console.log(items, "items");
-
       const filteredItems = items.filter(
         (coverage) =>
           coverage.productMappings && coverage.productMappings.length > 0,
       );
 
-      const responseItems = filteredItems.map((addon) =>
-        this.mapCoverage(this.normalizeCoverage(addon)),
+      // const responseItems = filteredItems.map((addon) =>
+      //   this.mapCoverage(this.normalizeCoverage(addon)),
+      // );
+
+      const responseItems = await Promise.all(
+        filteredItems.map(async (addon) =>
+          this.mapCoverage(await this.normalizeCoverage(addon)),
+        ),
       );
+
+      console.log(responseItems, "responseItems");
+
       return {
         items: responseItems,
         total: responseItems.length,
@@ -674,7 +697,11 @@ export class GeneralCoverageService {
 
       // ── 7. Re-fetch normalised coverage for consistent response ──────────────
       const rawUpdated = await this.getRawCoverageById(id);
-      const response = this.mapCoverage(this.normalizeCoverage(rawUpdated));
+      // const response = this.mapCoverage(this.normalizeCoverage(rawUpdated));
+
+      const response = this.mapCoverage(
+        await this.normalizeCoverage(rawUpdated),
+      );
 
       this.logger.info(
         {

@@ -9,6 +9,9 @@ export interface CoverageValue {
   isDeleted: boolean;
   isPreviousPolicy?: boolean;
   config?: Record<string, any>;
+
+  isSelect?: boolean;
+  selectOptions?: any[] | null
 }
 
 export interface ListGeneralCoverageParams {

@@ -39,6 +39,9 @@ export class ListCoveragedto {
   sortOrder?: "asc" | "desc";
   dropdown?: boolean;
   motorCategoryId?: string;
+
+  isSelect?: boolean;
+  selectOptions?: any[] | null;
 }
 
 export class SearchGeneralCoverageDto {
