@@ -138,4 +138,10 @@ export class LeadController {
   async listLeadHistory(payload: any) {
     return await this.leadService.listLeadHistory(payload, payload.meta);
   }
+
+  @GrpcMethod('InsurelogistService', 'GetTelecallersDropdown')
+  async getTelecallersDropdown(payload: { clusterLeadId: string; tenantId?: string; meta?: any }) {
+    const token = payload.meta?.authorization;
+    return await this.leadService.getTelecallersDropdown(payload.clusterLeadId, token, payload.tenantId);
+  }
 }
