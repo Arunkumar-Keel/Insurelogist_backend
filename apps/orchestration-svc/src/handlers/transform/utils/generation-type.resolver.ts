@@ -1186,12 +1186,17 @@ export async function resolveBySourceType(
 
         // 🔹 2. Contains match (recommended)
         if (filterConfig.matchType === "CONTAINS") {
-          return typeof actual === "string" && actual.includes(val);
+          // return typeof actual === "string" && actual.includes(val);
+
+          return typeof actual === "string" && typeof val === "string" && actual.includes(val);
         }
 
         // 🔹 3. Regex match (advanced)
         if (filterConfig.matchType === "REGEX") {
-          return typeof actual === "string" && new RegExp(val).test(actual);
+          
+          // return typeof actual === "string" && new RegExp(val).test(actual);
+
+          return typeof actual === "string" && typeof val === "string" && new RegExp(val).test(actual);
         }
 
         // 🔹 Default = EQUALS

@@ -29,7 +29,9 @@ export interface GeneralCoverage {
   motorCategoryId: string;
   isPreviousPolicy?: boolean;
   config?: Record<string, any>;
-
+  
   isSelect?: boolean;
   selectOptions?: any[] | null;
+  fieldType?:string;
+  
 }

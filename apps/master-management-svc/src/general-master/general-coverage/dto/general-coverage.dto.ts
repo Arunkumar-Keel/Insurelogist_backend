@@ -42,6 +42,8 @@ export class ListCoveragedto {
 
   isSelect?: boolean;
   selectOptions?: any[] | null;
+  isPreviousPolicy?:boolean;
+  fieldType?:string
 }
 
 export class SearchGeneralCoverageDto {

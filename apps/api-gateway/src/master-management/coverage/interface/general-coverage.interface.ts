@@ -12,6 +12,7 @@ export interface CoverageValue {
 
   isSelect?: boolean;
   selectOptions?: any[] | null
+  fieldType?:string
 }
 
 export interface ListGeneralCoverageParams {

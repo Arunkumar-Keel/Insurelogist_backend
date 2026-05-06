@@ -1506,6 +1506,8 @@ message GeneralCoverage {
 
   bool isSelect = 17;
   repeated string selectOptions = 18;
+  bool isPreviousPolicy =19;
+  string fieldType=20;
 }
 message CoverageType {
   string id = 1;

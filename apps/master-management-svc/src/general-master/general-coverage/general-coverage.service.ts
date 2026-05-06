@@ -65,6 +65,9 @@ export class GeneralCoverageService {
 
       isSelect: item?.isSelect,
       selectOptions: item?.selectOptions ?? [],
+
+      isPreviousPolicy: item?.isPreviousPolicy,
+      fieldType:item?.fieldType
     };
   }
 
@@ -120,11 +123,19 @@ export class GeneralCoverageService {
       newvalue = {
         isSelect: true,
         selectOptions: [...new Set(data.map((m) => m.keyName).filter(Boolean))],
+        fieldType: "select",
+      };
+    } else if (rawCoverage?.config?.fieldType === "INPUT_VALUE") {
+      newvalue = {
+        isSelect: false,
+        selectOptions: [],
+        fieldType: "input",
       };
     } else {
       newvalue = {
         isSelect: false,
         selectOptions: [],
+        fieldType: "checkbox",
       };
     }
 
