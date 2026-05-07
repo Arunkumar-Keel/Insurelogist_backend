@@ -23,7 +23,12 @@ export class InsurerCoverageController {
     const coverage = await this.insurerCoverageService.getInsurerCoverage(id,meta);
     return { coverage };
   }
-
+ @GrpcMethod('MotorInsuranceService', 'GetInsurerCoverages')
+  async getInsurerCoverageByInsurer(payload:  { gCoverageId: string; gInsurerId: string }) {
+  const { gCoverageId, gInsurerId } = payload;
+    const coverage = await this.insurerCoverageService.getInsurerCoverages(gCoverageId, gInsurerId);
+    return coverage ;
+  }
 @GrpcMethod('MotorInsuranceService', 'ListInsurerCoverage')
 async listInsurerCoverage(data: {
   page?: number;

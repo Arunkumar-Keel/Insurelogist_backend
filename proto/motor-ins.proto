@@ -121,12 +121,14 @@ service MotorInsuranceService {
   // Addons, Coverages, Discounts and their mappings
   rpc CreateInsurerAddon(CreateInsurerAddonRequest) returns (InsurerAddonResponse);
   rpc GetInsurerAddon(GetInsurerAddonRequest) returns (InsurerAddonResponse);
+  rpc GetInsurerAddons(GetAddonRequest) returns (InsurerAddon);
   rpc ListInsurerAddons(ListInsurerAddonsRequest) returns (ListInsurerAddonsResponse);
   rpc UpdateInsurerAddon(UpdateInsurerAddonRequest) returns (InsurerAddonResponse);
   rpc DeleteInsurerAddon(DeleteInsurerAddonsRequest) returns (Empty);
 
   rpc CreateInsurerCoverage(CreateInsurerCoverageRequest) returns (CreateInsurerCoverageResponse);
   rpc GetInsurerCoverage(GetInsurerCoverageRequest) returns (GetInsurerCoverageResponse);
+  rpc GetInsurerCoverages(GetCoverageRequest) returns (Coverage);
   rpc ListInsurerCoverage(ListInsurerCoverageRequest) returns (ListInsurerCoverageResponse);
   rpc UpdateInsurerCoverage(UpdateInsurerCoverageRequest) returns (CreateInsurerCoverageResponse);
   rpc DeleteInsurerCoverage(DeleteInsurerCoverageRequest) returns (DeleteInsurerCoverageResponse);
@@ -1194,6 +1196,9 @@ optional  string gAddonId = 2;
 }
 message GetInsurerAddonRequest { string id = 1;  RequestMetadata meta =2;
  }
+ message GetAddonRequest { string gAddonId = 1; string gInsurerId  =2;
+ }
+ message GetCoverageRequest{ string gCoverageId = 1; string gInsurerId  =2;}
 message DeleteInsurerAddonsRequest { repeated string ids = 1;  RequestMetadata meta =2;
  }
 
