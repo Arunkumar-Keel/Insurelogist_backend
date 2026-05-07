@@ -1,0 +1,3 @@
+id,gInsurerId,gDiscountId,name,code,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+e7cac5d7-f719-4533-8c2d-771c609160ce,eba73a84-bfb1-4fee-9c00-8e67d14b35d11,4b4ec97c-fef4-4ae5-95e1-ace28c487ebb,AntiTheft Device,AN_DE,TRUE,FALSE,system,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+f50d2b05-d6f2-47ed-bcc5-e8dd6e8a3a6b,eba73a84-bfb1-4fee-9c00-8e67d14b35d11,e55b1533-7baa-4965-9c3f-dc55ae78e1e8,Voluntary Deductible,VO_DE,TRUE,FALSE,system,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
