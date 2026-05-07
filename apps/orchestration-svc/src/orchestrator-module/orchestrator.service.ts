@@ -104,6 +104,12 @@ export class WorkflowOrchestratorService {
         hasInsurerOverride: !!request.insurerRegistryId
       });
 
+      // Extract entityId from workFlowInPut if missing at top level
+      if (!request.entityId && request.workFlowInPut?.entityId) {
+        request.entityId = request.workFlowInPut.entityId;
+      }
+
+
       // 1. Handle entityId generation for Quote workflows
       if (request.workflowCode?.includes('QUOTE') && !request.entityId) {
         request.entityId = uuidv4();

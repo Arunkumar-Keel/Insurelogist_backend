@@ -277,7 +277,6 @@ export class GeneralCoverageService {
 
       const response = this.mapCoverage(this.normalizeCoverage(coverage));
 
-      console.log(response, "response");
       this.logger.info(
         { action: "GET_COVERAGE_SUCCESS", coverageId: id },
         "Coverage fetched successfully",

@@ -359,6 +359,7 @@ LEAD: {
     DELETE_SUCCESS: 'Lead deleted successfully.',
     NOT_FOUND: 'Lead not found.',
     FETCH_SUCCESS: 'Lead retrieved successfully.',
+    TELECALLERS_FETCH_SUCCESS: 'Telecallers retrieved successfully.',
     ALREADY_EXISTS: 'Key Name already exists.',
 
 

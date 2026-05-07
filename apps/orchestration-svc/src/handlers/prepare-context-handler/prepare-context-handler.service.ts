@@ -42,12 +42,24 @@ export class PrepareContextHandler {
 
       // 2. Search for the source step instance
       // We look for the MOST RECENT successful step instance that matches our criteria
+      this.logger.debug(`Searching for source step: ${source.stepCode} in workflow: ${source.workflowCode || 'any'}`, {
+        entityId,
+        instanceKey
+      });
+
       const sourceStepInstance = await this.prisma.workflowStepInstance.findFirst({
         where: {
-          instanceKey: instanceKey || undefined,
           stepStatus: "completed",
+          // Use OR to find by either instanceKey column OR entityId column (now populated)
+          OR: [
+            { instanceKey: instanceKey || undefined },
+            {
+              workflowInstance: {
+                entityId: entityId,
+              }
+            }
+          ].filter(q => q.instanceKey !== undefined || q.workflowInstance?.entityId !== undefined),
           workflowInstance: {
-            entityId: entityId,
             workflowDefinition: source.workflowCode ? {
               code: source.workflowCode
             } : undefined,
@@ -73,9 +85,15 @@ export class PrepareContextHandler {
           sourceConfig: source
         });
         
-        // If mandatory, we should fail, but often we might want to continue with empty context
+        // If mandatory, we should fail
         if (config.mandatory === true) {
-           throw new Error(`Mandatory source context not found for ${source.workflowCode || 'any'} : ${source.stepCode || 'any'}`);
+           return {
+             success: false,
+             error: {
+               code: "SOURCE_CONTEXT_NOT_FOUND",
+               message: `Mandatory source context not found for ${source.workflowCode || 'any'} : ${source.stepCode || 'any'}`
+             }
+           };
         }
 
         return {
@@ -86,36 +104,58 @@ export class PrepareContextHandler {
       }
 
       // 3. Extract and map data
-      const sourceData = source.sourceType === "input" 
-        ? (sourceStepInstance.inputData as Record<string, any>)
-        : (sourceStepInstance.outputData as Record<string, any>);
+      let sourceDataRaw = source.sourceType === "input" 
+        ? sourceStepInstance.inputData 
+        : sourceStepInstance.outputData;
 
-      if (!sourceData) {
+      if (!sourceDataRaw) {
         throw new Error(`Target data (type: ${source.sourceType || 'output'}) is empty in source step instance`);
       }
 
+      // Ensure sourceData is an object
+      let sourceData: Record<string, any>;
+      if (typeof sourceDataRaw === 'string') {
+        try {
+          sourceData = JSON.parse(sourceDataRaw);
+        } catch (e) {
+          this.logger.warn("Source data is a string but not valid JSON; using as-is if object-like", { sourceDataRaw });
+          sourceData = sourceDataRaw as any;
+        }
+      } else {
+        sourceData = sourceDataRaw as Record<string, any>;
+      }
+
       const preparedContext = { ...workFlowInPut };
+      let mappedCount = 0;
 
       if (mappings && Array.isArray(mappings)) {
         for (const mapping of mappings) {
           const { from, to } = mapping;
           const value = this.getValueByPath(sourceData, from);
+          
           if (value !== undefined) {
             this.setValueByPath(preparedContext, to, value);
+            mappedCount++;
+          } else {
+            this.logger.debug(`Mapping field not found in source: ${from}`, { stepCode: workflowStep.stepCode });
           }
         }
-      } else {
-        // If no specific mappings, we might want to merge the entire object?
-        // Risky, better to require mappings or have a "mergeAll" flag
-        if (config.mergeAll === true) {
-          Object.assign(preparedContext, sourceData);
-        }
+      } else if (config.mergeAll === true) {
+        Object.assign(preparedContext, sourceData);
+        mappedCount = Object.keys(sourceData).length;
       }
 
       this.logger.log("Context prepared successfully", {
         stepCode: workflowStep.stepCode,
-        mappedFieldsCount: mappings?.length || 0
+        mappedFieldsCount: mappedCount,
+        sourceInstanceId: sourceStepInstance.id
       });
+
+      // Persist the prepared context back to the workflow instance record for downstream observability
+      await this.prisma.workflowInstance.update({
+        where: { id: workflowStepInstance.workflowInstanceId },
+        data: { contextData: preparedContext as any }
+      }).catch(err => this.logger.warn(`Failed to persist context to database: ${err.message}`));
 
       return {
         success: true,
@@ -123,14 +163,16 @@ export class PrepareContextHandler {
         metadata: {
           duration: Date.now() - startTime,
           sourceWorkflowInstanceId: sourceStepInstance.workflowInstanceId,
-          sourceStepInstanceId: sourceStepInstance.id
+          sourceStepInstanceId: sourceStepInstance.id,
+          mappedFieldsCount: mappedCount
         }
       };
 
     } catch (error) {
       this.logger.error("Context preparation failed", {
         stepCode: workflowStep.stepCode,
-        error: error.message
+        error: error.message,
+        stack: error.stack
       });
 
       return {

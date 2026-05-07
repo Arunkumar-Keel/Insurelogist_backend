@@ -25,7 +25,7 @@ export class LeadController {
   async createLeadNew(dto: CreateLeadRequestDto) {
     const { lead, addresses, contacts } = dto;
     const meta = lead?.meta;
-    const result = await this.leadService.createLeadNew({
+    const result = await this.leadService.createLead({
       ...lead,
       addresses,
       contacts,
@@ -137,5 +137,11 @@ export class LeadController {
   @GrpcMethod('InsurelogistService', 'ListLeadHistory')
   async listLeadHistory(payload: any) {
     return await this.leadService.listLeadHistory(payload, payload.meta);
+  }
+
+  @GrpcMethod('InsurelogistService', 'GetTelecallersDropdown')
+  async getTelecallersDropdown(payload: { clusterLeadId: string; tenantId?: string; meta?: any }) {
+    const token = payload.meta?.authorization;
+    return await this.leadService.getTelecallersDropdown(payload.clusterLeadId, token, payload.tenantId);
   }
 }
