@@ -1895,3 +1895,54 @@ c6f23b91-c33e-4cf4-a091-d3883c307307,CHOLA_FHS_QUOTE ,286e0c4f-47b5-41e6-a841-d7
     }
   ]
 }","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+e05f7005-2a57-4083-b4c2-4e9cfc6ac255,GHI Kyc Document upload,286e0c4f-47b5-41e6-a841-d780cf7c1edd,18bce86c-8fe9-4413-ac40-3fb55d7a60a4,"""1.0""","{
+  ""type"": ""object"",
+  ""title"": ""KYC_REQUEST"",
+  ""required"": [
+    ""base64Content"",
+    ""fileName"",
+    ""documentType"",
+    ""proposalNumber"",
+    ""eventCode"",
+    ""uploadedBy""
+  ],
+  ""properties"": {
+    ""base64Content"": {
+      ""type"": ""string"",
+      ""description"": ""Base64 encoded string of the document content""
+    },
+    ""fileName"": {
+      ""type"": ""string"",
+      ""description"": ""The name of the file including its extension (e.g., ProposalForm.pdf)""
+    },
+    ""documentType"": {
+      ""type"": ""string"",
+      ""description"": ""The category of the document (e.g., CKYC Form)""
+    },
+    ""documentSubType"": {
+      ""type"": ""string"",
+      ""description"": ""Specific sub-category of the document""
+    },
+    ""policyNumber"": {
+      ""type"": ""string"",
+      ""description"": ""The policy number if already generated""
+    },
+    ""proposalNumber"": {
+      ""type"": ""string"",
+      ""description"": ""The unique proposal number (e.g., Q11250000034527)""
+    },
+    ""partyCode"": {
+      ""type"": ""string"",
+      ""description"": ""The unique code for the party/customer""
+    },
+    ""eventCode"": {
+      ""type"": ""string"",
+      ""description"": ""The workflow event code (e.g., CHASER)""
+    },
+    ""uploadedBy"": {
+      ""type"": ""string"",
+      ""description"": ""Source or user ID performing the upload (e.g., SLLRPORT)""
+    }
+  },
+  ""additionalProperties"": false
+}","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
