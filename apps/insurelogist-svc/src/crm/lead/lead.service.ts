@@ -1,5 +1,5 @@
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { PrismaService } from "../../prisma-service/prisma.service";
 import { ResponseFactory } from "@app/shared";
 import { KeyValueStore } from "../key-value-store/interface/key-value-store.interface";
@@ -9,17 +9,279 @@ import { HttpService } from "@nestjs/axios";
 import { lastValueFrom } from "rxjs";
 import { safe } from "@app/shared/utils/safe-execute";
 
+import { NotificationService } from "../../notification/notification.service";
+import { KeyValueCode } from "@app/shared";
+import { RedisService } from "@app/shared/redis/redis.service";
+import { ConfigService } from "@nestjs/config";
+
 @Injectable()
 export class LeadService {
   private readonly repo: RepositoryService;
+  private readonly logger = new Logger(LeadService.name);
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly httpService: HttpService,
+    private readonly notificationService: NotificationService,
+    private readonly redisService: RedisService,
+    private readonly configService: ConfigService,
   ) {
     this.repo = new RepositoryService(prisma);
   }
+
+  public async getHrmsUserDetail(employeeId: string) {
+    if (!employeeId) return null;
+    try {
+      const cacheKey = `hrms_user:${employeeId}`;
+      let cached: string | null = null;
+      try {
+        cached = await this.redisService.get(cacheKey);
+      } catch (redisError) {
+        this.logger.warn(`Redis get failed for ${cacheKey}, proceeding without cache. Error: ${redisError?.message}`);
+      }
+
+      if (cached) {
+        return JSON.parse(cached);
+      }
+
+      const hrmsUrl = this.configService.get("HRMS_API_URL") || ""
+      const query = `
+        query getUserDetail($id: String!) {
+          userDetail(Id: $id) {
+            id
+            firstName
+            lastName
+            isActive
+            email    
+            contactNumber
+            emergencyContact    
+            empid
+            role {
+              id
+              description
+              role
+            }
+            officialMail
+          }
+        }
+      `;
+
+      const response = await lastValueFrom(
+        this.httpService.post(hrmsUrl, {
+          query,
+          variables: { id: String(employeeId) }
+        })
+      );
+
+
+
+      const userDetail = response?.data?.data?.userDetail;
+      if (userDetail) {
+        const result = {
+          id: userDetail.id,
+          name: `${userDetail.firstName || ""} ${userDetail.lastName || ""}`.trim(),
+          email: userDetail.email,
+          mobile: userDetail.contactNumber,
+        };
+        try {
+          await this.redisService.set(cacheKey, JSON.stringify(result), 3600); // cache for 1 hour
+        } catch (redisError) {
+          this.logger.warn(`Redis set failed for ${cacheKey}. Error: ${redisError?.message}`);
+        }
+        return result;
+      }
+      return null;
+    } catch (error) {
+      this.logger.error(`Error fetching HRMS user detail for ${employeeId}:`, error);
+      return null;
+    }
+  }
+
+  private async getClusterManager(pospCode: string, token?: string, tenantId?: string) {
+    const baseUrl = process.env.POSP_API_URL;
+    // User requested to use person-hierarchy-cluster/?code=
+    const url = `${baseUrl}/person-hierarchy-cluster/?code=${pospCode}${tenantId ? `&tenant=${tenantId}` : ""}`;
+    try {
+      const response = await lastValueFrom(
+        this.httpService.get(url, {
+          headers: token ? { Authorization: token } : undefined,
+        }),
+      );
+
+      const hierarchy = response?.data?.data?.hierarchy || [];
+      const clusterManager = hierarchy.find((h: any) => h.role === 'Cluster Manager');
+
+      if (clusterManager) {
+        const hrmsDetail = await this.getHrmsUserDetail(String(clusterManager.employee_id));
+        return {
+          id: String(clusterManager.employee_id),
+          name: clusterManager.employee_name,
+          email: hrmsDetail?.email || '',
+          mobile: hrmsDetail?.mobile || ''
+        };
+      }
+      return null;
+    } catch (error) {
+      this.logger.error(`Error fetching cluster manager for ${pospCode}:`, error?.message);
+      return null;
+    }
+  }
+
+  private async getTelecallers(clusterLeadId: string, token?: string, tenantId?: string) {
+    const baseUrl = process.env.POSP_API_URL;
+    const url = `${baseUrl}/target-management/telecaller-details-cluster/${clusterLeadId}/${tenantId ? `?tenant=${tenantId}` : ""}`;
+    try {
+      const response = await lastValueFrom(
+        this.httpService.get(url, {
+          headers: token ? { Authorization: token } : undefined,
+        }),
+      );
+      // The API returns an object in data, and the array is inside the "telecallers" property
+      const telecallers = response?.data?.data?.telecallers ?? [];
+
+      if (Array.isArray(telecallers)) {
+        await Promise.all(telecallers.map(async (tc: any) => {
+          const hrmsId = tc.id || tc.employee_id;
+
+          // Set the "id" property explicitly because autoAssignLead relies on it 
+          // (your JSON only has "employee_id")
+          if (hrmsId) {
+            tc.id = String(hrmsId);
+            tc.name = tc.name || tc.employee_name || 'Telecaller';
+
+            const hrmsDetail = await this.getHrmsUserDetail(String(hrmsId));
+            if (hrmsDetail) {
+              tc.email = hrmsDetail.email || tc.email;
+              tc.mobile = hrmsDetail.mobile || tc.mobile;
+            }
+          }
+        }));
+      }
+
+      return telecallers;
+    } catch (error) {
+      return [];
+    }
+  }
+
+  async getTelecallersDropdown(clusterLeadId: string, token?: string, tenantId?: string) {
+    const baseUrl = process.env.POSP_API_URL;
+    const url = `${baseUrl}/target-management/telecaller-details-cluster/${clusterLeadId}/${tenantId ? `?tenant=${tenantId}` : ""}`;
+    try {
+      const response = await lastValueFrom(
+        this.httpService.get(url, {
+          headers: token ? { Authorization: token } : undefined,
+        }),
+      );
+
+      const apiData = response?.data?.data;
+      if (!apiData) {
+        return { success: false, data: null };
+      }
+
+      const clusterManager = apiData.cluster_manager || {};
+      const telecallers = apiData.telecallers || [];
+
+      const formattedTelecallers = telecallers.map((tc: any) => ({
+        id: String(tc.id || tc.employee_id),
+        name: tc.name || tc.employee_name || 'Telecaller',
+        reportingId: tc.reporting_id ? String(tc.reporting_id) : undefined,
+      }));
+
+      return {
+        success: true,
+        data: {
+          clusterManager: {
+            employeeId: Number(clusterManager.employee_id),
+            employeeCode: clusterManager.employee_code,
+            employeeName: clusterManager.employee_name,
+          },
+          totalTelecallers: apiData.total_telecallers || formattedTelecallers.length,
+          telecallers: formattedTelecallers,
+        },
+      };
+    } catch (error) {
+      const errorMsg = error.response?.data?.message || error.message;
+      this.logger.error(`Error in getTelecallersDropdown for cluster ${clusterLeadId}:`, errorMsg);
+      return { success: false, data: null, message: errorMsg };
+    }
+  }
+
+  private async getPospHierarchy(pospCode: string, token?: string, tenantId?: string) {
+    const baseUrl = process.env.POSP_API_URL;
+    const url = `${baseUrl}/person-hierarchy-cluster/?code=${pospCode}${tenantId ? `&tenant=${tenantId}` : ""}`;
+    try {
+      const response = await lastValueFrom(
+        this.httpService.get(url, {
+          headers: token ? { Authorization: token } : undefined,
+        }),
+      );
+      const data = response?.data?.data;
+      if (!data) return null;
+
+      const path = data.hierarchy_path || [];
+      const hierarchy: any = {};
+
+      for (const item of path) {
+        const hrmsId = item.employee_id;
+        const member: any = {
+          id: String(hrmsId),
+          name: item.employee_name,
+          employee_id: hrmsId,
+          role: item.role,
+          email: '',
+          mobile: '',
+        };
+
+        const hrmsDetail = await this.getHrmsUserDetail(String(hrmsId));
+        if (hrmsDetail) {
+          member.email = hrmsDetail.email || '';
+          member.mobile = hrmsDetail.contactNumber || '';
+        }
+
+        // Use the role name directly as the key (e.g., "Reporting Manager")
+        hierarchy[item.role] = member;
+      }
+
+      return hierarchy;
+    } catch (error) {
+      this.logger.error(`Error fetching POSP hierarchy for ${pospCode}:`, error.message);
+      return null;
+    }
+  }
+
+  private async getTelecallerHierarchy(telecallerId: string, token?: string, tenantId?: string) {
+    if (!telecallerId) return null;
+    const baseUrl = this.configService.get("POSP_API_URL");
+    const url = `${baseUrl}/target-management/cluster-details-telecaller/${telecallerId}/${tenantId ? `?tenant=${tenantId}` : ""}`;
+    try {
+      const response = await lastValueFrom(
+        this.httpService.get(url, {
+          headers: token ? { Authorization: token } : undefined,
+        }),
+      );
+      const data = response?.data?.data;
+      if (!data || !data.hierarchy_path) return null;
+
+      const hierarchy: any = {};
+      for (const item of data.hierarchy_path) {
+        const hrmsDetail = await this.getHrmsUserDetail(String(item.employee_id));
+        const member: any = {
+          id: String(item.employee_id),
+          name: item.employee_name,
+          email: hrmsDetail?.email || '',
+          mobile: hrmsDetail?.mobile || '',
+        };
+        hierarchy[item.role] = member;
+      }
+      return hierarchy;
+    } catch (error) {
+      this.logger.error(`Error fetching telecaller hierarchy for ${telecallerId}:`, error.message);
+      return null;
+    }
+  }
+
   private getPospUrl(pospType: string, pospId: string): string {
     const baseUrl = process.env.POSP_API_URL;
 
@@ -102,10 +364,109 @@ export class LeadService {
   //   };
   // }
 
+
+
+  async autoAssignLead(leadId: string, token?: string, tenantId?: string) {
+    try {
+      const lead = await this.prisma.lead.findUnique({
+        where: { id: leadId },
+      });
+      if (!lead || (!lead.pospId && !lead.pospCode)) return;
+
+      const pospIdentifier = lead.pospCode || lead.pospId;
+      if (!pospIdentifier) return;
+
+      const clusterLead = await this.getClusterManager(pospIdentifier, token, tenantId);
+      if (!clusterLead) {
+        this.logger.warn(`AutoAssign: No cluster manager found for POSP ${pospIdentifier}`);
+        return;
+      }
+
+
+      // 2. Get Telecallers (MOCKED FOR TESTING)
+      // const telecallers = [
+      //   { id: 'TC_001', name: 'Telecaller Alpha', email: 'alpha@example.com' },
+      //   { id: 'TC_002', name: 'Telecaller Beta', email: 'beta@example.com' },
+      //   { id: 'TC_003', name: 'Telecaller Gamma', email: 'gamma@example.com' },
+      //   { id: 'TC_004', name: 'Telecaller Delta', email: 'delta@example.com' },
+      //   { id: 'TC_005', name: 'Telecaller Epsilon', email: 'epsilon@example.com' },
+      // ];      
+      const telecallers = await this.getTelecallers(clusterLead.id, token, tenantId);
+      if (!telecallers || telecallers.length === 0) {
+        this.logger.warn(`AutoAssign: No telecallers found for Cluster ${clusterLead.id}`);
+        return;
+      }
+
+      // Sort telecallers by ID to ensure a consistent sequence for round-robin
+      telecallers.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+
+      // 3. Round-robin logic: Find the last assigned lead in this cluster
+      const lastAssignedLead = await this.prisma.lead.findFirst({
+        where: {
+          clusterLeadId: clusterLead.id,
+          assignedToOpsId: { not: null },
+        },
+        orderBy: { assignedAt: "desc" },
+      });
+
+      let nextAssigneeIndex = 0;
+      if (lastAssignedLead) {
+        const lastIndex = telecallers.findIndex(
+          (t) => String(t.id) === lastAssignedLead.assignedToOpsId,
+        );
+        // If last assignee is found, move to next (modulo length). If not found, start from 0.
+        nextAssigneeIndex = lastIndex !== -1 ? (lastIndex + 1) % telecallers.length : 0;
+      }
+
+      const assignee = telecallers[nextAssigneeIndex];
+
+      // 4. Update lead with assignment details
+      await this.prisma.lead.update({
+        where: { id: leadId },
+        data: {
+          clusterLeadId: clusterLead.id,
+          assignedToOpsId: String(assignee.id),
+          assignedAt: new Date(),
+          lastActionedAt: new Date(),
+        },
+      });
+
+      this.logger.log(
+        `AutoAssign: Lead ${leadId} assigned to Telecaller ${assignee.id} (Index ${nextAssigneeIndex}/${telecallers.length}) in Cluster ${clusterLead.id}`,
+      );
+
+      // 5. Send notification
+      await this.notificationService.sendLeadAssignmentNotification(
+        lead,
+        assignee,
+        clusterLead,
+      );
+    } catch (error) {
+      this.logger.error(`AutoAssign failed for lead ${leadId}: ${error.message}`);
+    }
+  }
+
+  private async logLeadHistory(
+    leadId: string,
+    oldStatusId: string | null,
+    newStatusId: string,
+    updatedBy: string | null,
+    remarks?: string,
+  ) {
+    await this.prisma.leadHistory.create({
+      data: {
+        leadId,
+        previousStatusId: oldStatusId,
+        newStatusId,
+        updatedBy,
+        remarks,
+      },
+    });
+  }
+
   private mapPosp(posps: any, pospType: string) {
     if (!posps) return null;
 
-    // console.log("Mapping POSP:", posps, pospType);
 
     switch (pospType) {
       case "posp":
@@ -148,10 +509,12 @@ export class LeadService {
 
   async createLead(dto: any, meta?: any) {
     try {
+
+      console.log(dto, "dhfdgf")
       // if (dto.pospId) {
       //   await this.validatePospId(dto.pospId, dto.authToken);
       // }
-      if (dto.pospId && dto.pospType) {
+      if (dto.pospId && dto.pospType && dto.authToken) {
         await this.validatePospId(dto.pospId, dto.pospType, dto.authToken);
       }
       let statusId = dto.statusId;
@@ -159,7 +522,7 @@ export class LeadService {
 
       if (!sourceTypeId) {
         const qrKv = await this.repo.findFirst<KeyValueStore>("keyValueStore", {
-          code: "QR",
+          code: KeyValueCode.QR,
           isDeleted: false,
         });
         if (!qrKv) {
@@ -171,7 +534,7 @@ export class LeadService {
       if (!statusId) {
         const statusKv = await this.repo.findFirst<KeyValueStore>(
           "keyValueStore",
-          { code: "NEW", isDeleted: false },
+          { code: KeyValueCode.FRESH, isDeleted: false },
         );
         if (!statusKv) {
           return ResponseFactory.notFound("Default Status key value not found");
@@ -264,11 +627,10 @@ export class LeadService {
       const lead = await this.repo.create<{ id: string }, any>("lead", {
         firstName: dto.firstName,
         lastName: dto.lastName,
-        dateOfBirth: dto.dateOfBirth
-          ? new Date(`${dto.dateOfBirth}T00:00:00.000Z`)
-          : null,
+        dateOfBirth: dto.dateOfBirth ? new Date(dto.dateOfBirth) : null,
         sourceTypeId,
         pospId: dto.pospId,
+        pospCode: dto.pospCode || dto.pospId,
         pospType: dto.pospType,
         statusId,
         gProductId: dto.gProductId,
@@ -278,6 +640,9 @@ export class LeadService {
         isActive: dto.isActive ?? true,
         createdBy: meta?.createdBy,
       });
+
+      // Auto-assignment
+      await this.autoAssignLead(lead.id, dto.authToken, dto.tenantId);
 
       let entity = await this.repo.findFirst<any>("entityType", {
         name: "Lead",
@@ -347,184 +712,6 @@ export class LeadService {
     }
   }
 
-  async createLeadNew(dto: any, meta?: any) {
-    try {
-      let statusId = dto.statusId;
-      let sourceTypeId = dto.sourceTypeId;
-
-      if (!sourceTypeId) {
-        const qrKv = await this.repo.findFirst<KeyValueStore>("keyValueStore", {
-          code: "QR",
-          isDeleted: false,
-        });
-        if (!qrKv) {
-          return ResponseFactory.notFound("Default QR key value not found");
-        }
-        sourceTypeId = qrKv.id;
-      }
-
-      if (!statusId) {
-        const statusKv = await this.repo.findFirst<KeyValueStore>(
-          "keyValueStore",
-          { code: "NEW", isDeleted: false },
-        );
-        if (!statusKv) {
-          return ResponseFactory.notFound("Default Status key value not found");
-        }
-        statusId = statusKv.id;
-      }
-
-      const [disposition, status, sourceType] = await Promise.all([
-        this.repo.findFirst<KeyValueStore>("keyValueStore", {
-          id: dto.dispositionId,
-        }),
-        this.repo.findFirst<KeyValueStore>("keyValueStore", { id: statusId }),
-        this.repo.findFirst<KeyValueStore>("keyValueStore", {
-          id: sourceTypeId,
-        }),
-      ]);
-
-      if (!disposition)
-        return ResponseFactory.notFound("Disposition not found");
-      if (!status) return ResponseFactory.notFound("Status not found");
-      if (!sourceType) return ResponseFactory.notFound("SourceType not found");
-
-      if (dto.gProductId) {
-        await this.grpcValidator.verify(
-          "masters",
-          "GetGeneralKeyValueStore",
-          { id: dto.gProductId },
-          "general Key Value Store",
-          { returnData: false },
-        );
-      }
-
-      if (dto.gSubProductId) {
-        await this.grpcValidator.verify(
-          "masters",
-          "GetGeneralKeyValueStore",
-          { id: dto.gSubProductId },
-          "general Key Value Store",
-          { returnData: false },
-        );
-      }
-
-      if (dto.addresses && dto.addresses.length > 0) {
-        for (const addr of dto.addresses) {
-          const checks: Promise<any>[] = [];
-
-          if (addr.gCityId) {
-            checks.push(
-              this.grpcValidator.verify(
-                "masters",
-                "GetGeneralCity",
-                { id: addr.gCityId },
-                "general city",
-                { returnData: false },
-              ),
-            );
-          }
-
-          if (addr.gPincodeId) {
-            checks.push(
-              this.grpcValidator.verify(
-                "masters",
-                "GetGeneralPincode",
-                { id: addr.gPincodeId },
-                "general pincode",
-                { returnData: false },
-              ),
-            );
-          }
-
-          await Promise.all(checks);
-        }
-      }
-
-      const lead = await this.repo.create<{ id: string }, any>("lead", {
-        firstName: dto.firstName,
-        lastName: dto.lastName,
-        dateOfBirth: dto.dateOfBirth
-          ? new Date(`${dto.dateOfBirth}T00:00:00.000Z`)
-          : null,
-        sourceTypeId,
-        pospId: dto.pospId,
-        pospType: dto.pospType,
-        statusId,
-        gProductId: dto.gProductId,
-        gSubProductId: dto.gSubProductId,
-        dispositionId: dto.dispositionId ?? null,
-        remarks: dto.remarks ?? null,
-        isActive: dto.isActive ?? true,
-        createdBy: meta?.createdBy,
-      });
-
-      let entity = await this.repo.findFirst<any>("entityType", {
-        name: "Lead",
-      });
-      if (!entity) {
-        entity = await this.repo.create<any, any>("entityType", {
-          name: "Lead",
-          code: "Lead",
-          description: "Lead entity",
-          isActive: true,
-        });
-      }
-      const entityTypeId: string = entity.id;
-
-      let addressResults: any[] = [];
-      if (dto.addresses && dto.addresses.length > 0) {
-        for (const addr of dto.addresses) {
-          const result = await this.repo.create<{ id: string }, any>(
-            "address",
-            {
-              addressLine1: addr.addressLine1,
-              addressLine2: addr.addressLine2 ?? null,
-              landmark: addr.landmark ?? null,
-              gPincodeId: addr.gPincodeId,
-              gCityId: addr.gCityId,
-              latitude: parseFloat(addr.latitude),
-              longitude: parseFloat(addr.longitude),
-              createdBy: meta?.createdBy,
-            },
-          );
-
-          await this.repo.create("addressMapping", {
-            addressId: result.id,
-            entityId: lead.id,
-            entityTypeId: entityTypeId,
-            createdBy: meta?.createdBy,
-          });
-
-          addressResults.push(result);
-        }
-      }
-      let contacts: any[] = [];
-      if (dto.contacts && dto.contacts.length > 0) {
-        contacts = dto.contacts.map((c) => ({
-          entityTypeId,
-          entityId: lead.id,
-          value: c.value,
-          contactType: c.contactType,
-          primary: c.primary ?? false,
-          isActive: c.isActive ?? true,
-          createdBy: meta?.createdBy,
-        }));
-
-        await this.repo.createMany("contact", contacts);
-      }
-
-      return {
-        ...lead,
-        sourceType,
-        status,
-        contacts,
-      };
-    } catch (error) {
-      console.error("Lead creation failed:", error);
-      throw error;
-    }
-  }
 
   async updateLead(id: string, dto: any, meta?: any) {
     try {
@@ -533,6 +720,91 @@ export class LeadService {
         isDeleted: false,
       });
       if (!existingLead) return ResponseFactory.notFound("Lead not found");
+
+      // 1. Status specific validations
+      if (dto.statusId && dto.statusId !== existingLead.statusId) {
+        if (existingLead.isConverted) {
+          throw ResponseFactory.badRequest(
+            "Status cannot be changed once lead is Converted",
+          );
+        }
+
+        const newStatus = await this.repo.findFirst<any>("keyValueStore", {
+          id: dto.statusId,
+        });
+        const statusCode = newStatus?.code;
+
+        if (statusCode === "CONVERTED") {
+          if (!dto.policyNumber) {
+            throw ResponseFactory.badRequest("Policy Number is required for Converted status");
+          }
+          // Check for duplicate policy number
+          const duplicatePolicy = await this.prisma.lead.findFirst({
+            where: { policyNumber: dto.policyNumber, id: { not: id } },
+          });
+          if (duplicatePolicy) {
+            throw ResponseFactory.badRequest("Policy Number already exists in the system");
+          }
+          dto.isConverted = true;
+        }
+
+        if (statusCode === "CALL_BACK") {
+          if (!dto.nextFollowUp || !dto.callbackReasonId) {
+            throw ResponseFactory.badRequest("Follow-up date-time and reason are required for Call Back status");
+          }
+        }
+
+        if (statusCode === "NOT_INTERESTED") {
+          if (!dto.notInterestedReasonId) {
+            throw ResponseFactory.badRequest("Reason is required for Not Interested status");
+          }
+        }
+
+        if (statusCode === "MEET_IN_PERSON") {
+          // Auto assign based on telecaller's hierarchy: Reporting Manager -> Area Manager -> Cluster Manager
+          const telecallerId = existingLead.assignedToOpsId;
+          if (!telecallerId) {
+            throw ResponseFactory.badRequest("Lead must be assigned to a telecaller");
+          }
+
+          const hierarchy = await this.getTelecallerHierarchy(telecallerId, dto.authToken);
+
+          let assigneeId = null;
+
+          if (hierarchy?.['Reporting Manager']?.id) assigneeId = hierarchy['Reporting Manager'].id;
+          else if (hierarchy?.['Area Manager']?.id) assigneeId = hierarchy['Area Manager'].id;
+          else if (hierarchy?.['Cluster Manager']?.id) assigneeId = hierarchy['Cluster Manager'].id;
+
+          if (assigneeId) {
+            dto.assignedToOpsId = String(assigneeId);
+            dto.assignedAt = new Date();
+            // Notification
+            const manager = hierarchy?.['Reporting Manager'] || hierarchy?.['Area Manager'] || hierarchy?.['Cluster Manager'];
+            await this.notificationService.sendMeetingNotification(existingLead, manager);
+          }
+        }
+
+        if (statusCode === "QUOTE_SHARED") {
+          if (!dto.quoteDocumentUrl) {
+            throw ResponseFactory.badRequest("Quote Document is required for Quote Shared status");
+          }
+        }
+
+        if (statusCode === "PAYMENT_RECEIVED") {
+          if (!dto.paymentMode || !dto.transactionRefNo || !dto.paymentDateTime || !dto.premiumAmount || !dto.insuranceCompany) {
+            throw ResponseFactory.badRequest("Payment details (mode, ref, date, amount, company) are required for Payment Received status");
+          }
+        }
+
+        // Log history
+        await this.logLeadHistory(
+          id,
+          existingLead.statusId,
+          dto.statusId,
+          meta?.createdBy,
+          dto.remarks,
+        );
+      }
 
       // if (dto.pospId) await this.validatePospId(dto.pospId, dto.authToken);
       const finalPospId = dto.pospId ?? existingLead.pospId;
@@ -602,6 +874,18 @@ export class LeadService {
         }
       }
 
+      let finalClusterLeadId = dto.clusterLeadId ?? existingLead.clusterLeadId;
+      let finalAssignedAt = dto.assignedAt ?? existingLead.assignedAt;
+
+      // Handle re-assignment logic
+      if (dto.assignedToOpsId) {
+        const hierarchy = await this.getTelecallerHierarchy(dto.assignedToOpsId, dto.authToken, dto.tenantId);
+        if (hierarchy?.['Cluster Manager']?.id) {
+          finalClusterLeadId = hierarchy['Cluster Manager'].id;
+        }
+        finalAssignedAt = new Date();
+      }
+
       const updatedLead = await this.repo.update(
         "lead",
         { id },
@@ -609,10 +893,11 @@ export class LeadService {
           firstName: dto.firstName ?? existingLead.firstName,
           lastName: dto.lastName ?? existingLead.lastName,
           dateOfBirth: dto.dateOfBirth
-            ? new Date(`${dto.dateOfBirth}T00:00:00.000Z`)
+            ? new Date(dto.dateOfBirth)
             : existingLead.dateOfBirth,
           sourceTypeId: dto.sourceTypeId ?? existingLead.sourceTypeId,
           pospId: dto.pospId ?? existingLead.pospId,
+          pospCode: dto.pospCode ?? existingLead.pospCode,
           pospType: dto.pospType ?? existingLead.pospType,
           statusId: dto.statusId ?? existingLead.statusId,
           gProductId: dto.gProductId ?? existingLead.gProductId,
@@ -620,6 +905,31 @@ export class LeadService {
           dispositionId: dto.dispositionId ?? existingLead.dispositionId,
           remarks: dto.remarks ?? existingLead.remarks,
           isActive: dto.isActive ?? existingLead.isActive,
+
+          // New fields
+          assignedToOpsId: dto.assignedToOpsId ?? existingLead.assignedToOpsId,
+          assignedAt: finalAssignedAt,
+          clusterLeadId: finalClusterLeadId,
+          lastActionedAt: new Date(),
+
+          nextFollowUp: dto.nextFollowUp ? new Date(dto.nextFollowUp) : existingLead.nextFollowUp,
+          callbackReasonId: dto.callbackReasonId ?? existingLead.callbackReasonId,
+          callbackReasonText: dto.callbackReasonText ?? existingLead.callbackReasonText,
+          notInterestedReasonId: dto.notInterestedReasonId ?? existingLead.notInterestedReasonId,
+          notInterestedText: dto.notInterestedText ?? existingLead.notInterestedText,
+
+          policyNumber: dto.policyNumber ?? existingLead.policyNumber,
+          policyDocumentUrl: dto.policyDocumentUrl ?? existingLead.policyDocumentUrl,
+          isConverted: dto.isConverted ?? existingLead.isConverted,
+          quoteDocumentUrl: dto.quoteDocumentUrl ?? existingLead.quoteDocumentUrl,
+
+          paymentMode: dto.paymentMode ?? existingLead.paymentMode,
+          transactionRefNo: dto.transactionRefNo ?? existingLead.transactionRefNo,
+          paymentDateTime: dto.paymentDateTime ? new Date(dto.paymentDateTime) : existingLead.paymentDateTime,
+          premiumAmount: dto.premiumAmount ?? existingLead.premiumAmount,
+          insuranceCompany: dto.insuranceCompany ?? existingLead.insuranceCompany,
+          paymentProofUrl: dto.paymentProofUrl ?? existingLead.paymentProofUrl,
+
           updatedAt: new Date(),
           updatedBy: meta?.createdBy,
         },
@@ -727,11 +1037,7 @@ export class LeadService {
         }
       }
 
-      return {
-        ...updatedLead,
-        addresses: updatedAddresses,
-        contacts: updatedContacts,
-      };
+      return await this.getLead(id, meta);
     } catch (error) {
       console.error("Lead update failed:", error);
       throw error;
@@ -747,31 +1053,43 @@ export class LeadService {
       }
       const posps = lead.pospId
         ? await this.getPospData(
-            lead.pospId,
-            lead.pospType,
-            meta?.authorization,
-          )
+          lead.pospId,
+          lead.pospType,
+          meta?.authorization,
+        )
         : null;
       const posp = this.mapPosp(posps, lead.pospType);
 
-      const [sourceType, status, disposition] = await Promise.all([
+      const [sourceType, status, disposition, callbackReason, notInterestedReason] = await Promise.all([
         lead.sourceTypeId
           ? this.repo.findFirst<any>("keyValueStore", {
-              id: lead.sourceTypeId,
-              isDeleted: false,
-            })
+            id: lead.sourceTypeId,
+            isDeleted: false,
+          })
           : null,
         lead.statusId
           ? this.repo.findFirst<any>("keyValueStore", {
-              id: lead.statusId,
-              isDeleted: false,
-            })
+            id: lead.statusId,
+            isDeleted: false,
+          })
           : null,
         lead.dispositionId
           ? this.repo.findFirst<any>("keyValueStore", {
-              id: lead.dispositionId,
-              isDeleted: false,
-            })
+            id: lead.dispositionId,
+            isDeleted: false,
+          })
+          : null,
+        lead.callbackReasonId
+          ? this.repo.findFirst<any>("keyValueStore", {
+            id: lead.callbackReasonId,
+            isDeleted: false,
+          })
+          : null,
+        lead.notInterestedReasonId
+          ? this.repo.findFirst<any>("keyValueStore", {
+            id: lead.notInterestedReasonId,
+            isDeleted: false,
+          })
           : null,
       ]);
 
@@ -779,26 +1097,32 @@ export class LeadService {
       const [gProduct, gSubProduct] = await Promise.all([
         lead.gProductId
           ? safe(
-              this.grpcValidator.verify(
-                "masters",
-                "GetGeneralKeyValueStore",
-                { id: lead.gProductId },
-                "product",
-                { returnData: true },
-              ),
-            )
+            this.grpcValidator.verify(
+              "masters",
+              "GetGeneralKeyValueStore",
+              { id: lead.gProductId },
+              "product",
+              { returnData: true },
+            ),
+          )
           : null,
         lead.gSubProductId
           ? safe(
-              this.grpcValidator.verify(
-                "masters",
-                "GetGeneralKeyValueStore",
-                { id: lead.gSubProductId },
-                "product",
-                { returnData: true },
-              ),
-            )
+            this.grpcValidator.verify(
+              "masters",
+              "GetGeneralKeyValueStore",
+              { id: lead.gSubProductId },
+              "product",
+              { returnData: true },
+            ),
+          )
           : null,
+      ]);
+
+      // Fetch Assignee and Cluster Lead details from HRMS
+      const [assignedToOps, clusterLead] = await Promise.all([
+        lead.assignedToOpsId ? this.getHrmsUserDetail(lead.assignedToOpsId) : null,
+        lead.clusterLeadId ? this.getHrmsUserDetail(lead.clusterLeadId) : null,
       ]);
 
       if (!gProduct || !gSubProduct) {
@@ -826,31 +1150,31 @@ export class LeadService {
         const [gCity, gPincode, addressType] = await Promise.all([
           addr.gCityId
             ? safe(
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetGeneralCity",
-                  { id: addr.gCityId },
-                  "city",
-                  { returnData: true },
-                ),
-              )
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralCity",
+                { id: addr.gCityId },
+                "city",
+                { returnData: true },
+              ),
+            )
             : null,
           addr.gPincodeId
             ? safe(
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetGeneralPincode",
-                  { id: addr.gPincodeId },
-                  "pincode",
-                  { returnData: true },
-                ),
-              )
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralPincode",
+                { id: addr.gPincodeId },
+                "pincode",
+                { returnData: true },
+              ),
+            )
             : null,
           addr.addressTypeId
             ? this.repo.findFirst<KeyValueStore>("keyValueStore", {
-                id: addr.addressTypeId,
-                isDeleted: false,
-              })
+              id: addr.addressTypeId,
+              isDeleted: false,
+            })
             : null,
         ]);
 
@@ -880,28 +1204,28 @@ export class LeadService {
       });
 
       return {
-        id: lead.id,
-        firstName: lead.firstName,
-        lastName: lead.lastName,
-        dateOfBirth: lead.dateOfBirth,
-        pospId: lead.pospId,
+        ...lead,
         posp,
-        dispositionId: lead.dispositionId,
-        disposition,
-        sourceTypeId: lead.sourceTypeId,
-        statusId: lead.statusId,
-        gProductId: lead.gProductId,
-        gSubProductId: lead.gSubProductId,
-        remarks: lead.remarks,
-        isActive: lead.isActive,
-        createdAt: lead.createdAt,
-        updatedAt: lead.updatedAt,
         sourceType,
         status,
+        disposition,
+        callbackReason,
+        notInterestedReason,
         gProduct,
         gSubProduct,
         addresses,
         contacts,
+        assignedToOps,
+        clusterLead,
+        premiumAmount: lead.premiumAmount ? Number(lead.premiumAmount) : null,
+        nextFollowUp: lead.nextFollowUp ? lead.nextFollowUp.toISOString().replace("T", " ").split(".")[0] : null,
+        dateOfBirth: lead.dateOfBirth ? lead.dateOfBirth.toISOString() : null,
+        statusUpdatedAt: lead.statusUpdatedAt ? lead.statusUpdatedAt.toISOString() : null,
+        assignedAt: lead.assignedAt ? lead.assignedAt.toISOString() : null,
+        lastActionedAt: lead.lastActionedAt ? lead.lastActionedAt.toISOString() : null,
+        paymentDateTime: lead.paymentDateTime ? lead.paymentDateTime.toISOString() : null,
+        createdAt: lead.createdAt ? lead.createdAt.toISOString() : null,
+        updatedAt: lead.updatedAt ? lead.updatedAt.toISOString() : null,
       };
     } catch (error) {
       console.error("Get lead failed:", error);
@@ -923,11 +1247,42 @@ export class LeadService {
         deletedField: "isDeleted",
       });
 
+      // ── Role-based visibility filtering ──────────────────────────────────
+      // Role names come from the external auth service (e.g. role_name field):
+      //  Telecaller       → sees only leads assigned to themselves
+      //  Cluster Manager  → sees leads for their cluster
+      //  Area Manager / Regional Manager / Reporting Manager / CEO → see all
+      const roleName: string = meta?.user?.role ?? meta?.user?.roleName ?? '';
+
+
+
+      if (roleName === 'Telecaller') {
+        // Telecaller can only see leads assigned to them
+        where.assignedToOpsId = meta.user.id;
+      } else if (roleName === 'Cluster Manager') {
+        // Cluster Manager sees all leads in their cluster
+        // Their own ID acts as the clusterLeadId on leads they manage
+        const clusterInfo = await this.getClusterManager(
+          meta.user.id,
+          meta.authorization,
+        );
+        if (clusterInfo?.id) {
+          where.clusterLeadId = clusterInfo.id;
+        } else {
+          // Fallback: show only directly assigned leads
+          where.assignedToOpsId = meta.user.id;
+        }
+      }
+      // Area Manager, Regional Manager, Reporting Manager, CEO → no filter
+      // (they see the full unfiltered list)
+
       const allLeads = await this.repo.findAll<any>("lead", {
         where,
         orderBy,
-        select,
+        select: select ? { ...select, assignedToOpsId: true, clusterLeadId: true } : undefined,
       });
+
+
 
       if (!allLeads.length) {
         return {
@@ -947,9 +1302,9 @@ export class LeadService {
 
       const addressMappings = entityTypeId
         ? await this.repo.findAll<any>("addressMapping", {
-            where: { entityId: { in: leadIds }, entityTypeId },
-            include: { address: true },
-          })
+          where: { entityId: { in: leadIds }, entityTypeId },
+          include: { address: true },
+        })
         : [];
 
       const validItems: any[] = [];
@@ -1038,66 +1393,86 @@ export class LeadService {
          NORMAL RESPONSE (FETCH EXTRA DATA)
       ===================================================== */
 
-        const [sourceType, status, disposition] = await Promise.all([
+        const [sourceType, status, disposition, callbackReason, notInterestedReason] = await Promise.all([
           lead.sourceTypeId
             ? this.repo.findFirst<any>("keyValueStore", {
-                id: lead.sourceTypeId,
-                isDeleted: false,
-              })
+              id: lead.sourceTypeId,
+              isDeleted: false,
+            })
             : null,
           lead.statusId
             ? this.repo.findFirst<any>("keyValueStore", {
-                id: lead.statusId,
-                isDeleted: false,
-              })
+              id: lead.statusId,
+              isDeleted: false,
+            })
             : null,
           lead.dispositionId
             ? this.repo.findFirst<any>("keyValueStore", {
-                id: lead.dispositionId,
-                isDeleted: false,
-              })
+              id: lead.dispositionId,
+              isDeleted: false,
+            })
+            : null,
+          lead.callbackReasonId
+            ? this.repo.findFirst<any>("keyValueStore", {
+              id: lead.callbackReasonId,
+              isDeleted: false,
+            })
+            : null,
+          lead.notInterestedReasonId
+            ? this.repo.findFirst<any>("keyValueStore", {
+              id: lead.notInterestedReasonId,
+              isDeleted: false,
+            })
             : null,
         ]);
 
         const [gProduct, gSubProduct] = await Promise.all([
           lead.gProductId
             ? safe(
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetGeneralKeyValueStore",
-                  { id: lead.gProductId },
-                  "product",
-                  { returnData: true },
-                ),
-              )
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralKeyValueStore",
+                { id: lead.gProductId },
+                "product",
+                { returnData: true },
+              ),
+            )
             : null,
 
           lead.gSubProductId
             ? safe(
-                this.grpcValidator.verify(
-                  "masters",
-                  "GetGeneralKeyValueStore",
-                  { id: lead.gSubProductId },
-                  "sub product",
-                  { returnData: true },
-                ),
-              )
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralKeyValueStore",
+                { id: lead.gSubProductId },
+                "sub product",
+                { returnData: true },
+              ),
+            )
             : null,
         ]);
 
+        // Fetch Assignee and Cluster Lead details from HRMS
+        const [assignedToOps, clusterLead] = await Promise.all([
+          lead.assignedToOpsId ? this.getHrmsUserDetail(lead.assignedToOpsId) : null,
+          lead.clusterLeadId ? this.getHrmsUserDetail(lead.clusterLeadId) : null,
+        ]);
+
+
+
         const contacts = entityTypeId
           ? await this.repo.findAll<any>("contact", {
-              where: { entityId: lead.id, entityTypeId, isDeleted: false },
-            })
+            where: { entityId: lead.id, entityTypeId, isDeleted: false },
+          })
           : [];
 
         const posps =
           lead.pospId && lead.pospType
             ? await this.getPospData(
-                lead.pospId,
-                lead.pospType,
-                meta?.authorization,
-              )
+              lead.pospId,
+              lead.pospType,
+              meta?.authorization,
+            )
             : null;
 
         const validAddresses: any[] = [];
@@ -1108,31 +1483,31 @@ export class LeadService {
           const [gCity, gPincode, addressType] = await Promise.all([
             addr.gCityId
               ? safe(
-                  this.grpcValidator.verify(
-                    "masters",
-                    "GetGeneralCity",
-                    { id: addr.gCityId },
-                    "city",
-                    { returnData: true },
-                  ),
-                )
+                this.grpcValidator.verify(
+                  "masters",
+                  "GetGeneralCity",
+                  { id: addr.gCityId },
+                  "city",
+                  { returnData: true },
+                ),
+              )
               : null,
             addr.gPincodeId
               ? safe(
-                  this.grpcValidator.verify(
-                    "masters",
-                    "GetGeneralPincode",
-                    { id: addr.gPincodeId },
-                    "pincode",
-                    { returnData: true },
-                  ),
-                )
+                this.grpcValidator.verify(
+                  "masters",
+                  "GetGeneralPincode",
+                  { id: addr.gPincodeId },
+                  "pincode",
+                  { returnData: true },
+                ),
+              )
               : null,
             addr.addressTypeId
               ? this.repo.findFirst<any>("keyValueStore", {
-                  id: addr.addressTypeId,
-                  isDeleted: false,
-                })
+                id: addr.addressTypeId,
+                isDeleted: false,
+              })
               : null,
           ]);
 
@@ -1161,11 +1536,24 @@ export class LeadService {
           sourceType,
           status,
           disposition,
+          callbackReason,
+          notInterestedReason,
           gProduct,
           gSubProduct,
           addresses: validAddresses,
           contacts,
-          posp: posp
+          posp: posp,
+          assignedToOps,
+          clusterLead,
+          premiumAmount: lead.premiumAmount ? Number(lead.premiumAmount) : null,
+          nextFollowUp: lead.nextFollowUp ? lead.nextFollowUp.toISOString().replace("T", " ").split(".")[0] : null,
+          dateOfBirth: lead.dateOfBirth ? lead.dateOfBirth.toISOString() : null,
+          statusUpdatedAt: lead.statusUpdatedAt ? lead.statusUpdatedAt.toISOString() : null,
+          assignedAt: lead.assignedAt ? lead.assignedAt.toISOString() : null,
+          lastActionedAt: lead.lastActionedAt ? lead.lastActionedAt.toISOString() : null,
+          paymentDateTime: lead.paymentDateTime ? lead.paymentDateTime.toISOString() : null,
+          createdAt: lead.createdAt ? lead.createdAt.toISOString() : null,
+          updatedAt: lead.updatedAt ? lead.updatedAt.toISOString() : null,
         });
       }
 
@@ -1190,9 +1578,9 @@ export class LeadService {
         ? ids.filter(Boolean)
         : typeof ids === "string"
           ? ids
-              .split(",")
-              .map((id) => id.trim())
-              .filter(Boolean)
+            .split(",")
+            .map((id) => id.trim())
+            .filter(Boolean)
           : [];
 
       const existingLeads = await this.repo.findAll<any>("lead", {
@@ -1233,4 +1621,124 @@ export class LeadService {
       throw error;
     }
   }
+
+  async reassignLead(leadId: string, newAssigneeId: string, meta?: any) {
+    const lead = await this.prisma.lead.findUnique({ where: { id: leadId } });
+    if (!lead) throw ResponseFactory.notFound("Lead not found");
+
+    const updatedLead = await this.prisma.lead.update({
+      where: { id: leadId },
+      data: {
+        assignedToOpsId: newAssigneeId,
+        assignedAt: new Date(),
+        lastActionedAt: new Date(),
+        updatedBy: meta?.createdBy,
+      },
+    });
+
+    // TODO: Fetch new assignee details from Soucient
+    const newAssignee = {
+      name: "New Ops Member",
+      email: "new_ops@example.com",
+    };
+    await this.notificationService.sendReassignmentNotification(
+      updatedLead,
+      newAssignee,
+    );
+
+    return updatedLead;
+  }
+
+  async getLeadHistory(leadId: string, meta?: any) {
+    const lead = await this.getLead(leadId, meta);
+    if (!lead) throw ResponseFactory.notFound("Lead not found");
+
+    const historyRecords = await this.prisma.leadHistory.findMany({
+      where: { leadId },
+      orderBy: { createdAt: "desc" },
+    });
+
+    // Resolve status names manually
+    const statusIds = new Set<string>();
+    historyRecords.forEach((h) => {
+      if (h.previousStatusId) statusIds.add(h.previousStatusId);
+      statusIds.add(h.newStatusId);
+    });
+
+    const statuses = await this.prisma.keyValueStore.findMany({
+      where: { id: { in: Array.from(statusIds) } },
+      select: { id: true, keyName: true, code: true },
+    });
+
+    const statusMap = new Map(statuses.map((s) => [s.id, s]));
+
+    const history = historyRecords.map((h) => ({
+      ...h,
+      previousStatus: h.previousStatusId ? statusMap.get(h.previousStatusId) : null,
+      newStatus: statusMap.get(h.newStatusId),
+    }));
+
+    return {
+      lead,
+      history,
+    };
+  }
+
+  async listLeadHistory(query: any, meta?: any) {
+    const {
+      page = 1,
+      limit = 10,
+      leadId,
+      statusId,
+      sortBy = "createdAt",
+      sortOrder = "desc",
+    } = query;
+    const skip = (Number(page) - 1) * Number(limit);
+
+    const where: any = {};
+    if (leadId) where.leadId = leadId;
+    if (statusId) where.newStatusId = statusId;
+
+    const [items, total] = await Promise.all([
+      this.prisma.leadHistory.findMany({
+        where,
+        include: {
+          lead: { select: { id: true, firstName: true, lastName: true } },
+        },
+        orderBy: { [sortBy]: sortOrder },
+        skip,
+        take: Number(limit),
+      }),
+      this.prisma.leadHistory.count({ where }),
+    ]);
+
+    // Resolve status names manually
+    const statusIds = new Set<string>();
+    items.forEach((h) => {
+      if (h.previousStatusId) statusIds.add(h.previousStatusId);
+      statusIds.add(h.newStatusId);
+    });
+
+    const statuses = await this.prisma.keyValueStore.findMany({
+      where: { id: { in: Array.from(statusIds) } },
+      select: { id: true, keyName: true, code: true },
+    });
+
+    const statusMap = new Map(statuses.map((s) => [s.id, s]));
+
+    const enrichedItems = items.map((h) => ({
+      ...h,
+      previousStatus: h.previousStatusId ? statusMap.get(h.previousStatusId) : null,
+      newStatus: statusMap.get(h.newStatusId),
+    }));
+
+    return {
+      items: enrichedItems,
+      total,
+      page: Number(page),
+      limit: Number(limit),
+      totalPages: Math.ceil(total / Number(limit)),
+    };
+  }
+
 }

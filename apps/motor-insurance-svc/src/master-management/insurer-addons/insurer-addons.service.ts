@@ -326,7 +326,111 @@ export class InsurerAddonsService {
       throw error;
     }
   }
+async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
+  try {
+    const addon = await this.repo.findFirst<InsurerAddon>("insurerAddon", {
+      gAddonId,
+      ...(gInsurerId ? { gInsurerId } : {}),
+      isDeleted: false,
+    });
+    if (!addon) {
+      this.logger.warn(
+        { action: "VIEW", gAddonId, gInsurerId },
+        `Addon with gAddonId ${gAddonId} not found`,
+      );
+      throw ResponseFactory.notFound(`Addon with gAddonId ${gAddonId} not found.`);
+    }
 
+    const mapping = await this.repo.findFirst<InsurerProductAddonMap>(
+      "insurerAddonMap",
+      { iAddonId: addon.id, isDeleted: false },
+    );
+
+    const [insurer, generalAddon, product, policyType] = await Promise.all([
+      addon.gInsurerId
+        ? safe(
+            this.grpcValidator.verify(
+              "masters",
+              "GetInsurer",
+              { id: addon.gInsurerId },
+              "insurer master",
+              { returnData: true },
+            ),
+          )
+        : null,
+      addon.gAddonId
+        ? safe(
+            this.grpcValidator.verify(
+              "masters",
+              "GetGeneralAddons",
+              { id: addon.gAddonId },
+              "general addons",
+              { returnData: true },
+            ),
+          )
+        : null,
+      mapping?.gProductId
+        ? safe(
+            this.grpcValidator.verify(
+              "masters",
+              "GetGeneralKeyValueStore",
+              { id: mapping.gProductId },
+              "general product",
+              { returnData: true },
+            ),
+          )
+        : null,
+      mapping?.gPolicyTypeId
+        ? safe(
+            this.grpcValidator.verify(
+              "masters",
+              "GetGeneralKeyValueStore",
+              { id: mapping.gPolicyTypeId },
+              "general policy type",
+              { returnData: true },
+            ),
+          )
+        : null,
+    ]);
+
+    this.logger.info(
+      { action: "GET_ADDON_SUCCESS", addonId: addon.id },
+      `Fetched addon successfully`,
+    );
+
+    if (!insurer?.companyName) {
+      throw ResponseFactory.notFound(`Addon ${gAddonId}: Insurer not found`);
+    }
+    if (!generalAddon?.addon?.name) {
+      throw ResponseFactory.notFound(`Addon ${gAddonId}: General addon not found`);
+    }
+    if (mapping?.gProductId && !product?.keyName) {
+      throw ResponseFactory.notFound(`Addon ${gAddonId}: Product not found`);
+    }
+    if (mapping?.gPolicyTypeId && !policyType?.keyName) {
+      throw ResponseFactory.notFound(`Addon ${gAddonId}: Policy type not found`);
+    }
+
+    return {
+      ...addon,
+      gInsurerName:    insurer?.companyName       ?? null,
+      gAddonName:      generalAddon?.addon?.name  ?? null,
+      gProductId:      product?.id                ?? null,
+      gProductName:    product?.keyName           ?? null,
+      gPolicyTypeId:   policyType?.id             ?? null,
+      gPolicyTypeName: policyType?.keyName        ?? null,
+    };
+
+  } catch (error) {
+    this.logger.error({
+      action: "VIEW",
+      gAddonId,
+      gInsurerId,
+      error: error.message,
+    });
+    throw error;
+  }
+}
   async updateInsurerAddon(id: string, dto: UpdateAddonsDto, meta?: any) {
     try {
       const existing = await this.repo.findOne<InsurerAddon>("insurerAddon", {

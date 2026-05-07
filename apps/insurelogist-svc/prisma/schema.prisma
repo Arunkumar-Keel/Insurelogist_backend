@@ -81,6 +81,8 @@ model KeyValueStore {
   leadSourceTypes Lead[]           @relation("LeadSourceType")
   leadStatuses    Lead[]           @relation("LeadStatus")
   leads           Lead[]           @relation("LeadDisposition")
+  callbackReasons Lead[]           @relation("LeadCallbackReason")
+  notInterestedReasons Lead[]      @relation("LeadNotInterestedReason")
   addresses       Address[]        @relation("AddressType")
 
   @@index([code])
@@ -350,6 +352,7 @@ model Lead {
   dateOfBirth     DateTime? @map("date_of_birth")
   sourceTypeId    String    @map("source_type_id")
   pospId          String?   @map("posp_id")
+  pospCode        String?   @map("posp_code")
   pospType        String?   @map("posp_type")
   statusId        String    @map("status_id")
   statusUpdatedAt DateTime? @map("status_updated_at")
@@ -358,22 +361,31 @@ model Lead {
   dispositionId   String?   @map("disposition_id")
   remarks         String?   @map("remarks")
 
-  // sourceDetails   Json?     @map("source_details")
-  // leadScore             Int     @default(0) @map("lead_score") // Calculated based on source quality, engagement, intent
-  // conversionProbability Float?  @map("conversion_probability") // 0-1 scale
-  // engagementLevel       String? @map("engagement_level") // hot, warm, cold  
-  // assignedToAgentId String?   @map("assigned_to_agent_id") // Sales agent responsible
-  // assignedAt        DateTime? @map("assigned_at")  
-  // capturedAt        DateTime  @default(now()) @map("captured_at") // When lead was first captured
-  // lastContactedAt   DateTime? @map("last_contacted_at")
-  // lastInteractionAt DateTime? @map("last_interaction_at")
-  // isQualified        Boolean @default(false) @map("is_qualified")
-  // qualificationNotes String? @map("qualification_notes")
-  // internalNotes      String? @map("internal_notes")  
-  // consentToCall    Boolean   @default(false) @map("consent_to_call")
-  // consentToEmail   Boolean   @default(false) @map("consent_to_email")
-  // consentToSms     Boolean   @default(false) @map("consent_to_sms")
-  // consentTimestamp DateTime? @map("consent_timestamp")
+  // Assignment & Hierarchy
+  clusterLeadId   String?   @map("cluster_lead_id")
+  assignedToOpsId String?   @map("assigned_to_ops_id")
+  assignedAt      DateTime? @map("assigned_at")
+  lastActionedAt  DateTime? @map("last_actioned_at")
+
+  // Status specific data
+  nextFollowUp        DateTime? @map("next_follow_up")
+  callbackReasonId     String?   @map("callback_reason_id")
+  callbackReasonText   String?   @map("callback_reason_text")
+  notInterestedReasonId String?  @map("not_interested_reason_id")
+  notInterestedText     String?  @map("not_interested_text")
+  
+  policyNumber       String?   @map("policy_number")
+  policyDocumentUrl  String?   @map("policy_document_url")
+  isConverted        Boolean   @default(false) @map("is_converted")
+  quoteDocumentUrl   String?   @map("quote_document_url")
+
+  // Payment details
+  paymentMode       String?   @map("payment_mode")
+  transactionRefNo  String?   @map("transaction_ref_no")
+  paymentDateTime   DateTime? @map("payment_date_time")
+  premiumAmount     Decimal?  @map("premium_amount")
+  insuranceCompany  String?   @map("insurance_company")
+  paymentProofUrl   String?   @map("payment_proof_url")
 
   isActive  Boolean   @default(true) @map("is_active")
   isDeleted Boolean   @default(false) @map("is_deleted")
@@ -384,9 +396,12 @@ model Lead {
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
 
-  sourceType  KeyValueStore  @relation("LeadSourceType", fields: [sourceTypeId], references: [id])
-  disposition KeyValueStore? @relation("LeadDisposition", fields: [dispositionId], references: [id])
-  status      KeyValueStore  @relation("LeadStatus", fields: [statusId], references: [id])
+  sourceType           KeyValueStore  @relation("LeadSourceType", fields: [sourceTypeId], references: [id])
+  disposition          KeyValueStore? @relation("LeadDisposition", fields: [dispositionId], references: [id])
+  status               KeyValueStore  @relation("LeadStatus", fields: [statusId], references: [id])
+  callbackReason       KeyValueStore? @relation("LeadCallbackReason", fields: [callbackReasonId], references: [id])
+  notInterestedReason  KeyValueStore? @relation("LeadNotInterestedReason", fields: [notInterestedReasonId], references: [id])
+  history              LeadHistory[]
 
   @@index([statusId])
   @@index([dispositionId])
@@ -400,7 +415,24 @@ model Lead {
   @@index([pospId, statusId])
   @@index([pospId, pospType])
   @@index([statusId, createdAt])
+  @@index([assignedToOpsId])
+  @@index([clusterLeadId])
   @@map("leads")
+}
+
+model LeadHistory {
+  id              String    @id @default(uuid())
+  leadId          String    @map("lead_id")
+  previousStatusId String?   @map("previous_status_id")
+  newStatusId     String    @map("new_status_id")
+  remarks         String?   @map("remarks")
+  updatedBy       String?   @map("updated_by")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  lead Lead @relation(fields: [leadId], references: [id])
+
+  @@index([leadId])
+  @@map("lead_history")
 }
 
 model Page {

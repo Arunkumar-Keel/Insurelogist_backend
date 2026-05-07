@@ -25,7 +25,7 @@ export class LeadController {
   async createLeadNew(dto: CreateLeadRequestDto) {
     const { lead, addresses, contacts } = dto;
     const meta = lead?.meta;
-    const result = await this.leadService.createLeadNew({
+    const result = await this.leadService.createLead({
       ...lead,
       addresses,
       contacts,
@@ -74,6 +74,7 @@ export class LeadController {
       createdBy,
       updatedBy,
       pospId,
+      pospCode,
       statusId,
       gProductId,
       gSubProductId,
@@ -81,7 +82,10 @@ export class LeadController {
       sortBy = 'createdAt',
       sortOrder = 'desc',
       searchTerm,
-      dropdown = false
+      dropdown = false,
+      assignedToOpsId,
+      clusterLeadId,
+      deleted
     } = payload;
     const filters: Record<string, any> = {};
     if (isActive !== undefined) filters.isActive = isActive;
@@ -89,10 +93,14 @@ export class LeadController {
     if (createdBy) filters.createdBy = createdBy;
     if (updatedBy) filters.updatedBy = updatedBy;
     if (pospId !== undefined) filters.pospId = pospId;
+    if (pospCode !== undefined) filters.pospCode = pospCode;
     if (statusId !== undefined) filters.statusId = statusId;
     if (gProductId !== undefined) filters.gProductId = gProductId;
     if (gSubProductId !== undefined) filters.gSubProductId = gSubProductId;
     if (dispositionId !== undefined) filters.dispositionId = dispositionId;
+    if (assignedToOpsId !== undefined) filters.assignedToOpsId = assignedToOpsId;
+    if (clusterLeadId !== undefined) filters.clusterLeadId = clusterLeadId;
+    if (deleted !== undefined) filters.isDeleted = deleted;
 
     const result = await this.leadService.listLead({
       page,
@@ -116,4 +124,24 @@ export class LeadController {
     await this.leadService.deleteLead(data.ids); return {};
   }
 
+  @GrpcMethod('InsurelogistService', 'ReassignLead')
+  async reassignLead(payload: { leadId: string; newAssigneeId: string; meta?: any }) {
+    return await this.leadService.reassignLead(payload.leadId, payload.newAssigneeId, payload.meta);
+  }
+
+  @GrpcMethod('InsurelogistService', 'GetLeadHistory')
+  async getLeadHistory(payload: { id: string; meta?: any }) {
+    return await this.leadService.getLeadHistory(payload.id, payload.meta);
+  }
+
+  @GrpcMethod('InsurelogistService', 'ListLeadHistory')
+  async listLeadHistory(payload: any) {
+    return await this.leadService.listLeadHistory(payload, payload.meta);
+  }
+
+  @GrpcMethod('InsurelogistService', 'GetTelecallersDropdown')
+  async getTelecallersDropdown(payload: { clusterLeadId: string; tenantId?: string; meta?: any }) {
+    const token = payload.meta?.authorization;
+    return await this.leadService.getTelecallersDropdown(payload.clusterLeadId, token, payload.tenantId);
+  }
 }

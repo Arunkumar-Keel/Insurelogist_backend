@@ -45,10 +45,11 @@ export class Msg91Service {
   }
  async verifyOtp(params: { mobile: string; otp: string }) {
   try {
+    const mobileStr = params.mobile || '';
     // Remove '+' for MSG91 if your account expects country code without '+'
-    const formattedMobile = params.mobile.startsWith('+')
-      ? params.mobile.slice(1)
-      : params.mobile;
+    const formattedMobile = mobileStr.startsWith('+')
+      ? mobileStr.slice(1)
+      : mobileStr;
 
     const response = await axios.get(`${this.baseUrl}/verify`, {
       params: {
@@ -76,9 +77,10 @@ async resendOtp(params: {
 }) {
   try {
     console.log(params.retryType,"retryType")
-    const formattedMobile = params.mobile.startsWith('+')
-      ? params.mobile.slice(1)
-      : params.mobile;
+    const mobileStr = params.mobile || '';
+    const formattedMobile = mobileStr.startsWith('+')
+      ? mobileStr.slice(1)
+      : mobileStr;
 
     const response = await axios.get(`${this.baseUrl}/retry`, {
       params: {
@@ -99,6 +101,4 @@ async resendOtp(params: {
     throw error;
   }
 }
-
-
 }

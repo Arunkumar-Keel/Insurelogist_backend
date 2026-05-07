@@ -1,174 +1,217 @@
-import { Controller, Get, Post, Body, Param, Req, Query, Put, UseGuards } from '@nestjs/common';
-import { LeadService } from './lead.service';
-import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger/dist';
-import { ResponseMessages } from '@app/shared/utils/response-messages';
-import { BaseResponse, ResponseFactory } from '@app/shared';
-import { CreateLeadDto, ListLeadRequestDto, UpdateLeadDto } from './dto/lead.dto';
-import { extractMeta } from '@app/shared/utils/request-meta.util';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Body,
+  Param,
+  Query,
+  Req,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+  UseInterceptors,
+  UploadedFile,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request as ExpressRequest } from 'express';
+
+import { LeadService } from './lead.service';
+import {
+  CreateLeadDto,
+  UpdateLeadDto,
+  ListLeadRequestDto,
+} from './dto/lead.dto';
 import { DeleteDto } from '@app/shared/dtos/pagination.dto';
+import { BaseResponse, ResponseFactory } from '@app/shared';
+import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { JwtTokenGuard } from '../../../auth/guards/jwt-auth.guard';
 
-@Controller('insurelogist')
-export class LeadController {
-  constructor(private readonly leadService: LeadService) { }
+@ApiTags('CRM – Leads')
 @ApiBearerAuth('access-token')
 @UseGuards(JwtTokenGuard)
-  @Post("crm/lead")
-  @ApiOperation({ summary: "Create a new  Store" })
-  @ApiResponse({
-    status: 201,
-    description: ResponseMessages.LEAD.CREATE_SUCCESS,
-    type: BaseResponse,
+@Controller('insurelogist/crm/lead')
+export class LeadController {
+  constructor(private readonly leadService: LeadService) {}
+
+  // ── Create ───────────────────────────────────────────────────────────────
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Create a new lead',
+    description:
+      'Creates a lead along with contacts and optional addresses. ' +
+      'The contacts array must include at least one MOBILE and one EMAIL entry.',
   })
+  @ApiResponse({ status: 201, description: ResponseMessages.LEAD.CREATE_SUCCESS, type: BaseResponse })
+  @ApiResponse({ status: 400, description: 'Validation error' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   async createLead(
     @Body() dto: CreateLeadDto,
     @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
     const meta = extractMeta(req);
     const token = req.headers['authorization'];
-    const lead = await this.leadService.CreateLead({
-      ...dto,
-      authToken: token,
-      meta
-    }); return ResponseFactory.created(lead, ResponseMessages.LEAD.CREATE_SUCCESS);
+    const lead = await this.leadService.CreateLead({ ...dto, authToken: token, meta });
+    return ResponseFactory.created(lead, ResponseMessages.LEAD.CREATE_SUCCESS);
   }
 
- @Post("crm/lead-new")
-  @ApiOperation({ summary: "Create a new  Store" })
-  @ApiResponse({
-    status: 201,
-    description: ResponseMessages.LEAD.CREATE_SUCCESS,
-    type: BaseResponse,
-  })
-  async createLeadNew(
-    @Body() dto: CreateLeadDto,
+  // ── Get by ID ────────────────────────────────────────────────────────────
+  @Get(':id')
+  @ApiOperation({ summary: 'Get a lead by ID' })
+  @ApiParam({ name: 'id', description: 'Lead UUID' })
+  @ApiResponse({ status: 200, description: ResponseMessages.LEAD.FETCH_SUCCESS, type: BaseResponse })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Lead not found' })
+  async getLead(
+    @Param('id') id: string,
     @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
     const meta = extractMeta(req);
-    const lead = await this.leadService.CreateLeadNew({
-      ...dto,
-      meta
-    }); return ResponseFactory.created(lead, ResponseMessages.LEAD.CREATE_SUCCESS);
-  }
-
-@ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
-  @Get("crm/lead/:id")
-  @ApiOperation({ summary: "Get a  Lead by ID" })
-  @ApiResponse({
-    status: 200,
-    description: ResponseMessages.LEAD.FETCH_SUCCESS,
-    type: BaseResponse<any>,
-  })
-  @ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
-  async getLead(
-    @Param("id") id: string,
-    @Req() req: ExpressRequest
-
-  ): Promise<BaseResponse<any>> {
-    const meta = extractMeta(req);
-    const lead = await this.leadService.getLead(id,meta);
+    const lead = await this.leadService.getLead(id, meta);
     return ResponseFactory.success(lead, ResponseMessages.LEAD.FETCH_SUCCESS);
   }
-@ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
-  @Get("crm/lead")
-  @ApiOperation({ summary: "List Lead with pagination" })
-  @ApiResponse({
-    status: 200,
-    description: ResponseMessages.LEAD.FETCH_SUCCESS,
-    type: BaseResponse<{ items: any[]; total: number }>,
+
+  // ── List ─────────────────────────────────────────────────────────────────
+  @Get()
+  @ApiOperation({
+    summary: 'List leads with filtering & pagination',
+    description:
+      'Supports pagination (`page`, `limit`), sorting (`sortBy`, `sortOrder`), ' +
+      'free-text search (`searchTerm`), and various lead-specific filters. ' +
+      'Pass `dropdown=true` to receive only id/firstName/lastName.',
   })
-
-
-  async listLead(@Query() query: ListLeadRequestDto,
-@Req() req: ExpressRequest) {
-    const {
-      page,
-      limit,
-      sortBy,
-      sortOrder,
-      dropdown = false,
-      ...filters
-    } = query;
+  @ApiResponse({ status: 200, description: ResponseMessages.LEAD.FETCH_SUCCESS, type: BaseResponse })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async listLead(
+    @Query() query: ListLeadRequestDto,
+    @Req() req: ExpressRequest,
+  ): Promise<BaseResponse<any>> {
+    const { page, limit, sortBy, sortOrder, dropdown = false, ...filters } = query;
     const meta = extractMeta(req);
 
-    const result = await this.leadService.listLead({
-      page: Number(page),
-      limit: Number(limit),
-      filters,
-      sortBy,
-      sortOrder,
-      dropdown,
-    },meta);
-    const {
-      items = [],
-      total = 0,
-      currentPage = Number(page),
-    } = result;
-    const totalPages = Math.ceil(total / Number(limit));
+    const result = await this.leadService.listLead(
+      {
+        page: Number(page) || 1,
+        limit: Number(limit) || 10,
+        filters,
+        sortBy,
+        sortOrder,
+        dropdown,
+      },
+      meta,
+    );
+
+    const totalPages = limit ? Math.ceil(result.total / Number(limit)) : 1;
 
     return ResponseFactory.success(
       {
         items: result.items,
         total: result.total,
         page: result.currentPage,
-        limit,
+        limit: Number(limit) || 10,
         totalPages,
       },
-      ResponseMessages.LEAD.FETCH_SUCCESS
+      ResponseMessages.LEAD.FETCH_SUCCESS,
     );
   }
 
-
-
-
-
-
-@ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
-  @Put("crm/lead/:id")
-  @ApiOperation({ summary: "Update a  Lead by ID" })
-  @ApiResponse({
-    status: 200,
-    description: ResponseMessages.LEAD.UPDATE_SUCCESS,
-    type: BaseResponse
+  @Get('telecallers/:clusterLeadId')
+  @ApiOperation({
+    summary: 'Get telecallers for a cluster lead',
+    description: 'Fetches the list of telecallers associated with a cluster manager employee ID.',
   })
-  async updateLead(
-    @Param("id") id: string,
-    @Body() dto: UpdateLeadDto,
-    @Req() req: ExpressRequest
-
-  ): Promise<BaseResponse> {
+  @ApiParam({ name: 'clusterLeadId', description: 'Cluster Lead Employee ID' })
+  @ApiResponse({ status: 200, description: ResponseMessages.LEAD.TELECALLERS_FETCH_SUCCESS, type: BaseResponse })
+  async getTelecallers(
+    @Param('clusterLeadId') clusterLeadId: string,
+    @Req() req: ExpressRequest,
+  ): Promise<BaseResponse<any>> {
     const meta = extractMeta(req);
-    const token = req.headers['authorization'];
-
-    const updated = await this.leadService.UpdateLead(id, {
-      ...dto,
-      authToken: token,
-      meta
-    }); return ResponseFactory.success(updated, ResponseMessages.LEAD.UPDATE_SUCCESS);
+    const result = await this.leadService.getTelecallersDropdown(clusterLeadId, undefined, meta);
+    if (!result?.success) {
+      throw ResponseFactory.badRequest(result?.message || 'Telecallers not found for this cluster');
+    }
+    return ResponseFactory.success(result.data, ResponseMessages.LEAD.TELECALLERS_FETCH_SUCCESS);
   }
 
-@ApiBearerAuth('access-token')
-@UseGuards(JwtTokenGuard)
-  @Post("crm/lead-delete")
-  @ApiOperation({ summary: "Delete a  Lead by ID" })
-  @ApiResponse({
-    status: 200,
-    description: ResponseMessages.LEAD.DELETE_SUCCESS,
-    type: BaseResponse<null>,
+  // ── Update ───────────────────────────────────────────────────────────────
+  @Put(':id')
+  @ApiOperation({
+    summary: 'Update a lead by ID',
+    description:
+      'Partial update – only supplied fields are modified. ' +
+      'Certain status transitions enforce extra required fields ' +
+      '(e.g., CONVERTED requires policyNumber, CALL_BACK requires nextFollowUp).',
   })
+  @ApiParam({ name: 'id', description: 'Lead UUID' })
+  @ApiResponse({ status: 200, description: ResponseMessages.LEAD.UPDATE_SUCCESS, type: BaseResponse })
+  @ApiResponse({ status: 400, description: 'Validation / business rule error' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Lead not found' })
+  async updateLead(
+    @Param('id') id: string,
+    @Body() dto: UpdateLeadDto,
+    @Req() req: ExpressRequest,
+  ): Promise<BaseResponse<any>> {
+    const meta = extractMeta(req);
+    const token = req.headers['authorization'];
+    const updated = await this.leadService.UpdateLead(id, { ...dto, authToken: token, meta });
+    return ResponseFactory.success(updated, ResponseMessages.LEAD.UPDATE_SUCCESS);
+  }
+
+
+  // ── Delete (soft) ────────────────────────────────────────────────────────
+  @Post('delete')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Soft-delete one or more leads',
+    description: 'Accepts an array of lead IDs and marks them as deleted.',
+  })
+  @ApiResponse({ status: 200, description: ResponseMessages.LEAD.DELETE_SUCCESS, type: BaseResponse })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'One or more leads not found' })
   async deleteLead(
     @Body() dto: DeleteDto,
-    @Req() req: ExpressRequest
+    @Req() req: ExpressRequest,
   ): Promise<BaseResponse<null>> {
-    const meta = extractMeta(req);
-
     await this.leadService.DeleteLead(dto);
     return ResponseFactory.success(null, ResponseMessages.LEAD.DELETE_SUCCESS);
   }
 
+  // ── History ──────────────────────────────────────────────────────────────
+  @Get(':id/history')
+  @ApiOperation({ summary: 'Get history for a specific lead' })
+  @ApiParam({ name: 'id', description: 'Lead UUID' })
+  @ApiResponse({ status: 200, description: ResponseMessages.LEAD.FETCH_SUCCESS, type: BaseResponse })
+  async getLeadHistory(
+    @Param('id') id: string,
+    @Req() req: ExpressRequest,
+  ): Promise<BaseResponse<any>> {
+    const meta = extractMeta(req);
+    const history = await this.leadService.getLeadHistory(id, meta);
+    return ResponseFactory.success(history, ResponseMessages.LEAD.FETCH_SUCCESS);
+  }
+
+  @Get('history/all')
+  @ApiOperation({ summary: 'Get all lead history records' })
+  @ApiResponse({ status: 200, description: ResponseMessages.LEAD.FETCH_SUCCESS, type: BaseResponse })
+  async listLeadHistory(
+    @Query() query: any,
+    @Req() req: ExpressRequest,
+  ): Promise<BaseResponse<any>> {
+    const meta = extractMeta(req);
+    const result = await this.leadService.listLeadHistory(query, meta);
+    return ResponseFactory.success(result, ResponseMessages.LEAD.FETCH_SUCCESS);
+  }
 }

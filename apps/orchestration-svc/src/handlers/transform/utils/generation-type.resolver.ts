@@ -565,7 +565,68 @@ export async function resolveBySourceType(
       }
 
 
+      if (formula === "buildCoverCode") {
+        const subProduct =
+          resolvePath(contextData, "subProductKeyName") ??
+          getNestedValue(contextData, "subProductKeyName");
 
+        const addons =
+          resolvePath(contextData, "addons") ??
+          getNestedValue(contextData, "addons") ??
+          [];
+
+        if (subProduct !== "Private Car") {
+          resolvedValue = null;
+          break;
+        }
+
+        const addonIds = addons.map(a => a.id || a.code || a.name);
+
+        const has = (name) => addonIds.includes(name);
+
+        const hasZD = has("Zero Depreciation");
+        const hasRSA = has("RoadSide Assistance");
+        const hasPB = has("Loss of Personal Belongings");
+        const hasKL = has("Key Replacement");
+        const hasCONS = has("Consumable Cover");
+        const hasENG = has("Engine Protector");
+        const hasTYRE = has("Tyre");
+        const hasRTI = has("Return To Invoice");
+        const hasNCB = has("NCB Protection");
+
+        // Base RSA
+        if (hasRSA && !hasZD) {
+          resolvedValue = "STRSA";
+          break;
+        }
+
+        // Zero Dep base
+        if (hasZD && hasRSA && hasPB && hasKL) {
+          if (hasRTI) {
+            resolvedValue = "ZCETR";
+          } else if (hasENG && hasTYRE) {
+            resolvedValue = "ZDCET";
+          } else if (hasTYRE) {
+            resolvedValue = "ZDCNT";
+          } else if (hasENG) {
+            resolvedValue = "ZDCNE";
+          } else if (hasCONS) {
+            resolvedValue = "ZDCNS";
+          } else {
+            resolvedValue = "STZDP";
+          }
+          break;
+        }
+
+        // NCB rule (must have any ZERO DEP)
+        if (hasNCB && hasZD) {
+          resolvedValue = "STNCB";
+          break;
+        }
+
+        resolvedValue = null;
+        break;
+      }
       if (formula === 'todayDate') {
         const fmt = config.format ?? 'YYYY-MM-DD';
         resolvedValue = moment().format(fmt);
@@ -653,7 +714,7 @@ export async function resolveBySourceType(
       if (formula === 'buildCanonicalGHIPremiumBreakdown') {
         // HACK: Delete old premiumOptions from context if it was carried over from previous retry states
         if (contextData?.quoteResponse && contextData.quoteResponse.premiumOptions) {
-            delete contextData.quoteResponse.premiumOptions;
+          delete contextData.quoteResponse.premiumOptions;
         }
 
         const requestedFrequency = resolvePath(contextData, 'resolvedPremiumFrequency')
@@ -763,13 +824,13 @@ console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOption
 
       if (formula === 'buildCanonicalGHICovers') {
         const findMembers = (obj: any, depth = 0): any[] | null => {
-           if (depth > 5 || !obj || typeof obj !== 'object') return null;
-           if (Array.isArray(obj) && obj.length > 0 && (obj[0].memberDetails || obj[0].covers)) return obj;
-           for (const key of Object.keys(obj)) {
-              const res = findMembers(obj[key], depth + 1);
-              if (res) return res;
-           }
-           return null;
+          if (depth > 5 || !obj || typeof obj !== 'object') return null;
+          if (Array.isArray(obj) && obj.length > 0 && (obj[0].memberDetails || obj[0].covers)) return obj;
+          for (const key of Object.keys(obj)) {
+            const res = findMembers(obj[key], depth + 1);
+            if (res) return res;
+          }
+          return null;
         };
         const rawMembers = findMembers(contextData) || [];
 
@@ -777,37 +838,37 @@ console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOption
           resolvedValue = [];
           break;
         }
-        
+
         const coversMap = new Map<string, any>();
         rawMembers.forEach((member: any) => {
-           if (Array.isArray(member.covers)) {
-              member.covers.forEach((c: any) => {
-                 if (!coversMap.has(c.coverCode)) {
-                    coversMap.set(c.coverCode, {
-                       coverCode: c.coverCode,
-                       coverName: c.coverName || c.coverCode
-                    });
-                 }
-              });
-           }
+          if (Array.isArray(member.covers)) {
+            member.covers.forEach((c: any) => {
+              if (!coversMap.has(c.coverCode)) {
+                coversMap.set(c.coverCode, {
+                  coverCode: c.coverCode,
+                  coverName: c.coverName || c.coverCode
+                });
+              }
+            });
+          }
         });
-        
+
         resolvedValue = Array.from(coversMap.values());
         break;
       }
 
       if (formula === 'buildCanonicalGHIMembers') {
         const findMembers = (obj: any, depth = 0): any[] | null => {
-           if (depth > 5 || !obj || typeof obj !== 'object') return null;
-           if (Array.isArray(obj) && obj.length > 0 && (obj[0].memberDetails || obj[0].covers)) return obj;
-           for (const key of Object.keys(obj)) {
-              const res = findMembers(obj[key], depth + 1);
-              if (res) return res;
-           }
-           return null;
+          if (depth > 5 || !obj || typeof obj !== 'object') return null;
+          if (Array.isArray(obj) && obj.length > 0 && (obj[0].memberDetails || obj[0].covers)) return obj;
+          for (const key of Object.keys(obj)) {
+            const res = findMembers(obj[key], depth + 1);
+            if (res) return res;
+          }
+          return null;
         };
         const rawMembers = findMembers(contextData) || [];
-        
+
         if (!Array.isArray(rawMembers) || rawMembers.length === 0) {
           resolvedValue = [];
           break;
@@ -815,9 +876,9 @@ console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOption
 
         resolvedValue = rawMembers.map((member: any, index: number) => {
           const details = Array.isArray(member.memberDetails) ? member.memberDetails[0] : member.memberDetails;
-          
+
           if (!details) return { memberId: String(index) };
-          
+
           return {
             memberId: String(details.memberId ?? index),
             relationship: details.relationship ?? '',
@@ -830,41 +891,41 @@ console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOption
             applicableSumInsured: details.applicableSumInsured ? Number(details.applicableSumInsured) : 0
           };
         });
-        
+
         // HACK: The orchestrator performs a deep merge which retains the old `covers` and `memberDetails` objects
         // from the request context. To ensure the final output strictly matches the canonical schema, 
         // we mutate the original array reference in memory to completely replace its contents.
         while (rawMembers.length > 0) rawMembers.pop();
         resolvedValue.forEach((item: any) => rawMembers.push(item));
-        
+
         break;
       }
 
       if (formula === 'buildGHISumInsured') {
-        let rawSum = contextData.sumInsuredValue 
-          ?? contextData?.basicDetails?.applicableSumInsured 
+        let rawSum = contextData.sumInsuredValue
+          ?? contextData?.basicDetails?.applicableSumInsured
           ?? resolvePath(contextData, 'basicDetails.applicableSumInsured');
-          
+
         // If it's a UUID or missing, try to find the real number from rawMembers
         if (!rawSum || (typeof rawSum === 'string' && rawSum.includes('-'))) {
-           const findMembers = (obj: any, depth = 0): any[] | null => {
-              if (depth > 5 || !obj || typeof obj !== 'object') return null;
-              if (Array.isArray(obj) && obj.length > 0 && (obj[0].memberDetails || obj[0].covers)) return obj;
-              for (const key of Object.keys(obj)) {
-                 const res = findMembers(obj[key], depth + 1);
-                 if (res) return res;
-              }
-              return null;
-           };
-           const rawMembers = findMembers(contextData) || [];
-           if (rawMembers.length > 0) {
-              const details = Array.isArray(rawMembers[0].memberDetails) ? rawMembers[0].memberDetails[0] : rawMembers[0].memberDetails;
-              if (details && details.applicableSumInsured) {
-                 rawSum = details.applicableSumInsured;
-              }
-           }
+          const findMembers = (obj: any, depth = 0): any[] | null => {
+            if (depth > 5 || !obj || typeof obj !== 'object') return null;
+            if (Array.isArray(obj) && obj.length > 0 && (obj[0].memberDetails || obj[0].covers)) return obj;
+            for (const key of Object.keys(obj)) {
+              const res = findMembers(obj[key], depth + 1);
+              if (res) return res;
+            }
+            return null;
+          };
+          const rawMembers = findMembers(contextData) || [];
+          if (rawMembers.length > 0) {
+            const details = Array.isArray(rawMembers[0].memberDetails) ? rawMembers[0].memberDetails[0] : rawMembers[0].memberDetails;
+            if (details && details.applicableSumInsured) {
+              rawSum = details.applicableSumInsured;
+            }
+          }
         }
-        
+
         resolvedValue = Number(rawSum) || 0;
         break;
       }
@@ -924,6 +985,108 @@ console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOption
         break;
       }
 
+      if (formula === 'buildAddonsArray') {
+
+        // ── 1. Merge all fields (addon + coverage) ──
+        const fields = [
+          ...(config.addonFields ?? []),
+          ...(config.coverageFields ?? []),
+        ];
+
+        // ── 2. Merge user selections ──
+        const userSelectedIds = new Set(
+          [
+            ...(resolvePath(contextData, 'addons') ??
+              getNestedValue(contextData, 'addons') ??
+              []),
+            ...(resolvePath(contextData, 'coverages') ??
+              getNestedValue(contextData, 'coverages') ??
+              []),
+          ].map((i: any) => i.id)
+        );
+
+        // ── 3. Meta maps ──
+        const gInsurerId =
+          resolvePath(contextData, 'gInsurerId') ??
+          getNestedValue(contextData, 'gInsurerId');
+
+        const getMetaMap = (byInsurerKey: string, fallbackKey: string) => {
+          const byInsurer =
+            resolvePath(contextData, byInsurerKey) ??
+            getNestedValue(contextData, byInsurerKey) ??
+            {};
+
+          const list =
+            (gInsurerId && byInsurer[gInsurerId]) ||
+            resolvePath(contextData, fallbackKey) ||
+            getNestedValue(contextData, fallbackKey) ||
+            [];
+
+          return new Map(list.map((x: any) => [x.id, x.isAvailable]));
+        };
+
+        const coverageMetaMap = getMetaMap('coverageMetaByInsurer', 'resolvedCoverageMeta');
+        const addonMetaMap = getMetaMap('addonMetaByInsurer', 'resolvedAddonMeta');
+
+        const getAvailability = (id: string) => {
+          if (coverageMetaMap.has(id)) return coverageMetaMap.get(id)!;
+          if (addonMetaMap.has(id)) return addonMetaMap.get(id)!;
+          return true;
+        };
+
+        // ── 4. Premium extractor ──
+        const getPremium = async (entry: any) => {
+          try {
+            let raw: any = null;
+
+            if (entry.resolver) {
+              raw = await resolveBySourceType(
+                null,
+                entry.resolver,
+                grpc,
+                validator,
+                `${fieldPath}.${entry.name}`,
+                contextData,
+              );
+            } else {
+              raw =
+                resolvePath(contextData, entry.premiumField || entry.sourcePath) ??
+                getNestedValue(contextData, entry.premiumField || entry.sourcePath);
+            }
+
+            if (!raw && raw !== 0) return null;
+
+            const num =
+              typeof raw === 'string'
+                ? Number(raw.replace(/[^0-9.-]+/g, ''))
+                : Number(raw);
+
+            return isNaN(num) ? null : num;
+          } catch {
+            return null;
+          }
+        };
+
+        const results = await Promise.all(
+          fields.map(async (entry: any) => {
+            if (!userSelectedIds.has(entry.id)) return null;
+
+            const isAvailable = getAvailability(entry.id);
+            const premium = isAvailable ? await getPremium(entry) : null;
+
+            return {
+              id: entry.id,
+              name: entry.name,
+              premium,
+              isAvailable,
+            };
+          })
+        );
+
+        resolvedValue = results.filter(Boolean);
+
+        break;
+      }
       try {
         const values: Record<string, any> = {};
         if (Array.isArray(dependsOn)) {
@@ -999,30 +1162,44 @@ console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOption
         return null;
       }
       try {
-        const arr =
-          resolvePath(contextData, config.arrayPath) ??
+        // Try multiple path resolutions
+        let arr = resolvePath(contextData, config.arrayPath) ??
           getNestedValue(contextData, config.arrayPath);
-        if (Array.isArray(arr)) {
-          const matches = arr.filter((el: any) =>
-            Object.entries(config.filters).every(
-              ([key, val]) => el[key] === val,
-            ),
-          );
 
-          let item: any = null;
-          if (matches.length === 1) {
-            item = matches[0];
-          } else if (matches.length > 1) {
-            item = matches.reduce((best: any, curr: any) =>
-              (curr[config.returnField] ?? 0) > (best[config.returnField] ?? 0)
-                ? curr
-                : best,
-            );
-          }
-          resolvedValue = item ? item[config.returnField] : null;
-        } else {
-          resolvedValue = null;
+        // Debug logging
+        console.log(`[ARRAY_FILTER] Looking for path: ${config.arrayPath}`);
+        console.log(`[ARRAY_FILTER] Found array:`, Array.isArray(arr) ? `${arr.length} items` : arr);
+
+        if (!Array.isArray(arr)) {
+          // Try alternative path without the first segment if it's nested in insurerResponse
+          const altPath = config.arrayPath.replace('GetQuoteResult.', 'insurerResponse.');
+          arr = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
+          console.log(`[ARRAY_FILTER] Alternative path ${altPath}:`, Array.isArray(arr) ? `${arr.length} items` : arr);
         }
+
+        if (!Array.isArray(arr)) {
+          console.warn(`[ARRAY_FILTER] No array found at ${config.arrayPath}`);
+          resolvedValue = null;
+          break;
+        }
+
+        const matches = arr.filter((el: any) =>
+          Object.entries(config.filters).every(([key, val]) => el[key] === val),
+        );
+
+        console.log(`[ARRAY_FILTER] Filter ${JSON.stringify(config.filters)} found ${matches.length} matches`);
+
+        let item: any = null;
+        if (matches.length === 1) {
+          item = matches[0];
+        } else if (matches.length > 1) {
+          item = matches.reduce((best: any, curr: any) =>
+            (curr[config.returnField] ?? 0) > (best[config.returnField] ?? 0)
+              ? curr
+              : best,
+          );
+        }
+        resolvedValue = item ? item[config.returnField] : null;
       } catch (err) {
         validator.add({
           stage: ValidationStage.GENERATION,
@@ -1034,46 +1211,71 @@ console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOption
         return null;
       }
       break;
-
-    /* =========================
-       MULTI ARRAY FILTER SUM
-    ========================== */
     case "MULTI_ARRAY_FILTER_SUM": {
-      if (!Array.isArray(config.filterGroups)) {
-        validator.addSimple(
-          ValidationStage.GENERATION,
-          "Missing filterGroups for MULTI_ARRAY_FILTER_SUM",
-          fieldPath,
-          config,
-        );
-        return null;
-      }
-      try {
-        let total = 0;
-        for (const filterConfig of config.filterGroups) {
-          const arr =
-            resolvePath(contextData, filterConfig.arrayPath) ??
-            getNestedValue(contextData, filterConfig.arrayPath);
-          if (Array.isArray(arr)) {
-            const match = arr.find((el: any) =>
-              Object.entries(filterConfig.filters).every(
-                ([k, v]) => el[k] === v,
-              ),
-            );
-            total += match ? Number(match[filterConfig.returnField] ?? 0) : 0;
-          }
+      let total = 0;
+
+      for (const filterConfig of config.filterGroups) {
+        const arr =
+          resolvePath(contextData, filterConfig.arrayPath) ??
+          getNestedValue(contextData, filterConfig.arrayPath);
+
+        if (!Array.isArray(arr)) {
+          console.warn(`[MULTI_ARRAY_FILTER_SUM] No array at ${filterConfig.arrayPath}`);
+          continue;
         }
-        resolvedValue = total;
-      } catch (err) {
-        validator.add({
-          stage: ValidationStage.GENERATION,
-          fieldPath,
-          message: "MULTI_ARRAY_FILTER_SUM failed",
-          value: inputValue,
-          meta: err,
+
+        const matches = arr.filter((el: any) => {
+          return Object.entries(filterConfig.filters || {}).every(([key, val]) => {
+            const actual = el?.[key];
+
+            // 🔹 1. Exact match
+            if (filterConfig.matchType === "EQUALS") {
+              return actual === val;
+            }
+
+            // 🔹 2. Contains match (recommended)
+            if (filterConfig.matchType === "CONTAINS") {
+              return (
+                typeof actual === "string" &&
+                typeof val === "string" &&
+                actual.includes(val)
+              );
+            }
+
+            if (typeof actual === "string" && typeof val === "string") {
+              return new RegExp(val).test(actual);
+            }
+            return false;
+          });
         });
-        return null;
+
+        if (matches.length === 0) {
+          console.log(`[MULTI_ARRAY_FILTER_SUM] No matches for`, filterConfig.filters);
+          continue;
+        }
+
+        for (const match of matches) {
+          let val = Number(match?.[filterConfig.returnField] ?? 0);
+
+          if (isNaN(val)) continue;
+
+          // 🔹 Handle Add / Less
+          if (filterConfig.applyType === true) {
+            if (match.Type === "Less") {
+              val = -val;
+            }
+          }
+
+          // 🔹 Optional transform
+          if (filterConfig.transformFn?.type === "multiply") {
+            val = val * (filterConfig.transformFn.factor ?? 1);
+          }
+
+          total += val;
+        }
       }
+
+      resolvedValue = total;
       break;
     }
 
@@ -1131,7 +1333,16 @@ function resolveConditionalLogic(
     if (when === "DEFAULT") return then;
 
     let matches = false;
+    if (when === "CONTAINS") {
+      const compareValue = field
+        ? (resolvePath(contextData, field) ?? getNestedValue(contextData, field))
+        : inputValue;
 
+      matches =
+        typeof compareValue === "string" &&
+        typeof equals === "string" &&
+        compareValue.includes(equals);
+    }
     if (when === "EQUALS") {
       const compareValue = field
         ? (resolvePath(contextData, field) ?? getNestedValue(contextData, field))
@@ -1142,7 +1353,17 @@ function resolveConditionalLogic(
 
       matches = compareValue === equals || normalised === equals;
     }
+    if (when === "IN_ARRAY") {
+      const compareValue = field
+        ? (resolvePath(contextData, field) ?? getNestedValue(contextData, field))
+        : inputValue;
 
+      const haystack = resolvePath(contextData, condition.arrayField)
+        ?? getNestedValue(contextData, condition.arrayField)
+        ?? [];
+
+      matches = Array.isArray(haystack) && haystack.includes(compareValue ?? equals);
+    }
     if (when === "AND" && Array.isArray(nestedConditions)) {
       matches = nestedConditions.every((c: any) => {
         const val = resolvePath(contextData, c.field) ?? getNestedValue(contextData, c.field);

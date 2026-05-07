@@ -192,6 +192,7 @@ export class WorkflowExecutorService {
             aggregatedOutput[step.stepCode] = result.outputData;
             executionContext[step.stepCode] = result.outputData;
             completedSteps.set(step.stepCode, result.outputData);
+
           } else {
             completedSteps.set(step.stepCode, null);
           }
@@ -232,6 +233,7 @@ export class WorkflowExecutorService {
         completedSteps: [...completedSteps.keys()],
         failedSteps: [...failedSteps],
       });
+
 
       return {
         success: !hasRequiredFailures,

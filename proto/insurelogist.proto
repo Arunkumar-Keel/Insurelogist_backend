@@ -22,6 +22,10 @@ service InsurelogistService  {
   rpc GetLead(GetRequest) returns (LeadResponse);
   rpc ListLead(ListLeadRequest) returns (ListLeadResponse);
   rpc DeleteLead(DeleteRequest) returns (Empty);
+  rpc ReassignLead(ReassignLeadRequest) returns (LeadResponse);
+  rpc GetLeadHistory(GetRequest) returns (LeadHistoryResponse);
+  rpc ListLeadHistory(ListLeadHistoryRequest) returns (ListLeadHistoryResponse);
+  rpc GetTelecallersDropdown(GetTelecallersDropdownRequest) returns (TelecallersDropdownResponse);
   rpc SendVerification (SendVerificationRequest) returns (SendVerificationResponse);
   rpc OtpVerification  (OtpVerificationRequest)  returns (Empty);
   rpc ResendOtp (ResendOtp) returns (SendVerificationResponse);
@@ -219,8 +223,41 @@ optional  string authToken = 20;
   repeated Contact contacts = 23;
   posp posp=24;
     optional string pospType=25;
+    optional string clusterLeadId = 26;
+    optional string assignedToOpsId = 27;
+    optional string assignedAt = 28;
+    optional string lastActionedAt = 29;
+    optional string nextFollowUpDate = 30;
+    optional string nextFollowUpTime = 31;
+    optional string callbackReasonId = 32;
+    optional string callbackReasonText = 33;
+    optional string notInterestedReasonId = 34;
+    optional string notInterestedText = 35;
+    optional string policyNumber = 36;
+    optional string policyDocumentUrl = 37;
+    optional bool isConverted = 38;
+    optional string quoteDocumentUrl = 39;
+    optional string paymentMode = 40;
+    optional string transactionRefNo = 41;
+    optional string paymentDateTime = 42;
+    optional double premiumAmount = 43;
+    optional string insuranceCompany = 44;
+    optional string paymentProofUrl = 45;
+    optional string pospCode = 46;  
+    optional HrmsUser assignedToOps = 47;
+    optional HrmsUser clusterLead = 48;
+    optional string statusUpdatedAt = 49;
+    optional ParentKeyValue callbackReason = 50;
+    optional ParentKeyValue notInterestedReason = 51;
+    optional string nextFollowUp = 52;
+    optional string tenantId = 53;
+}
 
-  
+message HrmsUser {
+  string id = 1;
+  string name = 2;
+  string email = 3;
+  string mobile = 4;
 }
 message posp{
   string id=1;
@@ -304,9 +341,12 @@ message ListLeadRequest {
  optional string statusId = 12;
  optional string gProductId = 13;
  optional string gSubProductId = 14;
-optional string dispositionId = 15;
-  RequestMetadata meta =16;
-
+  optional string dispositionId = 15;
+  RequestMetadata meta = 16;
+  optional string assignedToOpsId = 17;
+  optional string clusterLeadId = 18;
+  optional bool deleted = 19;
+  optional string pospCode = 20;
 }
 
 message ListLeadResponse {
@@ -315,6 +355,12 @@ message ListLeadResponse {
   int32 page = 3;               
   int32 limit = 4;              
   int32 totalPages = 5;        
+}
+
+message ReassignLeadRequest {
+  string leadId = 1;
+  string newAssigneeId = 2;
+  RequestMetadata meta = 3;
 }
 
 
@@ -620,3 +666,69 @@ message UpdatePaymentTransactionStatusRequest {
   RequestMetadata meta = 6;
 }
 
+
+message LeadHistoryResponse {
+  LeadResponse lead = 1;
+  repeated LeadHistory history = 2;
+}
+
+message LeadHistory {
+  string id = 1;
+  string leadId = 2;
+  optional string previousStatusId = 3;
+  string newStatusId = 4;
+  optional string remarks = 5;
+  optional string updatedBy = 6;
+  string createdAt = 7;
+  optional ParentKeyValue previousStatus = 8;
+  optional ParentKeyValue newStatus = 9;
+  optional LeadResponse lead = 10;
+}
+
+message ListLeadHistoryRequest {
+  optional int32 page = 1;
+  optional int32 limit = 2;
+  optional string leadId = 3;
+  optional string statusId = 4;
+  optional string sortBy = 5;
+  optional string sortOrder = 6;
+  RequestMetadata meta = 7;
+}
+
+message ListLeadHistoryResponse {
+  repeated LeadHistory items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+  int32 totalPages = 5;
+}
+
+message GetTelecallersDropdownRequest {
+  string clusterLeadId = 1;
+  optional string tenantId = 2;
+  RequestMetadata meta = 3;
+}
+
+message DropdownTelecaller {
+  string id = 1;
+  string name = 2;
+  optional string reportingId = 3;
+}
+
+message DropdownClusterManager {
+  int32 employeeId = 1;
+  string employeeCode = 2;
+  string employeeName = 3;
+}
+
+message TelecallersDropdownData {
+  DropdownClusterManager clusterManager = 1;
+  int32 totalTelecallers = 2;
+  repeated DropdownTelecaller telecallers = 3;
+}
+
+message TelecallersDropdownResponse {
+  bool success = 1;
+  TelecallersDropdownData data = 2;
+  optional string message = 3;
+}

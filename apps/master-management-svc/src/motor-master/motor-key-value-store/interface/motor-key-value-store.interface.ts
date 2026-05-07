@@ -14,6 +14,7 @@ export interface MotorKeyValueStore {
   deletedAt?:Date;
   category?: { id: string; categoryName: string };
   parent?: { id: string; keyName: string };
+  isTW?:boolean;
 }
 
 
