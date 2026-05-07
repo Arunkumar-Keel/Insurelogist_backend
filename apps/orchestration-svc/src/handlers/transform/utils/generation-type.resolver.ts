@@ -1162,77 +1162,73 @@ export async function resolveBySourceType(
         return null;
       }
       break;
-  case "MULTI_ARRAY_FILTER_SUM": {
-  let total = 0;
+    case "MULTI_ARRAY_FILTER_SUM": {
+      let total = 0;
 
-  for (const filterConfig of config.filterGroups) {
-    const arr =
-      resolvePath(contextData, filterConfig.arrayPath) ??
-      getNestedValue(contextData, filterConfig.arrayPath);
+      for (const filterConfig of config.filterGroups) {
+        const arr =
+          resolvePath(contextData, filterConfig.arrayPath) ??
+          getNestedValue(contextData, filterConfig.arrayPath);
 
-    if (!Array.isArray(arr)) {
-      console.warn(`[MULTI_ARRAY_FILTER_SUM] No array at ${filterConfig.arrayPath}`);
-      continue;
-    }
-
-    const matches = arr.filter((el: any) => {
-      return Object.entries(filterConfig.filters || {}).every(([key, val]) => {
-        const actual = el?.[key];
-
-        // 🔹 1. Exact match
-        if (filterConfig.matchType === "EQUALS") {
-          return actual === val;
+        if (!Array.isArray(arr)) {
+          console.warn(`[MULTI_ARRAY_FILTER_SUM] No array at ${filterConfig.arrayPath}`);
+          continue;
         }
 
-        // 🔹 2. Contains match (recommended)
-        if (filterConfig.matchType === "CONTAINS") {
-          // return typeof actual === "string" && actual.includes(val);
+        const matches = arr.filter((el: any) => {
+          return Object.entries(filterConfig.filters || {}).every(([key, val]) => {
+            const actual = el?.[key];
 
-          return typeof actual === "string" && typeof val === "string" && actual.includes(val);
+            // 🔹 1. Exact match
+            if (filterConfig.matchType === "EQUALS") {
+              return actual === val;
+            }
+
+            // 🔹 2. Contains match (recommended)
+            if (filterConfig.matchType === "CONTAINS") {
+              return (
+                typeof actual === "string" &&
+                typeof val === "string" &&
+                actual.includes(val)
+              );
+            }
+
+            if (typeof actual === "string" && typeof val === "string") {
+              return new RegExp(val).test(actual);
+            }
+            return false;
+          });
+        });
+
+        if (matches.length === 0) {
+          console.log(`[MULTI_ARRAY_FILTER_SUM] No matches for`, filterConfig.filters);
+          continue;
         }
 
-        // 🔹 3. Regex match (advanced)
-        if (filterConfig.matchType === "REGEX") {
-          
-          // return typeof actual === "string" && new RegExp(val).test(actual);
+        for (const match of matches) {
+          let val = Number(match?.[filterConfig.returnField] ?? 0);
 
-          return typeof actual === "string" && typeof val === "string" && new RegExp(val).test(actual);
-        }
+          if (isNaN(val)) continue;
 
-        // 🔹 Default = EQUALS
-        return actual === val;
-      });
-    });
+          // 🔹 Handle Add / Less
+          if (filterConfig.applyType === true) {
+            if (match.Type === "Less") {
+              val = -val;
+            }
+          }
 
-    if (matches.length === 0) {
-      console.log(`[MULTI_ARRAY_FILTER_SUM] No matches for`, filterConfig.filters);
-      continue;
-    }
+          // 🔹 Optional transform
+          if (filterConfig.transformFn?.type === "multiply") {
+            val = val * (filterConfig.transformFn.factor ?? 1);
+          }
 
-    for (const match of matches) {
-      let val = Number(match?.[filterConfig.returnField] ?? 0);
-
-      if (isNaN(val)) continue;
-
-      // 🔹 Handle Add / Less
-      if (filterConfig.applyType === true) {
-        if (match.Type === "Less") {
-          val = -val;
+          total += val;
         }
       }
 
-      // 🔹 Optional transform
-      if (filterConfig.transformFn?.type === "multiply") {
-        val = val * (filterConfig.transformFn.factor ?? 1);
-      }
-
-      total += val;
+      resolvedValue = total;
+      break;
     }
-  }
-
-  resolvedValue = total;
-  break;
-}
 
     /* =========================
        UNKNOWN SOURCE TYPE
