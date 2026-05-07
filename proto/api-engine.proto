@@ -162,6 +162,8 @@ rpc ListWorkflowStepFieldMapping(ListWorkflowStepMappingRequest) returns(Workflo
   rpc UpdateApiAuthenticationConfig(UpdateApiAuthenticationConfigRequest) returns (ApiAuthenticationConfigResponse);
   rpc DeleteApiAuthenticationConfig(DeleteRequest) returns (Empty);
   rpc ListApiAuthenticationConfigs(ListApiAuthenticationConfigsRequest) returns (ApiAuthenticationConfigListResponse);
+
+  rpc LoadForm(LoadFormRequest) returns (LoadFormResponse);
 }
 
 //-------------------Insurer-registry -----------------------
@@ -2251,4 +2253,23 @@ message ApiAuthenticationConfigListResponse {
   int32 total = 2;
   int32 page = 3;
   int32 limit = 4;
+}
+
+message LoadFormRequest {
+  string iRegistryId = 1;
+  string gProductId = 2;
+  string bindingKey = 3;
+  string workflowStepId = 4;
+  optional string environment = 5;
+}
+
+message LoadFormResponse {
+  string jsonSchema = 1;
+  string uiSchema = 2;
+  string templateId = 3;
+  string blueprintId = 4;
+  string version = 5;
+  repeated FormSection sections = 6;
+  string validationRules = 7;
+  string conditionalLogic = 8;
 }

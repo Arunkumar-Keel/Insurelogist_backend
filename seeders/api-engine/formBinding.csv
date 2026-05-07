@@ -1,0 +1,3 @@
+id,templateId,workflowStepId,iRegistryId,environment,bindingKey,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+9a4e2b1c-5e5e-1111-1111-1e5e5e5e5e01,6a4e2b1c-5e5e-1111-1111-1e5e5e5e5e01,e1c0e4b1-5e5e-4e5e-9e5e-step002,b6e2d4f9-1a7c-4f8e-92d5-6c3a0b7e5f21,uat,PROPOSAL_FORM,TRUE,FALSE,system,,,2025-04-24T10:32:00Z,2025-04-24T10:32:00Z,
+9a4e2b1c-5e5e-1111-1111-1e5e5e5e5e02,6a4e2b1c-5e5e-1111-1111-1e5e5e5e5e02,e1c0e4b1-5e5e-4e5e-9e5e-step002,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,uat,PROPOSAL_FORM,TRUE,FALSE,system,,,2025-04-24T10:32:00Z,2025-04-24T10:32:00Z,

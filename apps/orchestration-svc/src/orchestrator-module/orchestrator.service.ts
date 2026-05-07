@@ -1,9 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { WorkflowExecutorService } from './WorkflowExecutor.service';
-import { ResponseFactory } from '@app/shared';
-import { DynamicGrpcValidationService } from '@app/shared/grpc/validation/dynamic-grpc-validation.service';
-import { v4 as uuidv4 } from 'uuid';
+import { Injectable, Logger } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
+import { WorkflowExecutorService } from "./WorkflowExecutor.service";
+import { ResponseFactory } from "@app/shared";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { v4 as uuidv4 } from "uuid";
 
 @Injectable()
 export class WorkflowOrchestratorService {
@@ -12,8 +12,8 @@ export class WorkflowOrchestratorService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
-    private readonly workflowExecutor: WorkflowExecutorService
-  ) { }
+    private readonly workflowExecutor: WorkflowExecutorService,
+  ) {}
 
   /**
    * Main entry point - Create and execute workflow orchestration
@@ -22,31 +22,44 @@ export class WorkflowOrchestratorService {
     // console.log('request same to me ', request);
 
     try {
-      this.logger.log('Starting workflow orchestration', {
+      this.logger.log("Starting workflow orchestration", {
         workflowCode: request.workflowCode,
         insurerId: request.insurerId,
         entityTypeId: request.entityTypeId,
-        entityId: request.entityId
+        entityId: request.entityId,
       });
-
 
       // Validate required fields
       if (!request.workflowCode) {
         throw ResponseFactory.validationError(
-          [{ code: 'WORKFLOW_CODE_REQUIRED', message: 'Workflow code is required' }],
-          'Invalid workflow request'
+          [
+            {
+              code: "WORKFLOW_CODE_REQUIRED",
+              message: "Workflow code is required",
+            },
+          ],
+          "Invalid workflow request",
         );
       }
-
 
       // Validate entity type if provided
-      if (request.entityTypeId && !['quote', 'proposal', 'claim', 'policy', 'customer'].includes(request.entityTypeId)) {
+      if (
+        request.entityTypeId &&
+        !["quote", "proposal", "claim", "policy", "customer"].includes(
+          request.entityTypeId,
+        )
+      ) {
         throw ResponseFactory.validationError(
-          [{ code: 'INVALID_ENTITY_TYPE', message: 'Entity type must be one of: quote, proposal, claim, policy, customer' }],
-          'Invalid entity type'
+          [
+            {
+              code: "INVALID_ENTITY_TYPE",
+              message:
+                "Entity type must be one of: quote, proposal, claim, policy, customer",
+            },
+          ],
+          "Invalid entity type",
         );
       }
-
 
       let insurerRegistryId: string | null = null;
 
@@ -57,16 +70,16 @@ export class WorkflowOrchestratorService {
             "GetIRegistryByInsurerId",
             { gInsurerId: request.insurerId },
             "insurer registry",
-            { returnData: true }
+            { returnData: true },
           );
 
           // Check if registry exists and has valid id
           if (!insurerRegistry || !insurerRegistry?.insurerRegistry?.id) {
-            this.logger.warn('Insurer registry not found', {
-              insurerId: request.insurerId
+            this.logger.warn("Insurer registry not found", {
+              insurerId: request.insurerId,
             });
             return ResponseFactory.notFound(
-              `Insurer registry not found for insurer ID: ${request.insurerId}`
+              `Insurer registry not found for insurer ID: ${request.insurerId}`,
             );
           }
 
@@ -74,41 +87,42 @@ export class WorkflowOrchestratorService {
 
           request.insurerRegistryId = insurerRegistryId;
 
-          this.logger.debug('Insurer registry resolved', {
+          this.logger.debug("Insurer registry resolved", {
             insurerId: request.insurerId,
-            insurerRegistryId
+            insurerRegistryId,
           });
         } catch (error) {
-          this.logger.error('Failed to fetch insurer registry', {
+          this.logger.error("Failed to fetch insurer registry", {
             insurerId: request.insurerId,
             error: error.message,
           });
           throw error;
         }
       } else {
-        this.logger.debug('No insurer ID provided, using default workflow definition');
+        this.logger.debug(
+          "No insurer ID provided, using default workflow definition",
+        );
       }
 
       // Step 1: Load workflow definition from database (with insurer specific merge if applicable)
       const workflowDefinition = await this.loadWorkflowDefinition(
         request.workflowCode,
-        request.insurerRegistryId
+        request.insurerRegistryId,
       );
 
       // console.log('workflowDefinitionworkflowDefinition', workflowDefinition);
 
-
-      this.logger.debug('Workflow definition loaded', {
+      this.logger.debug("Workflow definition loaded", {
         workflowId: workflowDefinition.id,
         stepCount: workflowDefinition.steps?.length || 0,
-        hasInsurerOverride: !!request.insurerRegistryId
+        hasInsurerOverride: !!request.insurerRegistryId,
       });
 
       // 1. Handle entityId generation for Quote workflows
-      if (request.workflowCode?.includes('QUOTE') && !request.entityId) {
+      if (request.workflowCode?.includes("QUOTE") && !request.entityId) {
         request.entityId = uuidv4();
-        this.logger.debug('Generated new entityId for Quote workflow', {
-          entityId: request.entityId
+        this.logger.debug("Generated new entityId for Quote workflow", {
+          entityId: request.entityId,
         });
       }
 
@@ -122,13 +136,13 @@ export class WorkflowOrchestratorService {
 
           if (entityType) {
             request.entityTypeId = entityType.id;
-            this.logger.debug('Resolved dynamic entity type', {
+            this.logger.debug("Resolved dynamic entity type", {
               typeCode: entityTypeCode,
-              entityTypeId: entityType.id
+              entityTypeId: entityType.id,
             });
           } else {
-            this.logger.warn('Dynamic entity type code not found in database', {
-              typeCode: entityTypeCode
+            this.logger.warn("Dynamic entity type code not found in database", {
+              typeCode: entityTypeCode,
             });
           }
         }
@@ -142,35 +156,34 @@ export class WorkflowOrchestratorService {
         request.workFlowInPut,
         request.metadata,
         request.entityTypeId,
-        request.entityId
+        request.entityId,
       );
       // console.log('workflowInstance in executor svc', workflowInstance);
 
-      this.logger.log('Workflow instance created', {
-        workflowInstanceId: workflowInstance.id
+      this.logger.log("Workflow instance created", {
+        workflowInstanceId: workflowInstance.id,
       });
 
       // Step 3: Execute workflow
       const executionResult: any = await this.workflowExecutor.executeWorkflow(
         workflowInstance,
         workflowDefinition,
-        workflowInstance.contextData
+        workflowInstance.contextData,
       );
 
       // console.log('executionResultexecutionResult', executionResult);
 
-
-      const hasAsyncSteps = executionResult.metadata?.mode === 'async';
+      const hasAsyncSteps = executionResult.metadata?.mode === "async";
 
       if (hasAsyncSteps) {
         await this.updateWorkflowInstance(
           workflowInstance.id,
-          'processing',
-          executionResult
+          "processing",
+          executionResult,
         );
 
-        this.logger.log('Workflow moved to async processing mode', {
-          workflowInstanceId: workflowInstance.id
+        this.logger.log("Workflow moved to async processing mode", {
+          workflowInstanceId: workflowInstance.id,
         });
 
         return ResponseFactory.success(
@@ -178,33 +191,36 @@ export class WorkflowOrchestratorService {
             workflowInstanceId: workflowInstance.id,
             entityId: workflowInstance.entityId,
             entityTypeId: workflowInstance.entityTypeId,
-            status: 'processing',
-            mode: 'async',
-            message: executionResult.metadata.message || 'Workflow running in background',
+            instanceKey:
+              executionResult.instanceKey || workflowInstance.instanceKey,
+            status: "processing",
+            mode: "async",
+            message:
+              executionResult.metadata.message ||
+              "Workflow running in background",
             queuedSteps: executionResult.metadata.queuedSteps || 0,
             totalSteps: executionResult.metadata.totalSteps || 0,
             stepCodes: executionResult.metadata.stepCodes || [],
             pollUrl: `/orchestration/workflows/${workflowInstance.id}/completion`,
-            outputData: executionResult.outputData || {}
+            outputData: executionResult.outputData || {},
           },
-          'Workflow execution initiated - poll for completion status',
-          201
+          "Workflow execution initiated - poll for completion status",
+          201,
         );
       }
-
 
       // console.log('executionResultexecutionResult', executionResult);
 
       // Step 4: Update workflow instance with final status
       await this.updateWorkflowInstance(
         workflowInstance.id,
-        'completed',
-        executionResult
+        "completed",
+        executionResult,
       );
 
-      this.logger.log('Workflow orchestration completed', {
+      this.logger.log("Workflow orchestration completed", {
         workflowInstanceId: workflowInstance.id,
-        success: executionResult.success
+        success: executionResult.success,
       });
 
       return ResponseFactory.success(
@@ -212,28 +228,28 @@ export class WorkflowOrchestratorService {
           workflowInstanceId: workflowInstance.id,
           entityId: workflowInstance.entityId,
           entityTypeId: workflowInstance.entityTypeId,
-          status: 'completed',
-          mode: 'sync',
+          status: "completed",
+          mode: "sync",
           success: executionResult.success,
           outputData: executionResult.outputData,
-          error: executionResult.error
+          error: executionResult.error,
         },
-        'Workflow executed successfully'
+        "Workflow executed successfully",
       );
     } catch (error) {
-      this.logger.error('Workflow orchestration failed', {
+      this.logger.error("Workflow orchestration failed", {
         workflowCode: request.workflowCode,
         error: error.message,
-        stack: error.stack
+        stack: error.stack,
       });
 
       // Re-throw if already formatted
-      if (error.error || error.name === 'RpcException') {
+      if (error.error || error.name === "RpcException") {
         throw error;
       }
 
       throw ResponseFactory.internalError(
-        `Workflow orchestration failed: ${error.message}`
+        `Workflow orchestration failed: ${error.message}`,
       );
     }
   }
@@ -244,40 +260,47 @@ export class WorkflowOrchestratorService {
   async retryWorkflowStep(
     workflowInstanceId: string,
     stepCode: string,
-    workFlowInPut?: Record<string, any>
+    workFlowInPut?: Record<string, any>,
   ): Promise<any> {
     try {
       if (!workflowInstanceId || !stepCode) {
         ResponseFactory.validationError(
           [
-            { code: 'WORKFLOW_INSTANCE_ID_REQUIRED', message: 'Workflow instance ID is required' },
-            { code: 'STEP_CODE_REQUIRED', message: 'Step code is required' }
-          ].filter((_, i) => (i === 0 && !workflowInstanceId) || (i === 1 && !stepCode)),
-          'Invalid retry request'
+            {
+              code: "WORKFLOW_INSTANCE_ID_REQUIRED",
+              message: "Workflow instance ID is required",
+            },
+            { code: "STEP_CODE_REQUIRED", message: "Step code is required" },
+          ].filter(
+            (_, i) =>
+              (i === 0 && !workflowInstanceId) || (i === 1 && !stepCode),
+          ),
+          "Invalid retry request",
         );
       }
 
-      const workflowInstance: any = await this.prisma.workflowInstance.findUnique({
-        where: { id: workflowInstanceId },
-        include: {
-          workflowDefinition: {
-            include: {
-              steps: {
-                where: { stepCode, isActive: true, isDeleted: false },
-                include: { stepType: true }
-              }
-            }
+      const workflowInstance: any =
+        await this.prisma.workflowInstance.findUnique({
+          where: { id: workflowInstanceId },
+          include: {
+            workflowDefinition: {
+              include: {
+                steps: {
+                  where: { stepCode, isActive: true, isDeleted: false },
+                  include: { stepType: true },
+                },
+              },
+            },
+            stepInstances: {
+              where: { step: { stepCode } },
+              include: { step: true },
+            },
           },
-          stepInstances: {
-            where: { step: { stepCode } },
-            include: { step: true }
-          }
-        }
-      });
+        });
 
       if (!workflowInstance) {
         ResponseFactory.notFound(
-          `Workflow instance not found: ${workflowInstanceId}`
+          `Workflow instance not found: ${workflowInstanceId}`,
         );
       }
 
@@ -291,9 +314,9 @@ export class WorkflowOrchestratorService {
         ResponseFactory.notFound(`Step instance not found for: ${stepCode}`);
       }
 
-      if (stepInstance.status.keyName !== 'failed') {
+      if (stepInstance.status.keyName !== "failed") {
         ResponseFactory.conflict(
-          `Cannot retry step in status: ${stepInstance.status.keyName}`
+          `Cannot retry step in status: ${stepInstance.status.keyName}`,
         );
       }
 
@@ -303,34 +326,40 @@ export class WorkflowOrchestratorService {
           stepStatus: "pending",
           errorMessage: null,
           retryCount: stepInstance.retryCount + 1,
-          inputData: workFlowInPut || stepInstance.inputData
-        }
+          inputData: workFlowInPut || stepInstance.inputData,
+        },
       });
 
       const executionContext = {
         workflowInstanceId,
         insurerRegistryId: workflowInstance.iRegistryId,
-        retryAttempt: stepInstance.retryCount + 1
+        retryAttempt: stepInstance.retryCount + 1,
       };
 
-      const stepExecutor = this.workflowExecutor['stepExecutor'];
+      const stepExecutor = this.workflowExecutor["stepExecutor"];
       const result: any = await stepExecutor.executeStep(
         stepInstance,
         step,
         workFlowInPut || stepInstance.inputData,
-        executionContext
+        executionContext,
       );
 
-      const statusKeyName = result.success ? 'completed' : 'failed';
+      const statusKeyName = result.success ? "completed" : "failed";
       const status: any = await this.prisma.orchestKeyValueStore.findFirst({
         where: {
           keyName: statusKeyName,
-          category: { categoryName: 'WorkflowStepStatus' }
-        }
+          category: { categoryName: "WorkflowStepStatus" },
+        },
       });
 
-      console.log('result.metadata?.transformedRequestresult.metadata?.transformedRequest', result.metadata?.transformedRequest);
-console.log('result.metadata?result.metadata?result.metadata?', result.metadata)
+      console.log(
+        "result.metadata?.transformedRequestresult.metadata?.transformedRequest",
+        result.metadata?.transformedRequest,
+      );
+      console.log(
+        "result.metadata?result.metadata?result.metadata?",
+        result.metadata,
+      );
 
       await this.prisma.workflowStepInstance.update({
         where: { id: stepInstance.id },
@@ -339,15 +368,15 @@ console.log('result.metadata?result.metadata?result.metadata?', result.metadata)
           outputData: result.outputData,
           inputData: result.metadata?.transformedRequest || undefined,
           errorMessage: result.error?.message,
-          completedAt: new Date()
-        }
+          completedAt: new Date(),
+        },
       });
 
-      this.logger.log('Step retry completed', {
+      this.logger.log("Step retry completed", {
         workflowInstanceId,
         stepCode,
         success: result.success,
-        retryCount: stepInstance.retryCount + 1
+        retryCount: stepInstance.retryCount + 1,
       });
 
       return ResponseFactory.success(
@@ -357,23 +386,23 @@ console.log('result.metadata?result.metadata?result.metadata?', result.metadata)
           success: result.success,
           outputData: result.outputData,
           error: result.error,
-          retryCount: stepInstance.retryCount + 1
+          retryCount: stepInstance.retryCount + 1,
         },
-        result.success ? 'Step retry successful' : 'Step retry failed'
+        result.success ? "Step retry successful" : "Step retry failed",
       );
     } catch (error) {
-      this.logger.error('Failed to retry workflow step', {
+      this.logger.error("Failed to retry workflow step", {
         workflowInstanceId,
         stepCode,
-        error: error.message
+        error: error.message,
       });
 
-      if (error.name === 'RpcException') {
+      if (error.name === "RpcException") {
         throw error;
       }
 
       ResponseFactory.internalError(
-        `Failed to retry workflow step: ${error.message}`
+        `Failed to retry workflow step: ${error.message}`,
       );
     }
   }
@@ -383,9 +412,8 @@ console.log('result.metadata?result.metadata?result.metadata?', result.metadata)
    */
   private async loadWorkflowDefinition(
     workflowCode: string,
-    insurerRegistryId?: string
+    insurerRegistryId?: string,
   ): Promise<any> {
-
     try {
       // Step 1: Load base workflow definition
       const baseWorkflow = await this.loadBaseWorkflowDefinition(workflowCode);
@@ -393,34 +421,36 @@ console.log('result.metadata?result.metadata?result.metadata?', result.metadata)
 
       // Step 2: If no insurerRegistryId, return base workflow
       if (!insurerRegistryId) {
-        this.logger.debug('Using base workflow definition (no insurer override)');
+        this.logger.debug(
+          "Using base workflow definition (no insurer override)",
+        );
         return baseWorkflow;
       }
 
       // Step 3: Load insurer-specific configurations
       const insurerConfigs = await this.loadInsurerWorkflowConfigs(
         baseWorkflow.id,
-        insurerRegistryId
+        insurerRegistryId,
       );
 
       // Step 4: Merge insurer-specific workflow steps
       const mergedWorkflow = this.mergeInsurerWorkflow(
         baseWorkflow,
-        insurerConfigs
+        insurerConfigs,
       );
 
-      this.logger.debug('Merged insurer workflow config', {
+      this.logger.debug("Merged insurer workflow config", {
         workflowCode,
         insurerRegistryId,
-        insurerConfigCount: insurerConfigs.length
+        insurerConfigCount: insurerConfigs.length,
       });
 
       return mergedWorkflow;
     } catch (error) {
-      this.logger.error('Failed to load workflow definition', {
+      this.logger.error("Failed to load workflow definition", {
         workflowCode,
         insurerRegistryId,
-        error: error.message
+        error: error.message,
       });
 
       if (error.error) {
@@ -428,11 +458,10 @@ console.log('result.metadata?result.metadata?result.metadata?', result.metadata)
       }
 
       throw ResponseFactory.internalError(
-        `Failed to load workflow definition: ${error.message}`
+        `Failed to load workflow definition: ${error.message}`,
       );
     }
   }
-
 
   /**
    * Load loadBaseWorkflowDefinition include dependencies
@@ -443,7 +472,7 @@ console.log('result.metadata?result.metadata?result.metadata?', result.metadata)
       where: {
         code: workflowCode,
         isActive: true,
-        isDeleted: false
+        isDeleted: false,
       },
       include: {
         steps: {
@@ -458,34 +487,34 @@ console.log('result.metadata?result.metadata?result.metadata?', result.metadata)
                   select: {
                     id: true,
                     stepCode: true,
-                    stepName: true
-                  }
-                }
-              }
-            }
+                    stepName: true,
+                  },
+                },
+              },
+            },
           },
-          orderBy: { stepOrder: 'asc' }
+          orderBy: { stepOrder: "asc" },
         },
-        workflowCategory: true
-      }
+        workflowCategory: true,
+      },
     });
 
     if (!workflow) {
       throw ResponseFactory.notFound(
-        `Workflow definition not found: ${workflowCode}`
+        `Workflow definition not found: ${workflowCode}`,
       );
     }
 
     // Log dependency information for debugging
-    workflow.steps.forEach(step => {
+    workflow.steps.forEach((step) => {
       if (step.dependencies && step.dependencies.length > 0) {
-        this.logger.debug('Step has dependencies', {
+        this.logger.debug("Step has dependencies", {
           stepCode: step.stepCode,
-          dependencies: step.dependencies.map(d => ({
+          dependencies: step.dependencies.map((d) => ({
             dependsOn: d.dependsOnStep.stepCode,
             type: d.dependencyType.keyName,
-            condition: d.conditionExpression
-          }))
+            condition: d.conditionExpression,
+          })),
         });
       }
     });
@@ -498,68 +527,54 @@ console.log('result.metadata?result.metadata?result.metadata?', result.metadata)
    */
   private async loadInsurerWorkflowConfigs(
     workflowId: string,
-    insurerRegistryId: string
+    insurerRegistryId: string,
   ): Promise<any[]> {
     return this.prisma.insurerWorkflowConfig.findMany({
       where: {
         workflowId,
         iRegistryId: insurerRegistryId,
         isActive: true,
-        isDeleted: false
+        isDeleted: false,
       },
       include: {
         workflowStep: {
           include: {
             stepType: true,
-            dependencies: true
-          }
-        }
-      }
+            dependencies: true,
+          },
+        },
+      },
     });
   }
 
-
-  private mergeInsurerWorkflow(
-    baseWorkflow: any,
-    insurerConfigs: any[]
-  ): any {
+  private mergeInsurerWorkflow(baseWorkflow: any, insurerConfigs: any[]): any {
     const mergedWorkflow = JSON.parse(JSON.stringify(baseWorkflow));
 
     // Build stepCode → step map
     const stepMap = new Map<string, any>();
-    mergedWorkflow.steps.forEach(step => {
+    mergedWorkflow.steps.forEach((step) => {
       stepMap.set(step.stepCode, step);
     });
     for (const config of insurerConfigs) {
       // Workflow-level config
       if (!config.workflowStepId) {
-        this.mergeConfig(
-          mergedWorkflow,
-          config.configType,
-          config.configValue
-        );
+        this.mergeConfig(mergedWorkflow, config.configType, config.configValue);
         continue;
       }
 
       // Step-level config
-      this.applyStepLevelConfig(
-        mergedWorkflow,
-        stepMap,
-        config
-      );
+      this.applyStepLevelConfig(mergedWorkflow, stepMap, config);
     }
 
     // Maintain execution order
-    mergedWorkflow.steps.sort(
-      (a, b) => a.stepOrder - b.stepOrder
-    );
+    mergedWorkflow.steps.sort((a, b) => a.stepOrder - b.stepOrder);
 
     return mergedWorkflow;
   }
   private applyStepLevelConfig(
     workflow: any,
     stepMap: Map<string, any>,
-    config: any
+    config: any,
   ) {
     const insurerStep = config.workflowStep;
     if (!insurerStep) return;
@@ -569,62 +584,51 @@ console.log('result.metadata?result.metadata?result.metadata?', result.metadata)
 
     if (baseStep) {
       //  Merge into existing step
-      this.mergeConfig(
-        baseStep,
-        config.configType,
-        config.configValue
-      );
+      this.mergeConfig(baseStep, config.configType, config.configValue);
     } else {
       // Add insurer-only step
       const newStep = {
         ...insurerStep,
-        isInsurerOverride: true
+        isInsurerOverride: true,
       };
 
-      this.mergeConfig(
-        newStep,
-        config.configType,
-        config.configValue
-      );
+      this.mergeConfig(newStep, config.configType, config.configValue);
 
       workflow.steps.push(newStep);
       stepMap.set(stepCode, newStep);
     }
   }
-  private mergeConfig(
-    target: any,
-    configType: string,
-    configValue: any
-  ) {
+  private mergeConfig(target: any, configType: string, configValue: any) {
     if (!configType || configValue == null) return;
 
     switch (configType) {
-      case 'timeout':
+      case "timeout":
         target.timeout ??= configValue;
         break;
 
-      case 'retryPolicy':
-      case 'stepConfig':
-      case 'parameters':
-      case 'validation':
-      case 'transform':
+      case "retryPolicy":
+      case "stepConfig":
+      case "parameters":
+      case "validation":
+      case "transform":
         target[configType] = {
           ...(target[configType] || {}),
-          ...configValue
+          ...configValue,
         };
         break;
 
-      case 'conditional':
+      case "conditional":
         target.conditional = configValue;
         break;
 
       default:
-        target[configType] = typeof configValue === 'object'
-          ? { ...(target[configType] || {}), ...configValue }
-          : configValue;
+        target[configType] =
+          typeof configValue === "object"
+            ? { ...(target[configType] || {}), ...configValue }
+            : configValue;
 
-        this.logger.debug('Merged custom config type', {
-          configType
+        this.logger.debug("Merged custom config type", {
+          configType,
         });
     }
   }
@@ -637,7 +641,7 @@ console.log('result.metadata?result.metadata?result.metadata?', result.metadata)
     workFlowInPut: Record<string, any>,
     metadata?: Record<string, any>,
     entityTypeIdId?: string,
-    entityId?: string
+    entityId?: string,
   ): Promise<any> {
     try {
       const instance = await this.prisma.workflowInstance.create({
@@ -648,22 +652,21 @@ console.log('result.metadata?result.metadata?result.metadata?', result.metadata)
           contextData: { ...workFlowInPut, metadata },
           entityTypeId: entityTypeIdId,
           entityId: entityId,
-          startedAt: new Date()
-        }
+          startedAt: new Date(),
+        },
       });
 
       // console.log('instanceinstanceinstanceinstance', instance);
 
-
       return instance;
     } catch (error) {
-      this.logger.error('Failed to create workflow instance', {
+      this.logger.error("Failed to create workflow instance", {
         workflowDictionaryId,
-        error: error.message
+        error: error.message,
       });
 
       throw ResponseFactory.internalError(
-        `Failed to create workflow instance: ${error.message}`
+        `Failed to create workflow instance: ${error.message}`,
       );
     }
   }
@@ -674,22 +677,21 @@ console.log('result.metadata?result.metadata?result.metadata?', result.metadata)
   private async updateWorkflowInstance(
     workflowInstanceId: string,
     statusName: any,
-    executionResult: any
+    executionResult: any,
   ): Promise<void> {
     try {
-
       await this.prisma.workflowInstance.update({
         where: { id: workflowInstanceId },
         data: {
           workflowStatus: statusName,
           errorMessage: executionResult.error?.message || null,
-          completedAt: new Date()
-        }
+          completedAt: new Date(),
+        },
       });
     } catch (error) {
-      this.logger.error('Failed to update workflow instance', {
+      this.logger.error("Failed to update workflow instance", {
         workflowInstanceId,
-        error: error.message
+        error: error.message,
       });
       // Don't throw here as this is a cleanup operation
     }
@@ -699,19 +701,19 @@ console.log('result.metadata?result.metadata?result.metadata?', result.metadata)
    * Resolve EntityType code based on workflowCode naming convention
    */
   private resolveEntityTypeCode(workflowCode: string): string | null {
-    const isHealth = workflowCode.startsWith('HLTH_');
-    const isMotor = workflowCode.startsWith('MTOR_');
+    const isHealth = workflowCode.startsWith("HLTH_");
+    const isMotor = workflowCode.startsWith("MTOR_");
 
-    let prefix = '';
-    if (isHealth) prefix = 'HEALTH_';
-    else if (isMotor) prefix = 'MOTOR_';
+    let prefix = "";
+    if (isHealth) prefix = "HEALTH_";
+    else if (isMotor) prefix = "MOTOR_";
     else return null;
 
-    if (workflowCode.includes('QUOTE')) return prefix + 'QUICK_QUOTE';
-    if (workflowCode.includes('PYMT') || workflowCode.includes('PAYMENT')) return prefix + 'PAYMENT';
-    if (workflowCode.includes('PROPOSAL')) return prefix + 'SAVE_PROPOSAL';
+    if (workflowCode.includes("QUOTE")) return prefix + "QUICK_QUOTE";
+    if (workflowCode.includes("PYMT") || workflowCode.includes("PAYMENT"))
+      return prefix + "PAYMENT";
+    if (workflowCode.includes("PROPOSAL")) return prefix + "SAVE_PROPOSAL";
 
     return null;
   }
 }
-

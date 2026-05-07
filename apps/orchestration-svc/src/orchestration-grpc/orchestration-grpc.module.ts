@@ -11,6 +11,8 @@ import { VaahanModule } from '../handlers/vaahan-fetch-handler/vaahan.module';
 import { PrepareContextHandler } from '../handlers/prepare-context-handler/prepare-context-handler.service';
 import { StoreDomainRecordHandler } from '../handlers/store-domain-record-handler/store-domain-record-handler.service';
 import { GrpcModule } from '@app/shared';
+import { ProposalValidationHandler } from '../handlers/proposal-validation-handler/proposal-validation-handler.service';
+import { FormLoaderHandler } from '../handlers/form-loader-handler/form-loader-handler.service';
 
 // Controllers
 
@@ -29,7 +31,9 @@ import { GrpcModule } from '@app/shared';
     WorkflowStepExecutionService,
     StepExecutorService, 
     PrepareContextHandler,
-    StoreDomainRecordHandler
+    StoreDomainRecordHandler,
+    ProposalValidationHandler,
+    FormLoaderHandler,
   ],
   exports: [
     WorkflowStepExecutionService,

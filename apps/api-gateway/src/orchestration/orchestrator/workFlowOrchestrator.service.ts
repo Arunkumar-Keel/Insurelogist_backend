@@ -1,13 +1,14 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { firstValueFrom, Observable } from 'rxjs';
-import type { ClientGrpc } from '@nestjs/microservices';
-import { CreateWorkflowDto } from './dto/Orchestrator.dto';
+import { Inject, Injectable } from "@nestjs/common";
+import { firstValueFrom, Observable } from "rxjs";
+import type { ClientGrpc } from "@nestjs/microservices";
+import { CreateWorkflowDto } from "./dto/Orchestrator.dto";
 
 interface ExecuteWorkflowRequest {
   workflowCode: string;
   insurerId?: string;
   entityTypeId?: string;
   entityId?: string;
+  instanceKey?: string;
   workFlowInPut: string; // JSON stringified
   metadata?: string; // JSON stringified
 }
@@ -37,10 +38,14 @@ interface OrchestratorServiceGrpc {
 export class OrchestratorService {
   private grpcService: OrchestratorServiceGrpc;
 
-  constructor(@Inject('ORCHESTRATION_SVC') private readonly client: ClientGrpc) {}
+  constructor(
+    @Inject("ORCHESTRATION_SVC") private readonly client: ClientGrpc,
+  ) {}
 
   onModuleInit() {
-    this.grpcService = this.client.getService<OrchestratorServiceGrpc>('OrchestrationService');
+    this.grpcService = this.client.getService<OrchestratorServiceGrpc>(
+      "OrchestrationService",
+    );
   }
 
   async createWorkFlowOrchestration(dto: CreateWorkflowDto): Promise<any> {
@@ -50,14 +55,15 @@ export class OrchestratorService {
       insurerId: dto.insurerId,
       entityTypeId: dto.entityTypeId,
       entityId: dto.entityId,
+      instanceKey: dto.instanceKey,
       workFlowInPut: JSON.stringify(dto.workFlowInPut),
-      metadata: dto.metadata ? JSON.stringify(dto.metadata) : undefined
+      metadata: dto.metadata ? JSON.stringify(dto.metadata) : undefined,
     };
 
-    return await firstValueFrom(this.grpcService.WorkFlowOrchestrator(grpcRequest));
+    return await firstValueFrom(
+      this.grpcService.WorkFlowOrchestrator(grpcRequest),
+    );
   }
-
-
 
   /**
    * Get workflow completion status
@@ -100,7 +106,7 @@ export class OrchestratorService {
         duration: step.duration,
         hasError: step.hasError,
         errorMessage: step.errorMessage,
-         outputData: step.outputData ? JSON.parse(step.outputData) : null,
+        outputData: step.outputData ? JSON.parse(step.outputData) : null,
       })),
       nextAction: response.nextAction
         ? {

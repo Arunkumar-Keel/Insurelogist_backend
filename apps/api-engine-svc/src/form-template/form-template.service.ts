@@ -14,19 +14,18 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 
 @Injectable()
 export class FormTemplateService {
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditHelper: AuditPublisher,
     private readonly repo: RepositoryService,
     private readonly grpcValidator: DynamicGrpcValidationService,
-    @Inject("LOGGER") private readonly logger: Logger
-  ) { }
+    @Inject("LOGGER") private readonly logger: Logger,
+  ) {}
   /**
    * Validates that all section IDs exist in FormSection table
    */
   private async validateSectionIds(
-    sectionIds: string[]
+    sectionIds: string[],
   ): Promise<{ valid: boolean; invalidIds: string[] }> {
     if (!sectionIds || sectionIds.length === 0) {
       return { valid: true, invalidIds: [] };
@@ -64,7 +63,7 @@ export class FormTemplateService {
             action: "CREATE_FORM_TEMPLATE_BLUEPRINT_NOT_FOUND",
             blueprintId: dto.blueprintId,
           },
-          "Form blueprint not found"
+          "Form blueprint not found",
         );
         return ResponseFactory.notFound("Form blueprint not found");
       }
@@ -79,7 +78,7 @@ export class FormTemplateService {
             action: "CREATE_FORM_TEMPLATE_UI_SCHEMA_NOT_FOUND",
             uiSchemaId: dto.uiSchemaId,
           },
-          "Form UI schema not found"
+          "Form UI schema not found",
         );
         return ResponseFactory.notFound("Form UI schema not found");
       }
@@ -87,7 +86,7 @@ export class FormTemplateService {
       const sectionValidation = await this.validateSectionIds(dto.sectionIds);
       if (!sectionValidation.valid) {
         return ResponseFactory.notFound(
-          `Form sections not found for IDs: ${sectionValidation.invalidIds.join(", ")}`
+          `Form sections not found for IDs: ${sectionValidation.invalidIds.join(", ")}`,
         );
       }
 
@@ -107,10 +106,10 @@ export class FormTemplateService {
             name: dto.name,
             version: dto.version,
           },
-          "Form template already exists"
+          "Form template already exists",
         );
         return ResponseFactory.conflict(
-          "Form template with this name and version already exists for this blueprint"
+          "Form template with this name and version already exists for this blueprint",
         );
       }
 
@@ -131,7 +130,7 @@ export class FormTemplateService {
 
       this.logger.info(
         { action: "CREATE_FORM_TEMPLATE_SUCCESS", id: newFormTemplate.id },
-        "Form template created successfully"
+        "Form template created successfully",
       );
 
       await this.auditHelper
@@ -147,7 +146,7 @@ export class FormTemplateService {
           userAgent: meta?.userAgent,
         })
         .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
 
       return this.enrichWithRelationNames(newFormTemplate);
@@ -159,7 +158,7 @@ export class FormTemplateService {
           error: error.message,
           stack: error.stack,
         },
-        "Error creating form template"
+        "Error creating form template",
       );
 
       await this.auditHelper
@@ -174,7 +173,7 @@ export class FormTemplateService {
           userAgent: meta?.userAgent,
         })
         .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
 
       throw error;
@@ -185,7 +184,7 @@ export class FormTemplateService {
     try {
       const formTemplate = await this.repo.findFirst<FormTemplate>(
         "formTemplate",
-        { id, isDeleted: false }
+        { id, isDeleted: false },
       );
 
       if (!formTemplate) {
@@ -194,7 +193,7 @@ export class FormTemplateService {
             action: "GET_FORM_TEMPLATE_NOT_FOUND",
             formTemplateId: id,
           },
-          "Form template not found"
+          "Form template not found",
         );
 
         return ResponseFactory.notFound("Form template not found");
@@ -206,7 +205,7 @@ export class FormTemplateService {
           formTemplateId: formTemplate.id,
           formTemplateName: formTemplate.name,
         },
-        "Fetched form template successfully"
+        "Fetched form template successfully",
       );
 
       await this.auditHelper
@@ -222,7 +221,7 @@ export class FormTemplateService {
           userAgent: meta?.userAgent,
         })
         .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
 
       return this.enrichWithRelationNames(formTemplate);
@@ -234,7 +233,7 @@ export class FormTemplateService {
           error: error.message,
           stack: error.stack,
         },
-        "Error fetching form template"
+        "Error fetching form template",
       );
 
       await this.auditHelper
@@ -249,7 +248,7 @@ export class FormTemplateService {
           userAgent: meta?.userAgent,
         })
         .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
 
       throw error;
@@ -271,7 +270,7 @@ export class FormTemplateService {
     sortBy: string = "createdAt",
     sortOrder: "asc" | "desc" = "desc",
     searchTerm?: string,
-    dropdown: boolean = false
+    dropdown: boolean = false,
   ) {
     const enforcedFilters = {
       ...filters,
@@ -311,7 +310,7 @@ export class FormTemplateService {
     }
 
     const enrichedItems = await Promise.all(
-      items.map((item) => this.enrichWithRelationNames(item))
+      items.map((item) => this.enrichWithRelationNames(item)),
     );
 
     return {
@@ -335,7 +334,7 @@ export class FormTemplateService {
             action: "UPDATE_FORM_TEMPLATE_NOT_FOUND",
             formTemplateId: id,
           },
-          "Form template not found for update"
+          "Form template not found for update",
         );
 
         return ResponseFactory.notFound("Form template not found");
@@ -369,10 +368,10 @@ export class FormTemplateService {
               action: "UPDATE_FORM_TEMPLATE_INVALID_SECTIONS",
               invalidSectionIds: sectionValidation.invalidIds,
             },
-            "Invalid section IDs provided"
+            "Invalid section IDs provided",
           );
           return ResponseFactory.notFound(
-            `Form sections not found for IDs: ${sectionValidation.invalidIds.join(", ")}`
+            `Form sections not found for IDs: ${sectionValidation.invalidIds.join(", ")}`,
           );
         }
       }
@@ -395,7 +394,7 @@ export class FormTemplateService {
 
         if (duplicate) {
           return ResponseFactory.conflict(
-            "Form template with this name and version already exists for this blueprint"
+            "Form template with this name and version already exists for this blueprint",
           );
         }
       }
@@ -418,7 +417,7 @@ export class FormTemplateService {
           isActive: dto.isActive ?? existing.isActive,
           updatedBy: "user002",
           updatedAt: new Date(),
-        }
+        },
       );
 
       this.logger.info(
@@ -427,7 +426,7 @@ export class FormTemplateService {
           formTemplateId: id,
           updatedFields: dto,
         },
-        "Form template updated successfully"
+        "Form template updated successfully",
       );
 
       await this.auditHelper
@@ -444,7 +443,7 @@ export class FormTemplateService {
           userAgent: meta?.userAgent,
         })
         .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
 
       return this.enrichWithRelationNames(updated);
@@ -456,7 +455,7 @@ export class FormTemplateService {
           error: error.message,
           stack: error.stack,
         },
-        "Error updating form template"
+        "Error updating form template",
       );
 
       await this.auditHelper
@@ -471,7 +470,7 @@ export class FormTemplateService {
           userAgent: meta?.userAgent,
         })
         .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
 
       throw error;
@@ -491,7 +490,7 @@ export class FormTemplateService {
 
       if (!existing.length) {
         return ResponseFactory.notFound(
-          "No active form templates found for the given IDs."
+          "No active form templates found for the given IDs.",
         );
       }
 
@@ -504,11 +503,11 @@ export class FormTemplateService {
             action: "DELETE_FORM_TEMPLATE_PARTIAL_NOT_FOUND",
             notFoundIds,
           },
-          `Some form templates not found: ${notFoundIds.join(", ")}`
+          `Some form templates not found: ${notFoundIds.join(", ")}`,
         );
 
         return ResponseFactory.notFound(
-          `Form templates with IDs ${notFoundIds.join(", ")} not found or already deleted`
+          `Form templates with IDs ${notFoundIds.join(", ")} not found or already deleted`,
         );
       }
 
@@ -518,7 +517,7 @@ export class FormTemplateService {
         {
           isDeleted: true,
           updatedAt: new Date(),
-        }
+        },
       );
 
       this.logger.info(
@@ -526,7 +525,7 @@ export class FormTemplateService {
           action: "DELETE_FORM_TEMPLATE_SUCCESS",
           deletedIds: foundIds,
         },
-        "Form template(s) soft deleted successfully"
+        "Form template(s) soft deleted successfully",
       );
 
       await this.auditHelper
@@ -542,7 +541,7 @@ export class FormTemplateService {
           userAgent: meta?.userAgent,
         })
         .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
     } catch (error) {
       await this.auditHelper
@@ -557,7 +556,7 @@ export class FormTemplateService {
           userAgent: meta?.userAgent,
         })
         .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
 
       throw error;
@@ -565,7 +564,7 @@ export class FormTemplateService {
   }
 
   private async enrichWithRelationNames(
-    formTemplate: FormTemplate
+    formTemplate: FormTemplate,
   ): Promise<any> {
     try {
       const [blueprint, uiSchema] = await Promise.all([
@@ -585,7 +584,7 @@ export class FormTemplateService {
     } catch (error) {
       this.logger.warn(
         { action: "ENRICH_RELATION_NAMES_FAILED", error: error.message },
-        "Failed to fetch relation names"
+        "Failed to fetch relation names",
       );
 
       return {
@@ -594,5 +593,142 @@ export class FormTemplateService {
         uiSchemaVersion: null,
       };
     }
+  }
+
+  async loadForm(
+    payload: {
+      iRegistryId: string;
+      gProductId: string;
+      bindingKey: string;
+      workflowStepId: string;
+      environment?: string;
+    },
+    meta?: any,
+  ) {
+    try {
+      this.logger.info(
+        { action: "LOAD_FORM_START", payload },
+        "Loading form with overlays",
+      );
+
+      const binding = await this.prisma.formBinding.findFirst({
+        where: {
+          iRegistryId: payload.iRegistryId,
+          bindingKey: payload.bindingKey,
+          isActive: true,
+          isDeleted: false,
+        },
+        include: {
+          formTemplate: {
+            include: {
+              formBlueprint: true,
+              formUiSchema: true,
+            },
+          },
+        },
+      });
+
+      if (!binding || !binding.formTemplate) {
+        this.logger.warn(
+          { action: "LOAD_FORM_BINDING_NOT_FOUND", payload },
+          "Form binding not found",
+        );
+        return ResponseFactory.notFound(
+          "Form binding not found for the given criteria",
+        );
+      }
+
+      const template = binding.formTemplate;
+      const blueprint = template.formBlueprint;
+      const uiSchema = template.formUiSchema;
+
+      const overlay = await this.prisma.formOverlay.findFirst({
+        where: {
+          blueprintId: blueprint.id,
+          iRegistryId: payload.iRegistryId,
+          isActive: true,
+          isDeleted: false,
+        },
+      });
+
+      const sectionIds = template.sectionIds as string[];
+      const sections = await this.prisma.formSection.findMany({
+        where: {
+          id: { in: sectionIds },
+          isDeleted: false,
+        },
+      });
+
+      let finalJsonSchema = blueprint.jsonSchema as any;
+      let finalUiSchema = uiSchema.uiSchema as any;
+
+      if (overlay) {
+        this.logger.info(
+          { action: "LOAD_FORM_APPLY_OVERLAY", overlayId: overlay.id },
+          "Applying form overlay",
+        );
+        finalJsonSchema = this.deepMerge(
+          finalJsonSchema,
+          overlay.overlaySchema,
+        );
+        if (overlay.overlayUiSchema) {
+          finalUiSchema = this.deepMerge(
+            finalUiSchema,
+            overlay.overlayUiSchema,
+          );
+        }
+      }
+
+      return {
+        jsonSchema: JSON.stringify(finalJsonSchema),
+        uiSchema: JSON.stringify(finalUiSchema),
+        templateId: template.id,
+        blueprintId: blueprint.id,
+        version: template.version,
+        sections: sections.map((s) => ({
+          id: s.id,
+          name: s.name,
+          displayLabel: s.displayLabel,
+          description: s.description,
+          fieldKeys: s.fieldKeys,
+        })),
+        validationRules: template.validationRules
+          ? JSON.stringify(template.validationRules)
+          : "",
+        conditionalLogic: template.conditionalLogic
+          ? JSON.stringify(template.conditionalLogic)
+          : "",
+      };
+    } catch (error) {
+      this.logger.error({
+        action: "LOAD_FORM_ERROR",
+        error: error.message,
+        stack: error.stack,
+      });
+      throw error;
+    }
+  }
+
+  private deepMerge(target: any, source: any) {
+    if (!source) return target;
+    if (typeof target !== "object" || typeof source !== "object") return source;
+
+    const output = { ...target };
+    Object.keys(source).forEach((key) => {
+      if (
+        source[key] &&
+        typeof source[key] === "object" &&
+        !Array.isArray(source[key])
+      ) {
+        if (!(key in target)) {
+          Object.assign(output, { [key]: source[key] });
+        } else {
+          output[key] = this.deepMerge(target[key], source[key]);
+        }
+      } else {
+        Object.assign(output, { [key]: source[key] });
+      }
+    });
+    return output;
   }
 }

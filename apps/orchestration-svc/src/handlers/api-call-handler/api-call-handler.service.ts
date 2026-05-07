@@ -170,7 +170,7 @@ console.log('transformedRequesttransformedRequest', JSON.stringify(transformedRe
         );
       } 
 
-      // console.log('response.body response.body',  JSON.stringify(response.body, null, 2));
+      console.log('response.body response.body',  JSON.stringify(response.body, null, 2));
       
       
       // Step 9: Transform Response 

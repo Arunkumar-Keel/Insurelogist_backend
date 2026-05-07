@@ -130,4 +130,10 @@ export class FormTemplateController {
         : null,
     };
   }
+
+  @GrpcMethod('ApiEngineService', 'LoadForm')
+  async loadForm(data: any) {
+    const response = await this.formTemplateService.loadForm(data, data.meta);
+    return response;
+  }
 }
