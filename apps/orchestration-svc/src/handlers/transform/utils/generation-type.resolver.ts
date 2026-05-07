@@ -667,6 +667,8 @@ export async function resolveBySourceType(
           ?? getNestedValue(contextData, 'insurerResponse.quotePremiumDetails.tenureOptions')
           ?? [];
 
+        console.log('contextData:', JSON.stringify(contextData, null, 2));
+
         if (!Array.isArray(tenureOptions) || tenureOptions.length === 0) {
           resolvedValue = { error: 'No tenureOptions found' };
           break;
