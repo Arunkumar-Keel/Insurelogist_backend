@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from "@nestjs/common";
 import {
   StepExecutionRequest,
   StepExecutionResponse,
@@ -24,15 +24,17 @@ import {
   GetWorkflowResultResponseGrpc,
   GetWorkflowStepResultRequest,
   GetWorkflowStepResultResponseGrpc,
-} from './interfaces';
-import { PrismaService } from '../prisma/prisma.service';
-import { StatusService } from '../status/status.service';
-import { StepExecutorService } from '../orchestrator-module/step-executor.service';
-import { log } from 'util';
+} from "./interfaces";
+import { PrismaService } from "../prisma/prisma.service";
+import { StatusService } from "../status/status.service";
+import { StepExecutorService } from "../orchestrator-module/step-executor.service";
+import { log } from "util";
 
 @Injectable()
 export class WorkflowStepExecutionService {
-  private readonly logger: Logger = new Logger(WorkflowStepExecutionService.name);
+  private readonly logger: Logger = new Logger(
+    WorkflowStepExecutionService.name,
+  );
 
   constructor(
     private readonly prisma: PrismaService,
@@ -43,172 +45,186 @@ export class WorkflowStepExecutionService {
   /**
    * Execute workflow step via gRPC
    */
-async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse> {
-  const startTime: number = Date.now();
+  async executeStep(
+    request: StepExecutionRequest,
+  ): Promise<StepExecutionResponse> {
+    const startTime: number = Date.now();
 
-  // ✅ FIX: Access fields using snake_case (as they come from proto)
-  const stepInstanceId = (request as any).step_instance_id || request.stepInstanceId;
-  const stepId = (request as any).step_id || request.stepId;
-  const stepCode = (request as any).step_code || request.stepCode;
-  const workflowInstanceId = (request as any).workflow_instance_id || request.workflowInstanceId;
-  const inputJson = (request as any).input_json || request.inputJson;
-  const executionContextJson = (request as any).execution_context_json || request.executionContextJson;
-  const configJson = (request as any).config_json || request.configJson;
-  const retryCount = (request as any).retry_count ?? request.retryCount ?? 0;
+    // ✅ FIX: Access fields using snake_case (as they come from proto)
+    const stepInstanceId =
+      (request as any).step_instance_id || request.stepInstanceId;
+    const stepId = (request as any).step_id || request.stepId;
+    const stepCode = (request as any).step_code || request.stepCode;
+    const workflowInstanceId =
+      (request as any).workflow_instance_id || request.workflowInstanceId;
+    const inputJson = (request as any).input_json || request.inputJson;
+    const executionContextJson =
+      (request as any).execution_context_json || request.executionContextJson;
+    const configJson = (request as any).config_json || request.configJson;
+    const retryCount = (request as any).retry_count ?? request.retryCount ?? 0;
 
-  this.logger.debug('🔍 gRPC Request Received', {
-    stepInstanceId,
-    stepId,
-    stepCode,
-    workflowInstanceId,
-    hasStepInstanceId: !!stepInstanceId,
-  });
-
-
-   // ✅ Validate required fields
-  if (!stepInstanceId || !stepId || !stepCode || !workflowInstanceId) {
-    const missingFields : any= [];
-    if (!stepInstanceId) missingFields.push('step_instance_id');
-    if (!stepId) missingFields.push('step_id');
-    if (!stepCode) missingFields.push('step_code');
-    if (!workflowInstanceId) missingFields.push('workflow_instance_id');
-
-    const errorMsg = `Missing required fields: ${missingFields.join(', ')}`;
-    this.logger.error(errorMsg, { request });
-
-    return this.createErrorResponse(
-      'INVALID_REQUEST',
-      errorMsg,
-      false,
-      Date.now() - startTime,
-      retryCount
-    );
-  }
-
-  try {
-    // Parse JSON strings back to objects
-    const input: Record<string, any> = this.safeJsonParse(inputJson, {});
-    const executionContext: Record<string, any> = this.safeJsonParse(
-      executionContextJson,
-      {},
-    );
-    const config: any = this.safeJsonParse(configJson, {});
-
-    // 1. Mark step as running
-    await this.prisma.workflowStepInstance.update({
-      where: { id: stepInstanceId }, // ✅ Now has the correct value
-      data: {
-        stepStatus: 'running',
-        startedAt: new Date(),
-      },
-    });
-
-    this.logger.debug('Step instance marked as running', {
+    this.logger.debug("🔍 gRPC Request Received", {
       stepInstanceId,
+      stepId,
+      stepCode,
+      workflowInstanceId,
+      hasStepInstanceId: !!stepInstanceId,
     });
 
-    // 2. Fetch full step details from database
-    const step = await this.prisma.workflowStep.findUnique({
-      where: { id: stepId }, // ✅ Now has the correct value
-      include: {
-        stepType: true,
-        dependencies: {
-          where: { isActive: true, isDeleted: false },
-          include: {
-            dependencyType: true,
-            dependsOnStep: {
-              select: {
-                id: true,
-                stepCode: true,
-                stepName: true,
+    // ✅ Validate required fields
+    if (!stepInstanceId || !stepId || !stepCode || !workflowInstanceId) {
+      const missingFields: any = [];
+      if (!stepInstanceId) missingFields.push("step_instance_id");
+      if (!stepId) missingFields.push("step_id");
+      if (!stepCode) missingFields.push("step_code");
+      if (!workflowInstanceId) missingFields.push("workflow_instance_id");
+
+      const errorMsg = `Missing required fields: ${missingFields.join(", ")}`;
+      this.logger.error(errorMsg, { request });
+
+      return this.createErrorResponse(
+        "INVALID_REQUEST",
+        errorMsg,
+        false,
+        Date.now() - startTime,
+        retryCount,
+      );
+    }
+
+    try {
+      // Parse JSON strings back to objects
+      const input: Record<string, any> = this.safeJsonParse(inputJson, {});
+      const executionContext: Record<string, any> = this.safeJsonParse(
+        executionContextJson,
+        {},
+      );
+      const config: any = this.safeJsonParse(configJson, {});
+
+      // 1. Mark step as running
+      await this.prisma.workflowStepInstance.update({
+        where: { id: stepInstanceId }, // ✅ Now has the correct value
+        data: {
+          stepStatus: "running",
+          startedAt: new Date(),
+        },
+      });
+
+      this.logger.debug("Step instance marked as running", {
+        stepInstanceId,
+      });
+
+      // 2. Fetch full step details from database
+      const step = await this.prisma.workflowStep.findUnique({
+        where: { id: stepId }, // ✅ Now has the correct value
+        include: {
+          stepType: true,
+          dependencies: {
+            where: { isActive: true, isDeleted: false },
+            include: {
+              dependencyType: true,
+              dependsOnStep: {
+                select: {
+                  id: true,
+                  stepCode: true,
+                  stepName: true,
+                },
               },
             },
           },
         },
-      },
-    });
+      });
 
-    if (!step) {
-      throw new Error(`Step not found: ${stepId}`);
+      if (!step) {
+        throw new Error(`Step not found: ${stepId}`);
+      }
+
+      this.logger.debug("Step details loaded from database", {
+        stepId: step.id,
+        stepCode: step.stepCode,
+        stepType: step.stepType?.code,
+        hasDependencies: (step.dependencies?.length || 0) > 0,
+      });
+
+      // 3. Execute the step using StepExecutorService
+      const result: any = await this.stepExecutor.executeStep(
+        { id: stepInstanceId },
+        { ...step, config },
+        input,
+        executionContext,
+      );
+
+      this.logger.debug("Step execution completed", {
+        stepCode,
+        success: result.success,
+        hasOutput: !!result.outputData,
+      });
+
+      // 4. Update step instance with result
+      await this.prisma.workflowStepInstance.update({
+        where: { id: stepInstanceId },
+        data: {
+          stepStatus: result.success ? "completed" : "failed",
+          outputData: result.outputData || undefined,
+          inputData: result.metadata?.transformedRequest || undefined,
+          errorMessage: result.error?.message || null,
+          completedAt: new Date(),
+        },
+      });
+
+      const durationMs: number = Date.now() - startTime;
+
+      this.logger.log(
+        `${result.success ? "✅" : "❌"} gRPC: Step ${stepCode}: ${
+          result.success ? "SUCCESS" : "FAILED"
+        } (${durationMs}ms)`,
+      );
+
+      // 5. Check if workflow is complete
+      await this.checkWorkflowCompletion(workflowInstanceId);
+
+      const response = new StepExecutionResponse();
+      response.success = result.success;
+      response.outputDataJson = result.outputData
+        ? JSON.stringify(result.outputData)
+        : undefined;
+
+      if (result.error) {
+        const error = new StepExecutionError();
+        error.code = result.error.code || "STEP_EXECUTION_ERROR";
+        error.message = result.error.message || "Unknown error";
+        error.userMessage = result.error.userMessage;
+        error.retryable = result.error.retryable || false;
+        error.detailsJson = result.error.details
+          ? JSON.stringify(result.error.details)
+          : undefined;
+        response.error = error;
+      }
+
+      const metadata = new StepExecutionMetadata();
+      metadata.durationMs = durationMs;
+      metadata.retryCount = retryCount;
+      metadata.statusCode = result.metadata?.statusCode;
+      metadata.timestamp = new Date().toISOString();
+      response.metadata = metadata;
+
+      return response;
+    } catch (error) {
+      return this.handleExecutionError(
+        error,
+        stepInstanceId,
+        stepCode,
+        Date.now() - startTime,
+        retryCount,
+      );
     }
-
-    this.logger.debug('Step details loaded from database', {
-      stepId: step.id,
-      stepCode: step.stepCode,
-      stepType: step.stepType?.code,
-      hasDependencies: (step.dependencies?.length || 0) > 0,
-    });
-
-    // 3. Execute the step using StepExecutorService
-    const result: any = await this.stepExecutor.executeStep(
-      { id: stepInstanceId },
-      { ...step, config },
-      input,
-      executionContext,
-    );
-
-    this.logger.debug('Step execution completed', {
-      stepCode,
-      success: result.success,
-      hasOutput: !!result.outputData,
-    });
-
-    // 4. Update step instance with result
-    await this.prisma.workflowStepInstance.update({
-      where: { id: stepInstanceId },
-      data: {
-        stepStatus: result.success ? 'completed' : 'failed',
-        outputData: result.outputData || undefined,
-        inputData: result.metadata?.transformedRequest || undefined,
-        errorMessage: result.error?.message || null,
-        completedAt: new Date(),
-      },
-    });
-
-    const durationMs: number = Date.now() - startTime;
-
-    this.logger.log(
-      `${result.success ? '✅' : '❌'} gRPC: Step ${stepCode}: ${
-        result.success ? 'SUCCESS' : 'FAILED'
-      } (${durationMs}ms)`,
-    );
-
-    // 5. Check if workflow is complete
-    await this.checkWorkflowCompletion(workflowInstanceId);
-
-    const response = new StepExecutionResponse();
-    response.success = result.success;
-    response.outputDataJson = result.outputData ? JSON.stringify(result.outputData) : undefined;
-
-    if (result.error) {
-      const error = new StepExecutionError();
-      error.code = result.error.code || 'STEP_EXECUTION_ERROR';
-      error.message = result.error.message || 'Unknown error';
-      error.userMessage = result.error.userMessage;
-      error.retryable = result.error.retryable || false;
-      error.detailsJson = result.error.details ? JSON.stringify(result.error.details) : undefined;
-      response.error = error;
-    }
-
-    const metadata = new StepExecutionMetadata();
-    metadata.durationMs = durationMs;
-    metadata.retryCount = retryCount;
-    metadata.statusCode = result.metadata?.statusCode;
-    metadata.timestamp = new Date().toISOString();
-    response.metadata = metadata;
-
-    return response;
-  } catch (error) {
-    return this.handleExecutionError(error, stepInstanceId, stepCode, Date.now() - startTime, retryCount);
   }
-}
 
   /**
    * Get step status
    */
   async getStepStatus(request: StepStatusRequest): Promise<StepStatusResponse> {
     try {
-      this.logger.debug('gRPC: Getting step status', {
+      this.logger.debug("gRPC: Getting step status", {
         stepInstanceId: request.stepInstanceId,
       });
 
@@ -231,7 +247,7 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
 
       return response;
     } catch (error) {
-      this.logger.error('Failed to get step status', {
+      this.logger.error("Failed to get step status", {
         stepInstanceId: request.stepInstanceId,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -242,9 +258,11 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
   /**
    * Get workflow status
    */
-  async getWorkflowStatus(request: WorkflowStatusRequest): Promise<WorkflowStatusResponse> {
+  async getWorkflowStatus(
+    request: WorkflowStatusRequest,
+  ): Promise<WorkflowStatusResponse> {
     try {
-      this.logger.debug('gRPC: Getting workflow status', {
+      this.logger.debug("gRPC: Getting workflow status", {
         workflowInstanceId: request.workflowInstanceId,
       });
 
@@ -258,18 +276,20 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
       });
 
       if (!workflowInstance) {
-        throw new Error(`Workflow instance not found: ${request.workflowInstanceId}`);
+        throw new Error(
+          `Workflow instance not found: ${request.workflowInstanceId}`,
+        );
       }
 
       const totalSteps: number = workflowInstance.stepInstances.length;
       const completedSteps: number = workflowInstance.stepInstances.filter(
-        (s) => s.stepStatus === 'completed',
+        (s) => s.stepStatus === "completed",
       ).length;
       const failedSteps: number = workflowInstance.stepInstances.filter(
-        (s) => s.stepStatus === 'failed',
+        (s) => s.stepStatus === "failed",
       ).length;
       const pendingSteps: number = workflowInstance.stepInstances.filter(
-        (s) => s.stepStatus === 'pending' || s.stepStatus === 'running',
+        (s) => s.stepStatus === "pending" || s.stepStatus === "running",
       ).length;
 
       const response = new WorkflowStatusResponse();
@@ -286,7 +306,7 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
 
       return response;
     } catch (error) {
-      this.logger.error('Failed to get workflow status', {
+      this.logger.error("Failed to get workflow status", {
         workflowInstanceId: request.workflowInstanceId,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -297,7 +317,9 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
   /**
    * Get detailed workflow status
    */
-  async getDetailedStatus(request: GetStatusRequest): Promise<GetStatusResponse> {
+  async getDetailedStatus(
+    request: GetStatusRequest,
+  ): Promise<GetStatusResponse> {
     try {
       const meta = request.metaJson ? JSON.parse(request.metaJson) : undefined;
 
@@ -314,15 +336,19 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
       response.completionPercentage = result.completionPercentage;
       response.elapsedTime = result.elapsedTime;
       response.estimatedTime = result.estimatedTime;
-      response.currentStepJson = result.currentStep ? JSON.stringify(result.currentStep) : undefined;
-      response.nextActionJson = result.nextAction ? JSON.stringify(result.nextAction) : undefined;
+      response.currentStepJson = result.currentStep
+        ? JSON.stringify(result.currentStep)
+        : undefined;
+      response.nextActionJson = result.nextAction
+        ? JSON.stringify(result.nextAction)
+        : undefined;
       response.totalSteps = result.totalSteps;
       response.stepsJson = JSON.stringify(result.steps);
       response.errors = result.errors;
 
       return response;
     } catch (error) {
-      this.logger.error('Failed to get detailed status', {
+      this.logger.error("Failed to get detailed status", {
         workflowInstanceId: request.id,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -333,11 +359,16 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
   /**
    * Get current step
    */
-  async getCurrentStep(request: GetCurrentStepRequest): Promise<GetCurrentStepResponse> {
+  async getCurrentStep(
+    request: GetCurrentStepRequest,
+  ): Promise<GetCurrentStepResponse> {
     try {
       const meta = request.metaJson ? JSON.parse(request.metaJson) : undefined;
 
-      const result : any = await this.statusService.getCurrentStep(request.id, meta);
+      const result: any = await this.statusService.getCurrentStep(
+        request.id,
+        meta,
+      );
 
       const response = new GetCurrentStepResponse();
       response.workflowInstanceId = result.workflowInstanceId;
@@ -347,7 +378,7 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
 
       return response;
     } catch (error) {
-      this.logger.error('Failed to get current step', {
+      this.logger.error("Failed to get current step", {
         workflowInstanceId: request.id,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -377,7 +408,7 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
 
       return response;
     } catch (error) {
-      this.logger.error('Failed to pause workflow', {
+      this.logger.error("Failed to pause workflow", {
         workflowInstanceId: request.id,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -388,7 +419,9 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
   /**
    * Resume workflow
    */
-  async resumeWorkflow(request: WorkflowResume): Promise<WorkflowResumeResponse> {
+  async resumeWorkflow(
+    request: WorkflowResume,
+  ): Promise<WorkflowResumeResponse> {
     try {
       const meta = request.metaJson ? JSON.parse(request.metaJson) : undefined;
 
@@ -407,7 +440,7 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
 
       return response;
     } catch (error) {
-      this.logger.error('Failed to resume workflow', {
+      this.logger.error("Failed to resume workflow", {
         workflowInstanceId: request.id,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -418,7 +451,9 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
   /**
    * Cancel workflow
    */
-  async cancelWorkflow(request: WorkflowCancel): Promise<WorkflowCancelResponse> {
+  async cancelWorkflow(
+    request: WorkflowCancel,
+  ): Promise<WorkflowCancelResponse> {
     try {
       const meta = request.metaJson ? JSON.parse(request.metaJson) : undefined;
 
@@ -434,7 +469,7 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
 
       return response;
     } catch (error) {
-      this.logger.error('Failed to cancel workflow', {
+      this.logger.error("Failed to cancel workflow", {
         workflowInstanceId: request.id,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -445,7 +480,9 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
   /**
    * Complete workflow step
    */
-  async completeWorkflow(request: WorkflowComplete): Promise<WorkflowCompleteResponse> {
+  async completeWorkflow(
+    request: WorkflowComplete,
+  ): Promise<WorkflowCompleteResponse> {
     try {
       const meta = request.metaJson ? JSON.parse(request.metaJson) : undefined;
       const workflowInput = request.workflowInputJson
@@ -469,7 +506,7 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
 
       return response;
     } catch (error) {
-      this.logger.error('Failed to complete workflow', {
+      this.logger.error("Failed to complete workflow", {
         workflowInstanceId: request.id,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -480,34 +517,32 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
   /**
    * Get workflow result
    */
- async getWorkflowResult(
-  request: GetWorkflowResultRequest,
-): Promise<GetWorkflowResultResponseGrpc> {
+  async getWorkflowResult(
+    request: GetWorkflowResultRequest,
+  ): Promise<GetWorkflowResultResponseGrpc> {
+    const meta = request.metaJson ? JSON.parse(request.metaJson) : undefined;
 
-  const meta = request.metaJson ? JSON.parse(request.metaJson) : undefined;
+    const result = await this.statusService.getWorkflowResult({
+      id: request.workflowInstanceId,
+      includeStepDetails: request.includeStepDetails,
+      includeContextData: request.includeContextData,
+      meta,
+    });
 
-  const result = await this.statusService.getWorkflowResult({
-    id: request.workflowInstanceId,
-    includeStepDetails: request.includeStepDetails,
-    includeContextData: request.includeContextData,
-    meta,
-  });
+    const response = new GetWorkflowResultResponseGrpc();
+    response.workflowInstanceId = result.workflowInstanceId;
+    response.workflowStatus = result.workflowStatus;
 
-  const response = new GetWorkflowResultResponseGrpc();
-  response.workflowInstanceId = result.workflowInstanceId;
-  response.workflowStatus = result.workflowStatus;
+    response.resultDataJson = JSON.stringify(result.resultData ?? {});
+    response.stepResultsJson = JSON.stringify(result.stepResults ?? []);
+    response.errorJson = result.error ? JSON.stringify(result.error) : "";
+    response.metadataJson = JSON.stringify(result.metadata ?? {});
+    response.completedStepOutputsJson = JSON.stringify(
+      result.completedStepOutputs ?? [],
+    );
 
-  response.resultDataJson = JSON.stringify(result.resultData ?? {});
-  response.stepResultsJson = JSON.stringify(result.stepResults ?? []);
-  response.errorJson = result.error ? JSON.stringify(result.error) : "";
-  response.metadataJson = JSON.stringify(result.metadata ?? {});
-   response.completedStepOutputsJson = JSON.stringify(
-    result.completedStepOutputs ?? [],
-  );
-
-  
-  return response;
-}
+    return response;
+  }
 
   /**
    * Get workflow step result
@@ -530,12 +565,14 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
       response.stepJson = JSON.stringify(result.step);
       response.executionJson = JSON.stringify(result.execution);
       response.dataJson = JSON.stringify(result.data);
-      response.errorJson = result.error ? JSON.stringify(result.error) : undefined;
+      response.errorJson = result.error
+        ? JSON.stringify(result.error)
+        : undefined;
       response.metadataJson = JSON.stringify(result.metadata);
 
       return response;
     } catch (error) {
-      this.logger.error('Failed to get workflow step result', {
+      this.logger.error("Failed to get workflow step result", {
         workflowInstanceId: request.workflowInstanceId,
         stepCode: request.stepCode,
         error: error instanceof Error ? error.message : String(error),
@@ -544,158 +581,169 @@ async executeStep(request: StepExecutionRequest): Promise<StepExecutionResponse>
     }
   }
 
- private async handleExecutionError(
-  error: unknown,
-  stepInstanceId: string,
-  stepCode: string,
-  durationMs: number,
-  retryCount: number,
-): Promise<StepExecutionResponse> {
-  const errorMessage: string = error instanceof Error ? error.message : String(error);
-  const errorStack: string | undefined = error instanceof Error ? error.stack : undefined;
+  private async handleExecutionError(
+    error: unknown,
+    stepInstanceId: string,
+    stepCode: string,
+    durationMs: number,
+    retryCount: number,
+  ): Promise<StepExecutionResponse> {
+    const errorMessage: string =
+      error instanceof Error ? error.message : String(error);
+    const errorStack: string | undefined =
+      error instanceof Error ? error.stack : undefined;
 
-  this.logger.error(`💥 gRPC: Step execution failed: ${stepCode}`, {
-    error: errorMessage,
-    stack: errorStack,
-    stepInstanceId,
-    durationMs,
-  });
+    this.logger.error(`💥 gRPC: Step execution failed: ${stepCode}`, {
+      error: errorMessage,
+      stack: errorStack,
+      stepInstanceId,
+      durationMs,
+    });
 
-  // Mark step as failed in database (only if stepInstanceId is valid)
-  if (stepInstanceId) {
+    // Mark step as failed in database (only if stepInstanceId is valid)
+    if (stepInstanceId) {
+      try {
+        await this.prisma.workflowStepInstance.update({
+          where: { id: stepInstanceId },
+          data: {
+            stepStatus: "failed",
+            errorMessage: errorMessage,
+            completedAt: new Date(),
+          },
+        });
+      } catch (updateError) {
+        this.logger.error("Failed to update step instance status", {
+          stepInstanceId,
+          updateError:
+            updateError instanceof Error
+              ? updateError.message
+              : String(updateError),
+        });
+      }
+    }
+
+    return this.createErrorResponse(
+      "STEP_EXECUTION_ERROR",
+      errorMessage,
+      this.isRetryableError(error),
+      durationMs,
+      retryCount,
+    );
+  }
+
+  /**
+   * Create standardized error response
+   */
+  private createErrorResponse(
+    code: string,
+    message: string,
+    retryable: boolean,
+    durationMs: number,
+    retryCount: number,
+  ): StepExecutionResponse {
+    const response = new StepExecutionResponse();
+    response.success = false;
+
+    const error = new StepExecutionError();
+    error.code = code;
+    error.message = message;
+    error.retryable = retryable;
+    response.error = error;
+
+    const metadata = new StepExecutionMetadata();
+    metadata.durationMs = durationMs;
+    metadata.retryCount = retryCount;
+    metadata.timestamp = new Date().toISOString();
+    response.metadata = metadata;
+
+    return response;
+  }
+
+  /**
+   * Safe JSON parse with fallback
+   */
+  private safeJsonParse(jsonString: string, fallback: any): any {
+    if (!jsonString || jsonString.trim() === "") {
+      return fallback;
+    }
+
     try {
-      await this.prisma.workflowStepInstance.update({
-        where: { id: stepInstanceId },
-        data: {
-          stepStatus: 'failed',
-          errorMessage: errorMessage,
-          completedAt: new Date(),
-        },
+      return JSON.parse(jsonString);
+    } catch (error) {
+      this.logger.warn("Failed to parse JSON, using fallback", {
+        jsonString: jsonString?.substring(0, 100),
+        error: error instanceof Error ? error.message : String(error),
       });
-    } catch (updateError) {
-      this.logger.error('Failed to update step instance status', {
-        stepInstanceId,
-        updateError: updateError instanceof Error ? updateError.message : String(updateError),
-      });
+      return fallback;
     }
   }
 
-  return this.createErrorResponse(
-    'STEP_EXECUTION_ERROR',
-    errorMessage,
-    this.isRetryableError(error),
-    durationMs,
-    retryCount
-  );
-}
-
-/**
- * Create standardized error response
- */
-private createErrorResponse(
-  code: string,
-  message: string,
-  retryable: boolean,
-  durationMs: number,
-  retryCount: number,
-): StepExecutionResponse {
-  const response = new StepExecutionResponse();
-  response.success = false;
-
-  const error = new StepExecutionError();
-  error.code = code;
-  error.message = message;
-  error.retryable = retryable;
-  response.error = error;
-
-  const metadata = new StepExecutionMetadata();
-  metadata.durationMs = durationMs;
-  metadata.retryCount = retryCount;
-  metadata.timestamp = new Date().toISOString();
-  response.metadata = metadata;
-
-  return response;
-}
-
-/**
- * Safe JSON parse with fallback
- */
-private safeJsonParse(jsonString: string, fallback: any): any {
-  if (!jsonString || jsonString.trim() === '') {
-    return fallback;
-  }
-
-  try {
-    return JSON.parse(jsonString);
-  } catch (error) {
-    this.logger.warn('Failed to parse JSON, using fallback', {
-      jsonString: jsonString?.substring(0, 100),
-      error: error instanceof Error ? error.message : String(error),
-    });
-    return fallback;
-  }
-}
-
-/**
- * Check if all steps are complete and update workflow status
- */
-private async checkWorkflowCompletion(workflowInstanceId: string): Promise<void> {
-  const pendingCount: number = await this.prisma.workflowStepInstance.count({
-    where: {
-      workflowInstanceId,
-      stepStatus: { in: ['pending', 'running'] },
-      isDeleted: false,
-    },
-  });
-
-  if (pendingCount === 0) {
-    const failedRequiredCount: number = await this.prisma.workflowStepInstance.count({
+  /**
+   * Check if all steps are complete and update workflow status
+   */
+  private async checkWorkflowCompletion(
+    workflowInstanceId: string,
+  ): Promise<void> {
+    const pendingCount: number = await this.prisma.workflowStepInstance.count({
       where: {
         workflowInstanceId,
-        stepStatus: 'failed',
-        step: { isOptional: false },
+        stepStatus: { in: ["pending", "running"] },
         isDeleted: false,
       },
     });
 
-    const finalStatus: 'failed' | 'completed' = failedRequiredCount > 0 ? 'failed' : 'completed';
+    if (pendingCount === 0) {
+      const failedRequiredCount: number =
+        await this.prisma.workflowStepInstance.count({
+          where: {
+            workflowInstanceId,
+            stepStatus: "failed",
+            step: { isOptional: false },
+            isDeleted: false,
+          },
+        });
 
-    await this.prisma.workflowInstance.update({
-      where: { id: workflowInstanceId },
-      data: {
-        workflowStatus: finalStatus,
-        completedAt: new Date(),
-      },
-    });
+      const finalStatus: "failed" | "completed" =
+        failedRequiredCount > 0 ? "failed" : "completed";
 
-    this.logger.log(` Workflow ${finalStatus.toUpperCase()}: ${workflowInstanceId}`);
+      await this.prisma.workflowInstance.update({
+        where: { id: workflowInstanceId },
+        data: {
+          workflowStatus: finalStatus,
+          completedAt: new Date(),
+        },
+      });
+
+      this.logger.log(
+        ` Workflow ${finalStatus.toUpperCase()}: ${workflowInstanceId}`,
+      );
+    }
   }
-}
 
-/**
- * Determine if error should trigger a retry
- */
-private isRetryableError(error: unknown): boolean {
-  if (!(error instanceof Error)) {
-    return false;
+  /**
+   * Determine if error should trigger a retry
+   */
+  private isRetryableError(error: unknown): boolean {
+    if (!(error instanceof Error)) {
+      return false;
+    }
+
+    const retryableErrors: string[] = [
+      "ECONNREFUSED",
+      "ETIMEDOUT",
+      "ENOTFOUND",
+      "ECONNRESET",
+      "EPIPE",
+      "Network error",
+      "Connection timeout",
+      "Temporary failure",
+      "Database connection",
+      "Lock timeout",
+    ];
+
+    return retryableErrors.some(
+      (errType: string) =>
+        error.message.includes(errType) || error.name === errType,
+    );
   }
-
-  const retryableErrors: string[] = [
-    'ECONNREFUSED',
-    'ETIMEDOUT',
-    'ENOTFOUND',
-    'ECONNRESET',
-    'EPIPE',
-    'Network error',
-    'Connection timeout',
-    'Temporary failure',
-    'Database connection',
-    'Lock timeout',
-  ];
-
-  return retryableErrors.some((errType: string) =>
-    error.message.includes(errType) || error.name === errType,
-  );
-}
-
 }

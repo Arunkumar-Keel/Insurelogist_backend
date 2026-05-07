@@ -1,4 +1,4 @@
-id,code,name,description, ,sampleInput,sampleOutput,configSchema,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+id,code,name,description,category,sampleInput,sampleOutput,configSchema,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
 b32e50fd-fb45-4d8e-a325-c9279d7def5f,to_upper,To Uppercase,Convert string to uppercase,string,,,,TRUE,FALSE,,,,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",
 80e848d6-9090-4751-98ee-c7dee9002e23,to_lower,To Lowercase,Convert string to lowercase,string,,,,TRUE,FALSE,,,,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",
 6e225b55-050f-48b8-9766-6bb8b142fe37,trim,Trim,Remove leading and trailing spaces,string,,,,TRUE,FALSE,,,,"""2025-12-04T15:03:05.709Z""","""2025-12-04T15:03:05.709Z""",
@@ -13,7 +13,7 @@ ec757455-1e49-4d8c-bd6b-1f493f1685ea,substring,Substring,Extract substring from 
 54ba0318-5564-48c4-a7ad-b4c9f152a8f6,to_number,To Number,Convert value to number,numeric,,,,TRUE,FALSE,,,,"""2025-12-16T12:01:38.560Z""","""2025-12-16T12:01:38.560Z""",
 c7b911c6-448d-4ddc-a772-683dbf89c3d5,to_float,To Float,Convert value to float,numeric,,,,TRUE,FALSE,,,,"""2025-12-16T12:01:38.560Z""","""2025-12-16T12:01:38.560Z""",
 723dc90c-81eb-4f91-bdd7-bc68280464e2,to_int,To Integer,Convert value to integer,numeric,,,,TRUE,FALSE,,,,"""2025-12-16T12:01:38.560Z""","""2025-12-16T12:01:38.560Z""",
-ef567af5-1fc6-45dd-8fff-980849a597af,round,Round,Round number to decimals, ,,,,TRUE,FALSE,,,,"""2025-12-16T12:01:38.560Z""","""2025-12-16T12:01:38.560Z""",
+ef567af5-1fc6-45dd-8fff-980849a597af,round,Round,Round number to decimals,numeric,,,,TRUE,FALSE,,,,"""2025-12-16T12:01:38.560Z""","""2025-12-16T12:01:38.560Z""",
 f3ebe4b6-7b53-415c-926d-ce7667e6b202,floor,Floor,Round number down,numeric,,,,TRUE,FALSE,,,,"""2025-12-16T12:01:38.560Z""","""2025-12-16T12:01:38.560Z""",
 0768c565-2cd9-4422-8bd8-8a2860f1ae77,ceil,Ceil,Round number up,numeric,,,,TRUE,FALSE,,,,"""2025-12-16T12:01:38.560Z""","""2025-12-16T12:01:38.560Z""",
 3a15de32-6e2f-4da7-a9f3-daa0530bbd6f,percentage_to_decimal,Percentage to Decimal,Convert percentage to decimal,numeric,,,,TRUE,FALSE,,,,"""2025-12-16T12:01:38.560Z""","""2025-12-16T12:01:38.560Z""",

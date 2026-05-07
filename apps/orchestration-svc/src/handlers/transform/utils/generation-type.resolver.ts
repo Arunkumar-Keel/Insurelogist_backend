@@ -727,6 +727,7 @@ export async function resolveBySourceType(
           resolvePath(contextData, 'insurerResponse.quotePremiumDetails.tenureOptions')
           ?? getNestedValue(contextData, 'insurerResponse.quotePremiumDetails.tenureOptions')
           ?? [];
+console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOptions);
 
         if (!Array.isArray(tenureOptions) || tenureOptions.length === 0) {
           resolvedValue = { error: 'No tenureOptions found' };
@@ -933,6 +934,54 @@ export async function resolveBySourceType(
         const requestedTenure = String(resolvePath(contextData, 'resolvedPolicyTenure')
           ?? getNestedValue(contextData, 'resolvedPolicyTenure') ?? '1');
         resolvedValue = requestedTenure.toLowerCase().includes('year') ? requestedTenure : `${requestedTenure} Year`;
+        break;
+      }
+
+      if (formula === 'buildGHIProposalBenefits') {
+        const memberIdx = contextData._arrayIndex ?? 0;
+        const requestedTenure = String(resolvePath(contextData, 'resolvedPolicyTenure')
+          ?? getNestedValue(contextData, 'resolvedPolicyTenure') ?? '1');
+        const requestedFrequency = String(resolvePath(contextData, 'resolvedPremiumFrequency')
+          ?? getNestedValue(contextData, 'resolvedPremiumFrequency') ?? 'B');
+
+        const tenureOptions = resolvePath(contextData, 'insurerResponse.quotePremiumDetails.tenureOptions') || [];
+        const matchedTenure = tenureOptions.find((t: any) => String(t.tenure) === requestedTenure);
+
+        if (!matchedTenure || !Array.isArray(matchedTenure.premiumOptions)) {
+          resolvedValue = [];
+          break;
+        }
+
+        const matchedOpt = matchedTenure.premiumOptions.find((opt: any) => opt.frequency === requestedFrequency);
+
+        if (!matchedOpt || !Array.isArray(matchedOpt.lstMembers)) {
+          resolvedValue = [];
+          break;
+        }
+
+        const insurerMember = matchedOpt.lstMembers[memberIdx];
+        if (!insurerMember || !Array.isArray(insurerMember.lstBenefits)) {
+          resolvedValue = [];
+          break;
+        }
+
+        resolvedValue = insurerMember.lstBenefits.map((b: any) => ({
+          inceptionDate: null,
+          expiryDate: null,
+          benefitCode: b.benefitCode,
+          benefitName: b.benefitName,
+          premium: b.premium ? parseFloat(b.premium) : null,
+          grossPremium: b.grossPremium ? parseFloat(b.grossPremium) : null,
+          mandOpt: b.mandOpt || null,
+          attributes: Array.isArray(b.attributes) ? b.attributes.map((attr: any) => ({
+            name: attr.name,
+            value: String(attr.value)
+          })) : null,
+          deleteIndicator: b.deleteIndicator || null,
+          upsellSumInsured: b.upsellSumInsured || null,
+          upsellPremium: b.upsellPremium || null
+        }));
+
         break;
       }
 

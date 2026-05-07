@@ -39,6 +39,14 @@ export class CreateWorkflowDto {
   @IsOptional()
   entityId?: string;
 
+  @ApiPropertyOptional({ 
+    description: "Insurer-provided reference (e.g., quoteId, proposalId)",
+    example: "GHI_QUOTE_12345"
+  })
+  @IsString()
+  @IsOptional()
+  instanceKey?: string;
+
   @ApiProperty({ 
     description: "Workflow input data",
     example: {
@@ -48,7 +56,7 @@ export class CreateWorkflowDto {
     }
   })
   @IsObject()
-  @IsNotEmpty({ message: "workFlowInPut must not be empty" })
+  @IsOptional()
   workFlowInPut: Record<string, any>;
 
   @ApiPropertyOptional({ 
