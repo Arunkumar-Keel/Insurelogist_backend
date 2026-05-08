@@ -87,6 +87,7 @@ message ExecuteApiCallRequest {
   optional string entityId = 4;
    string workFlowInPut = 5;  
 optional string metadata = 6;
+optional string instanceKey = 7;
 }
 message TransformRequest {
   map<string, string> internalData = 1; // or more specific fields

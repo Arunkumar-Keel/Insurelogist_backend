@@ -34,9 +34,8 @@ export class GeneralCoverageService {
       name: item?.name,
       description: item?.description,
       coverageType: item?.coverageType
-    ? { id: item?.coverageType?.id, keyName:
-  item?.coverageType?.keyName }
-    : null,
+        ? { id: item?.coverageType?.id, keyName: item?.coverageType?.keyName }
+        : null,
       autoApply: item?.autoApply,
       mandatory: item?.mandatory,
       isActive: item?.isActive,
@@ -63,6 +62,12 @@ export class GeneralCoverageService {
           }
         : null,
       policyTypes: item?.policyTypes ?? [],
+
+      isSelect: item?.isSelect,
+      selectOptions: item?.selectOptions ?? [],
+
+      isPreviousPolicy: item?.isPreviousPolicy,
+      fieldType:item?.fieldType
     };
   }
 
@@ -88,12 +93,55 @@ export class GeneralCoverageService {
     return await value;
   }
 
-  private normalizeCoverage(rawCoverage: any) {
+  private async normalizeCoverage(rawCoverage: any) {
     const mappings: any[] = rawCoverage?.productMappings ?? [];
     const firstMapping = mappings[0];
 
+    let newvalue: any = null;
+
+    if (rawCoverage?.config?.fieldType === "SELECT_VALUE") {
+      const item = await this.repo.findAll<any>("motorKeyValueCategory", {
+        where: {
+          code: rawCoverage?.config?.sourceOptions?.categoryCode,
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      const code = item[0]?.id;
+
+      const data = await this.repo.findAll<any>("motorKeyValueStore", {
+        where: {
+          categoryId: code,
+        },
+        select: {
+          keyName: true,
+        },
+      });
+
+      newvalue = {
+        isSelect: true,
+        selectOptions: [...new Set(data.map((m) => m.keyName).filter(Boolean))],
+        fieldType: "select",
+      };
+    } else if (rawCoverage?.config?.fieldType === "INPUT_VALUE") {
+      newvalue = {
+        isSelect: false,
+        selectOptions: [],
+        fieldType: "input",
+      };
+    } else {
+      newvalue = {
+        isSelect: false,
+        selectOptions: [],
+        fieldType: "checkbox",
+      };
+    }
+
     return {
       ...rawCoverage,
+      ...newvalue,
       productId: firstMapping?.productId ?? null,
       product: firstMapping?.product ?? null,
       policyTypeId: [
@@ -189,8 +237,9 @@ export class GeneralCoverageService {
         coverageTypeId: dto.coverageTypeId,
         isActive: dto.isActive ?? true,
         createdBy: meta?.createdBy,
-            motorCategoryId: dto.motorCategoryId,
-
+        motorCategoryId: dto.motorCategoryId,
+        isPreviousPolicy: dto.isPreviousPolicy,
+        config: dto.config,
       });
 
       for (const pt of policyTypes) {
@@ -228,7 +277,7 @@ export class GeneralCoverageService {
         );
 
       return this.mapCoverage(newCoverage);
-    } catch (error) {
+    } catch (error: any) {
       this.logger.error(
         {
           action: "CREATE_COVERAGE_ERROR",
@@ -275,9 +324,8 @@ export class GeneralCoverageService {
         );
       }
 
-      const response = this.mapCoverage(this.normalizeCoverage(coverage));
+      const response = this.mapCoverage(await this.normalizeCoverage(coverage));
 
-      console.log(response, "response");
       this.logger.info(
         { action: "GET_COVERAGE_SUCCESS", coverageId: id },
         "Coverage fetched successfully",
@@ -307,7 +355,7 @@ export class GeneralCoverageService {
           );
       }
       return response;
-    } catch (error) {
+    } catch (error: any) {
       this.logger.error(
         {
           action: "GET_COVERAGE_ERROR",
@@ -485,9 +533,18 @@ export class GeneralCoverageService {
           coverage.productMappings && coverage.productMappings.length > 0,
       );
 
-      const responseItems = filteredItems.map((addon) =>
-        this.mapCoverage(this.normalizeCoverage(addon)),
+      // const responseItems = filteredItems.map((addon) =>
+      //   this.mapCoverage(this.normalizeCoverage(addon)),
+      // );
+
+      const responseItems = await Promise.all(
+        filteredItems.map(async (addon) =>
+          this.mapCoverage(await this.normalizeCoverage(addon)),
+        ),
       );
+
+      console.log(responseItems, "responseItems");
+
       return {
         items: responseItems,
         total: responseItems.length,
@@ -598,6 +655,7 @@ export class GeneralCoverageService {
           isActive: dto.isActive ?? existing.isActive,
           updatedAt: new Date(),
           updatedBy: meta?.createdBy,
+          config: dto.config ?? existing?.config,
         },
       );
 
@@ -650,7 +708,11 @@ export class GeneralCoverageService {
 
       // ── 7. Re-fetch normalised coverage for consistent response ──────────────
       const rawUpdated = await this.getRawCoverageById(id);
-      const response = this.mapCoverage(this.normalizeCoverage(rawUpdated));
+      // const response = this.mapCoverage(this.normalizeCoverage(rawUpdated));
+
+      const response = this.mapCoverage(
+        await this.normalizeCoverage(rawUpdated),
+      );
 
       this.logger.info(
         {

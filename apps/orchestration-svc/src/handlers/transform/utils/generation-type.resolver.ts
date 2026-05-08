@@ -727,6 +727,7 @@ export async function resolveBySourceType(
           resolvePath(contextData, 'insurerResponse.quotePremiumDetails.tenureOptions')
           ?? getNestedValue(contextData, 'insurerResponse.quotePremiumDetails.tenureOptions')
           ?? [];
+console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOptions);
 
         if (!Array.isArray(tenureOptions) || tenureOptions.length === 0) {
           resolvedValue = { error: 'No tenureOptions found' };
@@ -933,6 +934,54 @@ export async function resolveBySourceType(
         const requestedTenure = String(resolvePath(contextData, 'resolvedPolicyTenure')
           ?? getNestedValue(contextData, 'resolvedPolicyTenure') ?? '1');
         resolvedValue = requestedTenure.toLowerCase().includes('year') ? requestedTenure : `${requestedTenure} Year`;
+        break;
+      }
+
+      if (formula === 'buildGHIProposalBenefits') {
+        const memberIdx = contextData._arrayIndex ?? 0;
+        const requestedTenure = String(resolvePath(contextData, 'resolvedPolicyTenure')
+          ?? getNestedValue(contextData, 'resolvedPolicyTenure') ?? '1');
+        const requestedFrequency = String(resolvePath(contextData, 'resolvedPremiumFrequency')
+          ?? getNestedValue(contextData, 'resolvedPremiumFrequency') ?? 'B');
+
+        const tenureOptions = resolvePath(contextData, 'insurerResponse.quotePremiumDetails.tenureOptions') || [];
+        const matchedTenure = tenureOptions.find((t: any) => String(t.tenure) === requestedTenure);
+
+        if (!matchedTenure || !Array.isArray(matchedTenure.premiumOptions)) {
+          resolvedValue = [];
+          break;
+        }
+
+        const matchedOpt = matchedTenure.premiumOptions.find((opt: any) => opt.frequency === requestedFrequency);
+
+        if (!matchedOpt || !Array.isArray(matchedOpt.lstMembers)) {
+          resolvedValue = [];
+          break;
+        }
+
+        const insurerMember = matchedOpt.lstMembers[memberIdx];
+        if (!insurerMember || !Array.isArray(insurerMember.lstBenefits)) {
+          resolvedValue = [];
+          break;
+        }
+
+        resolvedValue = insurerMember.lstBenefits.map((b: any) => ({
+          inceptionDate: null,
+          expiryDate: null,
+          benefitCode: b.benefitCode,
+          benefitName: b.benefitName,
+          premium: b.premium ? parseFloat(b.premium) : null,
+          grossPremium: b.grossPremium ? parseFloat(b.grossPremium) : null,
+          mandOpt: b.mandOpt || null,
+          attributes: Array.isArray(b.attributes) ? b.attributes.map((attr: any) => ({
+            name: attr.name,
+            value: String(attr.value)
+          })) : null,
+          deleteIndicator: b.deleteIndicator || null,
+          upsellSumInsured: b.upsellSumInsured || null,
+          upsellPremium: b.upsellPremium || null
+        }));
+
         break;
       }
 
@@ -1162,72 +1211,73 @@ export async function resolveBySourceType(
         return null;
       }
       break;
-  case "MULTI_ARRAY_FILTER_SUM": {
-  let total = 0;
+    case "MULTI_ARRAY_FILTER_SUM": {
+      let total = 0;
 
-  for (const filterConfig of config.filterGroups) {
-    const arr =
-      resolvePath(contextData, filterConfig.arrayPath) ??
-      getNestedValue(contextData, filterConfig.arrayPath);
+      for (const filterConfig of config.filterGroups) {
+        const arr =
+          resolvePath(contextData, filterConfig.arrayPath) ??
+          getNestedValue(contextData, filterConfig.arrayPath);
 
-    if (!Array.isArray(arr)) {
-      console.warn(`[MULTI_ARRAY_FILTER_SUM] No array at ${filterConfig.arrayPath}`);
-      continue;
-    }
-
-    const matches = arr.filter((el: any) => {
-      return Object.entries(filterConfig.filters || {}).every(([key, val]) => {
-        const actual = el?.[key];
-
-        // 🔹 1. Exact match
-        if (filterConfig.matchType === "EQUALS") {
-          return actual === val;
+        if (!Array.isArray(arr)) {
+          console.warn(`[MULTI_ARRAY_FILTER_SUM] No array at ${filterConfig.arrayPath}`);
+          continue;
         }
 
-        // 🔹 2. Contains match (recommended)
-        if (filterConfig.matchType === "CONTAINS") {
-          return typeof actual === "string" && actual.includes(val);
+        const matches = arr.filter((el: any) => {
+          return Object.entries(filterConfig.filters || {}).every(([key, val]) => {
+            const actual = el?.[key];
+
+            // 🔹 1. Exact match
+            if (filterConfig.matchType === "EQUALS") {
+              return actual === val;
+            }
+
+            // 🔹 2. Contains match (recommended)
+            if (filterConfig.matchType === "CONTAINS") {
+              return (
+                typeof actual === "string" &&
+                typeof val === "string" &&
+                actual.includes(val)
+              );
+            }
+
+            if (typeof actual === "string" && typeof val === "string") {
+              return new RegExp(val).test(actual);
+            }
+            return false;
+          });
+        });
+
+        if (matches.length === 0) {
+          console.log(`[MULTI_ARRAY_FILTER_SUM] No matches for`, filterConfig.filters);
+          continue;
         }
 
-        // 🔹 3. Regex match (advanced)
-        if (filterConfig.matchType === "REGEX") {
-          return typeof actual === "string" && new RegExp(val).test(actual);
-        }
+        for (const match of matches) {
+          let val = Number(match?.[filterConfig.returnField] ?? 0);
 
-        // 🔹 Default = EQUALS
-        return actual === val;
-      });
-    });
+          if (isNaN(val)) continue;
 
-    if (matches.length === 0) {
-      console.log(`[MULTI_ARRAY_FILTER_SUM] No matches for`, filterConfig.filters);
-      continue;
-    }
+          // 🔹 Handle Add / Less
+          if (filterConfig.applyType === true) {
+            if (match.Type === "Less") {
+              val = -val;
+            }
+          }
 
-    for (const match of matches) {
-      let val = Number(match?.[filterConfig.returnField] ?? 0);
+          // 🔹 Optional transform
+          if (filterConfig.transformFn?.type === "multiply") {
+            val = val * (filterConfig.transformFn.factor ?? 1);
+          }
 
-      if (isNaN(val)) continue;
-
-      // 🔹 Handle Add / Less
-      if (filterConfig.applyType === true) {
-        if (match.Type === "Less") {
-          val = -val;
+          total += val;
         }
       }
 
-      // 🔹 Optional transform
-      if (filterConfig.transformFn?.type === "multiply") {
-        val = val * (filterConfig.transformFn.factor ?? 1);
-      }
-
-      total += val;
+      resolvedValue = total;
+      break;
     }
-  }
-
-  resolvedValue = total;
-  break;
-}
 
     /* =========================
        UNKNOWN SOURCE TYPE

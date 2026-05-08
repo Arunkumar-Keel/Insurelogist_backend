@@ -1,12 +1,12 @@
-import { Inject } from '@nestjs/common';
-import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import * as path from 'path';
-import type { Logger } from 'pino';
-import * as fs from 'fs';
-import { readFileWithoutExt } from './read-file.util';
+import { Inject } from "@nestjs/common";
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import * as path from "path";
+import type { Logger } from "pino";
+import * as fs from "fs";
+import { readFileWithoutExt } from "./read-file.util";
 
 export abstract class BaseSeederService {
-  @Inject('LOGGER') protected readonly logger: Logger;
+  @Inject("LOGGER") protected readonly logger: Logger;
   protected readonly repo: RepositoryService;
 
   constructor(repo: RepositoryService) {
@@ -15,266 +15,289 @@ export abstract class BaseSeederService {
 
   getSeederConfig?(): Record<string, any>;
 
-// protected normalizeRow(row: any) {
-  
-//   const newRow: any = { ...row };
-//   for (const key of Object.keys(newRow)) {
-//     let val = newRow[key];
+  // protected normalizeRow(row: any) {
 
-//     // null / undefined
-//     if (val === null || val === undefined) {
-//       newRow[key] = null;
-//       continue;
-//     }
+  //   const newRow: any = { ...row };
+  //   for (const key of Object.keys(newRow)) {
+  //     let val = newRow[key];
 
-//     // non-string (already parsed by csv/xlsx)
-//     if (typeof val !== 'string') {
-//       newRow[key] = val;
-//       continue;
-//     }
+  //     // null / undefined
+  //     if (val === null || val === undefined) {
+  //       newRow[key] = null;
+  //       continue;
+  //     }
 
-//     // trim
-//     val = val.trim();
+  //     // non-string (already parsed by csv/xlsx)
+  //     if (typeof val !== 'string') {
+  //       newRow[key] = val;
+  //       continue;
+  //     }
 
-//     // remove wrapping quotes FIRST ✅
-//     if (
-//       (val.startsWith('"') && val.endsWith('"')) ||
-//       (val.startsWith("'") && val.endsWith("'"))
-//     ) {
-//       val = val.slice(1, -1).trim();
-//     }
+  //     // trim
+  //     val = val.trim();
 
-//     // empty string → null
-//     if (val === '') {
-//       newRow[key] = null;
-//       continue;
-//     }
+  //     // remove wrapping quotes FIRST ✅
+  //     if (
+  //       (val.startsWith('"') && val.endsWith('"')) ||
+  //       (val.startsWith("'") && val.endsWith("'"))
+  //     ) {
+  //       val = val.slice(1, -1).trim();
+  //     }
 
-//     const lower = val.toLowerCase();
+  //     // empty string → null
+  //     if (val === '') {
+  //       newRow[key] = null;
+  //       continue;
+  //     }
 
-//     // boolean
-//     if (lower === 'true') {
-//       newRow[key] = true;
-//       continue;
-//     }
-//     if (lower === 'false') {
-//       newRow[key] = false;
-//       continue;
-//     }
+  //     const lower = val.toLowerCase();
 
-//     // version must stay string
-//     if (key === 'version') {
-//       newRow[key] = val;
-//       continue;
-//     }
+  //     // boolean
+  //     if (lower === 'true') {
+  //       newRow[key] = true;
+  //       continue;
+  //     }
+  //     if (lower === 'false') {
+  //       newRow[key] = false;
+  //       continue;
+  //     }
 
-//     // number (pure integer)
-//     if (/^-?\d+$/.test(val)) {
-//       newRow[key] = Number(val);
-//       continue;
-//     }
+  //     // version must stay string
+  //     if (key === 'version') {
+  //       newRow[key] = val;
+  //       continue;
+  //     }
 
-//     // ✅ yyyy-mm-dd HH:mm:ss(.SSS)
-//     const sqlDateRegex =
-//       /^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?$/;
+  //     // number (pure integer)
+  //     if (/^-?\d+$/.test(val)) {
+  //       newRow[key] = Number(val);
+  //       continue;
+  //     }
 
-//     const sqlMatch = val.match(sqlDateRegex);
-//     if (sqlMatch) {
-//       const [, yyyy, mm, dd, hh, min, ss, ms = '0'] = sqlMatch;
-//       const date = new Date(
-//         Number(yyyy),
-//         Number(mm) - 1,
-//         Number(dd),
-//         Number(hh),
-//         Number(min),
-//         Number(ss),
-//         Number(ms)
-//       );
-//       if (!isNaN(date.getTime())) {
-//         newRow[key] = date;
-//         continue;
-//       }
-//     }
+  //     // ✅ yyyy-mm-dd HH:mm:ss(.SSS)
+  //     const sqlDateRegex =
+  //       /^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?$/;
 
-//     // ISO date
-//     const iso = new Date(val);
-//     if (!isNaN(iso.getTime())) {
-//       newRow[key] = iso;
-//       continue;
-//     }
+  //     const sqlMatch = val.match(sqlDateRegex);
+  //     if (sqlMatch) {
+  //       const [, yyyy, mm, dd, hh, min, ss, ms = '0'] = sqlMatch;
+  //       const date = new Date(
+  //         Number(yyyy),
+  //         Number(mm) - 1,
+  //         Number(dd),
+  //         Number(hh),
+  //         Number(min),
+  //         Number(ss),
+  //         Number(ms)
+  //       );
+  //       if (!isNaN(date.getTime())) {
+  //         newRow[key] = date;
+  //         continue;
+  //       }
+  //     }
 
-//     // JSON
-//     if (
-//       (val.startsWith('{') && val.endsWith('}')) ||
-//       (val.startsWith('[') && val.endsWith(']'))
-//     ) {
-//       try {
-//         newRow[key] = JSON.parse(val);
-//         continue;
-//       } catch {}
-//     }
+  //     // ISO date
+  //     const iso = new Date(val);
+  //     if (!isNaN(iso.getTime())) {
+  //       newRow[key] = iso;
+  //       continue;
+  //     }
 
-//     newRow[key] = val;
-//   }
+  //     // JSON
+  //     if (
+  //       (val.startsWith('{') && val.endsWith('}')) ||
+  //       (val.startsWith('[') && val.endsWith(']'))
+  //     ) {
+  //       try {
+  //         newRow[key] = JSON.parse(val);
+  //         continue;
+  //       } catch {}
+  //     }
 
-//   return newRow;
-// }
-protected normalizeRow(row: any) {
-  const newRow: any = { ...row };
-  
-  // Remove any empty key (like the trailing empty column)
-  if ('' in newRow) {
-    delete newRow[''];
-  }
-  
-  // Check for BOM in the first key and fix it
-  const keys = Object.keys(newRow);
-  if (keys.length > 0) {
-    const firstKey = keys[0];
-    // Check if the first key contains a BOM or other invisible characters
-    if (firstKey.charCodeAt(0) === 0xFEFF || // UTF-16 BOM
-        firstKey.charCodeAt(0) === 0xFFFE || // UTF-16 BOM (swapped)
-        firstKey.charCodeAt(0) === 0xEFBBBF || // Part of UTF-8 BOM
-        firstKey.includes('∩╗┐') || // The visible mojibake
-        /^[^\w]/.test(firstKey)) { // Starts with non-word character
-      
-      // Clean the key - remove any non-word characters from the start
-      const cleanedKey = firstKey.replace(/^[^\w]+/, '');
-      console.log(`[DEBUG] Fixed BOM in key: "${firstKey}" -> "${cleanedKey}"`);
-      
-      // Rename the key
-      newRow[cleanedKey] = newRow[firstKey];
-      delete newRow[firstKey];
-    }
-  }
+  //     newRow[key] = val;
+  //   }
 
-  for (const key of Object.keys(newRow)) {
-    let val = newRow[key];
+  //   return newRow;
+  // }
+  protected normalizeRow(row: any) {
+    const newRow: any = { ...row };
 
-    // null / undefined
-    if (val === null || val === undefined) {
-      newRow[key] = null;
-      continue;
+    // Remove any empty key (like the trailing empty column)
+    if ("" in newRow) {
+      delete newRow[""];
     }
 
-    // non-string (already parsed by csv/xlsx)
-    if (typeof val !== 'string') {
+    // Check for BOM in the first key and fix it
+    const keys = Object.keys(newRow);
+    if (keys.length > 0) {
+      const firstKey = keys[0];
+      // Check if the first key contains a BOM or other invisible characters
+      if (
+        firstKey.charCodeAt(0) === 0xfeff || // UTF-16 BOM
+        firstKey.charCodeAt(0) === 0xfffe || // UTF-16 BOM (swapped)
+        firstKey.charCodeAt(0) === 0xefbbbf || // Part of UTF-8 BOM
+        firstKey.includes("∩╗┐") || // The visible mojibake
+        /^[^\w]/.test(firstKey)
+      ) {
+        // Starts with non-word character
+
+        // Clean the key - remove any non-word characters from the start
+        const cleanedKey = firstKey.replace(/^[^\w]+/, "");
+        console.log(
+          `[DEBUG] Fixed BOM in key: "${firstKey}" -> "${cleanedKey}"`,
+        );
+
+        // Rename the key
+        newRow[cleanedKey] = newRow[firstKey];
+        delete newRow[firstKey];
+      }
+    }
+
+    for (const key of Object.keys(newRow)) {
+      let val = newRow[key];
+
+      // null / undefined
+      if (val === null || val === undefined) {
+        newRow[key] = null;
+        continue;
+      }
+
+      // non-string (already parsed by csv/xlsx)
+      if (typeof val !== "string") {
+        newRow[key] = val;
+        continue;
+      }
+
+      // trim
+      val = val.trim();
+
+      // remove wrapping quotes
+      if (
+        (val.startsWith('"') && val.endsWith('"')) ||
+        (val.startsWith("'") && val.endsWith("'"))
+      ) {
+        val = val.slice(1, -1).trim();
+      }
+
+      // Handle the string "null" -> convert to actual null
+      if (val === "null" || val === "NULL") {
+        newRow[key] = null;
+        continue;
+      }
+
+      // empty string → null
+      if (val === "") {
+        newRow[key] = null;
+        continue;
+      }
+
+      const lower = val.toLowerCase();
+
+      // boolean
+      if (lower === "true") {
+        newRow[key] = true;
+        continue;
+      }
+      if (lower === "false") {
+        newRow[key] = false;
+        continue;
+      }
+
+      // version must stay string
+      const forceStringFields = [
+        "version",
+        "apiVersion",
+        "scheduleExpression",
+        "cron",
+        "name",
+        "cronExpression",
+        "pincode",
+        "pinCode",
+        "code",
+        "keyName",
+        "stateCode",
+        "rtoCode",
+        "createdBy",
+      ];
+
+      if (forceStringFields.includes(key)) {
+        newRow[key] = val;
+        continue;
+      }
+
+      // number (pure integer or decimal)
+      if (/^-?\d+(\.\d+)?$/.test(val)) {
+        newRow[key] = Number(val);
+        continue;
+      }
+
+      // Handle date formats
+      // ISO date format
+      const isoDate = new Date(val);
+      if (!isNaN(isoDate.getTime()) && val.includes("-")) {
+        newRow[key] = isoDate;
+        continue;
+      }
+
+      // Handle the specific date format in your data: "2025-12-04 15:03:05.709"
+      if (val.match(/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3}$/)) {
+        const [datePart, timePart] = val.split(" ");
+        const [year, month, day] = datePart.split("-").map(Number);
+        const [time, ms] = timePart.split(".");
+        const [hour, minute, second] = time.split(":").map(Number);
+
+        const date = new Date(
+          year,
+          month - 1,
+          day,
+          hour,
+          minute,
+          second,
+          parseInt(ms),
+        );
+        if (!isNaN(date.getTime())) {
+          newRow[key] = date;
+          continue;
+        }
+      }
+
+      // SQL datetime format: "2025-12-04 15:03:05.709"
+      const sqlDateRegex =
+        /^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?$/;
+      const sqlMatch = val.match(sqlDateRegex);
+      if (sqlMatch) {
+        const [, yyyy, mm, dd, hh, min, ss, ms = "0"] = sqlMatch;
+        const date = new Date(
+          Number(yyyy),
+          Number(mm) - 1,
+          Number(dd),
+          Number(hh),
+          Number(min),
+          Number(ss),
+          Number(ms.padEnd(3, "0")),
+        );
+        if (!isNaN(date.getTime())) {
+          newRow[key] = date;
+          continue;
+        }
+      }
+
+      // JSON - but only for fields that should contain JSON
+      if (
+        (val.startsWith("{") && val.endsWith("}")) ||
+        (val.startsWith("[") && val.endsWith("]"))
+      ) {
+        try {
+          newRow[key] = JSON.parse(val);
+          continue;
+        } catch {}
+      }
+
       newRow[key] = val;
-      continue;
     }
 
-    // trim
-    val = val.trim();
-
-    // remove wrapping quotes
-    if (
-      (val.startsWith('"') && val.endsWith('"')) ||
-      (val.startsWith("'") && val.endsWith("'"))
-    ) {
-      val = val.slice(1, -1).trim();
-    }
-
-    // Handle the string "null" -> convert to actual null
-    if (val === 'null' || val === 'NULL') {
-      newRow[key] = null;
-      continue;
-    }
-
-    // empty string → null
-    if (val === '') {
-      newRow[key] = null;
-      continue;
-    }
-
-    const lower = val.toLowerCase();
-
-    // boolean
-    if (lower === 'true') {
-      newRow[key] = true;
-      continue;
-    }
-    if (lower === 'false') {
-      newRow[key] = false;
-      continue;
-    }
-
-    // version must stay string
-   const forceStringFields = ['version', 'apiVersion', 'scheduleExpression', 'cron','name' , 'cronExpression','pincode','pinCode','code','keyName','stateCode','rtoCode','createdBy'];
-
-if (forceStringFields.includes(key)) {
-  newRow[key] = val;
-  continue;
-}
-
-    // number (pure integer or decimal)
-    if (/^-?\d+(\.\d+)?$/.test(val)) {
-      newRow[key] = Number(val);
-      continue;
-    }
-
-    // Handle date formats
-    // ISO date format
-    const isoDate = new Date(val);
-    if (!isNaN(isoDate.getTime()) && val.includes('-')) {
-      newRow[key] = isoDate;
-      continue;
-    }
-
-    // Handle the specific date format in your data: "2025-12-04 15:03:05.709"
-    if (val.match(/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3}$/)) {
-      const [datePart, timePart] = val.split(' ');
-      const [year, month, day] = datePart.split('-').map(Number);
-      const [time, ms] = timePart.split('.');
-      const [hour, minute, second] = time.split(':').map(Number);
-      
-      const date = new Date(year, month - 1, day, hour, minute, second, parseInt(ms));
-      if (!isNaN(date.getTime())) {
-        newRow[key] = date;
-        continue;
-      }
-    }
-
-    // SQL datetime format: "2025-12-04 15:03:05.709"
-    const sqlDateRegex = /^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?$/;
-    const sqlMatch = val.match(sqlDateRegex);
-    if (sqlMatch) {
-      const [, yyyy, mm, dd, hh, min, ss, ms = '0'] = sqlMatch;
-      const date = new Date(
-        Number(yyyy),
-        Number(mm) - 1,
-        Number(dd),
-        Number(hh),
-        Number(min),
-        Number(ss),
-        Number(ms.padEnd(3, '0'))
-      );
-      if (!isNaN(date.getTime())) {
-        newRow[key] = date;
-        continue;
-      }
-    }
-
-    // JSON - but only for fields that should contain JSON
-    if (
-      (val.startsWith('{') && val.endsWith('}')) ||
-      (val.startsWith('[') && val.endsWith(']'))
-    ) {
-      try {
-        newRow[key] = JSON.parse(val);
-        continue;
-      } catch {}
-    }
-
-    newRow[key] = val;
+    return newRow;
   }
-
-  return newRow;
-}
-
-
-
-
-
 
   async run(group: string, module: string) {
     const baseDir = path.join(process.cwd(), "seeders", group);
@@ -288,7 +311,9 @@ if (forceStringFields.includes(key)) {
     } else if (fs.existsSync(csvPath)) {
       filePath = csvPath;
     } else {
-      throw new Error(`Seeder file not found: ${group}/${module} (.xlsx or .csv)`);
+      throw new Error(
+        `Seeder file not found: ${group}/${module} (.xlsx or .csv)`,
+      );
     }
 
     this.logger.info(`Seeding → ${path.basename(filePath)}`);
@@ -312,32 +337,29 @@ if (forceStringFields.includes(key)) {
   }
 
   async genericInsert(table: string, row: any): Promise<boolean> {
+    const data = this.normalizeRow(row);
 
-  const data = this.normalizeRow(row);
+    const where: any = { isDeleted: false };
 
+    if (data.id) {
+      where.id = data.id;
+    }
 
-  const where: any = { isDeleted: false };
+    const existing =
+      Object.keys(where).length > 1
+        ? await this.repo.findFirst(table, where)
+        : null;
 
-  if (data.id) {
-    where.id = data.id;
+    if (existing) {
+      return false;
+    }
+
+    // defaults
+    data.isActive ??= true;
+    data.isDeleted ??= false;
+    data.createdBy ??= "system";
+
+    await this.repo.create(table, data);
+    return true;
   }
-
-  const existing =
-  Object.keys(where).length > 1  
-    ? await this.repo.findFirst(table, where)
-    : null;
-
-  if (existing) {
-    return false;
-  }
-
-  // defaults
-  data.isActive ??= true;
-  data.isDeleted ??= false;
-  data.createdBy ??= 'system';
-
-  await this.repo.create(table, data);
-  return true;
-}
-
 }

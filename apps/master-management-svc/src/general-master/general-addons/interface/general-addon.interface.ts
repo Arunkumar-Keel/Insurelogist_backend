@@ -12,7 +12,7 @@ export interface GeneralAddon {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date;
-
+  isPreviousPolicy?: boolean;
 }
 
 export interface GeneralProductAddonMap {
@@ -24,7 +24,7 @@ export interface GeneralProductAddonMap {
   isDeleted: boolean;
   createdBy?: string;
   updatedBy?: string;
- deletedBy?: string;
+  deletedBy?: string;
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date;

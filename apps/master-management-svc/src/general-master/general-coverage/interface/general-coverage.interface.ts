@@ -9,8 +9,6 @@ export interface GeneralProductCoverageMap {
   updatedBy?: string;
   createdAt: Date;
   updatedAt: Date;
-
- 
 }
 
 export interface GeneralCoverage {
@@ -28,6 +26,12 @@ export interface GeneralCoverage {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date | null;
-  motorCategoryId:string;
+  motorCategoryId: string;
+  isPreviousPolicy?: boolean;
+  config?: Record<string, any>;
+  
+  isSelect?: boolean;
+  selectOptions?: any[] | null;
+  fieldType?:string;
+  
 }
-

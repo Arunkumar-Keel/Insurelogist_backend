@@ -194,6 +194,7 @@ export class GeneralAddonsService {
             mandatory: dto.mandatory ?? false,
             isActive: dto.isActive ?? true,
             motorCategoryId: dto.motorCategoryId,
+            isPreviousPolicy: dto.isPreviousPolicy ?? false,
           },
         });
 
@@ -396,9 +397,6 @@ export class GeneralAddonsService {
 
       const where: any = { ...otherFilters, isDeleted: false };
 
-      
-      
-
       if (searchTerm) {
         where.name = { contains: searchTerm, mode: "insensitive" };
       }
@@ -535,6 +533,8 @@ export class GeneralAddonsService {
           isActive: dto.isActive ?? existing.isActive,
           updatedAt: new Date(),
           updatedBy: meta?.createdBy,
+          isPreviousPolicy:
+            dto.isPreviousPolicy ?? existing.isPreviousPolicy ?? false,
         },
       );
 

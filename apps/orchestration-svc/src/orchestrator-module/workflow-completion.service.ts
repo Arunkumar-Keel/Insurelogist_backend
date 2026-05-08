@@ -1,9 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { Injectable, Logger } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
 
 export interface WorkflowCompletionEvent {
   workflowInstanceId: string;
-  workflowStatus: 'completed' | 'failed' | 'cancelled';
+  workflowStatus: "completed" | "failed" | "cancelled";
   completedAt: Date;
   totalSteps: number;
   completedSteps: number;
@@ -16,7 +16,7 @@ export interface StepCompletionEvent {
   workflowInstanceId: string;
   stepInstanceId: string;
   stepCode: string;
-  stepStatus: 'completed' | 'failed';
+  stepStatus: "completed" | "failed";
   completedAt: Date;
   duration: number;
   outputData?: any;
@@ -27,24 +27,20 @@ export interface StepCompletionEvent {
 export class WorkflowCompletionService {
   private readonly logger = new Logger(WorkflowCompletionService.name);
 
-  constructor(
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * Check and update workflow completion status
    */
-  async checkAndUpdateWorkflowCompletion(
-    workflowInstanceId: string,
-  ): Promise<{
+  async checkAndUpdateWorkflowCompletion(workflowInstanceId: string): Promise<{
     isComplete: boolean;
-    status: 'running' | 'completed' | 'failed' | 'cancelled';
+    status: "running" | "completed" | "failed" | "cancelled";
     completedSteps: number;
     totalSteps: number;
     failedSteps: number;
     pendingSteps: number;
   }> {
-    this.logger.debug('Checking workflow completion', { workflowInstanceId });
+    this.logger.debug("Checking workflow completion", { workflowInstanceId });
 
     // Get workflow instance with all step instances
     const workflowInstance = await this.prisma.workflowInstance.findUnique({
@@ -70,25 +66,26 @@ export class WorkflowCompletionService {
 
     const totalSteps = workflowInstance.stepInstances.length;
     const completedSteps = workflowInstance.stepInstances.filter(
-      (s) => s.stepStatus === 'completed',
+      (s) => s.stepStatus === "completed",
     ).length;
     const failedSteps = workflowInstance.stepInstances.filter(
-      (s) => s.stepStatus === 'failed',
+      (s) => s.stepStatus === "failed",
     ).length;
     const pendingSteps = workflowInstance.stepInstances.filter(
-      (s) => s.stepStatus === 'pending' || s.stepStatus === 'running',
+      (s) => s.stepStatus === "pending" || s.stepStatus === "running",
     ).length;
 
     // Check if workflow is complete
     const isComplete = pendingSteps === 0;
 
-    if (isComplete && (workflowInstance.workflowStatus === 'running')) {
+    if (isComplete && workflowInstance.workflowStatus === "running") {
       // Determine final status
       const failedRequiredSteps = workflowInstance.stepInstances.filter(
-        (s) => s.stepStatus === 'failed' && !s.step.isOptional,
+        (s) => s.stepStatus === "failed" && !s.step.isOptional,
       ).length;
 
-      const finalStatus: 'completed' | 'failed' = failedRequiredSteps > 0 ? 'failed' : 'completed';
+      const finalStatus: "completed" | "failed" =
+        failedRequiredSteps > 0 ? "failed" : "completed";
 
       // Update workflow instance
       await this.prisma.workflowInstance.update({
@@ -99,14 +96,17 @@ export class WorkflowCompletionService {
         },
       });
 
-      this.logger.log(`🏁 Workflow ${finalStatus.toUpperCase()}: ${workflowInstanceId}`, {
-        totalSteps,
-        completedSteps,
-        failedSteps,
-        duration: workflowInstance.startedAt
-          ? Date.now() - workflowInstance.startedAt.getTime()
-          : 0,
-      });
+      this.logger.log(
+        `🏁 Workflow ${finalStatus.toUpperCase()}: ${workflowInstanceId}`,
+        {
+          totalSteps,
+          completedSteps,
+          failedSteps,
+          duration: workflowInstance.startedAt
+            ? Date.now() - workflowInstance.startedAt.getTime()
+            : 0,
+        },
+      );
 
       // Emit workflow completion event
       const completionEvent: WorkflowCompletionEvent = {
@@ -121,7 +121,6 @@ export class WorkflowCompletionService {
           : 0,
         contextData: workflowInstance.contextData as Record<string, any>,
       };
-
 
       return {
         isComplete: true,
@@ -162,7 +161,7 @@ export class WorkflowCompletionService {
     });
 
     if (!stepInstance) {
-      this.logger.warn('Step instance not found for completion event', {
+      this.logger.warn("Step instance not found for completion event", {
         stepInstanceId,
       });
       return;
@@ -172,204 +171,208 @@ export class WorkflowCompletionService {
       workflowInstanceId,
       stepInstanceId,
       stepCode: stepInstance.step.stepCode,
-      stepStatus: stepInstance.stepStatus as 'completed' | 'failed',
+      stepStatus: stepInstance.stepStatus as "completed" | "failed",
       completedAt: stepInstance.completedAt || new Date(),
-      duration: stepInstance.completedAt && stepInstance.startedAt
-        ? stepInstance.completedAt.getTime() - stepInstance.startedAt.getTime()
-        : 0,
+      duration:
+        stepInstance.completedAt && stepInstance.startedAt
+          ? stepInstance.completedAt.getTime() -
+            stepInstance.startedAt.getTime()
+          : 0,
       outputData: stepInstance.outputData,
-      errorMessage: stepInstance.errorMessage || '',
+      errorMessage: stepInstance.errorMessage || "",
     };
-
   }
 
   /**
- * Get workflow completion status (for polling)
- */
-async getWorkflowCompletionStatus(workflowInstanceId: string): Promise<{
-  workflowInstanceId: string;
-  status: string;
-  isComplete: boolean;
-  progress: {
-    total: number;
-    completed: number;
-    failed: number;
-    pending: number;
-    running: number;
-    percentage: number;
-  };
-  timing: {
-    startedAt: Date | null;
-    completedAt: Date | null;
-    duration: number | null;
-    estimatedCompletion: Date | null;
-  };
-  steps: Array<{
-    stepCode: string;
-    stepName: string;
-    stepOrder: number;
-    stepStatus: string;
-    startedAt: Date | null;
-    completedAt: Date | null;
-    duration: number | null;
-    hasError: boolean;
-    errorMessage: string | null;
-    outputData?: any;
-  }>;
-  nextAction?: {
-    type: 'poll' | 'complete' | 'error';
-    message: string;
-    pollAfterMs?: number;
-  };
-}> {
-  try {
-    this.logger.debug('Getting workflow completion status', {
-      workflowInstanceId,
-    });
+   * Get workflow completion status (for polling)
+   */
+  async getWorkflowCompletionStatus(workflowInstanceId: string): Promise<{
+    workflowInstanceId: string;
+    status: string;
+    isComplete: boolean;
+    progress: {
+      total: number;
+      completed: number;
+      failed: number;
+      pending: number;
+      running: number;
+      percentage: number;
+    };
+    timing: {
+      startedAt: Date | null;
+      completedAt: Date | null;
+      duration: number | null;
+      estimatedCompletion: Date | null;
+    };
+    steps: Array<{
+      stepCode: string;
+      stepName: string;
+      stepOrder: number;
+      stepStatus: string;
+      startedAt: Date | null;
+      completedAt: Date | null;
+      duration: number | null;
+      hasError: boolean;
+      errorMessage: string | null;
+      outputData?: any;
+    }>;
+    nextAction?: {
+      type: "poll" | "complete" | "error";
+      message: string;
+      pollAfterMs?: number;
+    };
+  }> {
+    try {
+      this.logger.debug("Getting workflow completion status", {
+        workflowInstanceId,
+      });
 
-    // Validate input
-    if (!workflowInstanceId || workflowInstanceId.trim() === '') {
-      throw new Error('Workflow instance ID is required');
-    }
+      // Validate input
+      if (!workflowInstanceId || workflowInstanceId.trim() === "") {
+        throw new Error("Workflow instance ID is required");
+      }
 
-    const workflowInstance = await this.prisma.workflowInstance.findUnique({
-      where: { id: workflowInstanceId },
-      include: {
-        stepInstances: {
-          where: { isDeleted: false },
-          include: {
-            step: {
-              select: {
-                stepCode: true,
-                stepName: true,
-                stepOrder: true,
+      const workflowInstance = await this.prisma.workflowInstance.findUnique({
+        where: { id: workflowInstanceId },
+        include: {
+          stepInstances: {
+            where: { isDeleted: false },
+            include: {
+              step: {
+                select: {
+                  stepCode: true,
+                  stepName: true,
+                  stepOrder: true,
+                },
+              },
+            },
+            orderBy: {
+              step: {
+                stepOrder: "asc",
               },
             },
           },
-          orderBy: {
-            step: {
-              stepOrder: 'asc',
-            },
-          },
         },
-      },
-    });
-
-    if (!workflowInstance) {
-      this.logger.error('Workflow instance not found', {
-        workflowInstanceId,
       });
-      throw new Error(`Workflow instance not found: ${workflowInstanceId}`);
-    }
 
-    const total = workflowInstance.stepInstances.length;
-    const completed = workflowInstance.stepInstances.filter(
-      (s) => s.stepStatus === 'completed',
-    ).length;
-    const failed = workflowInstance.stepInstances.filter(
-      (s) => s.stepStatus === 'failed',
-    ).length;
-    const pending = workflowInstance.stepInstances.filter(
-      (s) => s.stepStatus === 'pending',
-    ).length;
-    const running = workflowInstance.stepInstances.filter(
-      (s) => s.stepStatus === 'running',
-    ).length;
-    const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+      if (!workflowInstance) {
+        this.logger.error("Workflow instance not found", {
+          workflowInstanceId,
+        });
+        throw new Error(`Workflow instance not found: ${workflowInstanceId}`);
+      }
 
-    const duration = workflowInstance.completedAt && workflowInstance.startedAt
-      ? workflowInstance.completedAt.getTime() - workflowInstance.startedAt.getTime()
-      : workflowInstance.startedAt
-      ? Date.now() - workflowInstance.startedAt.getTime()
-      : null;
+      const total = workflowInstance.stepInstances.length;
+      const completed = workflowInstance.stepInstances.filter(
+        (s) => s.stepStatus === "completed",
+      ).length;
+      const failed = workflowInstance.stepInstances.filter(
+        (s) => s.stepStatus === "failed",
+      ).length;
+      const pending = workflowInstance.stepInstances.filter(
+        (s) => s.stepStatus === "pending",
+      ).length;
+      const running = workflowInstance.stepInstances.filter(
+        (s) => s.stepStatus === "running",
+      ).length;
+      const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
 
-    // Calculate estimated completion
-    let estimatedCompletion: Date | null = null;
-    if (pending > 0 && completed > 0 && workflowInstance.startedAt) {
-      const elapsedMs = Date.now() - workflowInstance.startedAt.getTime();
-      const avgTimePerStep = elapsedMs / completed;
-      const estimatedRemainingMs = avgTimePerStep * (pending + running);
-      estimatedCompletion = new Date(Date.now() + estimatedRemainingMs);
-    }
+      const duration =
+        workflowInstance.completedAt && workflowInstance.startedAt
+          ? workflowInstance.completedAt.getTime() -
+            workflowInstance.startedAt.getTime()
+          : workflowInstance.startedAt
+            ? Date.now() - workflowInstance.startedAt.getTime()
+            : null;
 
-    const steps = workflowInstance.stepInstances.map((si) => ({
-      stepCode: si.step.stepCode,
-      stepName: si.step.stepName,
-      stepOrder: si.step.stepOrder,
-      stepStatus: si.stepStatus,
-      startedAt: si.startedAt,
-      completedAt: si.completedAt,
-      duration: si.completedAt && si.startedAt
-        ? si.completedAt.getTime() - si.startedAt.getTime()
-        : null,
-      hasError: !!si.errorMessage,
-      errorMessage: si.errorMessage,
-      outputData: si.outputData, // ✅ Include actual quote/result data
-    }));
+      // Calculate estimated completion
+      let estimatedCompletion: Date | null = null;
+      if (pending > 0 && completed > 0 && workflowInstance.startedAt) {
+        const elapsedMs = Date.now() - workflowInstance.startedAt.getTime();
+        const avgTimePerStep = elapsedMs / completed;
+        const estimatedRemainingMs = avgTimePerStep * (pending + running);
+        estimatedCompletion = new Date(Date.now() + estimatedRemainingMs);
+      }
 
-    // Determine next action
-    let nextAction: any;
-    const isComplete = pending === 0 && running === 0;
+      const steps = workflowInstance.stepInstances.map((si) => ({
+        stepCode: si.step.stepCode,
+        stepName: si.step.stepName,
+        stepOrder: si.step.stepOrder,
+        stepStatus: si.stepStatus,
+        startedAt: si.startedAt,
+        completedAt: si.completedAt,
+        duration:
+          si.completedAt && si.startedAt
+            ? si.completedAt.getTime() - si.startedAt.getTime()
+            : null,
+        hasError: !!si.errorMessage,
+        errorMessage: si.errorMessage,
+        outputData: si.outputData, // ✅ Include actual quote/result data
+      }));
 
-    if (isComplete) {
-      if (workflowInstance.workflowStatus === 'completed') {
+      // Determine next action
+      let nextAction: any;
+      const isComplete = pending === 0 && running === 0;
+
+      if (isComplete) {
+        if (workflowInstance.workflowStatus === "completed") {
+          nextAction = {
+            type: "complete",
+            message: "Workflow completed successfully",
+          };
+        } else if (workflowInstance.workflowStatus === "failed") {
+          nextAction = {
+            type: "error",
+            message: "Workflow failed - check step errors",
+          };
+        }
+      } else {
         nextAction = {
-          type: 'complete',
-          message: 'Workflow completed successfully',
-        };
-      } else if (workflowInstance.workflowStatus === 'failed') {
-        nextAction = {
-          type: 'error',
-          message: 'Workflow failed - check step errors',
+          type: "poll",
+          message: `${pending + running} step(s) still processing - continue polling`,
+          pollAfterMs: 2000, // Poll every 2 seconds
         };
       }
-    } else {
-      nextAction = {
-        type: 'poll',
-        message: `${pending + running} step(s) still processing - continue polling`,
-        pollAfterMs: 2000, // Poll every 2 seconds
-      };
-    }
 
-    this.logger.debug('Workflow completion status retrieved', {
-      workflowInstanceId,
-      isComplete,
-      percentage,
-      status: workflowInstance.workflowStatus,
-    });
-
-    return {
-      workflowInstanceId,
-      status: workflowInstance.workflowStatus,
-      isComplete,
-      progress: {
-        total,
-        completed,
-        failed,
-        pending,
-        running,
+      this.logger.debug("Workflow completion status retrieved", {
+        workflowInstanceId,
+        isComplete,
         percentage,
-      },
-      timing: {
-        startedAt: workflowInstance.startedAt,
-        completedAt: workflowInstance.completedAt,
-        duration,
-        estimatedCompletion,
-      },
-      steps,
-      nextAction,
-    };
-  } catch (error) {
-    this.logger.error('Failed to get workflow completion status', {
-      workflowInstanceId,
-      error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
-    });
+        status: workflowInstance.workflowStatus,
+      });
 
-    // ✅ Re-throw with context
-    throw error;
+      return {
+        workflowInstanceId,
+        status: workflowInstance.workflowStatus,
+        isComplete,
+        progress: {
+          total,
+          completed,
+          failed,
+          pending,
+          running,
+          percentage,
+        },
+        timing: {
+          startedAt: workflowInstance.startedAt,
+          completedAt: workflowInstance.completedAt,
+          duration,
+          estimatedCompletion,
+        },
+        steps,
+        nextAction,
+      };
+    } catch (error) {
+      this.logger.error("Failed to get workflow completion status", {
+        workflowInstanceId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+
+      // ✅ Re-throw with context
+      throw error;
+    }
   }
-}
   /**
    * Wait for workflow completion (with timeout)
    */
@@ -386,11 +389,13 @@ async getWorkflowCompletionStatus(workflowInstanceId: string): Promise<{
     const startTime = Date.now();
 
     while (Date.now() - startTime < timeoutMs) {
-      const status = await this.checkAndUpdateWorkflowCompletion(workflowInstanceId);
+      const status =
+        await this.checkAndUpdateWorkflowCompletion(workflowInstanceId);
 
       if (status.isComplete) {
-        const finalResult = await this.getWorkflowCompletionStatus(workflowInstanceId);
-        
+        const finalResult =
+          await this.getWorkflowCompletionStatus(workflowInstanceId);
+
         return {
           completed: true,
           status: status.status,
@@ -404,14 +409,14 @@ async getWorkflowCompletionStatus(workflowInstanceId: string): Promise<{
     }
 
     // Timeout reached
-    this.logger.warn('Workflow completion wait timed out', {
+    this.logger.warn("Workflow completion wait timed out", {
       workflowInstanceId,
       timeoutMs,
     });
 
     return {
       completed: false,
-      status: 'timeout',
+      status: "timeout",
       timedOut: true,
     };
   }
@@ -430,20 +435,26 @@ async getWorkflowCompletionStatus(workflowInstanceId: string): Promise<{
     pendingSteps: number;
     runningSteps: number;
   }> {
-    const result = await this.checkAndUpdateWorkflowCompletion(workflowInstanceId);
+    const result =
+      await this.checkAndUpdateWorkflowCompletion(workflowInstanceId);
 
     return {
       workflowInstanceId,
       status: result.status,
       isComplete: result.isComplete,
-      completionPercentage: result.totalSteps > 0
-        ? Math.round((result.completedSteps / result.totalSteps) * 100)
-        : 0,
+      completionPercentage:
+        result.totalSteps > 0
+          ? Math.round((result.completedSteps / result.totalSteps) * 100)
+          : 0,
       totalSteps: result.totalSteps,
       completedSteps: result.completedSteps,
       failedSteps: result.failedSteps,
       pendingSteps: result.pendingSteps,
-      runningSteps: result.totalSteps - result.completedSteps - result.failedSteps - result.pendingSteps,
+      runningSteps:
+        result.totalSteps -
+        result.completedSteps -
+        result.failedSteps -
+        result.pendingSteps,
     };
   }
 

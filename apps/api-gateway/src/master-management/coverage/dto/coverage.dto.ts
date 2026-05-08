@@ -1,6 +1,6 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { ApiProperty, PartialType } from "@nestjs/swagger";
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import {
   IsBoolean,
   IsOptional,
@@ -12,6 +12,7 @@ import {
   IsArray,
   ArrayNotEmpty,
   IsNotEmpty,
+  IsObject,
 } from "class-validator";
 
 export class CreateGeneralCoveragesDto {
@@ -79,14 +80,54 @@ export class CreateGeneralCoveragesDto {
   @IsUUID("all", { each: true })
   policyTypeId: string[];
 
+  @ApiProperty({
+    example: "uuid-of-motor-Category-id",
+    description: "product two wheeler or pravite card id ",
+  })
+  @IsString()
+  @MaxLength(255)
+  motorCategoryId: string;
 
-   @ApiProperty({
-      example: "uuid-of-motor-Category-id",
-      description: "product two wheeler or pravite card id ",
-    })
-    @IsString()
-    @MaxLength(255)
-    motorCategoryId: string;
+  @ApiProperty({
+    example: false,
+    description: "",
+     required: false,
+  })
+  @Transform(({ value }) => {
+    if (typeof value === "string") {
+      const val = value.toLowerCase().trim();
+
+      if (val === "true" || val === "1") return true;
+      if (val === "false" || val === "0") return false;
+
+      return undefined; // important for @IsOptional()
+    }
+    return value;
+  })
+  @IsOptional()
+  @IsBoolean()
+  isPreviousPolicy?: boolean;
+
+  @ApiProperty({
+    example: {
+      sourceType: "INPUT_VALUE",
+      sourceOptionCode: "Eg_0001",
+    },
+    description: "Custom configuration (JSON)",
+    required: true,
+  })
+  @Transform(({ value }) => {
+    if (typeof value === "string") {
+      try {
+        return JSON.parse(value);
+      } catch {
+        throw new Error("mappingConfig must be valid JSON");
+      }
+    }
+    return value;
+  })
+  @IsObject()
+  config?: string;
 }
 
 export class UpdateCoveragedto extends PartialType(CreateGeneralCoveragesDto) {}
@@ -109,7 +150,7 @@ export class ListGeneralCoveragesDto extends PaginationDto {
   @IsUUID()
   coverageTypeId: string;
 
-   @ApiProperty({ required: false, description: "Filter by motor Category Id" })
+  @ApiProperty({ required: false, description: "Filter by motor Category Id" })
   @IsOptional()
   @IsUUID()
   motorCategoryId?: string;

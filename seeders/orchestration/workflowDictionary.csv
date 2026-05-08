@@ -3,3 +3,5 @@ f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,MTOR_QUOTE_WF,Motor Quote Base Workflow,683
 9b4e2c17-6f3a-4d8b-9c21-5e7a0f3d2b64,HLTH_QUOTE_WF,Health Quote Base Workflow,683ce302-7eae-404c-ae21-21059d07a273,,,,,"""1.0""",,,TRUE,FALSE,,,,"""2025-12-15 08:14:00.964""","""2025-12-15 08:14:00.964""",
 62bf80de-bac8-4d2e-adb7-15d15cdd442f,HLTH_PYMT_WF,Health Payment Base Workflow,683ce302-7eae-404c-ae21-21059d07a273,,,,,"""1.0""",,,TRUE,FALSE,,,,"""2025-12-15 08:14:00.964""","""2025-12-15 08:14:00.964""",
 70f92121-b35f-4fa5-84be-1f5b5ab9ee02,HLTH_KYC_WF,Health Kyc Base Workflow,683ce302-7eae-404c-ae21-21059d07a273,,,,,"""1.0""",,,TRUE,FALSE,,,,"""2025-12-15 08:14:00.964""","""2025-12-15 08:14:00.964""",
+d9b33167-8a66-469b-b7c3-c2cd769f2f36,HLTH_PROPOSAL_WF_GHI,Health Proposal Galaxy Insurer Workflow,683ce302-7eae-404c-ae21-21059d07a273,,,,,"""1.0""",,,TRUE,FALSE,,,,"""2025-12-15 08:14:00.964""","""2025-12-15 08:14:00.964""",
+

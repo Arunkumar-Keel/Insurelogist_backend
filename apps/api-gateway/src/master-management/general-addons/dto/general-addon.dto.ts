@@ -77,6 +77,13 @@ export class CreateAddonsDto {
   @IsString()
   @MaxLength(255)
   motorCategoryId: string;
+
+  @ApiProperty({
+    example: false,
+    description: "",
+  })
+  @IsBoolean()
+  isPreviousPolicy: boolean;
 }
 
 export class UpdateAddonsDto extends PartialType(CreateAddonsDto) {}
