@@ -572,8 +572,7 @@ model InsurerAddon {
   mappings InsurerAddonMap[] @relation("AddonMap")
 
   //@@unique([gInsurerId, gAddonId, isDeleted])
-  //@@unique([gInsurerId, code, isDeleted])
-  //@@unique([gInsurerId, name, isDeleted])
+  
   @@index([gInsurerId])
   @@index([gAddonId])
   @@index([code])
