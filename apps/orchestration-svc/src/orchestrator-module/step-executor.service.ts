@@ -4,6 +4,8 @@ import { VaahanFetchHandler } from '../handlers/vaahan-fetch-handler/vaahan.hand
 import { PrismaService } from '../prisma/prisma.service';
 import { PrepareContextHandler } from '../handlers/prepare-context-handler/prepare-context-handler.service';
 import { StoreDomainRecordHandler } from '../handlers/store-domain-record-handler/store-domain-record-handler.service';
+import { ProposalValidationHandler } from '../handlers/proposal-validation-handler/proposal-validation-handler.service';
+import { FormLoaderHandler } from '../handlers/form-loader-handler/form-loader-handler.service';
 
 @Injectable()
 export class StepExecutorService {
@@ -15,6 +17,8 @@ export class StepExecutorService {
     private readonly prisma: PrismaService,
     private readonly prepareContextHandler: PrepareContextHandler,
     private readonly storeDomainRecordHandler: StoreDomainRecordHandler,
+    private readonly proposalValidationHandler: ProposalValidationHandler,
+    private readonly formLoaderHandler: FormLoaderHandler,
   ) { }
 
   private async markStepInstanceSkipped(stepInstanceId: string) {
@@ -106,7 +110,18 @@ export class StepExecutorService {
           );
 
         case 'FORM':
-          return await this.executeFormStep(workFlowInPut, config);
+          return await this.formLoaderHandler.execute(
+            stepInstance,
+            step,
+            workFlowInPut
+          );
+
+        case 'PROPOSAL_VALIDATION':
+          return await this.proposalValidationHandler.execute(
+            stepInstance,
+            step,
+            workFlowInPut
+          );
 
         case 'DECISION':
           return await this.executeDecisionStep(workFlowInPut, config, executionContext);

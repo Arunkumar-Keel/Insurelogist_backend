@@ -46,6 +46,7 @@ export class StatusService {
       ...dto,
       meta,
     };
+    console.log(payload,"payloadpayload")
     return await firstValueFrom(this.grpcService.workflowPause(payload),
     );
   }

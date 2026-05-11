@@ -1,6 +1,34 @@
 import { ApiProperty } from "@nestjs/swagger/dist";
-import { IsBoolean, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, IsUUID } from "class-validator";
+import { Type } from "class-transformer";
+import { IsArray, IsBoolean, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, IsUUID, ValidateNested } from "class-validator";
+export class AddonDto {
+  @ApiProperty({
+    example: 'fbbb186b-60d5-4348-a744-1abb5af3e076',
+  })
+  @IsString()
+  id: string;
 
+  @ApiProperty({
+    example: 10000,
+    required: false,
+  })
+  @IsOptional()
+  value?: any;
+}
+export class CoverageDto {
+  @ApiProperty({
+    example: '5e4b7f34-3660-4d37-a94d-011c3a47b819',
+  })
+  @IsString()
+  id: string;
+
+  @ApiProperty({
+    example: '10000',
+    required: false,
+  })
+  @IsOptional()
+  value?: any;
+}
 export class WorkflowPauseDto{
   
 
@@ -14,6 +42,42 @@ export class WorkflowPauseDto{
   @IsOptional()
   @IsNumber()
   IDV?: number;
+ @ApiProperty({
+    type: [AddonDto],
+    required: false,
+    example: [
+      {
+        id: 'fbbb186b-60d5-4348-a744-1abb5af3e076',
+      },
+      {
+        id: '67ab28e6-97c5-42c2-912c-23eb7a349388',
+      },
+    ],
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => AddonDto)
+  addons?: AddonDto[];
+   @ApiProperty({
+    type: [CoverageDto],
+    required: false,
+    example: [
+      {
+        id: '5e4b7f34-3660-4d37-a94d-011c3a47b819',
+        value: 10000,
+      },
+      {
+        id: '5d20b001-d248-49ac-830c-d318a65a76b2',
+        value: 'Bangladesh',
+      },
+    ],
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CoverageDto)
+  coverages?: CoverageDto[];
 
 }
 

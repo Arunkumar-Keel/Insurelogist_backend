@@ -39,16 +39,7 @@ export class MasterSeederService extends BaseSeederService {
           data: row // Log the problematic data
         }
       });
-     if (moduleName === 'generalState') {
-
-    console.error(`❌ Seeder failed`);
-    console.error(`Module: ${moduleName}`);
-    console.error(`Row data:`, row);
-    console.error(`Error message:`, err.message);
-    console.error(`Prisma Code:`, err.code);
-    console.error(`Prisma Meta:`, err.meta);
-
-  }
+    
       }
     }
 

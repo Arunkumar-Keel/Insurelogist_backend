@@ -11,3 +11,4 @@ export interface FieldMapping {
   version: string;
   isActive?: boolean;
 }
+

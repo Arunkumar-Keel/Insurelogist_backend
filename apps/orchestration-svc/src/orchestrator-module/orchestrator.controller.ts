@@ -32,6 +32,7 @@ export class WorkflowOrchestratorGrpcController {
         insurerId: data.insurerId,
         entityTypeId: data.entityTypeId,
         entityId: data.entityId,
+        instanceKey: data.instanceKey,
         workFlowInPut: data.workFlowInPut ? JSON.parse(data.workFlowInPut) : {},
         metadata: data.metadata ? JSON.parse(data.metadata) : undefined
       };

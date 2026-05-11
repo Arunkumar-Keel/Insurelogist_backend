@@ -74,6 +74,14 @@ export class CreateGeneralDiscountDto {
   @IsString()
   @MaxLength(255)
   motorCategoryId: string;
+
+
+   @ApiProperty({
+    example: false,
+    description: "",
+  })
+  @IsBoolean()
+  isPreviousPolicy: boolean;
 }
 
 export class UpdateGeneralDiscountDto extends PartialType(
