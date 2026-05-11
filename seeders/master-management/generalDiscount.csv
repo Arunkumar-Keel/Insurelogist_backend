@@ -1,11 +1,11 @@
 id,name,description,maxLimit,autoApply,mandatory,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,motorCategoryId,isPreviousPolicy
-bc3488d1-13ca-4a2e-82e8-1a54b45b037a,Referral Discount,Trial,100,TRUE,TRUE,FALSE,TRUE,system,,system,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
+bc3488d1-13ca-4a2e-82e8-1a54b45b037a,Referral Discount,Trial,100,TRUE,TRUE,FALSE,TRUE,system,,system,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
 e55b1533-7baa-4965-9c3f-dc55ae78e1e8,Voluntary Deductible,"Voluntary Deductible
-",0,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
+",0,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
 53811cce-b1bf-432e-9f2d-adbfbd23c878,AutoMobile Member,"AutoMobile Membership
-",0,TRUE,TRUE,FALSE,TRUE,system,,system,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
+",0,TRUE,TRUE,FALSE,TRUE,system,,system,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
 ee350d0c-dc43-4f85-bb9a-b1be5833f2a0,AntiTheft Device,"AntiTheft Device
-",0,TRUE,TRUE,FALSE,TRUE,system,,system,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
+",0,TRUE,TRUE,FALSE,TRUE,system,,system,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
 4b4ec97c-fef4-4ae5-95e1-ace28c487ebb,AntiTheft Device,"AntiTheft Device
 ",0,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
 f2733c08-2b09-4613-90de-e1a816624369,AutoMobile Member,"AutoMobile Membership
@@ -14,3 +14,18 @@ f2733c08-2b09-4613-90de-e1a816624369,AutoMobile Member,"AutoMobile Membership
 ",0,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
 8cb69579-eade-478b-bcc3-513075932be3,TPPD Discount,"TPPD Discount
 ",0,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
+eec58b63-2256-477d-9a11-4aeb730cd0fe,Referral Discount,Trial,100,TRUE,TRUE,FALSE,TRUE,system,,system,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
+4f438826-37af-4fe0-8014-12c52466eb13,Voluntary Deductible,"Voluntary Deductible
+",0,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
+caf053c2-0045-4df6-9713-49d6cef5aad1,AutoMobile Member,"AutoMobile Membership
+",0,TRUE,TRUE,FALSE,TRUE,system,,system,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
+8552df31-c86d-4227-95d4-4d1c88fc548d,AntiTheft Device,"AntiTheft Device
+",0,TRUE,TRUE,FALSE,TRUE,system,,system,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
+aff3f531-a87f-4157-bb11-44a08cf9d813,AntiTheft Device,"AntiTheft Device
+",0,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
+dcd1c85d-47b0-4924-ad05-0a3239b0909f,AutoMobile Member,"AutoMobile Membership
+",0,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
+1c1b052a-3ff9-4838-97ef-2035b8016cba,Handicapped Discount,"Handicapped Discount
+",0,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
+1c1b052a-3ff9-4838-97ef-2035b8016cba,TPPD Discount,"TPPD Discount
+",0,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE

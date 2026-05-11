@@ -236,26 +236,13 @@ DROP INDEX IF EXISTS insurer_addon_ginsurerid_name_isdeleted_key;
 CREATE UNIQUE INDEX insurer_addon_addon_unique
 ON insurer_addon (g_insurer_id, g_addon_id)
 WHERE is_deleted = false;
-CREATE UNIQUE INDEX insurer_addon_code_unique
-ON insurer_addon (g_insurer_id, code)
-WHERE is_deleted = false;
-CREATE UNIQUE INDEX insurer_addon_name_unique
-ON insurer_addon (g_insurer_id, name)
-WHERE is_deleted = false;
+
 
 -- InsurerCoverage
 DROP INDEX IF EXISTS insurer_coverage_ginsurerid_gcoverageid_isdeleted_key;
 DROP INDEX IF EXISTS insurer_coverage_ginsurerid_code_isdeleted_key;
 DROP INDEX IF EXISTS insurer_coverage_ginsurerid_name_gcoveragetypeid_isdeleted_key;
-CREATE UNIQUE INDEX insurer_coverage_coverage_unique
-ON insurer_coverage (g_insurer_id, g_coverage_id)
-WHERE is_deleted = false;
-CREATE UNIQUE INDEX insurer_coverage_code_unique
-ON insurer_coverage (g_insurer_id, code)
-WHERE is_deleted = false;
-CREATE UNIQUE INDEX insurer_coverage_name_unique
-ON insurer_coverage (g_insurer_id, name, g_coverage_type_id)
-WHERE is_deleted = false;
+
 
 -- InsurerDiscount
 DROP INDEX IF EXISTS insurer_discount_ginsurerid_gdiscountid_isdeleted_key;
