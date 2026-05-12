@@ -642,40 +642,45 @@ export class WorkflowOrchestratorService {
    * Create workflow instance in database
    */
   private async createWorkflowInstance(
-    workflowDictionaryId: string,
-    insurerRegistryId: string,
-    workFlowInPut: Record<string, any>,
-    metadata?: Record<string, any>,
-    entityTypeIdId?: string,
-    entityId?: string,
-  ): Promise<any> {
-    try {
-      const instance = await this.prisma.workflowInstance.create({
-        data: {
-          workflowDictionaryId,
-          iRegistryId: insurerRegistryId,
-          workflowStatus: "running",
-          contextData: { ...workFlowInPut, metadata },
-          entityTypeId: entityTypeIdId,
-          entityId: entityId,
-          startedAt: new Date(),
-        },
-      });
-
-      // console.log('instanceinstanceinstanceinstance', instance);
-
-      return instance;
-    } catch (error) {
-      this.logger.error("Failed to create workflow instance", {
+  workflowDictionaryId: string,
+  insurerRegistryId: string,
+  workFlowInPut: Record<string, any>,
+  metadata?: Record<string, any>,
+  entityTypeIdId?: string,
+  entityId?: string,
+): Promise<any> {
+  // Guard: if entityId is provided, don't create duplicate running instances
+  if (entityId) {
+    const existing = await this.prisma.workflowInstance.findFirst({
+      where: {
         workflowDictionaryId,
-        error: error.message,
-      });
+        entityId,
+        workflowStatus: { in: ['running', 'processing'] },
+        isDeleted: false,
+      },
+    });
 
-      throw ResponseFactory.internalError(
-        `Failed to create workflow instance: ${error.message}`,
-      );
+    if (existing) {
+      this.logger.warn('Duplicate workflow instance detected, reusing existing', {
+        existingId: existing.id,
+        entityId,
+      });
+      return existing;
     }
   }
+
+  return await this.prisma.workflowInstance.create({
+    data: {
+      workflowDictionaryId,
+      iRegistryId: insurerRegistryId,
+      workflowStatus: 'running',
+      contextData: { ...workFlowInPut, metadata },
+      entityTypeId: entityTypeIdId,
+      entityId,
+      startedAt: new Date(),
+    },
+  });
+}
 
   /**
    * Update workflow instance with final status

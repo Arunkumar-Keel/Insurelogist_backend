@@ -30,7 +30,6 @@ export class GeneralAddonsController {
     totalPages: number;
   }> {
 
-    console.log(data,"data");
     
     const {
       page = 1,
