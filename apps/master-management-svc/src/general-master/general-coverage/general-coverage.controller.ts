@@ -80,7 +80,6 @@ async listGeneralCoverage(data: ListCoveragedto): Promise<{
     dropdown
   );
 
-  console.log(result,"result");
   
 
   return {

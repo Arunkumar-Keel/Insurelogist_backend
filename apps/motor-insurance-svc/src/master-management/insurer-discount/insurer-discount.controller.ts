@@ -18,6 +18,12 @@ export class InsurerDiscountController {
     const discount = await this.insurerDiscountService.getInsurerDiscount(id,meta);
     return { discount };
   }
+ @GrpcMethod('MotorInsuranceService', 'GetInsurerDiscounts')
+  async getInsurerDiscounts(payload: { gDiscountId: string; gInsurerId: string }) {
+    const {gDiscountId, gInsurerId } = payload;
+    const discount = await this.insurerDiscountService.getInsurerDiscounts(gDiscountId, gInsurerId);
+    return { discount };
+  }
 
  @GrpcMethod('MotorInsuranceService', 'ListInsurerDiscounts')
 async listInsurerDiscount(data: ListDiscountDto) {

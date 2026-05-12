@@ -25,7 +25,6 @@ export class GeneralDiscountService {
   ) {}
 
   private mapDiscount(item: any) {
-    console.log(item, "item");
     return {
       id: item?.id,
       name: item?.name,
@@ -86,7 +85,6 @@ export class GeneralDiscountService {
     const mapping: any[] = rawAddon?.productMappings ?? [];
     const mappingOne = rawAddon?.productMappings[0];
 
-    console.log(mappingOne, "mappingOne");
 
     return {
       ...rawAddon,
@@ -311,7 +309,6 @@ export class GeneralDiscountService {
   async getGeneralDiscount(id: string, meta?: any) {
     try {
       const discount = await this.getRawDiscountById(id);
-
       if (!discount) {
         return ResponseFactory.notFound(
           ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND,

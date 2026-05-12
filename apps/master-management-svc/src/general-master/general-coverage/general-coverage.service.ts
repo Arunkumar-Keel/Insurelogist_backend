@@ -543,7 +543,6 @@ export class GeneralCoverageService {
         ),
       );
 
-      console.log(responseItems, "responseItems");
 
       return {
         items: responseItems,

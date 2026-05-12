@@ -981,6 +981,23 @@ export class TransformService {
         "coverage",
         { returnData: true },
       );
+    const getGeneralDiscount = (gDiscountId: string) =>
+      this.grpc.verify(
+        "masters",
+        "GetGeneralDiscount",
+        { id: gDiscountId },
+        "discount",
+        { returnData: true },
+      ).catch(() => null);
+
+    const getInsurerDiscount = (gDiscountId: string) =>
+      this.grpc.verify(
+        "motor_insurer",
+        "GetInsurerDiscounts",
+        { gDiscountId, gInsurerId },
+        "discount",
+        { returnData: true },
+      );
     const inputAddons: Array<{ id: string; name?: string }> =
       Array.isArray(contextData.addons) && contextData.addons.length > 0
         ? contextData.addons
@@ -991,86 +1008,141 @@ export class TransformService {
         ? contextData.coverages
         : [];
 
-   const resolvedAddonMeta = await Promise.all(
-  inputAddons.map(async (a) => {
-    const generalAddonRes = await getGeneralAddon(a.id);  // ← renamed
-    const generalAddon = generalAddonRes?.addon ?? generalAddonRes;
+    const inputDiscounts: Array<{ id: string; name?: string }> =
+      Array.isArray(contextData.discounts) && contextData.discounts.length > 0
+        ? contextData.discounts
+        : [];
 
-    if (
-      gSubProductId &&
-      generalAddon?.motorCategoryId &&
-      generalAddon.motorCategoryId !== gSubProductId
-    ) {
-      console.log(
-        `[ADDON] Skipping ${a.id} — motorCategoryId ${generalAddon.motorCategoryId} != subProduct ${gSubProductId}`,
-      );
-      return null;
-    }
+    const resolvedAddonMeta = await Promise.all(
+      inputAddons.map(async (a) => {
+        const generalAddonRes = await getGeneralAddon(a.id);  // ← renamed
+        const generalAddon = generalAddonRes?.addon ?? generalAddonRes;
 
-    try {
-      const res = await getInsurerAddon(a.id);
-      if (res) {
+        if (
+          gSubProductId &&
+          generalAddon?.motorCategoryId &&
+          generalAddon.motorCategoryId !== gSubProductId
+        ) {
+          console.log(
+            `[ADDON] Skipping ${a.id} — motorCategoryId ${generalAddon.motorCategoryId} != subProduct ${gSubProductId}`,
+          );
+          return null;
+        }
+
+        try {
+          const res = await getInsurerAddon(a.id);
+          if (res) {
+            return {
+              id: a.id,
+              name: res.name ?? generalAddon?.name ?? a.name ?? null,
+              code: res.code ?? null,
+              isAvailable: true,
+            };
+          }
+        } catch { }
+
         return {
           id: a.id,
-          name: res.name ?? generalAddon?.name ?? a.name ?? null,
-          code: res.code ?? null,
-          isAvailable: true,
+          name: generalAddon?.name ?? a.name ?? null,
+          code: null,
+          isAvailable: false,
         };
-      }
-    } catch {}
+      }),
+    );
 
-    return {
-      id: a.id,
-      name: generalAddon?.name ?? a.name ?? null,
-      code: null,
-      isAvailable: false,
-    };
-  }),
-);
+    const resolvedCoverageMeta = await Promise.all(
+      inputCoverages.map(async (c) => {
+        const generalCoverageRes = await getGeneralCoverage(c.id);  // ← renamed
+        const generalCoverage = generalCoverageRes?.coverage ?? generalCoverageRes;
 
-const resolvedCoverageMeta = await Promise.all(
-  inputCoverages.map(async (c) => {
-    const generalCoverageRes = await getGeneralCoverage(c.id);  // ← renamed
-    const generalCoverage = generalCoverageRes?.coverage ?? generalCoverageRes;
+        if (
+          gSubProductId &&
+          generalCoverage?.motorCategoryId &&
+          generalCoverage.motorCategoryId !== gSubProductId
+        ) {
+          console.log(
+            `[COVERAGE] Skipping ${c.id} — motorCategoryId ${generalCoverage.motorCategoryId} != subProduct ${gSubProductId}`,
+          );
+          return null;
+        }
 
-    if (
-      gSubProductId &&
-      generalCoverage?.motorCategoryId &&
-      generalCoverage.motorCategoryId !== gSubProductId
-    ) {
-      console.log(
-        `[COVERAGE] Skipping ${c.id} — motorCategoryId ${generalCoverage.motorCategoryId} != subProduct ${gSubProductId}`,
-      );
-      return null;
-    }
+        try {
+          const res = await getInsurerCoverage(c.id);
+          if (res) {
+            return {
+              id: c.id,
+              name: res.name ?? generalCoverage?.name ?? c.name ?? null,
+              code: res.code ?? null,
+              isAvailable: true,
+            };
+          }
+        } catch { }
 
-    try {
-      const res = await getInsurerCoverage(c.id);
-      if (res) {
         return {
           id: c.id,
-          name: res.name ?? generalCoverage?.name ?? c.name ?? null,
-          code: res.code ?? null,
-          isAvailable: true,
+          name: generalCoverage?.name ?? c.name ?? null,
+          code: null,
+          isAvailable: false,
         };
-      }
-    } catch {}
+      }),
+    );
 
-    return {
-      id: c.id,
-      name: generalCoverage?.name ?? c.name ?? null,
-      code: null,
-      isAvailable: false,
-    };
-  }),
-);
+    const resolvedDiscountMeta = await Promise.all(
+      inputDiscounts.map(async (d) => {
+        const generalDiscountRes = await getGeneralDiscount(d.id);
+        const generalDiscount =
+          generalDiscountRes?.discount ?? generalDiscountRes;
 
-    
+        if (
+          gSubProductId &&
+          generalDiscount?.motorCategoryId &&
+          generalDiscount.motorCategoryId !== gSubProductId
+        ) {
+          console.log(
+            `[DISCOUNT] Skipping ${d.id} — motorCategoryId ${generalDiscount.motorCategoryId} != subProduct ${gSubProductId}`,
+          );
+          return null;
+        }
 
+        try {
+          const res = await getInsurerDiscount(d.id);
+
+          if (res) {
+            return {
+              id: d.id,
+              name: res.name ?? generalDiscount?.name ?? d.name ?? null,
+              code: res.code ?? null,
+              isAvailable: true,
+            };
+          }
+        } catch { }
+
+        return {
+          id: d.id,
+          name: generalDiscount?.name ?? d.name ?? null,
+          code: null,
+          isAvailable: false,
+        };
+      }),
+    );
+    contextData.resolvedDiscountMeta = resolvedDiscountMeta;
+
+    if (!contextData.discountMetaByInsurer) {
+      contextData.discountMetaByInsurer = {};
+    }
+
+    contextData.discountMetaByInsurer[gInsurerId] = resolvedDiscountMeta;
+
+    contextData.discountCodes = resolvedDiscountMeta
+      .map((d: any) => d.code)
+      .filter(Boolean);
+
+    contextData.discountKeyNames = resolvedDiscountMeta
+      .map((d: any) => d.name)
+      .filter(Boolean);
     contextData.resolvedAddonMeta = resolvedAddonMeta;
     if (!contextData.coverageMetaByInsurer) contextData.coverageMetaByInsurer = {};
     contextData.coverageMetaByInsurer[gInsurerId] = resolvedCoverageMeta;
-    console.log(contextData.coverageMetaByInsurer,"contextData.coverageMetaByInsurer")
     if (!contextData.addonMetaByInsurer) contextData.addonMetaByInsurer = {};
     contextData.addonMetaByInsurer[gInsurerId] = resolvedAddonMeta;
     contextData.resolvedCoverageMeta = resolvedCoverageMeta;
@@ -1079,7 +1151,6 @@ const resolvedCoverageMeta = await Promise.all(
     contextData.addonKeyNames = resolvedAddonMeta.map((a: any) => a.name).filter(Boolean);
     contextData.coverageCodes = resolvedCoverageMeta.map((c: any) => c.code).filter(Boolean);
     contextData.coverageKeyNames = resolvedCoverageMeta.map((c: any) => c.name).filter(Boolean);
-        console.log(contextData.coverageKeyNames, "contextData.addonKeyNamescontextData.coverageKeyNames")
 
     const [businessRes, policyTypeRes, subProductRes] = await Promise.all([
       contextData.businessTypeId ? getKvs(contextData.businessTypeId) : null,
@@ -1088,7 +1159,6 @@ const resolvedCoverageMeta = await Promise.all(
     ]);
 
     contextData.businessKeyName = businessRes?.keyName ?? null;
-    console.log(contextData.businessKeyName, "contextData.businessKeyName")
     contextData.businesscode = businessRes?.code ?? null;
     contextData.cover = (policyTypeRes as any)?.code ?? null;
     contextData.vehicleTypeCode = subProductRes?.code ?? null;
@@ -1419,12 +1489,34 @@ const resolvedCoverageMeta = await Promise.all(
       "workflowInstance",
       mappings?.workflowInstanceId,
     )) as any;
+    if (mappings?.workflowInstanceId && internalData?.Data) {
+      const idvPatch: Record<string, any> = {};
+
+      const idvFields = ["idv_1", "idv_2", "idv_3", "idv_4"];
+      for (const key of idvFields) {
+        if (internalData?.Data?.[key] !== undefined) {
+          idvPatch[key] = internalData.Data[key];
+        }
+      }
+
+      if (Object.keys(idvPatch).length > 0) {
+        await this.repo.update(
+          "workflowInstance",
+          { id: mappings.workflowInstanceId },
+          {
+            contextData: {
+              ...(workflowInstance?.contextData ?? {}),
+              ...idvPatch,
+            },
+          },
+        );
+      }
+    }
 
     const rawSource = internalData?.ListCovers;
     if (rawSource && mappings?.workflowInstanceId) {
       const rawCoverageList = rawSource?.CoverageList?.CoverDetail;
       const rawAddonList = rawSource?.LstAddonCovers?.AddonCovers;
-      console.log(rawSource?.LstAddonCovers?.AddonCovers,"rawSource?.LstAddonCovers?.AddonCovers;")
       const rawPAShieldList = rawSource?.PAShieldCoverageList?.PAShieldCoverDetail;
 
       const catalogPatch: Record<string, any> = {};
@@ -1440,13 +1532,13 @@ const resolvedCoverageMeta = await Promise.all(
             contextData: {
               ...(workflowInstance?.contextData ?? {}),
               ...catalogPatch,
-              
+
             },
           },
-          
+
         ).catch(err => console.warn("[CATALOG] Persist failed:", err.message));
 
-        
+
       }
     }
 
@@ -1455,11 +1547,15 @@ const resolvedCoverageMeta = await Promise.all(
       ...internalData,
     };
 
+    console.log(contextData, "contextDatacontextDatacontextData")
     if (!contextData.addons && workflowInstance?.contextData?.addons) {
       contextData.addons = workflowInstance.contextData.addons;
     }
     if (!contextData.coverages && workflowInstance?.contextData?.coverages) {
       contextData.coverages = workflowInstance.contextData.coverages;
+    }
+    if (!contextData.discounts && workflowInstance?.contextData?.discounts) {
+      contextData.discounts = workflowInstance.contextData.discounts;
     }
     // const contextData: Record<string, any> = {
     //   ...(workflowInstance?.contextData ?? {}),
@@ -1631,31 +1727,6 @@ const resolvedCoverageMeta = await Promise.all(
       }
     }
 
-    // Step 9: Patch IDV into workflowInstance if applicable
-    if (mappings?.workflowInstanceId && internalData?.Data) {
-      const idvPatch: Record<string, any> = {};
-
-      const idvFields = ["idv_1", "idv_2", "idv_3", "idv_4"];
-      for (const key of idvFields) {
-        if (internalData?.Data?.[key] !== undefined) {
-          idvPatch[key] = internalData.Data[key];
-        }
-      }
-
-      if (Object.keys(idvPatch).length > 0) {
-        await this.repo.update(
-          "workflowInstance",
-          { id: mappings.workflowInstanceId },
-          {
-            contextData: {
-              ...(workflowInstance?.contextData ?? {}),
-              ...idvPatch,
-            },
-          },
-        );
-        console.log("contextData patched with IDV values:", idvPatch);
-      }
-    }
 
     // Step 10: Health output fallback
     let output = mappedOutput;
