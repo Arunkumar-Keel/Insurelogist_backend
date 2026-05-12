@@ -1,5 +1,4 @@
 id,name,description,autoApply,mandatory,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,motorCategoryId,isPreviousPolicy
-a8a2b9a9-ded6-4bbf-829c-7d74a4098df7,Battery Guard,Battery Guard,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
 c0bea10a-341a-4d5f-8cc0-c7da52947d4d,Towing cover ,Towing cover ,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
 b4521f84-8ee1-4c36-9f2f-8bcc07c9de09,NCB Protector,NCB Protector,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
 aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6,Tyre & Rim Secure,Tyre and Rim Secure,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
@@ -9,5 +8,7 @@ aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6,Tyre & Rim Secure,Tyre and Rim Secure,FALSE
 7db0a527-7e6a-4a05-87c6-b36383169ec7,Consumable Cover,Consumable Cover,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
 7c2088a4-899a-4632-b0ce-7a4bab1ba1c9,RoadSide Assistance,RoadSide Assistance,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
 d3c324cc-909a-40cc-b41c-c9b1d25c31f6,Return To Invoice,Return To Invoice,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
-9da02772-55cd-4ca9-8dd2-c0cb63db8b00,Key Replacement,Key Replacement,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
-fbbb186b-60d5-4348-a744-1abb5af3e076,Zero Depreciation,Zero Depreciation,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
+9da02772-55cd-4ca9-8dd2-c0cb63db8b00,Key Replacement,Key Replacement,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
+fbbb186b-60d5-4348-a744-1abb5af3e076,Zero Depreciation,Zero Depreciation,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
+3ff3bc16-4616-42ed-ab0f-404b2418d488, Accidental Hospitalization,Accidental Hospitalization,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
+03960beb-3796-49b5-9cdf-06b5bcac62df,Standalone RSA,Standalone RSA,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
