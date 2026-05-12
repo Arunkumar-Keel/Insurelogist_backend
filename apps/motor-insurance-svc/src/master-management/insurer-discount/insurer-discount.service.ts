@@ -244,7 +244,123 @@ export class InsurerDiscountService {
       throw error;
     }
   }
+async getInsurerDiscounts(
+  gDiscountId: string,
+  gInsurerId: string,
+  meta?: any,
+) {
+  try {
+   const discount: any = await this.repo.findFirst(
+  "insurerDiscount",
+  {
+    gDiscountId,
+    gInsurerId,
+    isDeleted: false,
+  },
+  undefined,
+  {
+    mappings: {
+      where: { isDeleted: false },
+      take: 1,
+    },
+  }
+);
+    if (!discount) {
+      return ResponseFactory.notFound(
+        `Discount not found for gDiscountId ${gDiscountId} and gInsurerId ${gInsurerId}`,
+      );
+    }
 
+    this.logger.info({
+      action: "GET_DISCOUNT_SUCCESS",
+      gDiscountId,
+      gInsurerId,
+    });
+
+    const enriched = await this.enrichWithNames(discount);
+
+    if (enriched.gProductId && !enriched.gProductName) {
+      return ResponseFactory.notFound(`Product not found`);
+    }
+
+    if (enriched.gPolicyTypeId && !enriched.gPolicyTypeName) {
+      return ResponseFactory.notFound(`Policy type not found`);
+    }
+
+    if (enriched.gInsurerId && !enriched.gInsurerName) {
+      return ResponseFactory.notFound(`Insurer not found`);
+    }
+
+    if (enriched.gDiscountId && !enriched.gDiscountName) {
+      return ResponseFactory.notFound(`Discount not found`);
+    }
+
+    if (meta?.authorization) {
+      await this.auditHelper
+        .log({
+          entityTypeId: "insurerDiscount",
+          entityId: discount.id,
+          actionDesc: "VIEW",
+          sourceService: "motor-insurance-svc",
+          severity: "INFO",
+          deltaData: discount,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: "DOMAIN",
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: "AUDIT_LOG_FAILED",
+            error: err.message,
+          }),
+        );
+    }
+
+    return enriched;
+  } catch (error) {
+    this.logger.error({
+      action: "GET_INSURER_DISCOUNT_FAILED",
+      gDiscountId,
+      gInsurerId,
+      meta,
+      error: error.message,
+    });
+
+    if (meta?.authorization) {
+      await this.auditHelper
+        .log({
+          entityTypeId: "insurerDiscount",
+          entityId: gDiscountId,
+          actionDesc: "VIEW",
+          sourceService: "motor-insurance-svc",
+          severity: "ERROR",
+          metadata: {
+            error: error.message,
+            stack: error.stack,
+          },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: "DOMAIN",
+        })
+        .catch((err) =>
+          this.logger.error({
+            action: "AUDIT_LOG_FAILED",
+            error: err.message,
+          }),
+        );
+    }
+
+    throw error;
+  }
+}
   async listInsurerDiscounts(
     page = 1,
     limit = 10,

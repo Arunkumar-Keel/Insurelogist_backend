@@ -440,7 +440,7 @@ model GeneralAddon {
 
   productMappings GeneralProductAddonMap[] @relation("AddonProduct")
 
-  //@@unique([name, isDeleted])
+  //@@unique([name,motorCategoryId, isDeleted])
   @@index([motorCategoryId])
   @@index([isPreviousPolicy])
   @@index([isActive])
@@ -471,7 +471,7 @@ model GeneralCoverage {
   productMappings GeneralProductCoverageMap[] @relation("CoverageProduct")
   coverageType    GeneralKeyValueStore        @relation("CoveragePolicyType", fields: [coverageTypeId], references: [id])
 
-  // @@unique([name, coverageTypeId, isDeleted])
+  // @@unique([name, motorCategoryId,coverageTypeId, isDeleted])
   @@index([motorCategoryId])
   @@index([isPreviousPolicy])
   @@index([coverageTypeId])
@@ -500,7 +500,7 @@ model GeneralDiscount {
 
   productMappings GeneralProductDiscountMap[] @relation("DiscountProduct")
 
-  //@@unique([name, isDeleted])
+  //@@unique([name,motorCategoryId, isDeleted])
   @@index([motorCategoryId])
   @@index([isPreviousPolicy])
   @@index([isActive])

@@ -135,6 +135,8 @@ service MotorInsuranceService {
 
   rpc CreateInsurerDiscount(CreateInsurerDiscountRequest) returns (CreateInsurerDiscountResponse);
   rpc GetInsurerDiscount(GetInsurerDiscountRequest) returns (InsurerDiscountResponse);
+  rpc GetInsurerDiscounts(GetInsurerDiscountsRequest) returns (InsurerDiscount);
+
   rpc ListInsurerDiscounts(ListInsurerDiscountsRequest) returns (ListInsurerDiscountsResponse);
   rpc UpdateInsurerDiscount(UpdateInsurerDiscountRequest) returns (InsurerDiscountResponse);
   rpc DeleteInsurerDiscount(DeleteInsurerDiscountRequest) returns (DeleteInsurerDiscountResponse);
@@ -1340,6 +1342,9 @@ message UpdateInsurerDiscountRequest {
 
 }
 message GetInsurerDiscountRequest { string id = 1;   RequestMetadata meta =2;
+}
+
+message GetInsurerDiscountsRequest { string gDiscountId = 1;   string gInsurerId =2;
 }
 message DeleteInsurerDiscountRequest { repeated string ids = 1;  RequestMetadata meta =2;
  }

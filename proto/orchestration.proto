@@ -87,6 +87,7 @@ message ExecuteApiCallRequest {
   optional string entityId = 4;
    string workFlowInPut = 5;  
 optional string metadata = 6;
+optional string instanceKey = 7;
 }
 message TransformRequest {
   map<string, string> internalData = 1; // or more specific fields
@@ -1018,10 +1019,21 @@ message GetStepResponse {
 message WorkflowPauseRequest{
   string id=1;
   string pausedBy=2;
-  optional string pausedReason=3;
-  RequestMetadata meta = 4;
-  int32 IDV=5;
+  optional string IDV=3;
+  optional string pausedReason=4;
+  RequestMetadata meta = 5;
+ repeated Addon addons = 6;
+  repeated Coverage coverages = 7;
+}
 
+message Addon {
+  string id = 1;
+  optional string value = 2;
+}
+
+message Coverage {
+  string id = 1;
+ optional string value = 2;
 }
 
 message WorkflowResumeRequest{

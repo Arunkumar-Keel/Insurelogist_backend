@@ -483,95 +483,239 @@ export class StatusService {
   }
 
 
-  async workflowPause(payload: { meta?: any } & WorkflowPause) {
-    const { meta, ...dto } = payload;
+ async workflowPause(payload: { meta?: any } & WorkflowPause) {
+  const { meta, ...dto } = payload;
+  console.log(payload,"jnjnnjnjjn")
+  try {
+    const instance = await this.repo.findActiveById<any>(
+      'workflowInstance',
+      dto.id,
+    );
 
-    try {
-      const instance = await this.repo.findActiveById<any>('workflowInstance', dto.id);
-      if (!instance) {
-        return ResponseFactory.notFound('Workflow instance not found');
-      }
+    if (!instance) {
+      return ResponseFactory.notFound('Workflow instance not found');
+    }
 
-      const currentStatus = instance?.workflowStatus;
+    const currentStatus = instance?.workflowStatus;
 
-      if (['cancelled', 'paused'].includes(currentStatus)) {
-        return ResponseFactory.badRequest(
-          `Workflow cannot be paused in '${currentStatus}' state`,
-        );
-      }
+    if (['cancelled', 'paused'].includes(currentStatus)) {
+      return ResponseFactory.badRequest(
+        `Workflow cannot be paused in '${currentStatus}' state`,
+      );
+    }
 
-      // Fetch ALL step instances
-      const allStepInstances = await this.repo.findAll<any>('workflowStepInstance', {
-        where: { workflowInstanceId: dto.id, isDeleted: false },
+    // Fetch ALL step instances
+    const allStepInstances = await this.repo.findAll<any>(
+      'workflowStepInstance',
+      {
+        where: {
+          workflowInstanceId: dto.id,
+          isDeleted: false,
+        },
         include: {
           step: {
-            select: { stepCode: true, stepName: true, stepOrder: true },
+            select: {
+              stepCode: true,
+              stepName: true,
+              stepOrder: true,
+            },
           },
         },
-        orderBy: { step: { stepOrder: 'asc' } },
-      });
+        orderBy: {
+          step: {
+            stepOrder: 'asc',
+          },
+        },
+      },
+    );
 
-      if (allStepInstances.length > 0) {
-        await Promise.all(
-          allStepInstances.map((si: any) =>
-            this.repo.update(
-              'workflowStepInstance',
-              { id: si.id },
-              {
-                stepStatus: 'pending',
-                outputData: null,
-                errorMessage: null,
-                startedAt: null,
-                completedAt: null,
-                retryCount: 0,
-              },
-            ),
+    // Reset all steps
+    if (allStepInstances.length > 0) {
+      await Promise.all(
+        allStepInstances.map((si: any) =>
+          this.repo.update(
+            'workflowStepInstance',
+            { id: si.id },
+            {
+              stepStatus: 'pending',
+              outputData: null,
+              errorMessage: null,
+              startedAt: null,
+              completedAt: null,
+              retryCount: 0,
+            },
           ),
-        );
-      }
-
-      const currentStepInstance = allStepInstances[0] ?? null;
-
-      const existingContextData = instance?.contextData ?? {};
-
-      const incomingIdv = (dto as any)?.IDV;
-
-      const idvPatch: Record<string, any> = {};
-
-
-      if (incomingIdv != null && Number(incomingIdv) > 0) {
-        idvPatch.IDV = Number(incomingIdv);
-        idvPatch.idv_2 = Number(incomingIdv);
-      }
-
-
-      await this.repo.update(
-        "workflowInstance",
-        { id: instance.id },
-        {
-          workflowStatus: 'paused',
-          contextData: {
-            ...existingContextData,
-            ...(Object.keys(idvPatch).length > 0 ? idvPatch : {}),
-          },
-        },
+        ),
       );
+    }
 
-      await this.auditHelper.log({
+    const currentStepInstance = allStepInstances[0] ?? null;
+
+    const existingContextData = instance?.contextData ?? {};
+
+    /**
+     * Incoming payload values
+     */
+    const incomingIdv = (dto as any)?.IDV;
+    console.log(incomingIdv,"incomingIdvincomingIdv")
+    
+    const incomingAddons = (dto as any)?.addons;
+    const incomingCoverages = (dto as any)?.coverages;
+
+    /**
+     * Context patch object
+     */
+    const contextPatch: Record<string, any> = {};
+
+    /**
+     * IDV update
+     */
+    if (incomingIdv != null && Number(incomingIdv) > 0) {
+      contextPatch.IDV = Number(incomingIdv);
+      contextPatch.idv_2 = Number(incomingIdv);
+    }
+
+    /**
+     * Addons update
+     */
+    if (Array.isArray(incomingAddons)) {
+      contextPatch.addons = incomingAddons;
+    }
+
+    /**
+     * Coverages update
+     */
+    if (Array.isArray(incomingCoverages)) {
+      contextPatch.coverages = incomingCoverages;
+    }
+
+    /**
+     * Update workflow instance
+     */
+    await this.repo.update(
+      'workflowInstance',
+      { id: instance.id },
+      {
+        workflowStatus: 'paused',
+        contextData: {
+          ...existingContextData,
+          ...(Object.keys(contextPatch).length > 0
+            ? contextPatch
+            : {}),
+        },
+      },
+    );
+
+    /**
+     * Audit log
+     */
+    await this.auditHelper.log({
+      entityTypeId: 'workflowPause',
+      entityId: dto.id,
+      actionDesc: 'PAUSE',
+      sourceService: 'orchestration-svc',
+      severity: 'INFO',
+      deltaData: {
+        previousStatus: currentStatus,
+        newStatus: 'paused',
+        allStepsReset: true,
+        totalStepsReset: allStepInstances.length,
+
+        idvUpdated: !!contextPatch?.IDV,
+        idv: contextPatch?.IDV ?? null,
+        idv_2:
+          contextPatch?.idv_2 ??
+          existingContextData?.idv_2 ??
+          null,
+
+        addonsUpdated: Array.isArray(
+          contextPatch?.addons,
+        ),
+        addonsCount:
+          contextPatch?.addons?.length ?? 0,
+
+        coveragesUpdated: Array.isArray(
+          contextPatch?.coverages,
+        ),
+        coveragesCount:
+          contextPatch?.coverages?.length ?? 0,
+      },
+
+      requestId: meta?.requestId,
+      correlationId: meta?.correlationId,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+      performedByName: meta?.username,
+      performedBy: meta?.createdBy,
+      eventCategory: 'DOMAIN',
+    });
+
+    const totalSteps = allStepInstances.length;
+
+    return {
+      workflowInstanceId: dto.id,
+      workflowCode: instance.workflowDictionaryId,
+      workflowStatus: 'paused',
+
+      currentStepCode:
+        currentStepInstance?.step?.stepCode ?? null,
+
+      currentStepName:
+        currentStepInstance?.step?.stepName ?? null,
+
+      currentStepOrder:
+        currentStepInstance?.step?.stepOrder ?? null,
+
+      currentStepStatus: 'pending',
+
+      totalSteps,
+
+      pausedStepsCount: allStepInstances.length,
+
+      idv:
+        contextPatch?.IDV ??
+        existingContextData?.IDV ??
+        null,
+
+      addons:
+        contextPatch?.addons ??
+        existingContextData?.addons ??
+        [],
+
+      coverages:
+        contextPatch?.coverages ??
+        existingContextData?.coverages ??
+        [],
+
+      completionPercentage: 0,
+
+      steps: allStepInstances.map((si: any) => ({
+        stepId: si.id,
+        stepCode: si.step?.stepCode,
+        stepName: si.step?.stepName,
+        stepOrder: si.step?.stepOrder,
+        status: 'pending',
+        startedAt: null,
+        completedAt: null,
+      })),
+
+      nextAction: {
+        type: 'resume',
+        message:
+          'Workflow is paused and all steps reset to pending. Call resume to continue execution.',
+      },
+    };
+  } catch (error) {
+    await this.auditHelper
+      .log({
         entityTypeId: 'workflowPause',
         entityId: dto.id,
         actionDesc: 'PAUSE',
         sourceService: 'orchestration-svc',
-        severity: 'INFO',
-        deltaData: {
-          previousStatus: currentStatus,
-          newStatus: 'paused',
-          allStepsReset: true,
-          totalStepsReset: allStepInstances.length,
-          idvUpdated: Object.keys(idvPatch).length > 0,
-          idv: idvPatch?.IDV ?? null,
-          idv_2: idvPatch?.idv_2 ?? existingContextData?.idv_2 ?? null, // ← ADD THIS
-
+        severity: 'ERROR',
+        metadata: {
+          error: error.message,
+          stack: error.stack,
         },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
@@ -580,61 +724,25 @@ export class StatusService {
         performedByName: meta?.username,
         performedBy: meta?.createdBy,
         eventCategory: 'DOMAIN',
-      });
+      })
+      .catch((err) =>
+        this.logger.error({
+          action: 'AUDIT_LOG_FAILED',
+          error: err.message,
+        }),
+      );
 
-      const totalSteps = allStepInstances.length;
+    this.logger.error(
+      {
+        error: error.message,
+        stack: error.stack,
+      },
+      'Workflow pause failed',
+    );
 
-      return {
-        workflowInstanceId: dto.id,
-        workflowCode: instance.workflowDictionaryId,
-        workflowStatus: 'paused',
-        currentStepCode: currentStepInstance?.step?.stepCode ?? null,
-        currentStepName: currentStepInstance?.step?.stepName ?? null,
-        currentStepOrder: currentStepInstance?.step?.stepOrder ?? null,
-        currentStepStatus: 'pending',
-        totalSteps,
-        pausedStepsCount: allStepInstances.length,
-        idv: idvPatch?.IDV ?? existingContextData?.IDV ?? null,
-        completionPercentage: 0,
-        steps: allStepInstances.map((si: any) => ({
-          stepId: si.id,
-          stepCode: si.step?.stepCode,
-          stepName: si.step?.stepName,
-          stepOrder: si.step?.stepOrder,
-          status: 'pending',
-          startedAt: null,
-          completedAt: null,
-        })),
-        nextAction: {
-          type: 'resume',
-          message: 'Workflow is paused and all steps reset to pending. Call resume to continue execution.',
-        },
-      };
-    } catch (error) {
-      await this.auditHelper
-        .log({
-          entityTypeId: 'workflowPause',
-          entityId: dto.id,
-          actionDesc: 'PAUSE',
-          sourceService: 'orchestration-svc',
-          severity: 'ERROR',
-          metadata: { error: error.message, stack: error.stack },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
-        })
-        .catch((err) =>
-          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
-        );
-
-      this.logger.error({ error: error.message, stack: error.stack }, 'Workflow pause failed');
-      throw error;
-    }
+    throw error;
   }
+}
 
   async workflowResume(payload: { meta?: any } & WorkflowResume) {
     const { meta, ...dto } = payload;
