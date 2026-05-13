@@ -874,6 +874,8 @@ export async function resolveBySourceType(
           ?? [];
         console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOptions);
 
+        console.log('contextData:', JSON.stringify(contextData, null, 2));
+
         if (!Array.isArray(tenureOptions) || tenureOptions.length === 0) {
           resolvedValue = { error: 'No tenureOptions found' };
           break;
