@@ -46,6 +46,7 @@ export class StatusController {
 
   @GrpcMethod('OrchestrationService', 'WorkflowPause')
   async workflowPause(data: WorkflowPause & { meta?: any }) {
+    console.log(data,"dataaaaa")
     return this.statusService.workflowPause(data);
   }
 

@@ -404,17 +404,28 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d81,9b7a2c64-aa96-46e7-ba28-f9e88c378720,45a8c
   }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d82,0463d9d0-f46e-4607-9c4c-82717a0fe46d,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,Root.Risk.Vehicle.ManufacturingYear,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""resolver"": {
-    ""method"": ""GetInsurerVariantByInsurer"",
-    ""params"": [
-      ""variantId"",
-      ""gInsurerId""
-    ],
-    ""service"": ""motor_insurer"",
-    ""responseKey"": ""launchYear""
-  },
-  ""sourceType"": ""MASTER_TABLE_LOOKUP""
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,f
+  ""conditions"": [
+    {
+      ""then"": {
+        ""extract"": ""month"",
+        ""sourcePath"": ""registrationDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      },
+      ""when"": ""EQUALS"",
+      ""field"": ""businessKeyName"",
+      ""equals"": ""New Business""
+    },
+    {
+      ""then"": {
+        ""sourcePath"": ""vaahanData.manufactureMonth"",
+        ""sourceType"": ""USER_INPUT""
+      },
+      ""when"": ""DEFAULT""
+    }
+  ],
+  ""sourceType"": ""CONDITIONAL_LOGIC""
+}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,f
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d83,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,Root.Risk.Vehicle.FuelType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""resolver"": {
     ""method"": ""GetInsurerVariantByInsurer"",
@@ -3108,9 +3119,27 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d508,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
   ]
 }
 ","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-dc4a22e5-bef0-4bcf-ba0a-95128c1546d509,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,vehicle_replacement_advantage_app,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""USER_INPUT""
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+dc4a22e5-bef0-4bcf-ba0a-95128c1546d509,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,vehicle_replacement_advantage_app,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+2f0d38a4-93bd-471a-819f-aac25ccef905,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,return_to_invoice_cover_app,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""Return To Invoice"",
+      ""then"": ""yes""
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": """"
+    }
+  ]
+}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+c0ebb824-5b80-46c0-a00d-63b1b130ece7,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,return_to_invoice_registration_cost,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""1000""}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+1043b870-2170-474a-869a-ba52ecc34d4c,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,return_to_invoice_roadtax_paid,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""1000""}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d510,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,non_elec_acc_app,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
@@ -4319,6 +4348,28 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d669,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d670,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,vehicle_replacement_advantage_app,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""USER_INPUT""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+"ce9ba809-8d5a-424e-809f-92dff1571f36
+
+",,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,return_to_invoice_cover_app,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""Return To Invoice"",
+      ""then"": ""yes""
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": """"
+    }
+  ]
+}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+"82f0da19-debe-4097-8c15-60810aa8d4f6
+
+",,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,return_to_invoice_registration_cost,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""1000""}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d671,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,non_elec_acc_app,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
@@ -4334,6 +4385,10 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d671,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+"032ce580-7b88-49d2-aafe-0bf6b6c05386
+
+",,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,return_to_invoice_roadtax_paid,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""1000""}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d672,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,elec_acc_app,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
@@ -11922,7 +11977,7 @@ e829a0d8-070d-4fd0-a180-0ed42a2c0203,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283f
     ""sourcePath"": ""Message""
   }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-e7d8bb42-9f35-45a5-b9ed-99e5cdeef7f4,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,addons,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""COMPUTED_FIELD"",""formula"":""buildAddonsArray"",""addonFields"":[{""id"":""fbbb186b-60d5-4348-a744-1abb5af3e076"",""name"":""Zero Depreciation"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Zero_Depreciation""},{""id"":""21532902-4047-4c6c-aee0-4650566ab822"",""name"":""Zero Depreciation"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Zero_Depreciation""},{""id"":""01180ba3-01da-4c23-813b-d18112b49303"",""name"":""Daily Cash Allowance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Inconvenience_Allowance""},{""id"":""b703419c-4d74-429c-9a14-a847b7d2820d"",""name"":""Daily Cash Allowance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Inconvenience_Allowance""},{""id"":""7c2088a4-899a-4632-b0ce-7a4bab1ba1c9"",""name"":""RoadSide Assistance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RSA_Cover""},{""id"":""4a770ae2-ac63-49cf-ac98-40187ed28c9d"",""name"":""RoadSide Assistance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RSA_Cover""},{""id"":""9da02772-55cd-4ca9-8dd2-c0cb63db8b00"",""name"":""Key Replacement"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Key_Replacement_Cover""},{""id"":""2061ed22-e4a3-44a2-b79b-0cc33e72c354"",""name"":""Key Replacement"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Key_Replacement_Cover""},{""id"":""7db0a527-7e6a-4a05-87c6-b36383169ec7"",""name"":""Consumable Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Consumable_Cover""},{""id"":""4100418c-03fb-48b3-922c-50f67a71d9b5"",""name"":""Consumable Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Consumable_Cover""},{""id"":""a8a2b9a9-ded6-4bbf-829c-7d74a4098df7"",""name"":""Battery Guard"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Battery_Guard""},{""id"":""b43bdd74-1dd9-4be7-9250-835a3588f3e3"",""name"":""Battery Guard"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Battery_Guard""},{""id"":""67ab28e6-97c5-42c2-912c-23eb7a349388"",""name"":""Engine Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Engine_Protector""},{""id"":""495d17ad-17fc-4fbe-8280-e6997bdb49e0"",""name"":""Engine Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Engine_Protector""},{""id"":""d3c324cc-909a-40cc-b41c-c9b1d25c31f6"",""name"":""Return To Invoice"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Return_To_Invoice""},{""id"":""403195af-6929-482c-8ee5-cd874bf99c1b"",""name"":""Return To Invoice"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Return_To_Invoice""},{""id"":""14167dd3-748a-4473-89f7-437e91e05388"",""name"":""Loss of Personal Belongings"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Loss_of_Personal_Belongings""},{""id"":""744ede6a-ecc2-4770-a707-58fb32fd8ad5"",""name"":""Loss of Personal Belongings"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Loss_of_Personal_Belongings""},{""id"":""aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6"",""name"":""Tyre"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Tyre_Protection""},{""id"":""7f29b2ef-6143-41b8-a6df-94f1848fa091"",""name"":""Tyre"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Tyre_Protection""},{""id"":""a4d470f9-bb28-4a28-a6e6-2656fb5305e7"",""name"":""RIM Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RIM_Protector""},{""id"":""8d8c41ba-5429-491f-802c-7f3ffde76784"",""name"":""RIM Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RIM_Protector""},{""id"":""b4521f84-8ee1-4c36-9f2f-8bcc07c9de09"",""name"":""NCB Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.NCB_Protector""},{""id"":""379c988e-bba0-45e1-aa39-d4b2ac7e1376"",""name"":""NCB Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.NCB_Protector""},{""id"":""c0bea10a-341a-4d5f-8cc0-c7da52947d4d"",""name"":""Towing Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Towing_Cover""},{""id"":""f08b3fe3-102c-4e42-ad4b-0c95b85f45ea"",""name"":""Towing Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Towing_Cover""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+e7d8bb42-9f35-45a5-b9ed-99e5cdeef7f4,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,addons,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""COMPUTED_FIELD"",""formula"":""buildAddonsArray"",""addonFields"":[{""id"":""fbbb186b-60d5-4348-a744-1abb5af3e076"",""name"":""Zero Depreciation"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Zero_Depreciation""},{""id"":""21532902-4047-4c6c-aee0-4650566ab822"",""name"":""Zero Depreciation"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Zero_Depreciation""},{""id"":""01180ba3-01da-4c23-813b-d18112b49303"",""name"":""Daily Cash Allowance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Inconvenience_Allowance""},{""id"":""b703419c-4d74-429c-9a14-a847b7d2820d"",""name"":""Daily Cash Allowance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Inconvenience_Allowance""},{""id"":""7c2088a4-899a-4632-b0ce-7a4bab1ba1c9"",""name"":""RoadSide Assistance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RSA_Cover""},{""id"":""4a770ae2-ac63-49cf-ac98-40187ed28c9d"",""name"":""RoadSide Assistance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RSA_Cover""},{""id"":""9da02772-55cd-4ca9-8dd2-c0cb63db8b00"",""name"":""Key Replacement"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Key_Replacement_Cover""},{""id"":""2061ed22-e4a3-44a2-b79b-0cc33e72c354"",""name"":""Key Replacement"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Key_Replacement_Cover""},{""id"":""7db0a527-7e6a-4a05-87c6-b36383169ec7"",""name"":""Consumable Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Consumable_Cover""},{""id"":""4100418c-03fb-48b3-922c-50f67a71d9b5"",""name"":""Consumable Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Consumable_Cover""},{""id"":""a8a2b9a9-ded6-4bbf-829c-7d74a4098df7"",""name"":""Battery Guard"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Battery_Guard""},{""id"":""b43bdd74-1dd9-4be7-9250-835a3588f3e3"",""name"":""Battery Guard"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Battery_Guard""},{""id"":""67ab28e6-97c5-42c2-912c-23eb7a349388"",""name"":""Engine Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Hydrostatic_Lock_Cover""},{""id"":""495d17ad-17fc-4fbe-8280-e6997bdb49e0"",""name"":""Engine Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Hydrostatic_Lock_Cover""},{""id"":""d3c324cc-909a-40cc-b41c-c9b1d25c31f6"",""name"":""Return To Invoice"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Final_Return_To_Invoice_Cover_Premium""},{""id"":""403195af-6929-482c-8ee5-cd874bf99c1b"",""name"":""Return To Invoice"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Final_Return_To_Invoice_Cover_Premium""},{""id"":""14167dd3-748a-4473-89f7-437e91e05388"",""name"":""Loss of Personal Belongings"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Loss_of_Personal_Belongings""},{""id"":""744ede6a-ecc2-4770-a707-58fb32fd8ad5"",""name"":""Loss of Personal Belongings"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Loss_of_Personal_Belongings""},{""id"":""aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6"",""name"":""Tyre"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Tyre_Protection""},{""id"":""7f29b2ef-6143-41b8-a6df-94f1848fa091"",""name"":""Tyre"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Tyre_Protection""},{""id"":""a4d470f9-bb28-4a28-a6e6-2656fb5305e7"",""name"":""RIM Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RIM_Protector""},{""id"":""8d8c41ba-5429-491f-802c-7f3ffde76784"",""name"":""RIM Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RIM_Protector""},{""id"":""b4521f84-8ee1-4c36-9f2f-8bcc07c9de09"",""name"":""NCB Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.NCB_Protection_Cover""},{""id"":""379c988e-bba0-45e1-aa39-d4b2ac7e1376"",""name"":""NCB Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.NCB_Protection_Cover""},{""id"":""c0bea10a-341a-4d5f-8cc0-c7da52947d4d"",""name"":""Towing Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Towing_Cover""},{""id"":""f08b3fe3-102c-4e42-ad4b-0c95b85f45ea"",""name"":""Towing Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Towing_Cover""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 f2fe3d4f-8479-4422-9025-b42fcc772547,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,addons,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""COMPUTED_FIELD"",
   ""formula"": ""buildAddonsArray"",
@@ -12560,7 +12615,7 @@ f2fe3d4f-8479-4422-9025-b42fcc772547,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283f
             ""then"": {
               ""sourceType"": ""ARRAY_FILTER"",
               ""arrayPath"": ""GetQuotResult.CoverDtlList"",
-              ""filters"": { ""CoverDesc"": ""Battery Guard - 1 Year - OD"" },
+              ""filters"": { ""CoverDesc"": ""Emergency Transportation & Hotel Expense - 1 Year - OD"" },
               ""returnField"": ""Premium"",
               ""transformFn"": { ""type"": ""round"", ""decimals"": 0 }
             }
@@ -12591,7 +12646,7 @@ f2fe3d4f-8479-4422-9025-b42fcc772547,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283f
             ""then"": {
               ""sourceType"": ""ARRAY_FILTER"",
               ""arrayPath"": ""GetQuotResult.CoverDtlList"",
-              ""filters"": { ""CoverDesc"": ""Battery Guard - 1 Year - OD"" },
+              ""filters"": { ""CoverDesc"": ""Emergency Transportation & Hotel Expense - 1 Year - OD"" },
               ""returnField"": ""Premium"",
               ""transformFn"": { ""type"": ""round"", ""decimals"": 0 }
             }
@@ -12753,12 +12808,28 @@ bd6ff5e7-5e46-4a85-abc4-c20c7b03723e,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
     {
       ""id"": ""aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6"",
       ""name"": ""Tyre"",
-      ""status"": null
+      ""status"": ""Zero Depreciation + RoadSide Assistance + Loss of Personal Belongings + Key Replacement + Consumable + Tyre"",
+      ""resolver"": {
+        ""sourceType"": ""ARRAY_FILTER"",
+        ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
+        ""filters"": { ""Code"": ""ZDCNT"" },
+        ""returnField"": ""BOValue"",
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
+        ""default"": 0
+      }
     },
     {
       ""id"": ""b4521f84-8ee1-4c36-9f2f-8bcc07c9de09"",
       ""name"": ""NCB Protector"",
-      ""status"": null
+      ""status"": ""NCB Protector"",
+      ""resolver"": {
+        ""sourceType"": ""ARRAY_FILTER"",
+        ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
+        ""filters"": { ""Code"": ""STNCB"" },
+        ""returnField"": ""BOValue"",
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
+        ""default"": 0
+      }
     },
     {
       ""id"": ""a4d470f9-bb28-4a28-a6e6-2656fb5305e7"",
@@ -12768,12 +12839,28 @@ bd6ff5e7-5e46-4a85-abc4-c20c7b03723e,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
     {
       ""id"": ""d3c324cc-909a-40cc-b41c-c9b1d25c31f6"",
       ""name"": ""Return To Invoice"",
-      ""status"": null
+      ""status"": ""Zero Depreciation + RoadSide Assistance + Loss of Personal Belongings + Key Replacement + Consumable + Engine Protector + Tyre + Return To Invoice"",
+      ""resolver"": {
+        ""sourceType"": ""ARRAY_FILTER"",
+        ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
+        ""filters"": { ""Code"": ""ZCETR"" },
+        ""returnField"": ""BOValue"",
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
+        ""default"": 0
+      }
     },
     {
       ""id"": ""744ede6a-ecc2-4770-a707-58fb32fd8ad5"",
       ""name"": ""Loss of Personal Belongings"",
-      ""status"": null
+      ""status"": ""Zero Depreciation + RoadSide Assistance + Loss of Personal Belongings + Key Replacement"",
+      ""resolver"": {
+        ""sourceType"": ""ARRAY_FILTER"",
+        ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
+        ""filters"": { ""Code"": ""STZDP"" },
+        ""returnField"": ""BOValue"",
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
+        ""default"": 0
+      }
     },
     {
       ""id"": ""fbbb186b-60d5-4348-a744-1abb5af3e076"",
@@ -12782,103 +12869,74 @@ bd6ff5e7-5e46-4a85-abc4-c20c7b03723e,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
       ""resolver"": {
         ""sourceType"": ""ARRAY_FILTER"",
         ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
-        ""filters"": {
-          ""Code"": ""STZDP""
-        },
+        ""filters"": { ""Code"": ""STZDP"" },
         ""returnField"": ""BOValue"",
-        ""transformFn"": {
-          ""type"": ""round"",
-          ""decimals"": 0
-        },
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
         ""default"": 0
       }
     },
     {
       ""id"": ""67ab28e6-97c5-42c2-912c-23eb7a349388"",
       ""name"": ""Engine Protector"",
-      ""status"": ""Zero Depreciation + Engine Protector + Consumable Cover"",
+      ""status"": ""Zero Depreciation + RoadSide Assistance + Loss of Personal Belongings + Key Replacement + Consumable Cover + Engine Protector"",
       ""resolver"": {
         ""sourceType"": ""ARRAY_FILTER"",
         ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
-        ""filters"": {
-          ""Code"": ""ZDCNE""
-        },
+        ""filters"": { ""Code"": ""ZDCNE"" },
         ""returnField"": ""BOValue"",
-        ""transformFn"": {
-          ""type"": ""round"",
-          ""decimals"": 0
-        },
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
         ""default"": 0
       }
     },
     {
       ""id"": ""01180ba3-01da-4c23-813b-d18112b49303"",
       ""name"": ""Daily Cash Allowance"",
-      ""status"": ""Inconvenience Allowance"",
+      ""status"": ""Daily Cash Allowance"",
       ""resolver"": {
         ""sourceType"": ""ARRAY_FILTER"",
         ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
-        ""filters"": {
-          ""Code"": ""STINC""
-        },
+        ""filters"": { ""Code"": ""STINC"" },
         ""returnField"": ""BOValue"",
-        ""transformFn"": {
-          ""type"": ""round"",
-          ""decimals"": 0
-        },
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
         ""default"": 0
       }
     },
     {
       ""id"": ""7c2088a4-899a-4632-b0ce-7a4bab1ba1c9"",
       ""name"": ""RoadSide Assistance"",
-      ""status"": ""RoadSide Assistance"",
+      ""status"": ""Road Side Assistance"",
       ""resolver"": {
         ""sourceType"": ""ARRAY_FILTER"",
         ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
-        ""filters"": {
-          ""Code"": ""STRSA""
-        },
+        ""filters"": { ""Code"": ""STRSA"" },
         ""returnField"": ""BOValue"",
-        ""transformFn"": {
-          ""type"": ""round"",
-          ""decimals"": 0
-        },
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
         ""default"": 0
       }
     },
     {
       ""id"": ""9da02772-55cd-4ca9-8dd2-c0cb63db8b00"",
       ""name"": ""Key Replacement"",
+      ""status"": ""Zero Depreciation + RoadSide Assistance + Loss of Personal Belongings + Key Replacement"",
       ""resolver"": {
         ""sourceType"": ""ARRAY_FILTER"",
         ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
-        ""filters"": {
-          ""Code"": ""KEYREP""
-        },
+        ""filters"": { ""Code"": ""KEYREP"" },
         ""returnField"": ""BOValue"",
-        ""transformFn"": {
-          ""type"": ""round"",
-          ""decimals"": 0
-        },
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
         ""default"": 0
       }
     },
     {
       ""id"": ""7db0a527-7e6a-4a05-87c6-b36383169ec7"",
       ""name"": ""Consumable Cover"",
-      ""status"": ""Zero Depreciation + Consumable Cover"",
+      ""status"": ""Zero Depreciation + RoadSide Assistance + Loss of Personal Belongings + Key Replacement + Consumable Cover"",
       ""resolver"": {
         ""sourceType"": ""ARRAY_FILTER"",
         ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
-        ""filters"": {
-          ""Code"": ""ZDCNS""
-        },
+        ""filters"": { ""Code"": ""ZDCNS"" },
         ""returnField"": ""BOValue"",
-        ""transformFn"": {
-          ""type"": ""round"",
-          ""decimals"": 0
-        },
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
         ""default"": 0
       }
     }
