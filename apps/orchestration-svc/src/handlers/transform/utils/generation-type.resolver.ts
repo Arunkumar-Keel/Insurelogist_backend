@@ -565,170 +565,170 @@ export async function resolveBySourceType(
       }
 
 
- if (formula === "buildCoverCode") {
+      if (formula === "buildCoverCode") {
 
-  const subProduct =
-    resolvePath(contextData, "subProductKeyName") ??
-    getNestedValue(contextData, "subProductKeyName");
+        const subProduct =
+          resolvePath(contextData, "subProductKeyName") ??
+          getNestedValue(contextData, "subProductKeyName");
 
-  /**
-   * SELECTED ADDONS
-   */
-  const selectedAddons =
-    resolvePath(contextData, "addonKeyNames") ??
-    getNestedValue(contextData, "addonKeyNames") ??
-    [];
+        /**
+         * SELECTED ADDONS
+         */
+        const selectedAddons =
+          resolvePath(contextData, "addonKeyNames") ??
+          getNestedValue(contextData, "addonKeyNames") ??
+          [];
 
-  console.log(selectedAddons, "selectedAddons");
+        console.log(selectedAddons, "selectedAddons");
 
-  /**
-   * ONLY FOR PRIVATE CAR
-   */
-  if (subProduct !== "Private Car") {
-    resolvedValue = null;
-    break;
-  }
+        /**
+         * ONLY FOR PRIVATE CAR
+         */
+        if (subProduct !== "Private Car") {
+          resolvedValue = null;
+          break;
+        }
 
-  /**
-   * NORMALIZE FUNCTION
-   */
-  const normalize = (value: any = "") =>
-    value
-      .toString()
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "");
+        /**
+         * NORMALIZE FUNCTION
+         */
+        const normalize = (value: any = "") =>
+          value
+            .toString()
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "");
 
-  /**
-   * ADDON PACKAGE MAPPING
-   */
-  const addOnsMapping: Record<string, string[]> = {
+        /**
+         * ADDON PACKAGE MAPPING
+         */
+        const addOnsMapping: Record<string, string[]> = {
 
-    STRSA: [
-      "RoadSide Assistance",
-    ],
+          STRSA: [
+            "RoadSide Assistance",
+          ],
 
-    STZDP: [
-      "Zero Depreciation",
-      "RoadSide Assistance",
-      "Loss of Personal Belongings",
-      "Key Replacement",
-    ],
+          STZDP: [
+            "Zero Depreciation",
+            "RoadSide Assistance",
+            "Loss of Personal Belongings",
+            "Key Replacement",
+          ],
 
-    ZDCNS: [
-      "Zero Depreciation",
-      "RoadSide Assistance",
-      "Loss of Personal Belongings",
-      "Key Replacement",
-      "Consumable Cover",
-    ],
+          ZDCNS: [
+            "Zero Depreciation",
+            "RoadSide Assistance",
+            "Loss of Personal Belongings",
+            "Key Replacement",
+            "Consumable Cover",
+          ],
 
-    ZDCNE: [
-      "Zero Depreciation",
-      "RoadSide Assistance",
-      "Loss of Personal Belongings",
-      "Key Replacement",
-      "Consumable Cover",
-      "Engine Protector",
-    ],
+          ZDCNE: [
+            "Zero Depreciation",
+            "RoadSide Assistance",
+            "Loss of Personal Belongings",
+            "Key Replacement",
+            "Consumable Cover",
+            "Engine Protector",
+          ],
 
-    ZDCNT: [
-      "Zero Depreciation",
-      "RoadSide Assistance",
-      "Loss of Personal Belongings",
-      "Key Replacement",
-      "Consumable Cover",
-      "Tyre",
-    ],
+          ZDCNT: [
+            "Zero Depreciation",
+            "RoadSide Assistance",
+            "Loss of Personal Belongings",
+            "Key Replacement",
+            "Consumable Cover",
+            "Tyre",
+          ],
 
-    ZDCET: [
-      "Zero Depreciation",
-      "RoadSide Assistance",
-      "Loss of Personal Belongings",
-      "Key Replacement",
-      "Consumable Cover",
-      "Engine Protector",
-      "Tyre",
-    ],
+          ZDCET: [
+            "Zero Depreciation",
+            "RoadSide Assistance",
+            "Loss of Personal Belongings",
+            "Key Replacement",
+            "Consumable Cover",
+            "Engine Protector",
+            "Tyre",
+          ],
 
-    ZCETR: [
-      "Zero Depreciation",
-      "RoadSide Assistance",
-      "Loss of Personal Belongings",
-      "Key Replacement",
-      "Consumable Cover",
-      "Engine Protector",
-      "Tyre",
-      "Return To Invoice",
-    ],
-  };
+          ZCETR: [
+            "Zero Depreciation",
+            "RoadSide Assistance",
+            "Loss of Personal Belongings",
+            "Key Replacement",
+            "Consumable Cover",
+            "Engine Protector",
+            "Tyre",
+            "Return To Invoice",
+          ],
+        };
 
-  /**
-   * GET ALL VALID PACKAGE ADDONS
-   * IGNORE STANDALONE ADDONS
-   * LIKE DAILY CASH / NCB PROTECTOR
-   */
-  const allPackageAddons = new Set(
-    Object.values(addOnsMapping)
-      .flat()
-      .map(normalize),
-  );
+        /**
+         * GET ALL VALID PACKAGE ADDONS
+         * IGNORE STANDALONE ADDONS
+         * LIKE DAILY CASH / NCB PROTECTOR
+         */
+        const allPackageAddons = new Set(
+          Object.values(addOnsMapping)
+            .flat()
+            .map(normalize),
+        );
 
-  /**
-   * NORMALIZED SELECTED ADDONS
-   * FILTER ONLY PACKAGE RELATED ADDONS
-   */
-  const normalizedSelected = selectedAddons
-    .map(normalize)
-    .filter((addon) => allPackageAddons.has(addon));
+        /**
+         * NORMALIZED SELECTED ADDONS
+         * FILTER ONLY PACKAGE RELATED ADDONS
+         */
+        const normalizedSelected = selectedAddons
+          .map(normalize)
+          .filter((addon) => allPackageAddons.has(addon));
 
-  console.log(normalizedSelected, "normalizedSelected");
+        console.log(normalizedSelected, "normalizedSelected");
 
-  /**
-   * NO VALID PACKAGE ADDONS
-   */
-  if (!normalizedSelected.length) {
-    resolvedValue = "";
-    break;
-  }
+        /**
+         * NO VALID PACKAGE ADDONS
+         */
+        if (!normalizedSelected.length) {
+          resolvedValue = "";
+          break;
+        }
 
-  let bestCode: string | null = null;
-  let bestLength = Infinity;
+        let bestCode: string | null = null;
+        let bestLength = Infinity;
 
-  /**
-   * FIND BEST MATCH
-   */
-  for (const [code, combo] of Object.entries(addOnsMapping)) {
+        /**
+         * FIND BEST MATCH
+         */
+        for (const [code, combo] of Object.entries(addOnsMapping)) {
 
-    const normalizedCombo = combo.map(normalize);
+          const normalizedCombo = combo.map(normalize);
 
-    /**
-     * CHECK ALL SELECTED PACKAGE ADDONS
-     * EXIST INSIDE PACKAGE
-     */
-    const isSubset = normalizedSelected.every((addon) =>
-      normalizedCombo.includes(addon),
-    );
+          /**
+           * CHECK ALL SELECTED PACKAGE ADDONS
+           * EXIST INSIDE PACKAGE
+           */
+          const isSubset = normalizedSelected.every((addon) =>
+            normalizedCombo.includes(addon),
+          );
 
-    console.log(code, isSubset, "isSubset");
+          console.log(code, isSubset, "isSubset");
 
-    /**
-     * PICK SMALLEST MATCHING PACKAGE
-     */
-    if (isSubset && normalizedCombo.length < bestLength) {
-      bestLength = normalizedCombo.length;
-      bestCode = code;
-    }
-  }
+          /**
+           * PICK SMALLEST MATCHING PACKAGE
+           */
+          if (isSubset && normalizedCombo.length < bestLength) {
+            bestLength = normalizedCombo.length;
+            bestCode = code;
+          }
+        }
 
-  /**
-   * FINAL VALUE
-   */
-  resolvedValue = bestCode || "";
+        /**
+         * FINAL VALUE
+         */
+        resolvedValue = bestCode || "";
 
-  console.log(resolvedValue, "resolvedValue");
+        console.log(resolvedValue, "resolvedValue");
 
-  break;
-}
+        break;
+      }
       if (formula === 'todayDate') {
         const fmt = config.format ?? 'YYYY-MM-DD';
         resolvedValue = moment().format(fmt);
@@ -829,7 +829,7 @@ export async function resolveBySourceType(
           resolvePath(contextData, 'insurerResponse.quotePremiumDetails.tenureOptions')
           ?? getNestedValue(contextData, 'insurerResponse.quotePremiumDetails.tenureOptions')
           ?? [];
-console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOptions);
+        console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOptions);
 
         if (!Array.isArray(tenureOptions) || tenureOptions.length === 0) {
           resolvedValue = { error: 'No tenureOptions found' };
@@ -1093,6 +1093,7 @@ console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOption
         const fields = [
           ...(config.addonFields ?? []),
           ...(config.coverageFields ?? []),
+          ...(config.discountFields ?? []),
         ];
 
         // ── 2. Merge user selections ──
@@ -1103,6 +1104,9 @@ console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOption
               []),
             ...(resolvePath(contextData, 'coverages') ??
               getNestedValue(contextData, 'coverages') ??
+              []),
+            ...(resolvePath(contextData, 'discounts') ??
+              getNestedValue(contextData, 'discounts') ??
               []),
           ].map((i: any) => i.id)
         );
@@ -1129,10 +1133,14 @@ console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOption
 
         const coverageMetaMap = getMetaMap('coverageMetaByInsurer', 'resolvedCoverageMeta');
         const addonMetaMap = getMetaMap('addonMetaByInsurer', 'resolvedAddonMeta');
-
+        const discountMetaMap = getMetaMap(
+          'discountMetaByInsurer',
+          'resolvedDiscountMeta',
+        );
         const getAvailability = (id: string) => {
           if (coverageMetaMap.has(id)) return coverageMetaMap.get(id)!;
           if (addonMetaMap.has(id)) return addonMetaMap.get(id)!;
+          if (discountMetaMap.has(id)) return discountMetaMap.get(id)!;
           return true;
         };
 
@@ -1175,7 +1183,7 @@ console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOption
 
             const isAvailable = getAvailability(entry.id);
             const premium = isAvailable ? await getPremium(entry) : null;
-            
+
             return {
               id: entry.id,
               name: entry.name,
@@ -1190,7 +1198,7 @@ console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOption
 
         break;
       }
-      
+
       try {
         const values: Record<string, any> = {};
         if (Array.isArray(dependsOn)) {
@@ -1255,106 +1263,106 @@ console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOption
       }
       break;
 
-   case "ARRAY_FILTER": {
-  if (!config.arrayPath || !config.filters || !config.returnField) {
-    validator.addSimple(
-      ValidationStage.GENERATION,
-      "Missing arrayPath, filters, or returnField for ARRAY_FILTER",
-      fieldPath,
-      config,
-    );
-    return null;
-  }
+    case "ARRAY_FILTER": {
+      if (!config.arrayPath || !config.filters || !config.returnField) {
+        validator.addSimple(
+          ValidationStage.GENERATION,
+          "Missing arrayPath, filters, or returnField for ARRAY_FILTER",
+          fieldPath,
+          config,
+        );
+        return null;
+      }
 
-  try {
-    let arr =
-      resolvePath(contextData, config.arrayPath) ??
-      getNestedValue(contextData, config.arrayPath);
+      try {
+        let arr =
+          resolvePath(contextData, config.arrayPath) ??
+          getNestedValue(contextData, config.arrayPath);
 
-    if (!Array.isArray(arr)) {
-      const altPath = config.arrayPath.replace("GetQuoteResult.", "insurerResponse.");
-      arr = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
-    }
+        if (!Array.isArray(arr)) {
+          const altPath = config.arrayPath.replace("GetQuoteResult.", "insurerResponse.");
+          arr = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
+        }
 
-    if (!Array.isArray(arr)) {
-      console.warn(`[ARRAY_FILTER] No array found at ${config.arrayPath}`);
-      resolvedValue = null;
+        if (!Array.isArray(arr)) {
+          console.warn(`[ARRAY_FILTER] No array found at ${config.arrayPath}`);
+          resolvedValue = null;
+          break;
+        }
+
+        const matches = arr.filter((el: any) => {
+          return Object.entries(config.filters).every(([key, val]) => {
+            if (Array.isArray(val)) {
+              return val.map(String).includes(String(el?.[key]));
+            }
+            return String(el?.[key]) === String(val);
+          });
+        });
+
+        console.log(`[ARRAY_FILTER] Filter ${JSON.stringify(config.filters)} found ${matches.length} matches`);
+
+        let item: any = null;
+        if (matches.length === 1) {
+          item = matches[0];
+        } else if (matches.length > 1) {
+          item = matches.reduce((best: any, curr: any) =>
+            Number(curr?.[config.returnField] ?? 0) > Number(best?.[config.returnField] ?? 0)
+              ? curr : best,
+          );
+        }
+
+        resolvedValue = item ? item?.[config.returnField] : null;
+      } catch (err) {
+        validator.add({
+          stage: ValidationStage.GENERATION,
+          fieldPath,
+          message: "ARRAY_FILTER failed",
+          value: inputValue,
+          meta: err,
+        });
+        return null;
+      }
       break;
     }
 
-    const matches = arr.filter((el: any) => {
-      return Object.entries(config.filters).every(([key, val]) => {
-        if (Array.isArray(val)) {
-          return val.map(String).includes(String(el?.[key]));
+    case "MULTI_ARRAY_FILTER_SUM": {
+      let total = 0;
+
+      for (const filterConfig of config.filterGroups) {
+        const arr =
+          resolvePath(contextData, filterConfig.arrayPath) ??
+          getNestedValue(contextData, filterConfig.arrayPath);
+
+        if (!Array.isArray(arr)) {
+          console.warn(`[MULTI_ARRAY_FILTER_SUM] No array at ${filterConfig.arrayPath}`);
+          continue;
         }
-        return String(el?.[key]) === String(val);
-      });
-    });
 
-    console.log(`[ARRAY_FILTER] Filter ${JSON.stringify(config.filters)} found ${matches.length} matches`);
+        const matches = arr.filter((el: any) => {
+          return Object.entries(filterConfig.filters || {}).every(([key, val]) => {
+            if (filterConfig.matchType === "EQUALS") return el?.[key] === val;
+            if (filterConfig.matchType === "CONTAINS") {
+              return typeof el?.[key] === "string" && typeof val === "string" && el[key].includes(val);
+            }
+            if (typeof el?.[key] === "string" && typeof val === "string") {
+              return new RegExp(val).test(el[key]);
+            }
+            return false;
+          });
+        });
 
-    let item: any = null;
-    if (matches.length === 1) {
-      item = matches[0];
-    } else if (matches.length > 1) {
-      item = matches.reduce((best: any, curr: any) =>
-        Number(curr?.[config.returnField] ?? 0) > Number(best?.[config.returnField] ?? 0)
-          ? curr : best,
-      );
-    }
-
-    resolvedValue = item ? item?.[config.returnField] : null;
-  } catch (err) {
-    validator.add({
-      stage: ValidationStage.GENERATION,
-      fieldPath,
-      message: "ARRAY_FILTER failed",
-      value: inputValue,
-      meta: err,
-    });
-    return null;
-  }
-  break;
-}
-
-case "MULTI_ARRAY_FILTER_SUM": {
-  let total = 0;
-
-  for (const filterConfig of config.filterGroups) {
-    const arr =
-      resolvePath(contextData, filterConfig.arrayPath) ??
-      getNestedValue(contextData, filterConfig.arrayPath);
-
-    if (!Array.isArray(arr)) {
-      console.warn(`[MULTI_ARRAY_FILTER_SUM] No array at ${filterConfig.arrayPath}`);
-      continue;
-    }
-
-    const matches = arr.filter((el: any) => {
-      return Object.entries(filterConfig.filters || {}).every(([key, val]) => {
-        if (filterConfig.matchType === "EQUALS") return el?.[key] === val;
-        if (filterConfig.matchType === "CONTAINS") {
-          return typeof el?.[key] === "string" && typeof val === "string" && el[key].includes(val);
+        for (const match of matches) {
+          let val = Number(match?.[filterConfig.returnField] ?? 0);
+          if (isNaN(val)) continue;
+          if (filterConfig.applyType === true && match.Type === "Less") val = -val;
+          if (filterConfig.transformFn?.type === "multiply") val = val * (filterConfig.transformFn.factor ?? 1);
+          total += val;
         }
-        if (typeof el?.[key] === "string" && typeof val === "string") {
-          return new RegExp(val).test(el[key]);
-        }
-        return false;
-      });
-    });
+      }
 
-    for (const match of matches) {
-      let val = Number(match?.[filterConfig.returnField] ?? 0);
-      if (isNaN(val)) continue;
-      if (filterConfig.applyType === true && match.Type === "Less") val = -val;
-      if (filterConfig.transformFn?.type === "multiply") val = val * (filterConfig.transformFn.factor ?? 1);
-      total += val;
+      resolvedValue = total;
+      break;
     }
-  }
-
-  resolvedValue = total;
-  break;
-}
 
     /* =========================
        UNKNOWN SOURCE TYPE

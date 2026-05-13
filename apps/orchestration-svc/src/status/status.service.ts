@@ -561,6 +561,7 @@ export class StatusService {
     
     const incomingAddons = (dto as any)?.addons;
     const incomingCoverages = (dto as any)?.coverages;
+    const incomingdiscounts = (dto as any)?.discounts;
 
     /**
      * Context patch object
@@ -588,7 +589,9 @@ export class StatusService {
     if (Array.isArray(incomingCoverages)) {
       contextPatch.coverages = incomingCoverages;
     }
-
+ if (Array.isArray(incomingdiscounts)) {
+      contextPatch.discounts = incomingdiscounts;
+    }
     /**
      * Update workflow instance
      */

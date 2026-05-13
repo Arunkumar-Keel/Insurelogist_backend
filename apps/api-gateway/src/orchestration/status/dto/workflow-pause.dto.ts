@@ -15,6 +15,22 @@ export class AddonDto {
   @IsOptional()
   value?: any;
 }
+
+export class DiscountDto {
+  @ApiProperty({
+    example: '61986aea-99f9-4ce0-903c-38a11de0c108',
+  })
+  @IsString()
+  id: string;
+
+  @ApiProperty({
+    example: 10,
+    required: false,
+    description: 'Discount percentage/value',
+  })
+  @IsOptional()
+  value?: any;
+}
 export class CoverageDto {
   @ApiProperty({
     example: '5e4b7f34-3660-4d37-a94d-011c3a47b819',
@@ -42,6 +58,21 @@ export class WorkflowPauseDto{
   @IsOptional()
   @IsNumber()
   IDV?: number;
+  @ApiProperty({
+  type: [DiscountDto],
+  required: false,
+  example: [
+    {
+      id: '61986aea-99f9-4ce0-903c-38a11de0c108',
+      value: 10,
+    },
+  ],
+})
+@IsOptional()
+@IsArray()
+@ValidateNested({ each: true })
+@Type(() => DiscountDto)
+discounts?: DiscountDto[];
  @ApiProperty({
     type: [AddonDto],
     required: false,
