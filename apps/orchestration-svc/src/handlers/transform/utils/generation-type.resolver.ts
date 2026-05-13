@@ -26,7 +26,8 @@ function resolvePath(obj: any, path: string): any {
   }
 
   const dotIndex = path.indexOf(".");
-  const key = dotIndex === -1 ? path : path.slice(0, dotIndex);
+  const rawKey = dotIndex === -1 ? path : path.slice(0, dotIndex);
+  const key = rawKey.replace(/\[.*?\]/g, "");
   const rest = dotIndex === -1 ? "" : path.slice(dotIndex + 1);
 
   if (Array.isArray(obj)) {
@@ -42,7 +43,29 @@ function resolvePath(obj: any, path: string): any {
 
   if (typeof obj !== "object") return undefined;
 
-  const value = obj[key];
+  let value = obj[key];
+  const indexMatch = rawKey.match(/\[(\d+)\]/);
+  if (indexMatch && Array.isArray(value)) {
+    const idx = parseInt(indexMatch[1], 10);
+    value = value[idx];
+  }
+
+  if (value === undefined) {
+    const aliases: Record<string, string> = {
+      annualIncome: "annualGrossIncome",
+      annualGrossIncome: "annualIncome",
+    };
+
+    if (aliases[key]) {
+      value = obj[aliases[key]];
+      if (indexMatch && Array.isArray(value)) {
+        const idx = parseInt(indexMatch[1], 10);
+        value = value[idx];
+      }
+    } else if (key === "fullName" && (obj.firstName || obj.lastName)) {
+      value = `${obj.firstName || ""} ${obj.lastName || ""}`.trim();
+    }
+  }
 
   if (rest === "") return value;
   return resolvePath(value, rest);
@@ -150,6 +173,26 @@ export async function resolveBySourceType(
     case "USER_INPUT":
       if (config.sourcePath) {
         resolvedValue = resolvePath(contextData, config.sourcePath)
+          ?? getNestedValue(contextData, config.sourcePath);
+      } else {
+        resolvedValue = inputValue;
+      }
+      break;
+
+    /* =========================
+       CONTEXT
+       Reads from workflow context using sourcePath.
+       Identical resolution to USER_INPUT when sourcePath is present.
+       Used for cross-cutting fields (address, proposer, confirmedPolicyStartDate, etc.)
+       that are stored in contextData but not in the current array item.
+    ========================== */
+    case "CONTEXT":
+      if (config.sourcePath) {
+        // Strip [*] notation before resolving — resolvePath handles fan-out automatically
+        const cleanPath = config.sourcePath.replace(/\[\*\]/g, "");
+        resolvedValue = resolvePath(contextData, cleanPath)
+          ?? getNestedValue(contextData, cleanPath)
+          ?? resolvePath(contextData, config.sourcePath)
           ?? getNestedValue(contextData, config.sourcePath);
       } else {
         resolvedValue = inputValue;

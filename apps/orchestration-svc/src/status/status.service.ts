@@ -481,9 +481,8 @@ export class StatusService {
       throw error;
     }
   }
-
-
- async workflowPause(payload: { meta?: any } & WorkflowPause) {
+ 
+async workflowPause(payload: { meta?: any } & WorkflowPause) {
   const { meta, ...dto } = payload;
   console.log(payload,"jnjnnjnjjn")
   try {
@@ -491,19 +490,19 @@ export class StatusService {
       'workflowInstance',
       dto.id,
     );
-
+ 
     if (!instance) {
       return ResponseFactory.notFound('Workflow instance not found');
     }
-
+ 
     const currentStatus = instance?.workflowStatus;
-
+ 
     if (['cancelled', 'paused'].includes(currentStatus)) {
       return ResponseFactory.badRequest(
         `Workflow cannot be paused in '${currentStatus}' state`,
       );
     }
-
+ 
     // Fetch ALL step instances
     const allStepInstances = await this.repo.findAll<any>(
       'workflowStepInstance',
@@ -528,7 +527,7 @@ export class StatusService {
         },
       },
     );
-
+ 
     // Reset all steps
     if (allStepInstances.length > 0) {
       await Promise.all(
@@ -548,26 +547,26 @@ export class StatusService {
         ),
       );
     }
-
+ 
     const currentStepInstance = allStepInstances[0] ?? null;
-
+ 
     const existingContextData = instance?.contextData ?? {};
-
+ 
     /**
      * Incoming payload values
      */
     const incomingIdv = (dto as any)?.IDV;
     console.log(incomingIdv,"incomingIdvincomingIdv")
-    
+   
     const incomingAddons = (dto as any)?.addons;
     const incomingCoverages = (dto as any)?.coverages;
     const incomingdiscounts = (dto as any)?.discounts;
-
+ 
     /**
      * Context patch object
      */
     const contextPatch: Record<string, any> = {};
-
+ 
     /**
      * IDV update
      */
@@ -575,14 +574,14 @@ export class StatusService {
       contextPatch.IDV = Number(incomingIdv);
       contextPatch.idv_2 = Number(incomingIdv);
     }
-
+ 
     /**
      * Addons update
      */
     if (Array.isArray(incomingAddons)) {
       contextPatch.addons = incomingAddons;
     }
-
+ 
     /**
      * Coverages update
      */
@@ -608,7 +607,7 @@ export class StatusService {
         },
       },
     );
-
+ 
     /**
      * Audit log
      */
@@ -623,27 +622,27 @@ export class StatusService {
         newStatus: 'paused',
         allStepsReset: true,
         totalStepsReset: allStepInstances.length,
-
+ 
         idvUpdated: !!contextPatch?.IDV,
         idv: contextPatch?.IDV ?? null,
         idv_2:
           contextPatch?.idv_2 ??
           existingContextData?.idv_2 ??
           null,
-
+ 
         addonsUpdated: Array.isArray(
           contextPatch?.addons,
         ),
         addonsCount:
           contextPatch?.addons?.length ?? 0,
-
+ 
         coveragesUpdated: Array.isArray(
           contextPatch?.coverages,
         ),
         coveragesCount:
           contextPatch?.coverages?.length ?? 0,
       },
-
+ 
       requestId: meta?.requestId,
       correlationId: meta?.correlationId,
       ipAddress: meta?.ipAddress,
@@ -652,46 +651,46 @@ export class StatusService {
       performedBy: meta?.createdBy,
       eventCategory: 'DOMAIN',
     });
-
+ 
     const totalSteps = allStepInstances.length;
-
+ 
     return {
       workflowInstanceId: dto.id,
       workflowCode: instance.workflowDictionaryId,
       workflowStatus: 'paused',
-
+ 
       currentStepCode:
         currentStepInstance?.step?.stepCode ?? null,
-
+ 
       currentStepName:
         currentStepInstance?.step?.stepName ?? null,
-
+ 
       currentStepOrder:
         currentStepInstance?.step?.stepOrder ?? null,
-
+ 
       currentStepStatus: 'pending',
-
+ 
       totalSteps,
-
+ 
       pausedStepsCount: allStepInstances.length,
-
+ 
       idv:
         contextPatch?.IDV ??
         existingContextData?.IDV ??
         null,
-
+ 
       addons:
         contextPatch?.addons ??
         existingContextData?.addons ??
         [],
-
+ 
       coverages:
         contextPatch?.coverages ??
         existingContextData?.coverages ??
         [],
-
+ 
       completionPercentage: 0,
-
+ 
       steps: allStepInstances.map((si: any) => ({
         stepId: si.id,
         stepCode: si.step?.stepCode,
@@ -701,7 +700,7 @@ export class StatusService {
         startedAt: null,
         completedAt: null,
       })),
-
+ 
       nextAction: {
         type: 'resume',
         message:
@@ -734,7 +733,7 @@ export class StatusService {
           error: err.message,
         }),
       );
-
+ 
     this.logger.error(
       {
         error: error.message,
@@ -742,10 +741,11 @@ export class StatusService {
       },
       'Workflow pause failed',
     );
-
+ 
     throw error;
   }
 }
+ 
 
   async workflowResume(payload: { meta?: any } & WorkflowResume) {
     const { meta, ...dto } = payload;
@@ -774,7 +774,8 @@ export class StatusService {
 
       const currentStatus = instance?.workflowStatus;
 
-      if (currentStatus !== 'paused') {
+      const allowedStatuses = ['paused', 'failed'];
+      if (!allowedStatuses.includes(currentStatus)) {
         return ResponseFactory.badRequest(
           `Workflow cannot be resumed from '${currentStatus}' state`,
         );
@@ -818,6 +819,14 @@ export class StatusService {
         ...remainingContext
       } = instance?.contextData ?? {};
 
+      const mergedContext = {
+        ...remainingContext,
+        ...(dto.workFlowInPut || {}),
+        resumedBy: meta?.createdBy ?? null,
+        resumeReason: dto?.resumeReason ?? null,
+        resumedAt: new Date().toISOString(),
+      };
+
       // Update workflow status → running
       await this.repo.update(
         'workflowInstance',
@@ -825,12 +834,7 @@ export class StatusService {
         {
           workflowStatus: 'processing',
           updatedBy: meta?.createdBy,
-          contextData: {
-            ...remainingContext,
-            resumedBy: meta?.createdBy ?? null,
-            resumeReason: dto?.resumeReason ?? null,
-            resumedAt: new Date().toISOString(),
-          },
+          contextData: mergedContext,
         },
       );
 
@@ -846,7 +850,7 @@ export class StatusService {
           resumedBy: meta?.createdBy ?? null,
           resumeReason: dto?.resumeReason ?? null,
           totalSteps,
-          idv: remainingContext?.IDV ?? null,
+          idv: mergedContext?.IDV ?? null,
         },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
@@ -864,15 +868,14 @@ export class StatusService {
         {
           workflowInstanceId: dto.id,
           totalSteps,
-          idv: remainingContext?.IDV ?? null,
         },
-        'Resuming workflow — steps already reset to pending during pause, re-executing from scratch',
+        'Resuming workflow - skipping completed steps and continuing from first pending step',
       );
 
       const executionResult: any = await this.workflowExecutor.executeWorkflow(
         instance,
         { ...workflowDefinition, steps: allStepsToExecute },
-        remainingContext,
+        mergedContext,
       );
 
       const hasAsyncSteps = executionResult?.metadata?.mode === 'async';
@@ -902,10 +905,14 @@ export class StatusService {
       }
 
       // Sync execution — update final status
+      const isPaused = executionResult.metadata?.paused;
       await this.repo.update(
         'workflowInstance',
         { id: dto.id },
-        { workflowStatus: executionResult.success ? 'completed' : 'failed' },
+        { 
+          workflowStatus: isPaused ? 'paused' : (executionResult.success ? 'completed' : 'failed'),
+          completedAt: isPaused ? null : new Date(),
+        },
       );
 
       // Fetch fresh step instances to reflect actual execution result
@@ -924,7 +931,7 @@ export class StatusService {
       return {
         workflowInstanceId: dto.id,
         workflowCode: instance.workflowDictionaryId,
-        workflowStatus: executionResult.success ? 'completed' : 'failed',
+        workflowStatus: isPaused ? 'paused' : (executionResult.success ? 'completed' : 'failed'),
         mode: 'sync',
         currentStepCode: firstStep?.step?.stepCode ?? null,
         currentStepName: firstStep?.step?.stepName ?? null,

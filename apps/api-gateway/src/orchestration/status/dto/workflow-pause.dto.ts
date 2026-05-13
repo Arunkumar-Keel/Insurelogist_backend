@@ -112,12 +112,21 @@ discounts?: DiscountDto[];
 
 }
 
-export class WorkflowResumeDto{
-  
+export class WorkflowResumeDto {
+
   @ApiProperty({ example: 'Paused due to dependency issue', required: false })
   @IsOptional()
   @IsString()
   resumeReason?: string;
+
+  @ApiProperty({
+    description: 'New data to merge into context (e.g. form values)',
+    example: { basicdetailAttribute: [{ firstNameParty: 'John' }] },
+    required: false
+  })
+  @IsOptional()
+  @IsObject()
+  workFlowInPut?: Record<string, any>;
 }
 
 export class WorkflowCancel {
