@@ -36,15 +36,38 @@ function getPath(obj: any, path: string): any {
 }
 
 /** Write a value to a dot-path in an object, creating intermediate objects */
+/** Write a value to a dot-path in an object, supporting array notation like "members[0].name" */
 function setPath(obj: Record<string, any>, path: string, value: any): void {
   const segments = path.split(".").filter(Boolean);
   let cur: any = obj;
+
   for (let i = 0; i < segments.length - 1; i++) {
     const seg = segments[i];
-    if (cur[seg] == null || typeof cur[seg] !== "object") cur[seg] = {};
-    cur = cur[seg];
+    const arrayMatch = seg.match(/^(.+)\[(\d+)\]$/);
+
+    if (arrayMatch) {
+      const [, key, index] = arrayMatch;
+      const idx = parseInt(index, 10);
+      if (!Array.isArray(cur[key])) cur[key] = [];
+      if (!cur[key][idx] || typeof cur[key][idx] !== "object") cur[key][idx] = {};
+      cur = cur[key][idx];
+    } else {
+      if (cur[seg] == null || typeof cur[seg] !== "object") cur[seg] = {};
+      cur = cur[seg];
+    }
   }
-  cur[segments[segments.length - 1]] = value;
+
+  const lastSeg = segments[segments.length - 1];
+  const arrayMatch = lastSeg.match(/^(.+)\[(\d+)\]$/);
+
+  if (arrayMatch) {
+    const [, key, index] = arrayMatch;
+    const idx = parseInt(index, 10);
+    if (!Array.isArray(cur[key])) cur[key] = [];
+    cur[key][idx] = value;
+  } else {
+    cur[lastSeg] = value;
+  }
 }
 
 /** Parse arrayMetadata — may be string JSON or object. Returns null if absent. */
@@ -1562,6 +1585,24 @@ export class TransformService {
     //   ...internalData,
     // };
 
+    // Flatten workFlowInPut fields (proposal form submission) into the top-level context
+    // so paths like "proposer.mobileNumber", "address.addressLine2", "members[*].lastName"
+    // are directly resolvable without the "workFlowInPut." prefix.
+    if (internalData?.workFlowInPut && typeof internalData.workFlowInPut === 'object') {
+      const wfi = internalData.workFlowInPut;
+      Object.assign(contextData, wfi);
+      // Ensure proposal members (from form) take precedence over quote members (from context)
+      if (Array.isArray(wfi.members) && wfi.members.length > 0) {
+        contextData.members = wfi.members;
+      }
+    }
+
+if (!contextData.addons && workflowInstance?.contextData?.addons) {
+  contextData.addons = workflowInstance.contextData.addons;
+}
+if (!contextData.coverages && workflowInstance?.contextData?.coverages) {
+  contextData.coverages = workflowInstance.contextData.coverages;
+}
     const insurer = await this.getInsurerRegistry(mappings.iRegistryId);
     const gInsurerId: string = insurer?.insurerRegistry?.gInsurerId;
     const gSubProductId = mappings?.gSubProductId;
@@ -1731,7 +1772,7 @@ export class TransformService {
     // Step 10: Health output fallback
     let output = mappedOutput;
 
-    if (productCategory === "health") {
+    if (productCategory === "health" && mappings.dataDirection === "response") {
       this.applyHealthOutputFallback(output, contextData);
     }
 
@@ -1741,23 +1782,25 @@ export class TransformService {
       if (isSafeError(output)) return output;
     }
 
-    // Step 12: GHI final injector
-    const ghiData = Array.isArray(internalData)
-      ? internalData[0]
-      : internalData;
+    // Step 12: GHI final injector — only for response direction
+    if (mappings.dataDirection === "response") {
+      const ghiData = Array.isArray(internalData)
+        ? internalData[0]
+        : internalData;
 
-    if (ghiData?.applicationNumber) {
-      if (!output.quoteResponse) output.quoteResponse = {};
-      output.quoteResponse.quoteId = String(ghiData.applicationNumber);
-    }
+      if (ghiData?.applicationNumber) {
+        if (!output.quoteResponse) output.quoteResponse = {};
+        output.quoteResponse.quoteId = String(ghiData.applicationNumber);
+      }
 
-    if (ghiData?.productCode && output.quoteResponse) {
-      output.quoteResponse.productCode = ghiData.productCode;
-    }
+      if (ghiData?.productCode && output.quoteResponse) {
+        output.quoteResponse.productCode = ghiData.productCode;
+      }
 
-    // Inject the full members array (memberDetails + covers) from the GHI response
-    if (ghiData?.members && Array.isArray(ghiData.members) && output.quoteResponse) {
-      output.quoteResponse.members = ghiData.members;
+      // Inject the full members array (memberDetails + covers) from the GHI response
+      if (ghiData?.members && Array.isArray(ghiData.members) && output.quoteResponse) {
+        output.quoteResponse.members = ghiData.members;
+      }
     }
     // console.log(JSON.stringify(output, null, 2), "FINAL OUTPUT");
 

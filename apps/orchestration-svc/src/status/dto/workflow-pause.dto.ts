@@ -108,6 +108,7 @@ export class WorkflowResume {
   id: string;
   resumedBy?: string;
   resumeReason?: string;
+  workFlowInPut?: any; // New data to merge into context
 }
 
 export class WorkflowResumeResponse {
