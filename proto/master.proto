@@ -1546,6 +1546,11 @@ message GeneralDiscount {
   repeated string policyTypeIds = 13;
   Product product = 14;
   repeated PolicyType policyTypes = 15;
+
+  bool isSelect = 16;
+  repeated string selectOptions = 17;
+  bool isPreviousPolicy =18;
+  string fieldType=19;
 }
 
 // Request messages
@@ -1562,6 +1567,8 @@ message CreateGeneralDiscountRequest {
   RequestMetadata meta =9;
   string motorCategoryId =10;
   optional bool isPreviousPolicy = 12;
+
+    optional string config = 13;
 
 }
 

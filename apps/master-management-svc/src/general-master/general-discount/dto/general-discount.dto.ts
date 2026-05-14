@@ -1,7 +1,6 @@
-import { PartialType } from '@nestjs/swagger/dist';
+import { PartialType } from "@nestjs/swagger/dist";
 
 export class CreateGeneralDiscountDto {
- 
   name: string;
   description?: string;
   maxLimit?: number;
@@ -13,16 +12,16 @@ export class CreateGeneralDiscountDto {
 
   policyTypeIds: string[];
 
-
   iplPolicyTypeId: string;
   motorCategoryId: string;
-  isPreviousPolicy?:boolean;
+  isPreviousPolicy?: boolean;
 
- 
+  config?: Record<string, any>;
 }
 
-
-export class UpdateGeneralDiscountDto extends PartialType(CreateGeneralDiscountDto) {}
+export class UpdateGeneralDiscountDto extends PartialType(
+  CreateGeneralDiscountDto,
+) {}
 
 export class ListDiscountDto {
   page: number = 1;
@@ -32,6 +31,7 @@ export class ListDiscountDto {
   isActive?: boolean;
   mandatory?: boolean;
   autoApply?: boolean;
-  
-}
 
+  fieldType?: string;
+  selectOptions?: any[] | null;
+}
