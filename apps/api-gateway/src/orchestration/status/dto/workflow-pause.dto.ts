@@ -52,7 +52,12 @@ export class WorkflowPauseDto{
   @IsOptional()
   @IsString()
   pausedReason?: string;
-
+@ApiProperty({
+    example: false,
+    required: false,
+  })
+  @IsOptional()
+  CPACover?: Boolean;
 
  @ApiProperty({ example: 364711, required: false })
   @IsOptional()
