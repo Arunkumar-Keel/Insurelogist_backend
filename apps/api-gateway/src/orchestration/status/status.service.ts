@@ -56,6 +56,7 @@ export class StatusService {
     const payload = {
       id,
       ...dto,
+      workFlowInPut: dto.workFlowInPut ? JSON.stringify(dto.workFlowInPut) : undefined,
       meta,
     };
     return await firstValueFrom(this.grpcService.workflowResume(payload),

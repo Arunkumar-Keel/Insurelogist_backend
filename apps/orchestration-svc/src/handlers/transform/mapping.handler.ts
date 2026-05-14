@@ -139,22 +139,53 @@ export class MappingHandler {
   /**
    * Set value at nested path, creating intermediate objects
    */
- /**
-   * Set value at nested path, creating intermediate objects as needed
+  /**
+   * Set value at nested path, creating intermediate objects or arrays as needed.
+   * Supports array index notation: "members[0].name"
    */
   private setNestedValue(obj: any, path: string, value: any): void {
+    if (!path || obj == null) return;
+
     const parts = path.split(".");
     let current = obj;
 
     for (let i = 0; i < parts.length - 1; i++) {
-      const key = parts[i];
-      if (!current[key] || typeof current[key] !== "object") {
-        current[key] = {};
+      const part = parts[i];
+      const arrayMatch = part.match(/^(.+)\[(\d+)\]$/);
+
+      if (arrayMatch) {
+        const key = arrayMatch[1];
+        const index = parseInt(arrayMatch[2], 10);
+
+        if (!current[key] || !Array.isArray(current[key])) {
+          current[key] = [];
+        }
+        if (!current[key][index] || typeof current[key][index] !== "object") {
+          current[key][index] = {};
+        }
+        current = current[key][index];
+      } else {
+        if (!current[part] || typeof current[part] !== "object") {
+          current[part] = {};
+        }
+        current = current[part];
       }
-      current = current[key];
     }
 
-    current[parts[parts.length - 1]] = value;
+    const lastPart = parts[parts.length - 1];
+    const arrayMatch = lastPart.match(/^(.+)\[(\d+)\]$/);
+
+    if (arrayMatch) {
+      const key = arrayMatch[1];
+      const index = parseInt(arrayMatch[2], 10);
+
+      if (!current[key] || !Array.isArray(current[key])) {
+        current[key] = [];
+      }
+      current[key][index] = value;
+    } else {
+      current[lastPart] = value;
+    }
   }
 
 

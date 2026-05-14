@@ -1024,6 +1024,9 @@ message WorkflowPauseRequest{
   RequestMetadata meta = 5;
  repeated Addon addons = 6;
   repeated Coverage coverages = 7;
+    repeated Coverage discounts = 8;
+    optional bool CPACover=9;
+
 }
 
 message Addon {

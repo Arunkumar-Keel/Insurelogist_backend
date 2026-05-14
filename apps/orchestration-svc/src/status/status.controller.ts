@@ -46,12 +46,18 @@ export class StatusController {
 
   @GrpcMethod('OrchestrationService', 'WorkflowPause')
   async workflowPause(data: WorkflowPause & { meta?: any }) {
+    console.log(data,"dataaaaa")
     return this.statusService.workflowPause(data);
   }
 
   @GrpcMethod('OrchestrationService', 'WorkflowResume')
-  async workflowResume(data: WorkflowResume & { meta?: any }) {
-    return this.statusService.workflowResume(data);
+  async workflowResume(data: any & { meta?: any }) {
+    const workFlowInPut = data.workFlowInPut || data.workFlowInPutJson;
+    const parsedData = {
+      ...data,
+      workFlowInPut: typeof workFlowInPut === 'string' ? JSON.parse(workFlowInPut) : workFlowInPut,
+    };
+    return this.statusService.workflowResume(parsedData);
   }
 
   @GrpcMethod('OrchestrationService', 'WorkflowCancel')

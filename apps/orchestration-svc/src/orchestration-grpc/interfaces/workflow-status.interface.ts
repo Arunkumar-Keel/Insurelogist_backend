@@ -95,6 +95,7 @@ export class WorkflowResume {
   resumedBy?: string;
   resumeReason?: string;
   metaJson?: string;
+  workFlowInPutJson?: string;
 }
 
 export class WorkflowResumeResponse {

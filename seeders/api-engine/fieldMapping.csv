@@ -404,17 +404,28 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d81,9b7a2c64-aa96-46e7-ba28-f9e88c378720,45a8c
   }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d82,0463d9d0-f46e-4607-9c4c-82717a0fe46d,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,Root.Risk.Vehicle.ManufacturingYear,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""resolver"": {
-    ""method"": ""GetInsurerVariantByInsurer"",
-    ""params"": [
-      ""variantId"",
-      ""gInsurerId""
-    ],
-    ""service"": ""motor_insurer"",
-    ""responseKey"": ""launchYear""
-  },
-  ""sourceType"": ""MASTER_TABLE_LOOKUP""
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,f
+  ""conditions"": [
+    {
+      ""then"": {
+        ""extract"": ""month"",
+        ""sourcePath"": ""registrationDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      },
+      ""when"": ""EQUALS"",
+      ""field"": ""businessKeyName"",
+      ""equals"": ""New Business""
+    },
+    {
+      ""then"": {
+        ""sourcePath"": ""vaahanData.manufactureMonth"",
+        ""sourceType"": ""USER_INPUT""
+      },
+      ""when"": ""DEFAULT""
+    }
+  ],
+  ""sourceType"": ""CONDITIONAL_LOGIC""
+}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,f
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d83,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,Root.Risk.Vehicle.FuelType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""resolver"": {
     ""method"": ""GetInsurerVariantByInsurer"",
@@ -640,33 +651,27 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d119,0463d9d0-f46e-4607-9c4c-82717a0fe49d,45a8
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d120,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,Root.Risk.AdditionalBenefit.CPADisc,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d121,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,Root.Risk.AdditionalBenefit.IMT23,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-dc4a22e5-bef0-4bcf-ba0a-95128c1546d122,0463d9d0-f46e-4607-9c4c-82717a0fe61d,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,Root.Risk.AdditionalBenefit.CPAReq,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""s{
+dc4a22e5-bef0-4bcf-ba0a-95128c1546d122,0463d9d0-f46e-4607-9c4c-82717a0fe61d,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,Root.Risk.AdditionalBenefit.CPAReq,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""conditions"": [
     {
-      ""then"": ""Y"",
-      ""when"": ""EQUALS"",
-      ""field"": ""businessKeyName"",
-      ""equals"": ""New Business""
-    },
-    {
-      ""then"": ""Y"",
-      ""when"": ""EQUALS"",
-      ""field"": ""vehicleTypeCode"",
-      ""equals"": ""T""
-    },
-    {
-      ""then"": ""Y"",
-      ""when"": ""EQUALS"",
-      ""field"": ""vehicleTypeCode"",
-      ""equals"": ""O""
-    },
-    {
       ""then"": ""N"",
+      ""when"": ""EQUALS"",
+      ""field"": ""CPACover"",
+      ""equals"": true
+    },
+    {
+      ""then"": ""Y"",
+      ""when"": ""EQUALS"",
+      ""field"": ""CPACover"",
+      ""equals"": false
+    },
+    {
+      ""then"": ""Y"",
       ""when"": ""DEFAULT""
     }
   ],
   ""sourceType"": ""CONDITIONAL_LOGIC""
-}ourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d123,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,Root.Risk.AdditionalBenefit.CPA.CPANomName,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d124,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,Root.Risk.AdditionalBenefit.CPA.CPANomAge,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d125,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,Root.Risk.AdditionalBenefit.CPA.CPANomAgeDet,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
@@ -3011,7 +3016,27 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d499,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-dc4a22e5-bef0-4bcf-ba0a-95128c1546d500,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,PAAddon,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+dc4a22e5-bef0-4bcf-ba0a-95128c1546d500,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,PAAddon,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""conditions"": [
+    {
+      ""then"": ""No"",
+      ""when"": ""EQUALS"",
+      ""field"": ""CPACover"",
+      ""equals"": true
+    },
+    {
+      ""then"": ""Yes"",
+      ""when"": ""EQUALS"",
+      ""field"": ""CPACover"",
+      ""equals"": false
+    },
+    {
+      ""then"": ""Yes"",
+      ""when"": ""DEFAULT""
+    }
+  ],
+  ""sourceType"": ""CONDITIONAL_LOGIC""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d501,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,unnamed_cover_opted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
@@ -3108,23 +3133,52 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d508,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
   ]
 }
 ","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-dc4a22e5-bef0-4bcf-ba0a-95128c1546d509,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,vehicle_replacement_advantage_app,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""USER_INPUT""
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-dc4a22e5-bef0-4bcf-ba0a-95128c1546d510,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,non_elec_acc_app,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+dc4a22e5-bef0-4bcf-ba0a-95128c1546d509,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,vehicle_replacement_advantage_app,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+2f0d38a4-93bd-471a-819f-aac25ccef905,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,return_to_invoice_cover_app,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
     {
       ""when"": ""IN_ARRAY"",
-      ""arrayField"": ""coverageCodes"",
-      ""equals"": ""Non Electrical Accessories"",
-      ""then"": ""Yes""
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""Return To Invoice"",
+      ""then"": ""yes""
     },
     {
       ""when"": ""DEFAULT"",
       ""then"": """"
     }
   ]
+}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+c0ebb824-5b80-46c0-a00d-63b1b130ece7,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,return_to_invoice_registration_cost,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""1000""}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+1043b870-2170-474a-869a-ba52ecc34d4c,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,return_to_invoice_roadtax_paid,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""1000""}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+a98002c4-8b83-4410-8619-ae01d260ca4d,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,pa_paiddriver,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""coverageKeyNames"",
+      ""equals"": ""PA for Paid Driver,"",
+      ""then"": ""1""
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": ""0""
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+ca00198e-5396-4e42-a110-1924091d5e01,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,pa_paiddriver_si,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""ARRAY_FILTER"",
+  ""arrayPath"": ""coverages"",
+  ""filters"": {
+    ""id"": [
+      ""7028e1e0-60c3-46c2-8d7e-4f3b300b332d"",
+      ""294e1b67-12f1-4332-80bb-a4d4446af458""
+    ]
+  },
+  ""returnField"": ""value""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d511,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,elec_acc_app,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
@@ -3157,11 +3211,14 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d512,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d513,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,externally_fitted_cng_lpg_idv,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""ARRAY_FILTER"",
-  ""arrayPath"": ""coverages"",
   ""filters"": {
-    ""id"": ""0dd736fb-2de2-46a5-8c23-9984b6ff56f6""
+    ""id"": [
+      ""6e0979b5-1532-415b-baf3-f1aa36ed9aed"",
+      ""0dd736fb-2de2-46a5-8c23-9984b6ff56f6""
+    ]
   },
+  ""arrayPath"": ""coverages"",
+  ""sourceType"": ""ARRAY_FILTER"",
   ""returnField"": ""value""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d514,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,non_elec_acc_idv,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
@@ -4219,7 +4276,27 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d660,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-dc4a22e5-bef0-4bcf-ba0a-95128c1546d661,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,PAAddon,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+dc4a22e5-bef0-4bcf-ba0a-95128c1546d661,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,PAAddon,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""conditions"": [
+    {
+      ""then"": ""No"",
+      ""when"": ""EQUALS"",
+      ""field"": ""CPACover"",
+      ""equals"": true
+    },
+    {
+      ""then"": ""Yes"",
+      ""when"": ""EQUALS"",
+      ""field"": ""CPACover"",
+      ""equals"": false
+    },
+    {
+      ""then"": ""Yes"",
+      ""when"": ""DEFAULT""
+    }
+  ],
+  ""sourceType"": ""CONDITIONAL_LOGIC""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d662,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,unnamed_cover_opted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
@@ -4319,6 +4396,28 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d669,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d670,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,vehicle_replacement_advantage_app,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""USER_INPUT""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+"ce9ba809-8d5a-424e-809f-92dff1571f36
+
+",,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,return_to_invoice_cover_app,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""Return To Invoice"",
+      ""then"": ""yes""
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": """"
+    }
+  ]
+}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+"82f0da19-debe-4097-8c15-60810aa8d4f6
+
+",,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,return_to_invoice_registration_cost,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""1000""}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d671,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,non_elec_acc_app,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
@@ -4333,6 +4432,37 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d671,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
       ""then"": """"
     }
   ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+"032ce580-7b88-49d2-aafe-0bf6b6c05386
+
+",,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,return_to_invoice_roadtax_paid,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""1000""}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+"c27119f4-3907-4af4-bbcb-21fb3019c117
+",,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,pa_paiddriver,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""coverageKeyNames"",
+      ""equals"": ""PA for Paid Driver,"",
+      ""then"": ""1""
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": ""0""
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+279fda54-2f59-4c4e-9f07-67c983b27cee,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,pa_paiddriver_si,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""ARRAY_FILTER"",
+  ""arrayPath"": ""coverages"",
+  ""filters"": {
+    ""id"": [
+      ""7028e1e0-60c3-46c2-8d7e-4f3b300b332d"",
+      ""294e1b67-12f1-4332-80bb-a4d4446af458""
+    ]
+  },
+  ""returnField"": ""value""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d672,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,elec_acc_app,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
@@ -4368,7 +4498,10 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d674,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
   ""sourceType"": ""ARRAY_FILTER"",
   ""arrayPath"": ""coverages"",
   ""filters"": {
-    ""id"": ""0dd736fb-2de2-46a5-8c23-9984b6ff56f6""
+    ""id"": [
+      ""6e0979b5-1532-415b-baf3-f1aa36ed9aed"",
+      ""0dd736fb-2de2-46a5-8c23-9984b6ff56f6""
+    ]
   },
   ""returnField"": ""value""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
@@ -5752,7 +5885,6 @@ bb9ed584-ad4c-4ed9-8b19-2ecedf43c0ec,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283f
   ""sourceType"": ""USER_INPUT"",
   ""sourcePath"": ""insurerAddonList.ConsumableExpenses.RelativityAddonCoverages.RelativityFactor.addonLastYearNoRate""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-dc4a22e5-bef0-4bcf-ba0a-95128c1546d896,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.NonElectricalItemsTotalSI,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 cf43b1e0-2788-4b95-9703-e15f740803b1,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.TyreProtectorCoverage.AddonSumInsuredFlatRates.IsChecked,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
@@ -6302,7 +6434,62 @@ d71faf66-2993-47df-8e8e-8243b5603580,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283f
 802419aa-6752-461e-9e2d-e943b4acd4a0,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.DrivingTuitionCoverage,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 16c72bc3-1c8b-4737-bf9c-010b339e309b,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.FibreGlassFuelTank,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 7c60b136-91db-4a0b-b090-2443b4583c41,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.AdditionalTowingCoverage,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-604cce20-a9a5-49c9-82fe-7547611fd33e,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.VoluntaryDeductible,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+604cce20-a9a5-49c9-82fe-7547611fd33e,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.VoluntaryDeductible.VoluntaryDeductible.IsMandatory,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""discountKeyNames"",
+      ""equals"": ""Voluntary Deductible"",
+      ""then"": {
+        ""sourceType"": ""STATIC_VALUE"",
+        ""value"": true
+      }
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": {
+        ""sourceType"": ""STATIC_VALUE"",
+        ""value"": false
+      }
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+20ca03f5-392a-4b8e-8460-cb27e8c32a7c,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.VoluntaryDeductible.VoluntaryDeductible.PolicyCoverID,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+98198694-a82e-41ee-8128-00e042e12474,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.VoluntaryDeductible.VoluntaryDeductible.SumInsured,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""ARRAY_FILTER"",
+  ""arrayPath"": ""discounts"",
+  ""filters"": {
+    ""id"": [
+      ""4f438826-37af-4fe0-8014-12c52466eb13"",
+      ""e55b1533-7baa-4965-9c3f-dc55ae78e1e8""
+    ]
+  },
+  ""returnField"": ""value""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+ef68a7a4-7a71-4bcc-9d88-940154c8bf1e,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.VoluntaryDeductible.VoluntaryDeductible.IsChecked,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""discountKeyNames"",
+      ""equals"": ""Voluntary Deductible"",
+      ""then"": {
+        ""sourceType"": ""STATIC_VALUE"",
+        ""value"": true
+      }
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": {
+        ""sourceType"": ""STATIC_VALUE"",
+        ""value"": false
+      }
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+3645e0c0-5186-4e24-a9ef-5bba54b954db,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.VoluntaryDeductible.VoluntaryDeductible.NoOfItems,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+ae01e842-3b77-43d9-ab21-5c72971f2ac4,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.VoluntaryDeductible.VoluntaryDeductible.PackageName,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 8ed519c6-a95f-4a04-abe1-340f493a68ae,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.AntiTheftDeviceDiscount,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 387de115-d487-4001-9399-0820ad9d1be3,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.SpeciallyDesignedforChallengedPerson,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 1ce67de2-f5e8-4af1-bb66-0a52a831fe64,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.AutomobileAssociationMembershipDiscount,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
@@ -6466,9 +6653,69 @@ d5128e5c-83f3-4fdb-844c-c3b7ab3ff00b,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283f
 191cdec9-b874-44b9-adb7-8f19c28a70b8,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.LstCoveragePremium,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 9e94a4f3-4dfc-44ca-a411-d7c301f2e8b8,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.LstTaxComponentDetails,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 df5dbcb0-9b86-4956-8bd3-30413312000e,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.IsBiFuelKit,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-5503c81c-d8e4-4335-954b-5f2c6f77cf46,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.IsVoluntaryDeductableOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-c95fc784-48f9-4490-88ff-2a0b253e0658,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.IsAntiTheftDeviceFitted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-0998a0c6-98a9-43ba-af4a-9559701d318d,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.IsAutomobileAssociationMember,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+5503c81c-d8e4-4335-954b-5f2c6f77cf46,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.IsVoluntaryDeductableOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""discountKeyNames"",
+      ""equals"": ""Voluntary Deductible"",
+      ""then"": {
+        ""sourceType"": ""STATIC_VALUE"",
+        ""value"": true
+      }
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": {
+        ""sourceType"": ""STATIC_VALUE"",
+        ""value"": false
+      }
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+c95fc784-48f9-4490-88ff-2a0b253e0658,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.IsAntiTheftDeviceFitted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""discountKeyNames"",
+      ""equals"": ""AntiTheft Device"",
+      ""then"": {
+        ""sourceType"": ""STATIC_VALUE"",
+        ""value"": true
+      }
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": {
+        ""sourceType"": ""STATIC_VALUE"",
+        ""value"": false
+      }
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+0998a0c6-98a9-43ba-af4a-9559701d318d,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.IsAutomobileAssociationMember,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""discountKeyNames"",
+      ""equals"": ""AutoMobile Member"",
+      ""then"": {
+        ""sourceType"": ""STATIC_VALUE"",
+        ""value"": true
+      }
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": {
+        ""sourceType"": ""STATIC_VALUE"",
+        ""value"": false
+      }
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d902,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.IsGeographicalAreaExtended,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
@@ -6685,7 +6932,27 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d924,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d28
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-dc4a22e5-bef0-4bcf-ba0a-95128c1546d925,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.IsPAToOwnerDriverCoverd,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+dc4a22e5-bef0-4bcf-ba0a-95128c1546d925,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.IsPAToOwnerDriverCoverd,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""conditions"": [
+    {
+      ""then"": false,
+      ""when"": ""EQUALS"",
+      ""field"": ""CPACover"",
+      ""equals"": false
+    },
+    {
+      ""then"": true,
+      ""when"": ""EQUALS"",
+      ""field"": ""CPACover"",
+      ""equals"": true
+    },
+    {
+      ""then"": true,
+      ""when"": ""DEFAULT""
+    }
+  ],
+  ""sourceType"": ""CONDITIONAL_LOGIC""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d926,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.IsPAToUnnamedPassengerCovered,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
@@ -11500,8 +11767,17 @@ c26d875d-55e0-4e25-8dc5-87ce9072e359,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283f
   }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 9475aa12-cfca-475b-83b6-99fdeb5ed84a,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,premium.CPACover,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
-  ""sourceType"": ""STATIC_VALUE"",
-  ""value"": 0
+  ""sourceType"": ""ARRAY_FILTER"",
+  ""arrayPath"": ""MotorPolicy.lstPricingResponse"",
+  ""filters"": {
+    ""CoverID"": 24
+  },
+  ""returnField"": ""Premium"",
+  ""default"": 0,
+  ""transformFn"": {
+    ""type"": ""currency_to_number"",
+    ""decimals"": 0
+  }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 0af8fb3f-d603-40bc-a1bf-3c4934098f40,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,premium.addonPremium,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""USER_INPUT"",
@@ -11922,7 +12198,7 @@ e829a0d8-070d-4fd0-a180-0ed42a2c0203,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283f
     ""sourcePath"": ""Message""
   }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-e7d8bb42-9f35-45a5-b9ed-99e5cdeef7f4,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,addons,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""COMPUTED_FIELD"",""formula"":""buildAddonsArray"",""addonFields"":[{""id"":""fbbb186b-60d5-4348-a744-1abb5af3e076"",""name"":""Zero Depreciation"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Zero_Depreciation""},{""id"":""21532902-4047-4c6c-aee0-4650566ab822"",""name"":""Zero Depreciation"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Zero_Depreciation""},{""id"":""01180ba3-01da-4c23-813b-d18112b49303"",""name"":""Daily Cash Allowance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Inconvenience_Allowance""},{""id"":""b703419c-4d74-429c-9a14-a847b7d2820d"",""name"":""Daily Cash Allowance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Inconvenience_Allowance""},{""id"":""7c2088a4-899a-4632-b0ce-7a4bab1ba1c9"",""name"":""RoadSide Assistance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RSA_Cover""},{""id"":""4a770ae2-ac63-49cf-ac98-40187ed28c9d"",""name"":""RoadSide Assistance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RSA_Cover""},{""id"":""9da02772-55cd-4ca9-8dd2-c0cb63db8b00"",""name"":""Key Replacement"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Key_Replacement_Cover""},{""id"":""2061ed22-e4a3-44a2-b79b-0cc33e72c354"",""name"":""Key Replacement"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Key_Replacement_Cover""},{""id"":""7db0a527-7e6a-4a05-87c6-b36383169ec7"",""name"":""Consumable Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Consumable_Cover""},{""id"":""4100418c-03fb-48b3-922c-50f67a71d9b5"",""name"":""Consumable Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Consumable_Cover""},{""id"":""a8a2b9a9-ded6-4bbf-829c-7d74a4098df7"",""name"":""Battery Guard"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Battery_Guard""},{""id"":""b43bdd74-1dd9-4be7-9250-835a3588f3e3"",""name"":""Battery Guard"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Battery_Guard""},{""id"":""67ab28e6-97c5-42c2-912c-23eb7a349388"",""name"":""Engine Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Engine_Protector""},{""id"":""495d17ad-17fc-4fbe-8280-e6997bdb49e0"",""name"":""Engine Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Engine_Protector""},{""id"":""d3c324cc-909a-40cc-b41c-c9b1d25c31f6"",""name"":""Return To Invoice"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Return_To_Invoice""},{""id"":""403195af-6929-482c-8ee5-cd874bf99c1b"",""name"":""Return To Invoice"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Return_To_Invoice""},{""id"":""14167dd3-748a-4473-89f7-437e91e05388"",""name"":""Loss of Personal Belongings"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Loss_of_Personal_Belongings""},{""id"":""744ede6a-ecc2-4770-a707-58fb32fd8ad5"",""name"":""Loss of Personal Belongings"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Loss_of_Personal_Belongings""},{""id"":""aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6"",""name"":""Tyre"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Tyre_Protection""},{""id"":""7f29b2ef-6143-41b8-a6df-94f1848fa091"",""name"":""Tyre"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Tyre_Protection""},{""id"":""a4d470f9-bb28-4a28-a6e6-2656fb5305e7"",""name"":""RIM Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RIM_Protector""},{""id"":""8d8c41ba-5429-491f-802c-7f3ffde76784"",""name"":""RIM Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RIM_Protector""},{""id"":""b4521f84-8ee1-4c36-9f2f-8bcc07c9de09"",""name"":""NCB Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.NCB_Protector""},{""id"":""379c988e-bba0-45e1-aa39-d4b2ac7e1376"",""name"":""NCB Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.NCB_Protector""},{""id"":""c0bea10a-341a-4d5f-8cc0-c7da52947d4d"",""name"":""Towing Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Towing_Cover""},{""id"":""f08b3fe3-102c-4e42-ad4b-0c95b85f45ea"",""name"":""Towing Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Towing_Cover""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+e7d8bb42-9f35-45a5-b9ed-99e5cdeef7f4,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,addons,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""COMPUTED_FIELD"",""formula"":""buildAddonsArray"",""addonFields"":[{""id"":""fbbb186b-60d5-4348-a744-1abb5af3e076"",""name"":""Zero Depreciation"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Zero_Depreciation""},{""id"":""21532902-4047-4c6c-aee0-4650566ab822"",""name"":""Zero Depreciation"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Zero_Depreciation""},{""id"":""01180ba3-01da-4c23-813b-d18112b49303"",""name"":""Daily Cash Allowance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Inconvenience_Allowance""},{""id"":""b703419c-4d74-429c-9a14-a847b7d2820d"",""name"":""Daily Cash Allowance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Inconvenience_Allowance""},{""id"":""7c2088a4-899a-4632-b0ce-7a4bab1ba1c9"",""name"":""RoadSide Assistance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RSA_Cover""},{""id"":""4a770ae2-ac63-49cf-ac98-40187ed28c9d"",""name"":""RoadSide Assistance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RSA_Cover""},{""id"":""9da02772-55cd-4ca9-8dd2-c0cb63db8b00"",""name"":""Key Replacement"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Key_Replacement_Cover""},{""id"":""2061ed22-e4a3-44a2-b79b-0cc33e72c354"",""name"":""Key Replacement"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Key_Replacement_Cover""},{""id"":""7db0a527-7e6a-4a05-87c6-b36383169ec7"",""name"":""Consumable Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Consumable_Cover""},{""id"":""4100418c-03fb-48b3-922c-50f67a71d9b5"",""name"":""Consumable Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Consumable_Cover""},{""id"":""a8a2b9a9-ded6-4bbf-829c-7d74a4098df7"",""name"":""Battery Guard"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Battery_Guard""},{""id"":""b43bdd74-1dd9-4be7-9250-835a3588f3e3"",""name"":""Battery Guard"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Battery_Guard""},{""id"":""67ab28e6-97c5-42c2-912c-23eb7a349388"",""name"":""Engine Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Hydrostatic_Lock_Cover""},{""id"":""495d17ad-17fc-4fbe-8280-e6997bdb49e0"",""name"":""Engine Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Hydrostatic_Lock_Cover""},{""id"":""d3c324cc-909a-40cc-b41c-c9b1d25c31f6"",""name"":""Return To Invoice"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Final_Return_To_Invoice_Cover_Premium""},{""id"":""403195af-6929-482c-8ee5-cd874bf99c1b"",""name"":""Return To Invoice"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Final_Return_To_Invoice_Cover_Premium""},{""id"":""14167dd3-748a-4473-89f7-437e91e05388"",""name"":""Loss of Personal Belongings"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Loss_of_Personal_Belongings""},{""id"":""744ede6a-ecc2-4770-a707-58fb32fd8ad5"",""name"":""Loss of Personal Belongings"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Loss_of_Personal_Belongings""},{""id"":""aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6"",""name"":""Tyre"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Tyre_Protection""},{""id"":""7f29b2ef-6143-41b8-a6df-94f1848fa091"",""name"":""Tyre"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Tyre_Protection""},{""id"":""a4d470f9-bb28-4a28-a6e6-2656fb5305e7"",""name"":""RIM Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RIM_Protector""},{""id"":""8d8c41ba-5429-491f-802c-7f3ffde76784"",""name"":""RIM Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RIM_Protector""},{""id"":""b4521f84-8ee1-4c36-9f2f-8bcc07c9de09"",""name"":""NCB Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.NCB_Protection_Cover""},{""id"":""379c988e-bba0-45e1-aa39-d4b2ac7e1376"",""name"":""NCB Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.NCB_Protection_Cover""},{""id"":""c0bea10a-341a-4d5f-8cc0-c7da52947d4d"",""name"":""Towing Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Towing_Cover""},{""id"":""f08b3fe3-102c-4e42-ad4b-0c95b85f45ea"",""name"":""Towing Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Towing_Cover""},{""id"":""27aa3c68-e153-420f-bc65-78c258829b64"",""name"":""Standalone RSA"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Standalone RSA""},{""id"":""7b9ff1f3-1b79-4bb9-8744-099c1571570d"",""name"":""Standalone RSA"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Standalone RSA""},{""id"":""1a03baac-6c76-43bf-aa8a-712a4cc5af6c"",""name"":""Accidental Hospitalization"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Accidental Hospitalization""},{""id"":""cf156632-a319-4d71-9186-64847260b2f6"",""name"":""Accidental Hospitalization"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Accidental Hospitalization""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 f2fe3d4f-8479-4422-9025-b42fcc772547,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,addons,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""COMPUTED_FIELD"",
   ""formula"": ""buildAddonsArray"",
@@ -12560,7 +12836,7 @@ f2fe3d4f-8479-4422-9025-b42fcc772547,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283f
             ""then"": {
               ""sourceType"": ""ARRAY_FILTER"",
               ""arrayPath"": ""GetQuotResult.CoverDtlList"",
-              ""filters"": { ""CoverDesc"": ""Battery Guard - 1 Year - OD"" },
+              ""filters"": { ""CoverDesc"": ""Emergency Transportation & Hotel Expense - 1 Year - OD"" },
               ""returnField"": ""Premium"",
               ""transformFn"": { ""type"": ""round"", ""decimals"": 0 }
             }
@@ -12591,7 +12867,7 @@ f2fe3d4f-8479-4422-9025-b42fcc772547,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283f
             ""then"": {
               ""sourceType"": ""ARRAY_FILTER"",
               ""arrayPath"": ""GetQuotResult.CoverDtlList"",
-              ""filters"": { ""CoverDesc"": ""Battery Guard - 1 Year - OD"" },
+              ""filters"": { ""CoverDesc"": ""Emergency Transportation & Hotel Expense - 1 Year - OD"" },
               ""returnField"": ""Premium"",
               ""transformFn"": { ""type"": ""round"", ""decimals"": 0 }
             }
@@ -12703,8 +12979,8 @@ f2fe3d4f-8479-4422-9025-b42fcc772547,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283f
       }
     },
     {
-      ""id"": ""f08b3fe3-102c-4e42-ad4b-0c95b85f45ea"",
-      ""name"": ""Towing Cover"",
+      ""id"": ""cf156632-a319-4d71-9186-64847260b2f6"",
+      ""name"": ""Accidental Hospitalization"",
       ""resolver"": {
         ""sourceType"": ""CONDITIONAL_LOGIC"",
         ""conditions"": [
@@ -12715,7 +12991,7 @@ f2fe3d4f-8479-4422-9025-b42fcc772547,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283f
             ""then"": {
               ""sourceType"": ""ARRAY_FILTER"",
               ""arrayPath"": ""GetQuotResult.CoverDtlList"",
-              ""filters"": { ""CoverDesc"": ""Towing Cover - 1 Year - OD"" },
+              ""filters"": { ""CoverDesc"": ""Accidental Hospitalization - 1 Year - OD"" },
               ""returnField"": ""Premium"",
               ""transformFn"": { ""type"": ""round"", ""decimals"": 0 }
             }
@@ -12725,9 +13001,144 @@ f2fe3d4f-8479-4422-9025-b42fcc772547,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283f
             ""then"": {
               ""sourceType"": ""ARRAY_FILTER"",
               ""arrayPath"": ""GetQuotResult.CoverDtlList"",
-              ""filters"": { ""CoverDesc"": ""Towing Cover - OD"" },
+              ""filters"": { ""CoverDesc"": ""Accidental Hospitalization - OD"" },
               ""returnField"": ""Premium"",
               ""transformFn"": { ""type"": ""round"", ""decimals"": 0 }
+            }
+          }
+        ]
+      }
+    },
+    {
+      ""id"": ""1a03baac-6c76-43bf-aa8a-712a4cc5af6c"",
+      ""name"": ""Accidental Hospitalization"",
+      ""resolver"": {
+        ""sourceType"": ""CONDITIONAL_LOGIC"",
+        ""conditions"": [
+          {
+            ""when"": ""EQUALS"",
+            ""field"": ""businessKeyName"",
+            ""equals"": ""New Business"",
+            ""then"": {
+              ""sourceType"": ""ARRAY_FILTER"",
+              ""arrayPath"": ""GetQuotResult.CoverDtlList"",
+              ""filters"": { ""CoverDesc"": ""Accidental Hospitalization - 1 Year - OD"" },
+              ""returnField"": ""Premium"",
+              ""transformFn"": { ""type"": ""round"", ""decimals"": 0 }
+            }
+          },
+          {
+            ""when"": ""DEFAULT"",
+            ""then"": {
+              ""sourceType"": ""ARRAY_FILTER"",
+              ""arrayPath"": ""GetQuotResult.CoverDtlList"",
+              ""filters"": { ""CoverDesc"": ""Accidental Hospitalization - OD"" },
+              ""returnField"": ""Premium"",
+              ""transformFn"": { ""type"": ""round"", ""decimals"": 0 }
+            }
+          }
+        ]
+      }
+    },
+    {
+      ""id"": ""27aa3c68-e153-420f-bc65-78c258829b64"",
+      ""name"": ""Standalone RSA"",
+      ""resolver"": {
+        ""sourceType"": ""CONDITIONAL_LOGIC"",
+        ""conditions"": [
+          {
+            ""when"": ""EQUALS"",
+            ""field"": ""businessKeyName"",
+            ""equals"": ""New Business"",
+            ""then"": {
+              ""sourceType"": ""ARRAY_FILTER"",
+              ""arrayPath"": ""GetQuotResult.CoverDtlList"",
+              ""filters"": { ""CoverDesc"": ""Standalone RSA - 1 Year - OD"" },
+              ""returnField"": ""Premium"",
+              ""transformFn"": { ""type"": ""round"", ""decimals"": 0 }
+            }
+          },
+          {
+            ""when"": ""DEFAULT"",
+            ""then"": {
+              ""sourceType"": ""ARRAY_FILTER"",
+              ""arrayPath"": ""GetQuotResult.CoverDtlList"",
+              ""filters"": { ""CoverDesc"": ""Standalone RSA - OD"" },
+              ""returnField"": ""Premium"",
+              ""transformFn"": { ""type"": ""round"", ""decimals"": 0 }
+            }
+          }
+        ]
+      }
+    },
+    {
+      ""id"": ""7b9ff1f3-1b79-4bb9-8744-099c1571570d"",
+      ""name"": ""Standalone RSA"",
+      ""resolver"": {
+        ""sourceType"": ""CONDITIONAL_LOGIC"",
+        ""conditions"": [
+          {
+            ""when"": ""EQUALS"",
+            ""field"": ""businessKeyName"",
+            ""equals"": ""New Business"",
+            ""then"": {
+              ""sourceType"": ""ARRAY_FILTER"",
+              ""arrayPath"": ""GetQuotResult.CoverDtlList"",
+              ""filters"": { ""CoverDesc"": ""Standalone RSA - 1 Year - OD"" },
+              ""returnField"": ""Premium"",
+              ""transformFn"": { ""type"": ""round"", ""decimals"": 0 }
+            }
+          },
+          {
+            ""when"": ""DEFAULT"",
+            ""then"": {
+              ""sourceType"": ""ARRAY_FILTER"",
+              ""arrayPath"": ""GetQuotResult.CoverDtlList"",
+              ""filters"": { ""CoverDesc"": ""Standalone RSA - OD"" },
+              ""returnField"": ""Premium"",
+              ""transformFn"": { ""type"": ""round"", ""decimals"": 0 }
+            }
+          }
+        ]
+      }
+    },
+    {
+      ""name"": ""Compulsory Personal Accident"",
+      ""resolver"": {
+        ""sourceType"": ""CONDITIONAL_LOGIC"",
+        ""conditions"": [
+          {
+            ""when"": ""EQUALS"",
+            ""field"": ""businessKeyName"",
+            ""equals"": ""New Business"",
+            ""then"": {
+              ""sourceType"": ""ARRAY_FILTER"",
+              ""arrayPath"": ""GetQuotResult.CoverDtlList"",
+              ""filters"": { ""CoverDesc"": ""GR36A-PA FOR OWNER DRIVER - 1 Year - TP"" },
+              ""returnField"": ""Premium"",
+              ""transformFn"": { ""type"": ""number"" }
+            }
+          },
+          {
+            ""when"": ""EQUALS"",
+            ""field"": ""businessKeyName"",
+            ""equals"": ""Roll Over"",
+            ""then"": {
+              ""sourceType"": ""ARRAY_FILTER"",
+              ""arrayPath"": ""GetQuotResult.CoverDtlList"",
+              ""filters"": { ""CoverDesc"": ""GR36A-PA FOR OWNER DRIVER - TP"" },
+              ""returnField"": ""Premium"",
+              ""transformFn"": { ""type"": ""number"" }
+            }
+          },
+          {
+            ""when"": ""DEFAULT"",
+            ""then"": {
+              ""sourceType"": ""ARRAY_FILTER"",
+              ""arrayPath"": ""GetQuotResult.CoverDtlList"",
+              ""filters"": { ""CoverDesc"": ""GR36A-PA FOR OWNER DRIVER - TP"" },
+              ""returnField"": ""Premium"",
+              ""transformFn"": { ""type"": ""number"" }
             }
           }
         ]
@@ -12735,7 +13146,7 @@ f2fe3d4f-8479-4422-9025-b42fcc772547,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283f
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-bd6ff5e7-5e46-4a85-abc4-c20c7b03723e,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,addons,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""COMPUTED_FIELD"",""formula"":""buildAddonsArray"",""addonFields"":[{""id"":""fbbb186b-60d5-4348-a744-1abb5af3e076"",""name"":""Zero Depreciation"",""sourcePath"":""contract.coverages.addons.partsDepreciation.netPremium""},{""id"":""21532902-4047-4c6c-aee0-4650566ab822"",""name"":""Zero Depreciation"",""sourcePath"":""contract.coverages.addons.partsDepreciation.netPremium""},{""id"":""7c2088a4-899a-4632-b0ce-7a4bab1ba1c9"",""name"":""RoadSide Assistance"",""sourcePath"":""contract.coverages.addons.roadSideAssistance.netPremium""},{""id"":""4a770ae2-ac63-49cf-ac98-40187ed28c9d"",""name"":""RoadSide Assistance"",""sourcePath"":""contract.coverages.addons.roadSideAssistance.netPremium""},{""id"":""67ab28e6-97c5-42c2-912c-23eb7a349388"",""name"":""Engine Protector"",""sourcePath"":""contract.coverages.addons.engineProtection.netPremium""},{""id"":""495d17ad-17fc-4fbe-8280-e6997bdb49e0"",""name"":""Engine Protector"",""sourcePath"":""contract.coverages.addons.engineProtection.netPremium""},{""id"":""aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6"",""name"":""Tyre"",""sourcePath"":""contract.coverages.addons.tyreProtection.netPremium""},{""id"":""7f29b2ef-6143-41b8-a6df-94f1848fa091"",""name"":""Tyre"",""sourcePath"":""contract.coverages.addons.tyreProtection.netPremium""},{""id"":""a4d470f9-bb28-4a28-a6e6-2656fb5305e7"",""name"":""RIM Protector"",""sourcePath"":""contract.coverages.addons.rimProtection.netPremium""},{""id"":""8d8c41ba-5429-491f-802c-7f3ffde76784"",""name"":""RIM Protector"",""sourcePath"":""contract.coverages.addons.rimProtection.netPremium""},{""id"":""d3c324cc-909a-40cc-b41c-c9b1d25c31f6"",""name"":""Return To Invoice"",""sourcePath"":""contract.coverages.addons.returnToInvoice.netPremium""},{""id"":""403195af-6929-482c-8ee5-cd874bf99c1b"",""name"":""Return To Invoice"",""sourcePath"":""contract.coverages.addons.returnToInvoice.netPremium""},{""id"":""7db0a527-7e6a-4a05-87c6-b36383169ec7"",""name"":""Consumable Cover"",""sourcePath"":""contract.coverages.addons.consumables.netPremium""},{""id"":""4100418c-03fb-48b3-922c-50f67a71d9b5"",""name"":""Consumable Cover"",""sourcePath"":""contract.coverages.addons.consumables.netPremium""},{""id"":""9da02772-55cd-4ca9-8dd2-c0cb63db8b00"",""name"":""Key Replacement"",""sourcePath"":""contract.coverages.addons.keyAndLockProtect.netPremium""},{""id"":""2061ed22-e4a3-44a2-b79b-0cc33e72c354"",""name"":""Key Replacement"",""sourcePath"":""contract.coverages.addons.keyAndLockProtect.netPremium""},{""id"":""14167dd3-748a-4473-89f7-437e91e05388"",""name"":""Loss of Personal Belongings"",""sourcePath"":""contract.coverages.addons.personalBelonging.netPremium""},{""id"":""744ede6a-ecc2-4770-a707-58fb32fd8ad5"",""name"":""Loss of Personal Belongings"",""sourcePath"":""contract.coverages.addons.personalBelonging.netPremium""},{""id"":""b4521f84-8ee1-4c36-9f2f-8bcc07c9de09"",""name"":""NCB Protector"",""sourcePath"":""contract.coverages.addons.ncbProtector.netPremium""},{""id"":""379c988e-bba0-45e1-aa39-d4b2ac7e1376"",""name"":""NCB Protector"",""sourcePath"":""contract.coverages.addons.ncbProtector.netPremium""},{""id"":""c0bea10a-341a-4d5f-8cc0-c7da52947d4d"",""name"":""Towing Cover"",""sourcePath"":""contract.coverages.addons.towingCover.netPremium""},{""id"":""f08b3fe3-102c-4e42-ad4b-0c95b85f45ea"",""name"":""Towing Cover"",""sourcePath"":""contract.coverages.addons.towingCover.netPremium""},{""id"":""01180ba3-01da-4c23-813b-d18112b49303"",""name"":""Daily Cash Allowance"",""sourcePath"":""contract.coverages.addons.dailyAllowance.netPremium""},{""id"":""b703419c-4d74-429c-9a14-a847b7d2820d"",""name"":""Daily Cash Allowance"",""sourcePath"":""contract.coverages.addons.dailyAllowance.netPremium""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+bd6ff5e7-5e46-4a85-abc4-c20c7b03723e,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,addons,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""COMPUTED_FIELD"",""formula"":""buildAddonsArray"",""addonFields"":[{""id"":""fbbb186b-60d5-4348-a744-1abb5af3e076"",""name"":""Zero Depreciation"",""sourcePath"":""contract.coverages.addons.partsDepreciation.netPremium""},{""id"":""21532902-4047-4c6c-aee0-4650566ab822"",""name"":""Zero Depreciation"",""sourcePath"":""contract.coverages.addons.partsDepreciation.netPremium""},{""id"":""7c2088a4-899a-4632-b0ce-7a4bab1ba1c9"",""name"":""RoadSide Assistance"",""sourcePath"":""contract.coverages.addons.roadSideAssistance.netPremium""},{""id"":""4a770ae2-ac63-49cf-ac98-40187ed28c9d"",""name"":""RoadSide Assistance"",""sourcePath"":""contract.coverages.addons.roadSideAssistance.netPremium""},{""id"":""67ab28e6-97c5-42c2-912c-23eb7a349388"",""name"":""Engine Protector"",""sourcePath"":""contract.coverages.addons.engineProtection.netPremium""},{""id"":""495d17ad-17fc-4fbe-8280-e6997bdb49e0"",""name"":""Engine Protector"",""sourcePath"":""contract.coverages.addons.engineProtection.netPremium""},{""id"":""aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6"",""name"":""Tyre"",""sourcePath"":""contract.coverages.addons.tyreProtection.netPremium""},{""id"":""7f29b2ef-6143-41b8-a6df-94f1848fa091"",""name"":""Tyre"",""sourcePath"":""contract.coverages.addons.tyreProtection.netPremium""},{""id"":""a4d470f9-bb28-4a28-a6e6-2656fb5305e7"",""name"":""RIM Protector"",""sourcePath"":""contract.coverages.addons.rimProtection.netPremium""},{""id"":""8d8c41ba-5429-491f-802c-7f3ffde76784"",""name"":""RIM Protector"",""sourcePath"":""contract.coverages.addons.rimProtection.netPremium""},{""id"":""d3c324cc-909a-40cc-b41c-c9b1d25c31f6"",""name"":""Return To Invoice"",""sourcePath"":""contract.coverages.addons.returnToInvoice.netPremium""},{""id"":""403195af-6929-482c-8ee5-cd874bf99c1b"",""name"":""Return To Invoice"",""sourcePath"":""contract.coverages.addons.returnToInvoice.netPremium""},{""id"":""7db0a527-7e6a-4a05-87c6-b36383169ec7"",""name"":""Consumable Cover"",""sourcePath"":""contract.coverages.addons.consumables.netPremium""},{""id"":""4100418c-03fb-48b3-922c-50f67a71d9b5"",""name"":""Consumable Cover"",""sourcePath"":""contract.coverages.addons.consumables.netPremium""},{""id"":""9da02772-55cd-4ca9-8dd2-c0cb63db8b00"",""name"":""Key Replacement"",""sourcePath"":""contract.coverages.addons.keyAndLockProtect.netPremium""},{""id"":""2061ed22-e4a3-44a2-b79b-0cc33e72c354"",""name"":""Key Replacement"",""sourcePath"":""contract.coverages.addons.keyAndLockProtect.netPremium""},{""id"":""14167dd3-748a-4473-89f7-437e91e05388"",""name"":""Loss of Personal Belongings"",""sourcePath"":""contract.coverages.addons.personalBelonging.netPremium""},{""id"":""744ede6a-ecc2-4770-a707-58fb32fd8ad5"",""name"":""Loss of Personal Belongings"",""sourcePath"":""contract.coverages.addons.personalBelonging.netPremium""},{""id"":""b4521f84-8ee1-4c36-9f2f-8bcc07c9de09"",""name"":""NCB Protector"",""sourcePath"":""contract.coverages.addons.ncbProtector.netPremium""},{""id"":""379c988e-bba0-45e1-aa39-d4b2ac7e1376"",""name"":""NCB Protector"",""sourcePath"":""contract.coverages.addons.ncbProtector.netPremium""},{""id"":""c0bea10a-341a-4d5f-8cc0-c7da52947d4d"",""name"":""Towing Cover"",""sourcePath"":""contract.coverages.addons.towingCover.netPremium""},{""id"":""f08b3fe3-102c-4e42-ad4b-0c95b85f45ea"",""name"":""Towing Cover"",""sourcePath"":""contract.coverages.addons.towingCover.netPremium""},{""id"":""01180ba3-01da-4c23-813b-d18112b49303"",""name"":""Daily Cash Allowance"",""sourcePath"":""contract.coverages.addons.dailyAllowance.netPremium""},{""id"":""b703419c-4d74-429c-9a14-a847b7d2820d"",""name"":""Daily Cash Allowance"",""sourcePath"":""contract.coverages.addons.dailyAllowance.netPremium""},{""id"":""27aa3c68-e153-420f-bc65-78c258829b64"",""name"":""Standalone RSA"",""sourcePath"":""contract.coverages.addons.Standalone RSA.netPremium""},{""id"":""7b9ff1f3-1b79-4bb9-8744-099c1571570d"",""name"":""Standalone RSA"",""sourcePath"":""contract.coverages.addons.Standalone RSA.netPremium""},{""id"":""cf156632-a319-4d71-9186-64847260b2f6"",""name"":""Accidental Hospitalization"",""sourcePath"":""contract.coverages.addons.Accidental Hospitalization.netPremium""},{""id"":""1a03baac-6c76-43bf-aa8a-712a4cc5af6c"",""name"":""Accidental Hospitalization"",""sourcePath"":""contract.coverages.addons.Accidental Hospitalization.netPremium""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 0de2e4cf-da9a-43b6-9719-3c2f8a43a5d8,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,addons,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""COMPUTED_FIELD"",
   ""formula"": ""buildAddonsArray"",
@@ -12753,12 +13164,28 @@ bd6ff5e7-5e46-4a85-abc4-c20c7b03723e,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
     {
       ""id"": ""aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6"",
       ""name"": ""Tyre"",
-      ""status"": null
+      ""status"": ""Zero Depreciation + RoadSide Assistance + Loss of Personal Belongings + Key Replacement + Consumable + Tyre"",
+      ""resolver"": {
+        ""sourceType"": ""ARRAY_FILTER"",
+        ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
+        ""filters"": { ""Code"": ""ZDCNT"" },
+        ""returnField"": ""BOValue"",
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
+        ""default"": 0
+      }
     },
     {
       ""id"": ""b4521f84-8ee1-4c36-9f2f-8bcc07c9de09"",
       ""name"": ""NCB Protector"",
-      ""status"": null
+      ""status"": ""NCB Protector"",
+      ""resolver"": {
+        ""sourceType"": ""ARRAY_FILTER"",
+        ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
+        ""filters"": { ""Code"": ""STNCB"" },
+        ""returnField"": ""BOValue"",
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
+        ""default"": 0
+      }
     },
     {
       ""id"": ""a4d470f9-bb28-4a28-a6e6-2656fb5305e7"",
@@ -12768,12 +13195,28 @@ bd6ff5e7-5e46-4a85-abc4-c20c7b03723e,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
     {
       ""id"": ""d3c324cc-909a-40cc-b41c-c9b1d25c31f6"",
       ""name"": ""Return To Invoice"",
-      ""status"": null
+      ""status"": ""Zero Depreciation + RoadSide Assistance + Loss of Personal Belongings + Key Replacement + Consumable + Engine Protector + Tyre + Return To Invoice"",
+      ""resolver"": {
+        ""sourceType"": ""ARRAY_FILTER"",
+        ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
+        ""filters"": { ""Code"": ""ZCETR"" },
+        ""returnField"": ""BOValue"",
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
+        ""default"": 0
+      }
     },
     {
       ""id"": ""744ede6a-ecc2-4770-a707-58fb32fd8ad5"",
       ""name"": ""Loss of Personal Belongings"",
-      ""status"": null
+      ""status"": ""Zero Depreciation + RoadSide Assistance + Loss of Personal Belongings + Key Replacement"",
+      ""resolver"": {
+        ""sourceType"": ""ARRAY_FILTER"",
+        ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
+        ""filters"": { ""Code"": ""STZDP"" },
+        ""returnField"": ""BOValue"",
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
+        ""default"": 0
+      }
     },
     {
       ""id"": ""fbbb186b-60d5-4348-a744-1abb5af3e076"",
@@ -12782,110 +13225,119 @@ bd6ff5e7-5e46-4a85-abc4-c20c7b03723e,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
       ""resolver"": {
         ""sourceType"": ""ARRAY_FILTER"",
         ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
-        ""filters"": {
-          ""Code"": ""STZDP""
-        },
+        ""filters"": { ""Code"": ""STZDP"" },
         ""returnField"": ""BOValue"",
-        ""transformFn"": {
-          ""type"": ""round"",
-          ""decimals"": 0
-        },
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
         ""default"": 0
       }
     },
     {
       ""id"": ""67ab28e6-97c5-42c2-912c-23eb7a349388"",
       ""name"": ""Engine Protector"",
-      ""status"": ""Zero Depreciation + Engine Protector + Consumable Cover"",
+      ""status"": ""Zero Depreciation + RoadSide Assistance + Loss of Personal Belongings + Key Replacement + Consumable Cover + Engine Protector"",
       ""resolver"": {
         ""sourceType"": ""ARRAY_FILTER"",
         ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
-        ""filters"": {
-          ""Code"": ""ZDCNE""
-        },
+        ""filters"": { ""Code"": ""ZDCNE"" },
         ""returnField"": ""BOValue"",
-        ""transformFn"": {
-          ""type"": ""round"",
-          ""decimals"": 0
-        },
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
         ""default"": 0
       }
     },
     {
       ""id"": ""01180ba3-01da-4c23-813b-d18112b49303"",
       ""name"": ""Daily Cash Allowance"",
-      ""status"": ""Inconvenience Allowance"",
+      ""status"": ""Daily Cash Allowance"",
       ""resolver"": {
         ""sourceType"": ""ARRAY_FILTER"",
         ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
-        ""filters"": {
-          ""Code"": ""STINC""
-        },
+        ""filters"": { ""Code"": ""STINC"" },
         ""returnField"": ""BOValue"",
-        ""transformFn"": {
-          ""type"": ""round"",
-          ""decimals"": 0
-        },
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
         ""default"": 0
       }
     },
     {
       ""id"": ""7c2088a4-899a-4632-b0ce-7a4bab1ba1c9"",
       ""name"": ""RoadSide Assistance"",
-      ""status"": ""RoadSide Assistance"",
+      ""status"": ""Road Side Assistance"",
       ""resolver"": {
         ""sourceType"": ""ARRAY_FILTER"",
         ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
-        ""filters"": {
-          ""Code"": ""STRSA""
-        },
+        ""filters"": { ""Code"": ""STRSA"" },
         ""returnField"": ""BOValue"",
-        ""transformFn"": {
-          ""type"": ""round"",
-          ""decimals"": 0
-        },
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
         ""default"": 0
       }
     },
     {
       ""id"": ""9da02772-55cd-4ca9-8dd2-c0cb63db8b00"",
       ""name"": ""Key Replacement"",
+      ""status"": ""Zero Depreciation + RoadSide Assistance + Loss of Personal Belongings + Key Replacement"",
       ""resolver"": {
         ""sourceType"": ""ARRAY_FILTER"",
         ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
-        ""filters"": {
-          ""Code"": ""KEYREP""
-        },
+        ""filters"": { ""Code"": ""KEYREP"" },
         ""returnField"": ""BOValue"",
-        ""transformFn"": {
-          ""type"": ""round"",
-          ""decimals"": 0
-        },
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
         ""default"": 0
       }
     },
     {
       ""id"": ""7db0a527-7e6a-4a05-87c6-b36383169ec7"",
       ""name"": ""Consumable Cover"",
-      ""status"": ""Zero Depreciation + Consumable Cover"",
+      ""status"": ""Zero Depreciation + RoadSide Assistance + Loss of Personal Belongings + Key Replacement + Consumable Cover"",
       ""resolver"": {
         ""sourceType"": ""ARRAY_FILTER"",
         ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
-        ""filters"": {
-          ""Code"": ""ZDCNS""
-        },
+        ""filters"": { ""Code"": ""ZDCNS"" },
         ""returnField"": ""BOValue"",
-        ""transformFn"": {
-          ""type"": ""round"",
-          ""decimals"": 0
-        },
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
+        ""default"": 0
+      }
+    },
+    {
+      ""id"": ""cf156632-a319-4d71-9186-64847260b2f6"",
+      ""name"": ""Accidental Hospitalization"",
+      ""status"": null
+    },
+    {
+      ""id"": ""7b9ff1f3-1b79-4bb9-8744-099c1571570d"",
+      ""name"": ""Standalone RSA"",
+      ""status"": null
+    },
+    {
+      ""name"": ""Compulsory Personal Accident"",
+      ""status"": ""Compulsory Personal Accident"",
+      ""resolver"": {
+        ""sourceType"": ""ARRAY_FILTER"",
+        ""arrayPath"": ""GetQuoteResult.Root.Policy.NewDataSet.Table1"",
+        ""filters"": { ""Code"": ""CPA"" },
+        ""returnField"": ""BOValue"",
+        ""transformFn"": { ""type"": ""round"", ""decimals"": 0 },
         ""default"": 0
       }
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-dc0b13b2-205d-4c9b-8fff-b118b2d29215,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,addons,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""COMPUTED_FIELD"",""formula"":""buildAddonsArray"",""addonFields"":[{""id"":""fbbb186b-60d5-4348-a744-1abb5af3e076"",""name"":""Zero Depreciation"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Nil Depreciation""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""21532902-4047-4c6c-aee0-4650566ab822"",""name"":""Zero Depreciation"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Nil Depreciation""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""67ab28e6-97c5-42c2-912c-23eb7a349388"",""name"":""Engine Protector"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Engine Protector""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""495d17ad-17fc-4fbe-8280-e6997bdb49e0"",""name"":""Engine Protector"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Engine Protector""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""01180ba3-01da-4c23-813b-d18112b49303"",""name"":""Daily Cash Allowance"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Daily Allowance Benefit""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""b703419c-4d74-429c-9a14-a847b7d2820d"",""name"":""Daily Cash Allowance"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Daily Allowance Benefit""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""7c2088a4-899a-4632-b0ce-7a4bab1ba1c9"",""name"":""RoadSide Assistance"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""RoadSide Assistance""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""4a770ae2-ac63-49cf-ac98-40187ed28c9d"",""name"":""RoadSide Assistance"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""RoadSide Assistance""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""9da02772-55cd-4ca9-8dd2-c0cb63db8b00"",""name"":""Key Replacement"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Key Protect cover""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""2061ed22-e4a3-44a2-b79b-0cc33e72c354"",""name"":""Key Replacement"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Key Protect cover""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""7db0a527-7e6a-4a05-87c6-b36383169ec7"",""name"":""Consumable Cover"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Consumable Expenses""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""4100418c-03fb-48b3-922c-50f67a71d9b5"",""name"":""Consumable Cover"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Consumable Expenses""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""a8a2b9a9-ded6-4bbf-829c-7d74a4098df7"",""name"":""Battery Guard"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Daily Allowance Benefit Plus""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""b43bdd74-1dd9-4be7-9250-835a3588f3e3"",""name"":""Battery Guard"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Daily Allowance Benefit Plus""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6"",""name"":""Tyre"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Tyre Protector""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""7f29b2ef-6143-41b8-a6df-94f1848fa091"",""name"":""Tyre"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Tyre Protector""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""d3c324cc-909a-40cc-b41c-c9b1d25c31f6"",""name"":""Return To Invoice"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Return to Invoice""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""403195af-6929-482c-8ee5-cd874bf99c1b"",""name"":""Return To Invoice"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Return to Invoice""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""14167dd3-748a-4473-89f7-437e91e05388"",""name"":""Loss of Personal Belongings"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Loss of Personal Belongings""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""744ede6a-ecc2-4770-a707-58fb32fd8ad5"",""name"":""Loss of Personal Belongings"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Loss of Personal Belongings""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""b4521f84-8ee1-4c36-9f2f-8bcc07c9de09"",""name"":""NCB Protector"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""NCB Retention Cover""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""379c988e-bba0-45e1-aa39-d4b2ac7e1376"",""name"":""NCB Protector"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""NCB Retention Cover""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""a4d470f9-bb28-4a28-a6e6-2656fb5305e7"",""name"":""RIM Protector"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""RIM Protector""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""8d8c41ba-5429-491f-802c-7f3ffde76784"",""name"":""RIM Protector"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""RIM Protector""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""c0bea10a-341a-4d5f-8cc0-c7da52947d4d"",""name"":""Towing cover"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Towing cover""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""f08b3fe3-102c-4e42-ad4b-0c95b85f45ea"",""name"":""Towing cover"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Towing cover""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-cb811a40-f996-4eea-98ee-fd7bde639128,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,coverages,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""COMPUTED_FIELD"",""formula"":""buildAddonsArray"",""addonFields"":[{""id"":""5e4b7f34-3660-4d37-a94d-011c3a47b819"",""name"":""Electrical Accessories"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR41-Cover For Electrical and Electronic Accessories - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR41-Cover For Electrical and Electronic Accessories - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR41-Cover For Electrical and Electronic Accessories - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""926a9ade-0f17-41dc-91c0-991de9564daa"",""name"":""Electrical Accessories"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR41-Cover For Electrical and Electronic Accessories - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR41-Cover For Electrical and Electronic Accessories - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""248c8b71-9d4a-4bc8-9187-4c52d15e4994"",""name"":""Non Electrical Accessories"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Cover For Non Electrical Accessories - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Cover For Non Electrical Accessories - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""541a98ea-1773-4509-a09e-108bdd39fd1e"",""name"":""Non Electrical Accessories"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Cover For Non Electrical Accessories - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Cover For Non Electrical Accessories - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""61986aea-99f9-4ce0-903c-38a11de0c108"",""name"":""Unnamed Passenger Cover"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""2a07aec6-258f-4a54-b713-45a0a2ac0199"",""name"":""Unnamed Passenger Cover"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""7028e1e0-60c3-46c2-8d7e-4f3b300b332d"",""name"":""PA for Paid Driver"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""294e1b67-12f1-4332-80bb-a4d4446af458"",""name"":""PA for Paid Driver"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""471b545e-2d42-4325-bb8c-9a00f4db661a"",""name"":""Legal Liability To Employee"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""8a5f5f42-fe47-4ccc-8697-1319fcc201f1"",""name"":""Legal Liability To Employee"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""ca8ec081-1699-42c7-9f80-8840631f152e"",""name"":""Legal Liability Coverages For Paid Driver"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""f841cf1e-9eca-49a7-8e45-30181253d5c5"",""name"":""Legal Liability Coverages For Paid Driver"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""d253e493-08c8-415f-b59a-2847b0e86c32"",""name"":""Fiber Fuel Tank"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""db84d8cd-31dc-4d45-b2d3-dd6d5be3af91"",""name"":""Fiber Fuel Tank"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""f79d4926-80eb-47ab-b9ff-1c9069e60155"",""name"":""External LPG Kit"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""8fed613a-4c15-4e22-b96a-d43d42694613"",""name"":""External LPG Kit"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""5d20b001-d248-49ac-830c-d318a65a76b2"",""name"":""Geographical Extension"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""bc76bb4a-530d-4b64-b5e9-ef37d7eff537"",""name"":""Geographical Extension"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""0dd736fb-2de2-46a5-8c23-9984b6ff56f6"",""name"":""External CNG Kit"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""6e0979b5-1532-415b-baf3-f1aa36ed9aed"",""name"":""External CNG Kit"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+dc0b13b2-205d-4c9b-8fff-b118b2d29215,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,addons,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""COMPUTED_FIELD"",""formula"":""buildAddonsArray"",""addonFields"":[{""id"":""fbbb186b-60d5-4348-a744-1abb5af3e076"",""name"":""Zero Depreciation"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Nil Depreciation""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""21532902-4047-4c6c-aee0-4650566ab822"",""name"":""Zero Depreciation"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Nil Depreciation""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""67ab28e6-97c5-42c2-912c-23eb7a349388"",""name"":""Engine Protector"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Engine Protector""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""495d17ad-17fc-4fbe-8280-e6997bdb49e0"",""name"":""Engine Protector"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Engine Protector""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""01180ba3-01da-4c23-813b-d18112b49303"",""name"":""Daily Cash Allowance"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Daily Allowance Benefit""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""b703419c-4d74-429c-9a14-a847b7d2820d"",""name"":""Daily Cash Allowance"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Daily Allowance Benefit""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""7c2088a4-899a-4632-b0ce-7a4bab1ba1c9"",""name"":""RoadSide Assistance"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""RoadSide Assistance""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""4a770ae2-ac63-49cf-ac98-40187ed28c9d"",""name"":""RoadSide Assistance"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""RoadSide Assistance""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""9da02772-55cd-4ca9-8dd2-c0cb63db8b00"",""name"":""Key Replacement"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Key Protect cover""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""2061ed22-e4a3-44a2-b79b-0cc33e72c354"",""name"":""Key Replacement"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Key Protect cover""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""7db0a527-7e6a-4a05-87c6-b36383169ec7"",""name"":""Consumable Cover"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Consumable Expenses""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""4100418c-03fb-48b3-922c-50f67a71d9b5"",""name"":""Consumable Cover"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Consumable Expenses""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""a8a2b9a9-ded6-4bbf-829c-7d74a4098df7"",""name"":""Battery Guard"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Daily Allowance Benefit Plus""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""b43bdd74-1dd9-4be7-9250-835a3588f3e3"",""name"":""Battery Guard"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Daily Allowance Benefit Plus""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6"",""name"":""Tyre"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Tyre Protector""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""7f29b2ef-6143-41b8-a6df-94f1848fa091"",""name"":""Tyre"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Tyre Protector""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""d3c324cc-909a-40cc-b41c-c9b1d25c31f6"",""name"":""Return To Invoice"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Return to Invoice""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""403195af-6929-482c-8ee5-cd874bf99c1b"",""name"":""Return To Invoice"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Return to Invoice""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""14167dd3-748a-4473-89f7-437e91e05388"",""name"":""Loss of Personal Belongings"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Loss of Personal Belongings""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""744ede6a-ecc2-4770-a707-58fb32fd8ad5"",""name"":""Loss of Personal Belongings"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Loss of Personal Belongings""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""b4521f84-8ee1-4c36-9f2f-8bcc07c9de09"",""name"":""NCB Protector"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""NCB Retention Cover""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""379c988e-bba0-45e1-aa39-d4b2ac7e1376"",""name"":""NCB Protector"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""NCB Retention Cover""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""a4d470f9-bb28-4a28-a6e6-2656fb5305e7"",""name"":""RIM Protector"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""RIM Protector""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""8d8c41ba-5429-491f-802c-7f3ffde76784"",""name"":""RIM Protector"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""RIM Protector""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""c0bea10a-341a-4d5f-8cc0-c7da52947d4d"",""name"":""Towing cover"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Towing cover""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""f08b3fe3-102c-4e42-ad4b-0c95b85f45ea"",""name"":""Towing cover"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Towing cover""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""7b9ff1f3-1b79-4bb9-8744-099c1571570d"",""name"":""Standalone RSA,Standalone RSA"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Standalone RSA,Standalone RSA""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""27aa3c68-e153-420f-bc65-78c258829b64"",""name"":""Standalone RSA,Standalone RSA"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Standalone RSA,Standalone RSA""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""7b9ff1f3-1b79-4bb9-8744-099c1571570d"",""name"":""Standalone RSA,Standalone RSA"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Standalone RSA,Standalone RSA""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""1a03baac-6c76-43bf-aa8a-712a4cc5af6c"",""name"":""Accidental Hospitalization,Accidental Hospitalization"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Accidental Hospitalization,Accidental Hospitalization""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{""id"":""cf156632-a319-4d71-9186-64847260b2f6"",""name"":""Accidental Hospitalization,Accidental Hospitalization"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Accidental Hospitalization,Accidental Hospitalization""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0}}},{
+      ""name"": ""Compulsory Personal Accident"",
+      ""status"": ""Compulsory Personal Accident"",
+      ""resolver"": {
+        ""sourceType"": ""ARRAY_FILTER"",
+  ""arrayPath"": ""MotorPolicy.lstPricingResponse"",
+  ""filters"": {
+    ""CoverID"": 24
+  },
+  ""returnField"": ""Premium"",
+  ""default"": 0,
+  ""transformFn"": {
+    ""type"": ""currency_to_number"",
+    ""decimals"": 0
+  }
+
+    }]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+`,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,coverages,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""COMPUTED_FIELD"",""formula"":""buildAddonsArray"",""addonFields"":[{""id"":""5e4b7f34-3660-4d37-a94d-011c3a47b819"",""name"":""Electrical Accessories"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR41-Cover For Electrical and Electronic Accessories - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR41-Cover For Electrical and Electronic Accessories - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR41-Cover For Electrical and Electronic Accessories - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""926a9ade-0f17-41dc-91c0-991de9564daa"",""name"":""Electrical Accessories"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR41-Cover For Electrical and Electronic Accessories - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR41-Cover For Electrical and Electronic Accessories - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""248c8b71-9d4a-4bc8-9187-4c52d15e4994"",""name"":""Non Electrical Accessories"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Cover For Non Electrical Accessories - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Cover For Non Electrical Accessories - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""541a98ea-1773-4509-a09e-108bdd39fd1e"",""name"":""Non Electrical Accessories"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Cover For Non Electrical Accessories - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Cover For Non Electrical Accessories - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""61986aea-99f9-4ce0-903c-38a11de0c108"",""name"":""Unnamed Passenger Cover"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""2a07aec6-258f-4a54-b713-45a0a2ac0199"",""name"":""Unnamed Passenger Cover"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36B2-PA Cover For Passengers (Un-Named Persons) - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""7028e1e0-60c3-46c2-8d7e-4f3b300b332d"",""name"":""PA for Paid Driver"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""294e1b67-12f1-4332-80bb-a4d4446af458"",""name"":""PA for Paid Driver"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR36A-PA FOR OWNER DRIVER - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""471b545e-2d42-4325-bb8c-9a00f4db661a"",""name"":""Legal Liability To Employee"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""8a5f5f42-fe47-4ccc-8697-1319fcc201f1"",""name"":""Legal Liability To Employee"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability To Employees - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""ca8ec081-1699-42c7-9f80-8840631f152e"",""name"":""Legal Liability Coverages For Paid Driver"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""f841cf1e-9eca-49a7-8e45-30181253d5c5"",""name"":""Legal Liability Coverages For Paid Driver"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Legal Liability Coverages For Paid Driver - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""d253e493-08c8-415f-b59a-2847b0e86c32"",""name"":""Fiber Fuel Tank"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""db84d8cd-31dc-4d45-b2d3-dd6d5be3af91"",""name"":""Fiber Fuel Tank"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""Fiber Fuel Tank - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""f79d4926-80eb-47ab-b9ff-1c9069e60155"",""name"":""External LPG Kit"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""8fed613a-4c15-4e22-b96a-d43d42694613"",""name"":""External LPG Kit"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""5d20b001-d248-49ac-830c-d318a65a76b2"",""name"":""Geographical Extension"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""bc76bb4a-530d-4b64-b5e9-ef37d7eff537"",""name"":""Geographical Extension"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR4-Geographical Extension - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""0dd736fb-2de2-46a5-8c23-9984b6ff56f6"",""name"":""External CNG Kit"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""6e0979b5-1532-415b-baf3-f1aa36ed9aed"",""name"":""External CNG Kit"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 1 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 2 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 3 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 4 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - 5 Year - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""},{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR42-Outbuilt CNG/LPG-Kit-Cover - TP""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 "b594877c-f7d6-4ebd-8d33-fe9612693bf5
 
 ",,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,coverages,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""COMPUTED_FIELD"",""formula"":""buildAddonsArray"",""addonFields"":[{""id"":""5e4b7f34-3660-4d37-a94d-011c3a47b819"",""name"":""Electrical Accessories"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""contract.coverages.accessories.electrical.selection"",""equals"":true,""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""contract.coverages.accessories.electrical.insuredAmount""}},{""when"":""DEFAULT"",""then"":0}]}},{""id"":""926a9ade-0f17-41dc-91c0-991de9564daa"",""name"":""Electrical Accessories"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""contract.coverages.accessories.electrical.selection"",""equals"":true,""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""contract.coverages.accessories.electrical.insuredAmount""}},{""when"":""DEFAULT"",""then"":0}]}},{""id"":""248c8b71-9d4a-4bc8-9187-4c52d15e4994"",""name"":""Non Electrical Accessories"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""contract.coverages.accessories.nonElectrical.selection"",""equals"":true,""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""contract.coverages.accessories.nonElectrical.insuredAmount""}},{""when"":""DEFAULT"",""then"":0}]}},{""id"":""541a98ea-1773-4509-a09e-108bdd39fd1e"",""name"":""Non Electrical Accessories"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""contract.coverages.accessories.nonElectrical.selection"",""equals"":true,""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""contract.coverages.accessories.nonElectrical.insuredAmount""}},{""when"":""DEFAULT"",""then"":0}]}},{""id"":""0dd736fb-2de2-46a5-8c23-9984b6ff56f6"",""name"":""External CNG Kit"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""contract.coverages.accessories.cng.selection"",""equals"":true,""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""contract.coverages.accessories.cng.insuredAmount""}},{""when"":""DEFAULT"",""then"":0}]}},{""id"":""6e0979b5-1532-415b-baf3-f1aa36ed9aed"",""name"":""External CNG Kit"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""contract.coverages.accessories.cng.selection"",""equals"":true,""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""contract.coverages.accessories.cng.insuredAmount""}},{""when"":""DEFAULT"",""then"":0}]}},{""id"":""5d20b001-d248-49ac-830c-d318a65a76b2"",""name"":""Geographical Extension"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""contract.coverages.accessories.geoExt.selection"",""equals"":true,""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""contract.coverages.accessories.geoExt.insuredAmount""}},{""when"":""DEFAULT"",""then"":0}]}},{""id"":""bc76bb4a-530d-4b64-b5e9-ef37d7eff537"",""name"":""Geographical Extension"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""contract.coverages.accessories.geoExt.selection"",""equals"":true,""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""contract.coverages.accessories.geoExt.insuredAmount""}},{""when"":""DEFAULT"",""then"":0}]}},{""id"":""61986aea-99f9-4ce0-903c-38a11de0c108"",""name"":""Unnamed Passenger Cover"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""contract.coverages.legalLiability.unnamedPaxLL.selection"",""equals"":true,""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""contract.coverages.legalLiability.unnamedPaxLL.netPremium""}},{""when"":""DEFAULT"",""then"":0}]}},{""id"":""2a07aec6-258f-4a54-b713-45a0a2ac0199"",""name"":""Unnamed Passenger Cover"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""contract.coverages.legalLiability.unnamedPaxLL.selection"",""equals"":true,""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""contract.coverages.legalLiability.unnamedPaxLL.netPremium""}},{""when"":""DEFAULT"",""then"":0}]}},{""id"":""7028e1e0-60c3-46c2-8d7e-4f3b300b332d"",""name"":""PA for Paid Driver"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""contract.coverages.legalLiability.paidDriverLL.selection"",""equals"":true,""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""contract.coverages.legalLiability.paidDriverLL.netPremium""}},{""when"":""DEFAULT"",""then"":0}]}},{""id"":""294e1b67-12f1-4332-80bb-a4d4446af458"",""name"":""PA for Paid Driver"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""contract.coverages.legalLiability.paidDriverLL.selection"",""equals"":true,""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""contract.coverages.legalLiability.paidDriverLL.netPremium""}},{""when"":""DEFAULT"",""then"":0}]}},{""id"":""471b545e-2d42-4325-bb8c-9a00f4db661a"",""name"":""Legal Liability To Employee"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""contract.coverages.legalLiability.employeesLL.selection"",""equals"":true,""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""contract.coverages.legalLiability.employeesLL.netPremium""}},{""when"":""DEFAULT"",""then"":0}]}},{""id"":""8a5f5f42-fe47-4ccc-8697-1319fcc201f1"",""name"":""Legal Liability To Employee"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""contract.coverages.legalLiability.employeesLL.selection"",""equals"":true,""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""contract.coverages.legalLiability.employeesLL.netPremium""}},{""when"":""DEFAULT"",""then"":0}]}},{""id"":""ca8ec081-1699-42c7-9f80-8840631f152e"",""name"":""Legal Liability Coverages For Paid Driver"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""contract.coverages.legalLiability.paidDriverLL.selection"",""equals"":true,""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""contract.coverages.legalLiability.paidDriverLL.netPremium""}},{""when"":""DEFAULT"",""then"":0}]}},{""id"":""f841cf1e-9eca-49a7-8e45-30181253d5c5"",""name"":""Legal Liability Coverages For Paid Driver"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""contract.coverages.legalLiability.paidDriverLL.selection"",""equals"":true,""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""contract.coverages.legalLiability.paidDriverLL.netPremium""}},{""when"":""DEFAULT"",""then"":0}]}}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
@@ -13099,97 +13551,10 @@ cb811a40-f996-4eea-98ee-fd7bde639128,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283f
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 "fc84ae6b-12eb-4414-a419-e2a8092459ff
 
-",,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,coverages,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""COMPUTED_FIELD"",""formula"":""buildAddonsArray"",""addonFields"":[{""id"":""5e4b7f34-3660-4d37-a94d-011c3a47b819"",""name"":""Electrical Accessories"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Electrical_Accessory_Prem""},{""id"":""926a9ade-0f17-41dc-91c0-991de9564daa"",""name"":""Electrical Accessories"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Electrical_Accessory_Prem""},{""id"":""248c8b71-9d4a-4bc8-9187-4c52d15e4994"",""name"":""Non Electrical Accessories"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Non_Electrical_Accessory_Prem""},{""id"":""541a98ea-1773-4509-a09e-108bdd39fd1e"",""name"":""Non Electrical Accessories"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Non_Electrical_Accessory_Prem""},{""id"":""61986aea-99f9-4ce0-903c-38a11de0c108"",""name"":""Unnamed Passenger Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Unnamed_Passenger_Cover""},{""id"":""2a07aec6-258f-4a54-b713-45a0a2ac0199"",""name"":""Unnamed Passenger Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Unnamed_Passenger_Cover""},{""id"":""ec1f607f-0e00-4a25-8563-be5b9e9f137f"",""name"":""Named Passenger Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Named_Passenger_Cover""},{""id"":""9a866f27-3aa5-4664-bf79-d0d1756d9d47"",""name"":""Named Passenger Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Named_Passenger_Cover""},{""id"":""7028e1e0-60c3-46c2-8d7e-4f3b300b332d"",""name"":""PA for Paid Driver"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Personal_Accident_Paid_Driver""},{""id"":""294e1b67-12f1-4332-80bb-a4d4446af458"",""name"":""PA for Paid Driver"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Personal_Accident_Paid_Driver""},{""id"":""ca8ec081-1699-42c7-9f80-8840631f152e"",""name"":""Legal Liability Coverages For Paid Driver"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Legal_Liability_to_paid_driver""},{""id"":""f841cf1e-9eca-49a7-8e45-30181253d5c5"",""name"":""Legal Liability Coverages For Paid Driver"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Legal_Liability_to_paid_driver""},{""id"":""471b545e-2d42-4325-bb8c-9a00f4db661a"",""name"":""Legal Liability To Employee"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Paid_Coolie_Cleaner_Premium""},{""id"":""8a5f5f42-fe47-4ccc-8697-1319fcc201f1"",""name"":""Legal Liability To Employee"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Paid_Coolie_Cleaner_Premium""},{""id"":""d253e493-08c8-415f-b59a-2847b0e86c32"",""name"":""Fiber Fuel Tank"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Fiber_Fuel_Tank""},{""id"":""db84d8cd-31dc-4d45-b2d3-dd6d5be3af91"",""name"":""Fiber Fuel Tank"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Fiber_Fuel_Tank""},{""id"":""0dd736fb-2de2-46a5-8c23-9984b6ff56f6"",""name"":""External CNG Kit"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.CNG_LPG_Own_Damage""},{""id"":""6e0979b5-1532-415b-baf3-f1aa36ed9aed"",""name"":""External CNG Kit"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.CNG_LPG_Own_Damage""},{""id"":""f79d4926-80eb-47ab-b9ff-1c9069e60155"",""name"":""External LPG Kit"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.CNG_LPG_Own_Damage""},{""id"":""8fed613a-4c15-4e22-b96a-d43d42694613"",""name"":""External LPG Kit"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.CNG_LPG_Own_Damage""},{""id"":""5d20b001-d248-49ac-830c-d318a65a76b2"",""name"":""Geographical Extension"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.GEO_EXT_Own_Damage""},{""id"":""bc76bb4a-530d-4b64-b5e9-ef37d7eff537"",""name"":""Geographical Extension"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.GEO_EXT_Own_Damage""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+",,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,coverages,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""COMPUTED_FIELD"",""formula"":""buildAddonsArray"",""addonFields"":[{""id"":""fbbb186b-60d5-4348-a744-1abb5af3e076"",""name"":""Zero Depreciation"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Zero_Depreciation""},{""id"":""21532902-4047-4c6c-aee0-4650566ab822"",""name"":""Zero Depreciation"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Zero_Depreciation""},{""id"":""01180ba3-01da-4c23-813b-d18112b49303"",""name"":""Daily Cash Allowance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Inconvenience_Allowance""},{""id"":""b703419c-4d74-429c-9a14-a847b7d2820d"",""name"":""Daily Cash Allowance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Inconvenience_Allowance""},{""id"":""7c2088a4-899a-4632-b0ce-7a4bab1ba1c9"",""name"":""RoadSide Assistance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RSA_Cover""},{""id"":""4a770ae2-ac63-49cf-ac98-40187ed28c9d"",""name"":""RoadSide Assistance"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RSA_Cover""},{""id"":""9da02772-55cd-4ca9-8dd2-c0cb63db8b00"",""name"":""Key Replacement"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Key_Replacement_Cover""},{""id"":""2061ed22-e4a3-44a2-b79b-0cc33e72c354"",""name"":""Key Replacement"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Key_Replacement_Cover""},{""id"":""7db0a527-7e6a-4a05-87c6-b36383169ec7"",""name"":""Consumable Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Consumable_Cover""},{""id"":""4100418c-03fb-48b3-922c-50f67a71d9b5"",""name"":""Consumable Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Consumable_Cover""},{""id"":""a8a2b9a9-ded6-4bbf-829c-7d74a4098df7"",""name"":""Battery Guard"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Battery_Guard""},{""id"":""b43bdd74-1dd9-4be7-9250-835a3588f3e3"",""name"":""Battery Guard"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Battery_Guard""},{""id"":""67ab28e6-97c5-42c2-912c-23eb7a349388"",""name"":""Engine Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Hydrostatic_Lock_Cover""},{""id"":""495d17ad-17fc-4fbe-8280-e6997bdb49e0"",""name"":""Engine Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Hydrostatic_Lock_Cover""},{""id"":""d3c324cc-909a-40cc-b41c-c9b1d25c31f6"",""name"":""Return To Invoice"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Final_Return_To_Invoice_Cover_Premium""},{""id"":""403195af-6929-482c-8ee5-cd874bf99c1b"",""name"":""Return To Invoice"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Final_Return_To_Invoice_Cover_Premium""},{""id"":""14167dd3-748a-4473-89f7-437e91e05388"",""name"":""Loss of Personal Belongings"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Loss_of_Personal_Belongings""},{""id"":""744ede6a-ecc2-4770-a707-58fb32fd8ad5"",""name"":""Loss of Personal Belongings"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Loss_of_Personal_Belongings""},{""id"":""aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6"",""name"":""Tyre"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Tyre_Protection""},{""id"":""7f29b2ef-6143-41b8-a6df-94f1848fa091"",""name"":""Tyre"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Tyre_Protection""},{""id"":""a4d470f9-bb28-4a28-a6e6-2656fb5305e7"",""name"":""RIM Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RIM_Protector""},{""id"":""8d8c41ba-5429-491f-802c-7f3ffde76784"",""name"":""RIM Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.RIM_Protector""},{""id"":""b4521f84-8ee1-4c36-9f2f-8bcc07c9de09"",""name"":""NCB Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.NCB_Protection_Cover""},{""id"":""379c988e-bba0-45e1-aa39-d4b2ac7e1376"",""name"":""NCB Protector"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.NCB_Protection_Cover""},{""id"":""c0bea10a-341a-4d5f-8cc0-c7da52947d4d"",""name"":""Towing Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Towing_Cover""},{""id"":""f08b3fe3-102c-4e42-ad4b-0c95b85f45ea"",""name"":""Towing Cover"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Towing_Cover""},{""id"":""27aa3c68-e153-420f-bc65-78c258829b64"",""name"":""Standalone RSA"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Standalone RSA""},{""id"":""7b9ff1f3-1b79-4bb9-8744-099c1571570d"",""name"":""Standalone RSA"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Standalone RSA""},{""id"":""1a03baac-6c76-43bf-aa8a-712a4cc5af6c"",""name"":""Accidental Hospitalization"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Accidental Hospitalization""},{""id"":""cf156632-a319-4d71-9186-64847260b2f6"",""name"":""Accidental Hospitalization"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Accidental Hospitalization""},{""name"":""Compulsory Personal Accident"",""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Legal_Liability_to_paid_driver""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 "879f7b68-b27a-45ef-9ad4-b00271c8c4a2
 ",,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,coverages,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""formula"":""buildAddonsArray"",""sourceType"":""COMPUTED_FIELD"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""addonFields"":[{""id"":""5e4b7f34-3660-4d37-a94d-011c3a47b819"",""name"":""Electrical Accessories"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Electrical Accessories""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""926a9ade-0f17-41dc-91c0-991de9564daa"",""name"":""Electrical Accessories"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Electrical Accessories""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""248c8b71-9d4a-4bc8-9187-4c52d15e4994"",""name"":""Non Electrical Accessories"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Non Electrical Accessories""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""541a98ea-1773-4509-a09e-108bdd39fd1e"",""name"":""Non Electrical Accessories"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Non Electrical Accessories""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""61986aea-99f9-4ce0-903c-38a11de0c108"",""name"":""Unnamed Passenger Cover"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""PA to Unnamed Passenger""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""2a07aec6-258f-4a54-b713-45a0a2ac0199"",""name"":""Unnamed Passenger Cover"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""PA to Unnamed Passenger""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""ec1f607f-0e00-4a25-8563-be5b9e9f137f"",""name"":""Named Passenger Cover"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""PA to Named Passenger""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""9a866f27-3aa5-4664-bf79-d0d1756d9d47"",""name"":""Named Passenger Cover"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""PA to Named Passenger""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""7028e1e0-60c3-46c2-8d7e-4f3b300b332d"",""name"":""PA for Paid Driver"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""PA to Paid Driver""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""294e1b67-12f1-4332-80bb-a4d4446af458"",""name"":""PA for Paid Driver"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""PA to Paid Driver""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""ca8ec081-1699-42c7-9f80-8840631f152e"",""name"":""Legal Liability to Paid Driver"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Liability to Paid Driver""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""f841cf1e-9eca-49a7-8e45-30181253d5c5"",""name"":""Legal Liability to Paid Driver"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Liability to Paid Driver""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""471b545e-2d42-4325-bb8c-9a00f4db661a"",""name"":""Legal Liability to Employees"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Liability to Employees""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""8a5f5f42-fe47-4ccc-8697-1319fcc201f1"",""name"":""Legal Liability to Employees"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Liability to Employees""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""d253e493-08c8-415f-b59a-2847b0e86c32"",""name"":""Fibre Glass Tank"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Fibre Glass Tank""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""db84d8cd-31dc-4d45-b2d3-dd6d5be3af91"",""name"":""Fibre Glass Tank"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Fibre Glass Tank""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""0dd736fb-2de2-46a5-8c23-9984b6ff56f6"",""name"":""External CNG Kit"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""CNG Kit""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""6e0979b5-1532-415b-baf3-f1aa36ed9aed"",""name"":""External CNG Kit"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""CNG Kit""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""f79d4926-80eb-47ab-b9ff-1c9069e60155"",""name"":""External LPG Kit"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""LPG Kit""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""8fed613a-4c15-4e22-b96a-d43d42694613"",""name"":""External LPG Kit"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""LPG Kit""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""5d20b001-d248-49ac-830c-d318a65a76b2"",""name"":""Geographical Extension"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Geographical Extension""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""bc76bb4a-530d-4b64-b5e9-ef37d7eff537"",""name"":""Geographical Extension"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverageName"":""Geographical Extension""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-20dede50-66d8-4123-8219-edc15bf9e080,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,discounts,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
-  ""sourceType"": ""COMPUTED_FIELD"",
-  ""formula"": ""buildAddonsArray"",
-  ""coverageFields"": [
-    {
-      ""id"": ""e55b1533-7baa-4965-9c3f-dc55ae78e1e8"",
-      ""name"": ""Voluntary Deductible"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.Voluntary_Deductible_Prem""
-      }
-    },
-    {
-      ""id"": ""4f438826-37af-4fe0-8014-12c52466eb13"",
-      ""name"": ""Voluntary Deductible"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.Voluntary_Deductible_Prem""
-      }
-    },
-    {
-      ""id"": ""4b4ec97c-fef4-4ae5-95e1-ace28c487ebb"",
-      ""name"": ""AntiTheft Device"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.Anti_Theft_Discount""
-      }
-    },
-    {
-      ""id"": ""aff3f531-a87f-4157-bb11-44a08cf9d813"",
-      ""name"": ""AntiTheft Device"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.Anti_Theft_Discount""
-      }
-    },
-    {
-      ""id"": ""f2733c08-2b09-4613-90de-e1a816624369"",
-      ""name"": ""AutoMobile Member"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.Automobile_Association_Discount""
-      }
-    },
-    {
-      ""id"": ""dcd1c85d-47b0-4924-ad05-0a3239b0909f"",
-      ""name"": ""AutoMobile Member"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.Automobile_Association_Discount""
-      }
-    },
-    {
-      ""id"": ""1c1b052a-3ff9-4838-97ef-2035b8016cba"",
-      ""name"": ""Handicapped Discount"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.Handicapped_Discount""
-      }
-    },
-{
-      ""id"": ""625f9768-35fd-442e-88ce-04d932424e39"",
-      ""name"": ""Handicapped Discount"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.Handicapped_Discount""
-      }
-    },
-
-    {
-      ""id"": ""8cb69579-eade-478b-bcc3-513075932be3"",
-      ""name"": ""TPPD Discount"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.TPPD_Discount""
-      }
-    },
- {
-      ""id"": ""244c245a-54e0-4e46-ba2d-0d9d2bb4a83b"",
-      ""name"": ""TPPD Discount"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.TPPD_Discount""
-      }
-    }
-
-  ]
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+20dede50-66d8-4123-8219-edc15bf9e080,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,discounts,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""COMPUTED_FIELD"",""formula"":""buildAddonsArray"",""coverageFields"":[{""id"":""e55b1533-7baa-4965-9c3f-dc55ae78e1e8"",""name"":""Voluntary Deductible"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverID"":""3""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""4f438826-37af-4fe0-8014-12c52466eb13"",""name"":""Voluntary Deductible"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverID"":""3""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""4b4ec97c-fef4-4ae5-95e1-ace28c487ebb"",""name"":""AntiTheft Device"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverID"":""11""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""aff3f531-a87f-4157-bb11-44a08cf9d813"",""name"":""AntiTheft Device"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverID"":""11""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""f2733c08-2b09-4613-90de-e1a816624369"",""name"":""AutoMobile Member"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverID"":""19""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""dcd1c85d-47b0-4924-ad05-0a3239b0909f"",""name"":""AutoMobile Member"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverID"":""19""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""1c1b052a-3ff9-4838-97ef-2035b8016cba"",""name"":""Handicapped Discount"",""resolver"":{""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Handicapped_Discount""}},{""id"":""625f9768-35fd-442e-88ce-04d932424e39"",""name"":""Handicapped Discount"",""resolver"":{""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Handicapped_Discount""}},{""id"":""8cb69579-eade-478b-bcc3-513075932be3"",""name"":""TPPD Discount"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverID"":""20""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}},{""id"":""244c245a-54e0-4e46-ba2d-0d9d2bb4a83b"",""name"":""TPPD Discount"",""resolver"":{""sourceType"":""ARRAY_FILTER"",""arrayPath"":""MotorPolicy.lstPricingResponse"",""filters"":{""CoverID"":""20""},""returnField"":""Premium"",""transformFn"":{""type"":""round"",""decimals"":0},""default"":0}}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 "77197cbe-8299-40db-9a7f-adeda41237be
 
 ",,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,discounts,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
@@ -13457,91 +13822,4 @@ c6d21466-643a-4478-b3ca-ac697b11da31,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
 
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-1bb1ec96-2333-4bc4-9623-bcec9c478bc8,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,discounts,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
-  ""sourceType"": ""COMPUTED_FIELD"",
-  ""formula"": ""buildAddonsArray"",
-  ""coverageFields"": [
-    {
-      ""id"": ""e55b1533-7baa-4965-9c3f-dc55ae78e1e8"",
-      ""name"": ""Voluntary Deductible"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.Voluntary_Deductible_Prem""
-      }
-    },
-    {
-      ""id"": ""4f438826-37af-4fe0-8014-12c52466eb13"",
-      ""name"": ""Voluntary Deductible"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.Voluntary_Deductible_Prem""
-      }
-    },
-    {
-      ""id"": ""4b4ec97c-fef4-4ae5-95e1-ace28c487ebb"",
-      ""name"": ""AntiTheft Device"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.Anti_Theft_Discount""
-      }
-    },
-    {
-      ""id"": ""aff3f531-a87f-4157-bb11-44a08cf9d813"",
-      ""name"": ""AntiTheft Device"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.Anti_Theft_Discount""
-      }
-    },
-    {
-      ""id"": ""f2733c08-2b09-4613-90de-e1a816624369"",
-      ""name"": ""AutoMobile Member"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.Automobile_Association_Discount""
-      }
-    },
-    {
-      ""id"": ""dcd1c85d-47b0-4924-ad05-0a3239b0909f"",
-      ""name"": ""AutoMobile Member"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.Automobile_Association_Discount""
-      }
-    },
-    {
-      ""id"": ""1c1b052a-3ff9-4838-97ef-2035b8016cba"",
-      ""name"": ""Handicapped Discount"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.Handicapped_Discount""
-      }
-    },
-{
-      ""id"": ""625f9768-35fd-442e-88ce-04d932424e39"",
-      ""name"": ""Handicapped Discount"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.Handicapped_Discount""
-      }
-    },
-
-    {
-      ""id"": ""8cb69579-eade-478b-bcc3-513075932be3"",
-      ""name"": ""TPPD Discount"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.TPPD_Discount""
-      }
-    },
- {
-      ""id"": ""244c245a-54e0-4e46-ba2d-0d9d2bb4a83b"",
-      ""name"": ""TPPD Discount"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""Data.TPPD_Discount""
-      }
-    }
-
-  ]
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+1bb1ec96-2333-4bc4-9623-bcec9c478bc8,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb5f,d283fa5d-2809-498a-8f13-d92085ff8288,discounts,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""COMPUTED_FIELD"",""formula"":""buildAddonsArray"",""coverageFields"":[{""id"":""e55b1533-7baa-4965-9c3f-dc55ae78e1e8"",""name"":""Voluntary Deductible"",""resolver"":{""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Voluntary_Deductible_Prem""}},{""id"":""4f438826-37af-4fe0-8014-12c52466eb13"",""name"":""Voluntary Deductible"",""resolver"":{""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Voluntary_Deductible_Prem""}},{""id"":""4b4ec97c-fef4-4ae5-95e1-ace28c487ebb"",""name"":""AntiTheft Device"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR30-Anti Theft Discount Cover - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR30-Anti Theft Discount Cover - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""aff3f531-a87f-4157-bb11-44a08cf9d813"",""name"":""AntiTheft Device"",""resolver"":{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""businessKeyName"",""equals"":""New Business"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR30-Anti Theft Discount Cover - 1 Year - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}},{""when"":""DEFAULT"",""then"":{""sourceType"":""MULTI_ARRAY_FILTER_SUM"",""filterGroups"":[{""arrayPath"":""GetQuotResult.CoverDtlList"",""filters"":{""CoverDesc"":""GR30-Anti Theft Discount Cover - OD""},""matchType"":""EQUALS"",""returnField"":""Premium""}],""transformFn"":{""type"":""round"",""decimals"":0}}}]}},{""id"":""f2733c08-2b09-4613-90de-e1a816624369"",""name"":""AutoMobile Member"",""resolver"":{""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Automobile_Association_Discount""}},{""id"":""dcd1c85d-47b0-4924-ad05-0a3239b0909f"",""name"":""AutoMobile Member"",""resolver"":{""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Automobile_Association_Discount""}},{""id"":""1c1b052a-3ff9-4838-97ef-2035b8016cba"",""name"":""Handicapped Discount"",""resolver"":{""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Handicapped_Discount""}},{""id"":""625f9768-35fd-442e-88ce-04d932424e39"",""name"":""Handicapped Discount"",""resolver"":{""sourceType"":""USER_INPUT"",""sourcePath"":""Data.Handicapped_Discount""}},{""id"":""8cb69579-eade-478b-bcc3-513075932be3"",""name"":""TPPD Discount"",""resolver"":{""sourceType"":""USER_INPUT"",""sourcePath"":""Data.TPPD_Discount""}},{""id"":""244c245a-54e0-4e46-ba2d-0d9d2bb4a83b"",""name"":""TPPD Discount"",""resolver"":{""sourceType"":""USER_INPUT"",""sourcePath"":""Data.TPPD_Discount""}}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,

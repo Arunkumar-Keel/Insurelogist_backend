@@ -15,6 +15,22 @@ export class AddonDto {
   @IsOptional()
   value?: any;
 }
+
+export class DiscountDto {
+  @ApiProperty({
+    example: '61986aea-99f9-4ce0-903c-38a11de0c108',
+  })
+  @IsString()
+  id: string;
+
+  @ApiProperty({
+    example: 10,
+    required: false,
+    description: 'Discount percentage/value',
+  })
+  @IsOptional()
+  value?: any;
+}
 export class CoverageDto {
   @ApiProperty({
     example: '5e4b7f34-3660-4d37-a94d-011c3a47b819',
@@ -36,12 +52,32 @@ export class WorkflowPauseDto{
   @IsOptional()
   @IsString()
   pausedReason?: string;
-
+@ApiProperty({
+    example: false,
+    required: false,
+  })
+  @IsOptional()
+  CPACover?: Boolean;
 
  @ApiProperty({ example: 364711, required: false })
   @IsOptional()
   @IsNumber()
   IDV?: number;
+  @ApiProperty({
+  type: [DiscountDto],
+  required: false,
+  example: [
+    {
+      id: '61986aea-99f9-4ce0-903c-38a11de0c108',
+      value: 10,
+    },
+  ],
+})
+@IsOptional()
+@IsArray()
+@ValidateNested({ each: true })
+@Type(() => DiscountDto)
+discounts?: DiscountDto[];
  @ApiProperty({
     type: [AddonDto],
     required: false,
@@ -81,12 +117,21 @@ export class WorkflowPauseDto{
 
 }
 
-export class WorkflowResumeDto{
-  
+export class WorkflowResumeDto {
+
   @ApiProperty({ example: 'Paused due to dependency issue', required: false })
   @IsOptional()
   @IsString()
   resumeReason?: string;
+
+  @ApiProperty({
+    description: 'New data to merge into context (e.g. form values)',
+    example: { basicdetailAttribute: [{ firstNameParty: 'John' }] },
+    required: false
+  })
+  @IsOptional()
+  @IsObject()
+  workFlowInPut?: Record<string, any>;
 }
 
 export class WorkflowCancel {
