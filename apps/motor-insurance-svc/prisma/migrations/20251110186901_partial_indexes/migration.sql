@@ -257,7 +257,16 @@ WHERE is_deleted = false;
 CREATE UNIQUE INDEX insurer_discount_name_unique
 ON insurer_discount (g_insurer_id, name)
 WHERE is_deleted = false;
+DROP INDEX IF EXISTS insurer_discount_ginsurerid_gdiscountid_isdeleted_key;
+DROP INDEX IF EXISTS insurer_discount_ginsurerid_code_isdeleted_key;
+DROP INDEX IF EXISTS insurer_discount_ginsurerid_name_isdeleted_key;
+DROP INDEX IF EXISTS insurer_discount_discount_unique;
+DROP INDEX IF EXISTS insurer_discount_code_unique;
+DROP INDEX IF EXISTS insurer_discount_name_unique;
 
+CREATE UNIQUE INDEX insurer_discount_unique
+ON insurer_discount (g_insurer_id, name, code, g_discount_id)
+WHERE is_deleted = false;
 -- Mappings
 DROP INDEX IF EXISTS insurer_addon_map_gproductid_gpolicytypeid_iaddonid_isdeleted_key;
 CREATE UNIQUE INDEX insurer_addon_map_unique

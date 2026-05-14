@@ -12,7 +12,8 @@ d3c324cc-909a-40cc-b41c-c9b1d25c31f6,Return To Invoice,Return To Invoice,FALSE,F
 9da02772-55cd-4ca9-8dd2-c0cb63db8b00,Key Replacement,Key Replacement,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
 fbbb186b-60d5-4348-a744-1abb5af3e076,Zero Depreciation,Zero Depreciation,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
 a4d470f9-bb28-4a28-a6e6-2656fb5305e7,RIM Protector,RIM Protector,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
-b43bdd74-1dd9-4be7-9250-835a3588f3e3,Battery Guard,Battery Guard,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
+f6c786b8-619a-4901-bfcd-e05acdc568fe,Accidental Hospitalization,Accidental Hospitalization,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
+2470b895-da68-4ed6-809a-b027afc4df67,Standalone RSA,Standalone RSA,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
 f08b3fe3-102c-4e42-ad4b-0c95b85f45ea,Towing cover ,Towing cover ,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
 379c988e-bba0-45e1-aa39-d4b2ac7e1376,NCB Protector,NCB Protector,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
 7f29b2ef-6143-41b8-a6df-94f1848fa091,Tyre,Tyre,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
@@ -25,4 +26,7 @@ b703419c-4d74-429c-9a14-a847b7d2820d,Daily Cash Allowance,Daily Cash Allowance,F
 2061ed22-e4a3-44a2-b79b-0cc33e72c354,Key Replacement,Key Replacement,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
 21532902-4047-4c6c-aee0-4650566ab822,Zero Depreciation,Zero Depreciation,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
 8d8c41ba-5429-491f-802c-7f3ffde76784,RIM Protector,RIM Protector,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
-
+1a03baac-6c76-43bf-aa8a-712a4cc5af6c,Accidental Hospitalization,Accidental Hospitalization,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
+27aa3c68-e153-420f-bc65-78c258829b64,Standalone RSA,Standalone RSA,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE
+7b9ff1f3-1b79-4bb9-8744-099c1571570d,Standalone RSA,Standalone RSA,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
+cf156632-a319-4d71-9186-64847260b2f6,Accidental Hospitalization,Accidental Hospitalization,FALSE,FALSE,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE
