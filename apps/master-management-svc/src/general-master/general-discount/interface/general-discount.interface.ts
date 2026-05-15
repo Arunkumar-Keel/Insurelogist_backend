@@ -14,6 +14,8 @@ export interface GeneralDiscount {
   updatedAt?: Date;
   deletedAt?: Date | null;
   isPreviousPolicy?: boolean;
+
+  config?:any;
 }
 
 export interface GeneralProductDiscountMap {
