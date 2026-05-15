@@ -15,7 +15,8 @@ export class MappingHandler {
   constructor(
     private readonly dataTransformer: DataTransformerService,
     private readonly grpcService: DynamicGrpcValidationService,
-    private readonly validator: ValidationHandler
+    private readonly validator: ValidationHandler,
+    private readonly fileUploadService?: { readFileAsBuffer(storageKey: string): Promise<Buffer> },
   ) {}
 
 
@@ -223,7 +224,8 @@ export class MappingHandler {
           this.grpcService,
           this.validator,
           targetPath,
-          internalData
+          internalData,
+          this.fileUploadService,
         );
 
         // ===== APPLY TRANSFORMATION =====

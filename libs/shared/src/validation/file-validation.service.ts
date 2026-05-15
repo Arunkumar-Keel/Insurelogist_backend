@@ -1,6 +1,7 @@
 // file-validation.service.ts
 import { Injectable } from '@nestjs/common';
 import { extname } from 'path';
+import { v4 as uuidv4 } from 'uuid';
 import { FileValidationConfig, FileUploadError, FileUploadErrorCode } from '@app/shared/interfaces/file-upload.interface';
 
 @Injectable()
@@ -48,9 +49,12 @@ export class FileValidationService {
   }
 
   sanitizeFilename(filename: string): string {
-    const name = filename.replace(/[^a-zA-Z0-9.-]/g, '_');
-    const ext = extname(name);
-    const nameWithoutExt = name.slice(0, -ext.length);
-    return `${nameWithoutExt}_${Date.now()}${ext}`;
+    const ext = extname(filename).toLowerCase();
+    const baseName = filename
+      .slice(0, filename.length - ext.length)  // strip extension
+      .replace(/[^a-zA-Z0-9]/g, '_')           // replace special chars
+      .replace(/_+/g, '_')                      // collapse consecutive underscores
+      .slice(0, 50);                            // cap length
+    return `${baseName}_${uuidv4()}${ext}`;
   }
 }

@@ -32,7 +32,9 @@ export class MediaController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Global File Upload',
-    description: 'Upload any file by specifying an entity type (e.g., lead-document, posp-kyc).',
+    description:
+      'Upload any file by specifying an entity type. ' +
+      'Returns a storageKey that can be passed to workflow inputs (e.g. for KYC document submission to insurer APIs).',
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -43,11 +45,29 @@ export class MediaController {
         file: {
           type: 'string',
           format: 'binary',
+          description: 'The file to upload (JPG, PNG, PDF, etc.)',
         },
         entityType: {
           type: 'string',
-          description: 'Type: lead_policy_doc, lead_quote_doc, lead_payment_proof, posp_kyc_doc, general',
-          example: 'lead_policy_doc',
+          description:
+            'Logical entity type that determines the storage path.\n\n' +
+            '| Value | Description |\n' +
+            '|---|---|\n' +
+            '| `lead_policy_doc` | Lead policy documents |\n' +
+            '| `lead_quote_doc` | Lead quote documents |\n' +
+            '| `lead_payment_proof` | Lead payment proof |\n' +
+            '| `posp_kyc_doc` | POSP KYC documents |\n' +
+            '| `insurer_kyc_doc` | **KYC documents for insurer API submission (e.g. Galaxy KYC upload)** |\n' +
+            '| `general` | General purpose uploads |',
+          enum: [
+            'lead_policy_doc',
+            'lead_quote_doc',
+            'lead_payment_proof',
+            'posp_kyc_doc',
+            'insurer_kyc_doc',
+            'general',
+          ],
+          example: 'insurer_kyc_doc',
         },
       },
     },

@@ -130,6 +130,25 @@ export class S3Provider implements FileStorageProvider {
     }
   }
 
+  async readFile(storageKey: string): Promise<Buffer> {
+    try {
+      const command = new GetObjectCommand({ Bucket: this.bucket, Key: storageKey });
+      const response = await this.s3Client.send(command);
+      const chunks: Buffer[] = [];
+      for await (const chunk of response.Body as any) {
+        chunks.push(Buffer.from(chunk));
+      }
+      return Buffer.concat(chunks);
+    } catch (error) {
+      this.logger.error(`S3 read failed: ${error.message}`);
+      throw new FileUploadError(
+        `S3 read failed: ${error.message}`,
+        FileUploadErrorCode.UPLOAD_FAILED,
+        { originalError: error }
+      );
+    }
+  }
+
   /**
    * Build S3 URL (public or CloudFront)
    */

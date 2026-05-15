@@ -841,6 +841,7 @@ export class TransformService {
       this.dataTransformer,
       this.grpc,
       this.validator,
+      this.fileUploadService,
     );
   }
 
