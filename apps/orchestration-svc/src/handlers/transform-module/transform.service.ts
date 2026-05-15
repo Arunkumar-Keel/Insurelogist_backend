@@ -1173,7 +1173,6 @@ export class TransformService {
     contextData.addonKeyNames = resolvedAddonMeta.map((a: any) => a.name).filter(Boolean);
     contextData.coverageCodes = resolvedCoverageMeta.map((c: any) => c.code).filter(Boolean);
     contextData.coverageKeyNames = resolvedCoverageMeta.map((c: any) => c.name).filter(Boolean);
-
     const [businessRes, policyTypeRes, subProductRes] = await Promise.all([
       contextData.businessTypeId ? getKvs(contextData.businessTypeId) : null,
       contextData.policyTypeId ? getKvs(contextData.policyTypeId) : null,
