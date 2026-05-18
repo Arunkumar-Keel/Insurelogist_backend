@@ -1,4 +1,3 @@
-
 id,fieldId,iRegistryId,apiCategoryId,externalFieldPath,dataDirectionId,transformFnId,arrayMetadata,arrayDepth,isArrayMapping,mappingConfig,version,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,isExternalOnlyField,gSubProductId
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d1,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,Root.Uid,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""INTERNAL_GENERATION"",""generationType"":""UUID_V4""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d2,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb8f,d283fa5d-2809-498a-8f13-d92085ff8288,Root.VendorCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
@@ -5971,10 +5970,7 @@ cf43b1e0-2788-4b95-9703-e15f740803b1,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283f
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-996ccf3f-b7f2-40bb-82e4-6e4621566c93,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.TyreProtectorCoverage.AddonSumInsuredFlatRates.rate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""USER_INPUT"",
-  ""sourcePath"": ""insurerAddonList.Tyreprotector.RelativityAddonCoverages.rate""
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+996ccf3f-b7f2-40bb-82e4-6e4621566c93,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.TyreProtectorCoverage.AddonSumInsuredFlatRates.rate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""NOT_EXISTS"",""field"":""insurerAddonList.Tyreprotector.RelativityAddonCoverages.rate"",""then"":{""sourceType"":""STATIC_VALUE"",""value"":""0""}},{""when"":""DEFAULT"",""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""insurerAddonList.Tyreprotector.RelativityAddonCoverages.rate""}}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 37cb1817-9219-4a1c-9c35-6056f543db13,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.TyreProtectorCoverage.AddonSumInsuredFlatRates.addonOptedYesRate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""USER_INPUT"",
   ""sourcePath"": ""insurerAddonList.Tyreprotector.RelativityAddonCoverages.addonOptedYesRate""
@@ -6142,10 +6138,7 @@ a3ef2ef2-0a98-4f19-8bd1-b243fc52ac11,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283f
   ""sourceType"": ""STATIC_VALUE"",
   ""value"": 0
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-4b8efee1-b8de-4845-9f6e-a05fa6335ccb,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.ReturntoInvoiceCoverage.AddonSumInsuredFlatRates.rate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""USER_INPUT"",
-  ""sourcePath"": ""insurerAddonList.ReturntoInvoice.RelativityAddonCoverages.rate""
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+4b8efee1-b8de-4845-9f6e-a05fa6335ccb,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.ReturntoInvoiceCoverage.AddonSumInsuredFlatRates.rate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""NOT_EXISTS"",""field"":""insurerAddonList.ReturntoInvoice.RelativityAddonCoverages.rate"",""then"":{""sourceType"":""STATIC_VALUE"",""value"":""0""}},{""when"":""DEFAULT"",""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""insurerAddonList.ReturntoInvoice.RelativityAddonCoverages.rate""}}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 09904721-880c-48d5-b482-b025776c59f8,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.ReturntoInvoiceCoverage.AddonSumInsuredFlatRates.addonYesMultiplicationFactorRate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""USER_INPUT"",
   ""sourcePath"": ""insurerAddonList.ReturntoInvoice.RelativityAddonCoverages.RelativityFactor.addonYesMultiplicationFactorRate""
@@ -6211,30 +6204,11 @@ c5ff1a33-2bbc-478e-a59b-cc2eb1e5c494,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283f
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-9edb4abf-1c91-4f79-8de5-f3b87104aa65,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.KeyProtectCoverCoverage.AddonSumInsuredFlatRates.SumInsured,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""insurerAddonList.Keyprotector.Keyprotectorweb.MinimumSumInsured""
-      }
-   ","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-371e9e3e-885c-41c1-920a-6cc99c3a911b,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.KeyProtectCoverCoverage.AddonSumInsuredFlatRates.rate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""insurerAddonList.Keyprotector.Keyprotectorweb.rate""
-      }
-   ","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-8b236740-6460-4a57-a231-f66681fb90f4,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.KeyProtectCoverCoverage.AddonSumInsuredFlatRates.minSumInsured,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""insurerAddonList.Keyprotector.Keyprotectorweb.MinimumSumInsured""
-      }
-   ","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-730f8dc8-e47d-4b19-b4e6-a09810479f55,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.KeyProtectCoverCoverage.AddonSumInsuredFlatRates.maxSumInsured,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""insurerAddonList.Keyprotector.Keyprotectorweb.MaximumSumInsured""
-      }
-   ","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-097eae8d-e989-4d6f-ae0f-8a1e7a4cf6f9,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.KeyProtectCoverCoverage.AddonSumInsuredFlatRates.sumInsuredRange,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""insurerAddonList.Keyprotector.Keyprotectorweb.SIRange""
-      }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+9edb4abf-1c91-4f79-8de5-f3b87104aa65,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.KeyProtectCoverCoverage.AddonSumInsuredFlatRates.SumInsured,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""NOT_EXISTS"",""field"":""insurerAddonList.Keyprotector.Keyprotectorweb.MinimumSumInsured"",""then"":{""sourceType"":""STATIC_VALUE"",""value"":0}},{""when"":""DEFAULT"",""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""insurerAddonList.Keyprotector.Keyprotectorweb.MinimumSumInsured""}}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+371e9e3e-885c-41c1-920a-6cc99c3a911b,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.KeyProtectCoverCoverage.AddonSumInsuredFlatRates.rate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""NOT_EXISTS"",""field"":""insurerAddonList.Keyprotector.Keyprotectorweb.rate"",""then"":{""sourceType"":""STATIC_VALUE"",""value"":0}},{""when"":""DEFAULT"",""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""insurerAddonList.Keyprotector.Keyprotectorweb.rate""}}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+8b236740-6460-4a57-a231-f66681fb90f4,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.KeyProtectCoverCoverage.AddonSumInsuredFlatRates.minSumInsured,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""NOT_EXISTS"",""field"":""insurerAddonList.Keyprotector.Keyprotectorweb.MinimumSumInsured"",""then"":{""sourceType"":""STATIC_VALUE"",""value"":0}},{""when"":""DEFAULT"",""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""insurerAddonList.Keyprotector.Keyprotectorweb.MinimumSumInsured""}}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+730f8dc8-e47d-4b19-b4e6-a09810479f55,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.KeyProtectCoverCoverage.AddonSumInsuredFlatRates.maxSumInsured,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""NOT_EXISTS"",""field"":""insurerAddonList.Keyprotector.Keyprotectorweb.MaximumSumInsured"",""then"":{""sourceType"":""STATIC_VALUE"",""value"":0}},{""when"":""DEFAULT"",""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""insurerAddonList.Keyprotector.Keyprotectorweb.MaximumSumInsured""}}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+097eae8d-e989-4d6f-ae0f-8a1e7a4cf6f9,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.KeyProtectCoverCoverage.AddonSumInsuredFlatRates.sumInsuredRange,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""NOT_EXISTS"",""field"":""insurerAddonList.Keyprotector.Keyprotectorweb.MaximumSumInsured"",""then"":{""sourceType"":""STATIC_VALUE"",""value"":0}},{""when"":""DEFAULT"",""then"":{""sourceType"":""USER_INPUT"",""sourcePath"":""insurerAddonList.Keyprotector.Keyprotectorweb.MaximumSumInsured""}}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 f40ea55f-db45-49ac-b87d-595947428725,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,PolicyDetails.Cover.KeyProtectCoverCoverage.AddonSumInsuredFlatRates.isOptedByCustomerRate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
