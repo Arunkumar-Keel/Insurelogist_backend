@@ -90,7 +90,6 @@ export class GeneralDiscountService {
   private async normalizeDiscount(rawAddon: any) {
     const mapping: any[] = rawAddon?.productMappings ?? [];
     const mappingOne = rawAddon?.productMappings[0];
-
     let newvalue: any = null;
 
     if (rawAddon?.config?.fieldType === "SELECT_VALUE") {
@@ -362,9 +361,8 @@ export class GeneralDiscountService {
           ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND,
         );
       }
-
-      const response = this.mapDiscount(this.normalizeDiscount(discount));
-
+     const normalizedDiscount = await this.normalizeDiscount(discount);
+    const response = this.mapDiscount(normalizedDiscount);
       this.logger.info({ action: "GET_DISCOUNT_SUCCESS", discountId: id });
       if (meta?.authorization) {
         await this.auditHelper
