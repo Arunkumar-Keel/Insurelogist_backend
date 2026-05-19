@@ -1287,7 +1287,6 @@ export async function resolveBySourceType(
         const coverageMetaMap = getMetaMap('coverageMetaByInsurer', 'resolvedCoverageMeta');
         const addonMetaMap = getMetaMap('addonMetaByInsurer', 'resolvedAddonMeta');
         const discountMetaMap = getMetaMap('discountMetaByInsurer', 'resolvedDiscountMeta');
-        console.log(discountMetaMap, "discountMetaMapdiscountMetaMap")
         const getAvailability = (id: string) => {
           if (coverageMetaMap.has(id)) return coverageMetaMap.get(id)!;
           if (addonMetaMap.has(id)) return addonMetaMap.get(id)!;
@@ -1341,13 +1340,17 @@ export async function resolveBySourceType(
               isAvailable = false;
             }
 
-            return {
-              ...(hasId && { id: entry.id }),
-              name: entry.name,
-              premium,
-              isAvailable,
-              ...(entry.status !== undefined && { status: entry.status }),
-            };
+           if (!hasId && isAvailable === false) {
+              return null
+            } else {
+              return {
+                ...(hasId && { id: entry.id }),
+                name: entry.name,
+                premium,
+                isAvailable,
+                ...(entry.status !== undefined && { status: entry.status }),
+              };
+            }
           })
         );
 
