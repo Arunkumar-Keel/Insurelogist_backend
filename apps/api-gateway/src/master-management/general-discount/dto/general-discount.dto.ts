@@ -1,6 +1,6 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
 import { ApiProperty, PartialType } from "@nestjs/swagger";
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import {
   IsString,
   IsOptional,
@@ -9,6 +9,7 @@ import {
   IsNumber,
   IsUUID,
   IsArray,
+  IsObject,
 } from "class-validator";
 
 export class CreateGeneralDiscountDto {
@@ -67,7 +68,7 @@ export class CreateGeneralDiscountDto {
   @IsUUID("4", { each: true })
   policyTypeId: string[];
 
-    @ApiProperty({
+  @ApiProperty({
     example: "uuid-of-motor-Category-id",
     description: "product two wheeler or pravite card id ",
   })
@@ -75,13 +76,33 @@ export class CreateGeneralDiscountDto {
   @MaxLength(255)
   motorCategoryId: string;
 
-
-   @ApiProperty({
+  @ApiProperty({
     example: false,
     description: "",
   })
   @IsBoolean()
-  isPreviousPolicy: boolean;
+  isPreviousPolicy?: boolean;
+
+  @ApiProperty({
+    example: {
+      sourceType: "INPUT_VALUE",
+      sourceOptionCode: "Eg_0001",
+    },
+    description: "Custom configuration (JSON)",
+    required: true,
+  })
+  @Transform(({ value }) => {
+    if (typeof value === "string") {
+      try {
+        return JSON.parse(value);
+      } catch {
+        throw new Error("mappingConfig must be valid JSON");
+      }
+    }
+    return value;
+  })
+  @IsObject()
+  config?: string;
 }
 
 export class UpdateGeneralDiscountDto extends PartialType(
@@ -102,8 +123,8 @@ export class ListDiscountDto extends PaginationDto {
   @IsUUID()
   policyTypeId: string;
 
-    @ApiProperty({ required: false, description: "Filter by motor Category Id" })
-    @IsOptional()
-    @IsUUID()
-    motorCategoryId?: string;
+  @ApiProperty({ required: false, description: "Filter by motor Category Id" })
+  @IsOptional()
+  @IsUUID()
+  motorCategoryId?: string;
 }

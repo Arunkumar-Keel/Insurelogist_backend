@@ -52,7 +52,12 @@ export class WorkflowPauseDto{
   @IsOptional()
   @IsString()
   pausedReason?: string;
-
+@ApiProperty({
+    example: false,
+    required: false,
+  })
+  @IsOptional()
+  CPACover?: Boolean;
 
  @ApiProperty({ example: 364711, required: false })
   @IsOptional()
@@ -112,12 +117,21 @@ discounts?: DiscountDto[];
 
 }
 
-export class WorkflowResumeDto{
-  
+export class WorkflowResumeDto {
+
   @ApiProperty({ example: 'Paused due to dependency issue', required: false })
   @IsOptional()
   @IsString()
   resumeReason?: string;
+
+  @ApiProperty({
+    description: 'New data to merge into context (e.g. form values)',
+    example: { basicdetailAttribute: [{ firstNameParty: 'John' }] },
+    required: false
+  })
+  @IsOptional()
+  @IsObject()
+  workFlowInPut?: Record<string, any>;
 }
 
 export class WorkflowCancel {

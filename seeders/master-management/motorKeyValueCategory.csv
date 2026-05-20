@@ -14,3 +14,5 @@ f212f222-2222-4fff-8fff-012012012012,Geographical Extension,GE_EX_012,Geographic
 a313a333-3333-4aaa-7aaa-013013013013,RTO Zone,RT_ZO_013,RTO zone classification,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 b414b444-4444-4bbb-6bbb-014014014014,RTO Region,RT_RE_014,RTO regional classification,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 01ffc4e8-f41f-4d00-8556-aede5a492c5e,Additional coverage,AD_CO_015,Additional coverage options,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+6c977b86-a923-4153-9f1a-504ad0f7242b,Optional coverage,OP_CO_016,Geographical Extension options,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+f599961e-f43a-4bfb-b8dd-abd80eaa87a1,Discount Options,DI_OP_017,discount options,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",

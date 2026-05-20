@@ -215,9 +215,35 @@ export class WorkflowOrchestratorService {
         );
       }
 
-      // console.log('executionResultexecutionResult', executionResult);
+      // Step 4: Handle Paused status
+      if (executionResult.metadata?.paused) {
+        await this.updateWorkflowInstance(
+          workflowInstance.id,
+          "paused",
+          executionResult,
+        );
 
-      // Step 4: Update workflow instance with final status
+        this.logger.log("Workflow paused for user input", {
+          workflowInstanceId: workflowInstance.id,
+          pausedStep: executionResult.metadata.pausedStep,
+        });
+
+        return ResponseFactory.success(
+          {
+            workflowInstanceId: workflowInstance.id,
+            entityId: workflowInstance.entityId,
+            entityTypeId: workflowInstance.entityTypeId,
+            status: "paused",
+            mode: "sync",
+            pausedStep: executionResult.metadata.pausedStep,
+            outputData: executionResult.outputData,
+          },
+          "Workflow paused - waiting for user input",
+          200,
+        );
+      }
+
+      // Step 5: Update workflow instance with final status
       await this.updateWorkflowInstance(
         workflowInstance.id,
         "completed",
@@ -691,12 +717,13 @@ export class WorkflowOrchestratorService {
     executionResult: any,
   ): Promise<void> {
     try {
+      const isFinalStatus = statusName === "completed" || statusName === "failed";
       await this.prisma.workflowInstance.update({
         where: { id: workflowInstanceId },
         data: {
           workflowStatus: statusName,
           errorMessage: executionResult.error?.message || null,
-          completedAt: new Date(),
+          completedAt: isFinalStatus ? new Date() : null,
         },
       });
     } catch (error) {

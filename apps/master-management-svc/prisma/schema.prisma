@@ -498,6 +498,8 @@ model GeneralDiscount {
   motorCategoryId  String    @map("motor_category_id")
   isPreviousPolicy Boolean?  @map("is_previous_policy")
 
+  config           Json?    @map("config")
+
   productMappings GeneralProductDiscountMap[] @relation("DiscountProduct")
 
   //@@unique([name,motorCategoryId, isDeleted])

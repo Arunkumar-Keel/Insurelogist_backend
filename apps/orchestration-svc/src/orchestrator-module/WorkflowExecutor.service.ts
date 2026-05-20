@@ -196,6 +196,16 @@ export class WorkflowExecutorService {
           } else {
             completedSteps.set(step.stepCode, null);
           }
+
+          // ⏸ Pause workflow if this is a FORM step AND it was just executed (not skipped)
+          if (step.stepType?.code === "FORM" && !result.skipped) {
+            this.logger.log(`Workflow paused after ${step.stepCode} to wait for user input`);
+            return {
+              success: true,
+              outputData: aggregatedOutput,
+              metadata: { mode: "sync", paused: true, pausedStep: step.stepCode },
+            };
+          }
         }
 
         // =========================
@@ -533,6 +543,7 @@ export class WorkflowExecutorService {
     success: boolean;
     outputData: any;
     error?: any;
+    skipped?: boolean;
   }> {
     this.logger.debug("Executing step", {
       stepCode: step.stepCode,
@@ -544,7 +555,7 @@ export class WorkflowExecutorService {
         stepCode: step.stepCode,
         stepType: step.stepType?.code,
       });
-      return { success: true, outputData: null };
+      return { success: true, outputData: null, skipped: true };
     }
 
     // Check dependencies before creating instance
@@ -584,6 +595,7 @@ export class WorkflowExecutorService {
       return {
         success: true,
         outputData: null,
+        skipped: true,
       };
     }
 
@@ -598,7 +610,19 @@ export class WorkflowExecutorService {
       stepInstanceId: stepInstance.id,
     });
 
-    // Execute step
+    // Execute step only if not already completed/skipped
+    if (stepInstance.stepStatus === "completed" || stepInstance.stepStatus === "skipped") {
+      this.logger.debug("Skipping already finished step", {
+        stepCode: step.stepCode,
+        status: stepInstance.stepStatus,
+      });
+      return {
+        success: true,
+        outputData: stepInstance.outputData,
+        skipped: true,
+      };
+    }
+
     const stepResult: any = await this.stepExecutor.executeStep(
       stepInstance,
       step,
@@ -655,12 +679,14 @@ export class WorkflowExecutorService {
       });
 
       if (existing) {
-        // Reset for re-execution on resume
+        // Only reset if it's NOT completed or skipped
+        if (existing.stepStatus === "completed" || existing.stepStatus === "skipped") {
+          return existing;
+        }
+
         return await this.prisma.workflowStepInstance.update({
           where: { id: existing.id },
           data: {
-            workflowInstanceId,
-            workflowStepId,
             stepStatus: "pending",
             retryCount: 0,
             startedAt: new Date(),

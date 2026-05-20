@@ -1895,6 +1895,144 @@ c6f23b91-c33e-4cf4-a091-d3883c307307,CHOLA_FHS_QUOTE ,286e0c4f-47b5-41e6-a841-d7
     }
   ]
 }","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+58d7629a-bc60-44f7-a1ac-6cf0044813fe,CHOLA_FH_QUOTE,286e0c4f-47b5-41e6-a841-d780cf7c1edd,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
+  ""type"": ""object"",
+  ""required"": [
+    ""PolicyType"",
+    ""IntermediaryCode"",
+    ""TransactionType"",
+    ""NoofFamilyMembers"",
+    ""Plan"",
+    ""Tenure"",
+    ""PaymentOption"",
+    ""InsuredMembers""
+  ],
+  ""properties"": {
+    ""PolicyType"": {
+      ""type"": ""string"",
+      ""enum"": [""I"", ""F""],
+      ""description"": ""I = Individual, F = Family Floater""
+    },
+    ""IntermediaryCode"": {
+      ""type"": ""string"",
+      ""maxLength"": 20
+    },
+    ""TransactionType"": {
+      ""type"": ""string"",
+      ""enum"": [""N"", ""RN"", ""RO""]
+    },
+    ""BasePolicyNo"": {
+      ""type"": ""string"",
+      ""maxLength"": 20
+    },
+    ""FlexiOpCareApp"": {
+      ""type"": ""string"",
+      ""enum"": [""Y"", ""N""]
+    },
+    ""FlexiOpCareType"": {
+      ""type"": ""string""
+    },
+    ""NoofFamilyMembers"": {
+      ""type"": ""integer"",
+      ""minimum"": 1,
+      ""maximum"": 13
+    },
+    ""Plan"": {
+      ""type"": ""string"",
+      ""enum"": [""Basic"", ""Plus"", ""Premiere""]
+    },
+    ""Tenure"": {
+      ""type"": ""integer"",
+      ""enum"": [1, 2, 3]
+    },
+    ""PaymentOption"": {
+      ""type"": ""string"",
+      ""enum"": [""M"", ""Q"", ""H"", ""A"", ""S""]
+    },
+    ""PaymentMethod"": {
+      ""type"": ""string""
+    },
+    ""MSOApplicability"": {
+      ""type"": ""string"",
+      ""enum"": [""Y"", ""N""]
+    },
+    ""InsuredMembers"": {
+      ""type"": ""array"",
+      ""minItems"": 1,
+      ""maxItems"": 13,
+      ""items"": {
+        ""type"": ""object"",
+        ""required"": [
+          ""Relation"",
+          ""InsuredDateofBirth"",
+          ""InsuredCity"",
+          ""SumInsured""
+        ],
+        ""properties"": {
+          ""Relation"": {
+            ""type"": ""string"",
+            ""enum"": [
+              ""Self"",
+              ""Spouse"",
+              ""Child"",
+              ""Father"",
+              ""Mother"",
+              ""Father-in-law"",
+              ""Mother-in-law"",
+              ""Sibling""
+            ]
+          },
+          ""InsuredDateofBirth"": {
+            ""type"": ""string"",
+            ""pattern"": ""^\\d{2}/\\d{2}/\\d{4}$""
+          },
+          ""InsuredCity"": {
+            ""type"": ""integer"",
+            ""minimum"": 1
+          },
+          ""SumInsured"": {
+            ""type"": ""integer"",
+            ""enum"": [
+              50000, 100000, 200000, 300000, 500000, 750000,
+              1000000, 1500000, 2000000, 2500000,
+              3000000, 4000000, 5000000, 7500000,
+              10000000, 20000000, 25000000, 30000000, 50000000
+            ]
+          }
+        }
+      }
+    }
+  },
+
+  ""allOf"": [
+    {
+      ""if"": {
+        ""properties"": { ""TransactionType"": { ""const"": ""RN"" } }
+      },
+      ""then"": {
+        ""required"": [""BasePolicyNo""]
+      }
+    },
+    {
+      ""if"": {
+        ""properties"": { ""PolicyType"": { ""const"": ""F"" } }
+      },
+      ""then"": {
+        ""properties"": {
+          ""InsuredMembers"": {
+            ""items"": {
+              ""properties"": {
+                ""Relation"": {
+                  ""enum"": [""Self"", ""Spouse"", ""Child""]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
 e05f7005-2a57-4083-b4c2-4e9cfc6ac255,GHI Kyc Document upload,286e0c4f-47b5-41e6-a841-d780cf7c1edd,18bce86c-8fe9-4413-ac40-3fb55d7a60a4,"""1.0""","{
   ""type"": ""object"",
   ""title"": ""KYC_REQUEST"",

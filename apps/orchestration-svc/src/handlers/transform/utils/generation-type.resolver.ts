@@ -26,7 +26,8 @@ function resolvePath(obj: any, path: string): any {
   }
 
   const dotIndex = path.indexOf(".");
-  const key = dotIndex === -1 ? path : path.slice(0, dotIndex);
+  const rawKey = dotIndex === -1 ? path : path.slice(0, dotIndex);
+  const key = rawKey.replace(/\[.*?\]/g, "");
   const rest = dotIndex === -1 ? "" : path.slice(dotIndex + 1);
 
   if (Array.isArray(obj)) {
@@ -42,7 +43,29 @@ function resolvePath(obj: any, path: string): any {
 
   if (typeof obj !== "object") return undefined;
 
-  const value = obj[key];
+  let value = obj[key];
+  const indexMatch = rawKey.match(/\[(\d+)\]/);
+  if (indexMatch && Array.isArray(value)) {
+    const idx = parseInt(indexMatch[1], 10);
+    value = value[idx];
+  }
+
+  if (value === undefined) {
+    const aliases: Record<string, string> = {
+      annualIncome: "annualGrossIncome",
+      annualGrossIncome: "annualIncome",
+    };
+
+    if (aliases[key]) {
+      value = obj[aliases[key]];
+      if (indexMatch && Array.isArray(value)) {
+        const idx = parseInt(indexMatch[1], 10);
+        value = value[idx];
+      }
+    } else if (key === "fullName" && (obj.firstName || obj.lastName)) {
+      value = `${obj.firstName || ""} ${obj.lastName || ""}`.trim();
+    }
+  }
 
   if (rest === "") return value;
   return resolvePath(value, rest);
@@ -151,6 +174,26 @@ export async function resolveBySourceType(
     case "USER_INPUT":
       if (config.sourcePath) {
         resolvedValue = resolvePath(contextData, config.sourcePath)
+          ?? getNestedValue(contextData, config.sourcePath);
+      } else {
+        resolvedValue = inputValue;
+      }
+      break;
+
+    /* =========================
+       CONTEXT
+       Reads from workflow context using sourcePath.
+       Identical resolution to USER_INPUT when sourcePath is present.
+       Used for cross-cutting fields (address, proposer, confirmedPolicyStartDate, etc.)
+       that are stored in contextData but not in the current array item.
+    ========================== */
+    case "CONTEXT":
+      if (config.sourcePath) {
+        // Strip [*] notation before resolving — resolvePath handles fan-out automatically
+        const cleanPath = config.sourcePath.replace(/\[\*\]/g, "");
+        resolvedValue = resolvePath(contextData, cleanPath)
+          ?? getNestedValue(contextData, cleanPath)
+          ?? resolvePath(contextData, config.sourcePath)
           ?? getNestedValue(contextData, config.sourcePath);
       } else {
         resolvedValue = inputValue;
@@ -833,6 +876,8 @@ export async function resolveBySourceType(
           ?? [];
         console.log('tenureOptionstenureOptionstenureOptionstenureOptions', tenureOptions);
 
+        console.log('contextData:', JSON.stringify(contextData, null, 2));
+
         if (!Array.isArray(tenureOptions) || tenureOptions.length === 0) {
           resolvedValue = { error: 'No tenureOptions found' };
           break;
@@ -1089,8 +1134,118 @@ export async function resolveBySourceType(
         break;
       }
 
-      if (formula === 'buildAddonsArray') {
+      // if (formula === 'buildAddonsArray') {
 
+      //   // ── 1. Merge all fields (addon + coverage) ──
+      //   const fields = [
+      //     ...(config.addonFields ?? []),
+      //     ...(config.coverageFields ?? []),
+      //     ...(config.discountFields ?? []),
+      //   ];
+
+      //   // ── 2. Merge user selections ──
+      //   const userSelectedIds = new Set(
+      //     [
+      //       ...(resolvePath(contextData, 'addons') ??
+      //         getNestedValue(contextData, 'addons') ??
+      //         []),
+      //       ...(resolvePath(contextData, 'coverages') ??
+      //         getNestedValue(contextData, 'coverages') ??
+      //         []),
+      //       ...(resolvePath(contextData, 'discounts') ??
+      //         getNestedValue(contextData, 'discounts') ??
+      //         []),
+      //     ].map((i: any) => i.id)
+      //   );
+
+      //   // ── 3. Meta maps ──
+      //   const gInsurerId =
+      //     resolvePath(contextData, 'gInsurerId') ??
+      //     getNestedValue(contextData, 'gInsurerId');
+
+      //   const getMetaMap = (byInsurerKey: string, fallbackKey: string) => {
+      //     const byInsurer =
+      //       resolvePath(contextData, byInsurerKey) ??
+      //       getNestedValue(contextData, byInsurerKey) ??
+      //       {};
+
+      //     const list =
+      //       (gInsurerId && byInsurer[gInsurerId]) ||
+      //       resolvePath(contextData, fallbackKey) ||
+      //       getNestedValue(contextData, fallbackKey) ||
+      //       [];
+
+      //     return new Map(list.map((x: any) => [x.id, x.isAvailable]));
+      //   };
+
+      //   const coverageMetaMap = getMetaMap('coverageMetaByInsurer', 'resolvedCoverageMeta');
+      //   const addonMetaMap = getMetaMap('addonMetaByInsurer', 'resolvedAddonMeta');
+      //   const discountMetaMap = getMetaMap(
+      //     'discountMetaByInsurer',
+      //     'resolvedDiscountMeta',
+      //   );
+      //   const getAvailability = (id: string) => {
+      //     if (coverageMetaMap.has(id)) return coverageMetaMap.get(id)!;
+      //     if (addonMetaMap.has(id)) return addonMetaMap.get(id)!;
+      //     if (discountMetaMap.has(id)) return discountMetaMap.get(id)!;
+      //     return true;
+      //   };
+
+      //   // ── 4. Premium extractor ──
+      //   const getPremium = async (entry: any) => {
+      //     try {
+      //       let raw: any = null;
+
+      //       if (entry.resolver) {
+      //         raw = await resolveBySourceType(
+      //           null,
+      //           entry.resolver,
+      //           grpc,
+      //           validator,
+      //           `${fieldPath}.${entry.name}`,
+      //           contextData,
+      //         );
+      //       } else {
+      //         raw =
+      //           resolvePath(contextData, entry.premiumField || entry.sourcePath) ??
+      //           getNestedValue(contextData, entry.premiumField || entry.sourcePath);
+      //       }
+
+      //       if (!raw && raw !== 0) return null;
+
+      //       const num =
+      //         typeof raw === 'string'
+      //           ? Number(raw.replace(/[^0-9.-]+/g, ''))
+      //           : Number(raw);
+
+      //       return isNaN(num) ? null : num;
+      //     } catch {
+      //       return null;
+      //     }
+      //   };
+
+      //   const results = await Promise.all(
+      //     fields.map(async (entry: any) => {
+      //       if (!userSelectedIds.has(entry.id)) return null;
+
+      //       const isAvailable = getAvailability(entry.id);
+      //       const premium = isAvailable ? await getPremium(entry) : null;
+
+      //       return {
+      //         id: entry.id,
+      //         name: entry.name,
+      //         premium,
+      //         isAvailable,
+      //         ...(entry.status !== undefined && { status: entry.status }),
+      //       };
+      //     })
+      //   );
+
+      //   resolvedValue = results.filter(Boolean);
+
+      //   break;
+      // }
+      if (formula === 'buildAddonsArray') {
         // ── 1. Merge all fields (addon + coverage) ──
         const fields = [
           ...(config.addonFields ?? []),
@@ -1123,22 +1278,17 @@ export async function resolveBySourceType(
             resolvePath(contextData, byInsurerKey) ??
             getNestedValue(contextData, byInsurerKey) ??
             {};
-
           const list =
             (gInsurerId && byInsurer[gInsurerId]) ||
             resolvePath(contextData, fallbackKey) ||
             getNestedValue(contextData, fallbackKey) ||
             [];
-
           return new Map(list.map((x: any) => [x.id, x.isAvailable]));
         };
 
         const coverageMetaMap = getMetaMap('coverageMetaByInsurer', 'resolvedCoverageMeta');
         const addonMetaMap = getMetaMap('addonMetaByInsurer', 'resolvedAddonMeta');
-        const discountMetaMap = getMetaMap(
-          'discountMetaByInsurer',
-          'resolvedDiscountMeta',
-        );
+        const discountMetaMap = getMetaMap('discountMetaByInsurer', 'resolvedDiscountMeta');
         const getAvailability = (id: string) => {
           if (coverageMetaMap.has(id)) return coverageMetaMap.get(id)!;
           if (addonMetaMap.has(id)) return addonMetaMap.get(id)!;
@@ -1150,7 +1300,6 @@ export async function resolveBySourceType(
         const getPremium = async (entry: any) => {
           try {
             let raw: any = null;
-
             if (entry.resolver) {
               raw = await resolveBySourceType(
                 null,
@@ -1166,42 +1315,51 @@ export async function resolveBySourceType(
                 resolvePath(contextData, entry.premiumField || entry.sourcePath) ??
                 getNestedValue(contextData, entry.premiumField || entry.sourcePath);
             }
-
             if (!raw && raw !== 0) return null;
-
             const num =
               typeof raw === 'string'
                 ? Number(raw.replace(/[^0-9.-]+/g, ''))
                 : Number(raw);
-
             return isNaN(num) ? null : num;
           } catch {
             return null;
           }
         };
 
+        // ── 5. Map fields and resolve ──
         const results = await Promise.all(
           fields.map(async (entry: any) => {
-            if (!userSelectedIds.has(entry.id)) return null;
+            // If no id, always include (don't gate on userSelectedIds)
+            const hasId = entry.id !== undefined && entry.id !== null;
 
-            const isAvailable = getAvailability(entry.id);
+            if (hasId && !userSelectedIds.has(entry.id)) return null;
+
+            let isAvailable = hasId ? getAvailability(entry.id) : true;
+
             const premium = isAvailable ? await getPremium(entry) : null;
 
-            return {
-              id: entry.id,
-              name: entry.name,
-              premium,
-              isAvailable,
-              ...(entry.status !== undefined && { status: entry.status }),
-            };
+            // if no id and premium is 0/null => unavailable
+            if (!hasId && (!premium || premium === 0)) {
+              isAvailable = false;
+            }
+
+           if (!hasId && isAvailable === false) {
+              return null
+            } else {
+              return {
+                ...(hasId && { id: entry.id }),
+                name: entry.name,
+                premium,
+                isAvailable,
+                ...(entry.status !== undefined && { status: entry.status }),
+              };
+            }
           })
         );
 
         resolvedValue = results.filter(Boolean);
-
         break;
       }
-
       try {
         const values: Record<string, any> = {};
         if (Array.isArray(dependsOn)) {

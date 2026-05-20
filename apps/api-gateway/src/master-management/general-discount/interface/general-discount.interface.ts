@@ -14,4 +14,10 @@ export interface DiscountValue {
   productId: string;
   policyTypeId: string;
   isPreviousPolicy?: boolean;
+
+
+  config?: Record<string, any>;
+
+  selectOptions?: any[] | null
+  fieldType?:string
 }

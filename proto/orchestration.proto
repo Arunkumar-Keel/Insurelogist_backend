@@ -1025,6 +1025,7 @@ message WorkflowPauseRequest{
  repeated Addon addons = 6;
   repeated Coverage coverages = 7;
     repeated Coverage discounts = 8;
+    optional bool CPACover=9;
 
 }
 
@@ -1042,7 +1043,8 @@ message WorkflowResumeRequest{
   string id=1;
   string resumedBy=2;
   optional string resumeReason=3;
- RequestMetadata meta = 4;
+  RequestMetadata meta = 4;
+  optional string workFlowInPut = 5;
 
 }
 

@@ -59,6 +59,12 @@ export class GeneralDiscountService {
       //   keyName: item?.policyType?.keyName
       // } : null
       policyTypes: item?.policyTypes ?? [],
+
+      isPreviousPolicy: item?.isPreviousPolicy,
+      config: item?.config,
+      isSelect: item?.isSelect,
+      selectOptions: item?.selectOptions,
+      fieldType: item?.fieldType,
     };
   }
 
@@ -81,13 +87,54 @@ export class GeneralDiscountService {
     );
   }
 
-  private normalizeDiscount(rawAddon: any) {
+  private async normalizeDiscount(rawAddon: any) {
     const mapping: any[] = rawAddon?.productMappings ?? [];
     const mappingOne = rawAddon?.productMappings[0];
+    let newvalue: any = null;
 
+    if (rawAddon?.config?.fieldType === "SELECT_VALUE") {
+      const item = await this.repo.findAll<any>("motorKeyValueCategory", {
+        where: {
+          code: rawAddon?.config?.sourceOptions?.categoryCode,
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      const code = item[0]?.id;
+
+      const data = await this.repo.findAll<any>("motorKeyValueStore", {
+        where: {
+          categoryId: code,
+        },
+        select: {
+          keyName: true,
+        },
+      });
+
+      newvalue = {
+        isSelect: true,
+        selectOptions: [...new Set(data.map((m) => m.keyName).filter(Boolean))],
+        fieldType: "select",
+      };
+    } else if (rawAddon?.config?.fieldType === "INPUT_VALUE") {
+      newvalue = {
+        isSelect: false,
+        selectOptions: [],
+        fieldType: "input",
+      };
+    } else {
+      newvalue = {
+        isSelect: false,
+        selectOptions: [],
+        fieldType: "checkbox",
+      };
+    }
 
     return {
       ...rawAddon,
+      ...newvalue,
       productId: mappingOne?.productId ?? null,
 
       product: mappingOne?.product ?? null,
@@ -314,9 +361,8 @@ export class GeneralDiscountService {
           ResponseMessages.GENERAL_DISCOUNT.NOT_FOUND,
         );
       }
-
-      const response = this.mapDiscount(this.normalizeDiscount(discount));
-
+     const normalizedDiscount = await this.normalizeDiscount(discount);
+    const response = this.mapDiscount(normalizedDiscount);
       this.logger.info({ action: "GET_DISCOUNT_SUCCESS", discountId: id });
       if (meta?.authorization) {
         await this.auditHelper
@@ -496,31 +542,153 @@ export class GeneralDiscountService {
           )
         : [];
 
-      const items = discounts.map((discount) => {
-        const discountMappings = mappings.filter(
-          (m) => m.discountId === discount.id,
-        );
-        const firstMapping = discountMappings[0];
-        const product = firstMapping
-          ? (products.find((p) => p.id === firstMapping.productId) ?? null)
-          : null;
-        const discountPolicyTypes = discountMappings
-          .map((m) => policyTypes.find((p) => p.id === m.policyTypeId))
-          .filter(Boolean);
-        const uniquePolicyTypeIds = [
-          ...new Set(
-            discountMappings.map((m) => m.policyTypeId).filter(Boolean),
-          ),
-        ];
+      // const items = await discounts.map(async (discount) => {
+      //   const discountMappings = mappings.filter(
+      //     (m) => m.discountId === discount.id,
+      //   );
+      //   const firstMapping = discountMappings[0];
+      //   const product = firstMapping
+      //     ? (products.find((p) => p.id === firstMapping.productId) ?? null)
+      //     : null;
+      //   const discountPolicyTypes = discountMappings
+      //     .map((m) => policyTypes.find((p) => p.id === m.policyTypeId))
+      //     .filter(Boolean);
+      //   const uniquePolicyTypeIds = [
+      //     ...new Set(
+      //       discountMappings.map((m) => m.policyTypeId).filter(Boolean),
+      //     ),
+      //   ];
 
-        return this.mapDiscount({
-          ...discount,
-          productId: firstMapping?.productId ?? null,
-          policyTypeIds: uniquePolicyTypeIds,
-          product,
-          policyTypes: discountPolicyTypes,
-        });
-      });
+      //   let newvalue: any = null;
+
+      //   if (discount?.config?.fieldType === "SELECT_VALUE") {
+      //     const item = await this.repo.findAll<any>("motorKeyValueCategory", {
+      //       where: {
+      //         code: discount?.config?.sourceOptions?.categoryCode,
+      //       },
+      //       select: {
+      //         id: true,
+      //       },
+      //     });
+
+      //     const code = item[0]?.id;
+
+      //     const data = await this.repo.findAll<any>("motorKeyValueStore", {
+      //       where: {
+      //         categoryId: code,
+      //       },
+      //       select: {
+      //         keyName: true,
+      //       },
+      //     });
+
+      //     newvalue = {
+      //       isSelect: true,
+      //       selectOptions: [
+      //         ...new Set(data.map((m) => m.keyName).filter(Boolean)),
+      //       ],
+      //       fieldType: "select",
+      //     };
+      //   } else if (discount?.config?.fieldType === "INPUT_VALUE") {
+      //     newvalue = {
+      //       isSelect: false,
+      //       selectOptions: [],
+      //       fieldType: "input",
+      //     };
+      //   } else {
+      //     newvalue = {
+      //       isSelect: false,
+      //       selectOptions: [],
+      //       fieldType: "checkbox",
+      //     };
+      //   }
+
+      //   return this.mapDiscount({
+      //     ...discount,
+      //     ...newvalue,
+      //     productId: firstMapping?.productId ?? null,
+      //     policyTypeIds: uniquePolicyTypeIds,
+      //     product,
+      //     policyTypes: discountPolicyTypes,
+      //   });
+      // });
+
+      const items = await Promise.all(
+        discounts.map(async (discount) => {
+          const discountMappings = mappings.filter(
+            (m) => m.discountId === discount.id,
+          );
+
+          const firstMapping = discountMappings[0];
+
+          const product = firstMapping
+            ? (products.find((p) => p.id === firstMapping.productId) ?? null)
+            : null;
+
+          const discountPolicyTypes = discountMappings
+            .map((m) => policyTypes.find((p) => p.id === m.policyTypeId))
+            .filter(Boolean);
+
+          const uniquePolicyTypeIds = [
+            ...new Set(
+              discountMappings.map((m) => m.policyTypeId).filter(Boolean),
+            ),
+          ];
+
+          let newvalue: any = null;
+
+          if (discount?.config?.fieldType === "SELECT_VALUE") {
+            const item = await this.repo.findAll<any>("motorKeyValueCategory", {
+              where: {
+                code: discount?.config?.sourceOptions?.categoryCode,
+              },
+              select: {
+                id: true,
+              },
+            });
+
+            const code = item[0]?.id;
+
+            const data = await this.repo.findAll<any>("motorKeyValueStore", {
+              where: {
+                categoryId: code,
+              },
+              select: {
+                keyName: true,
+              },
+            });
+
+            newvalue = {
+              isSelect: true,
+              selectOptions: [
+                ...new Set(data.map((m) => m.keyName).filter(Boolean)),
+              ],
+              fieldType: "select",
+            };
+          } else if (discount?.config?.fieldType === "INPUT_VALUE") {
+            newvalue = {
+              isSelect: false,
+              selectOptions: [],
+              fieldType: "input",
+            };
+          } else {
+            newvalue = {
+              isSelect: false,
+              selectOptions: [],
+              fieldType: "checkbox",
+            };
+          }
+
+          return this.mapDiscount({
+            ...discount,
+            ...newvalue,
+            productId: firstMapping?.productId ?? null,
+            policyTypeIds: uniquePolicyTypeIds,
+            product,
+            policyTypes: discountPolicyTypes,
+          });
+        }),
+      );
 
       return {
         items,
