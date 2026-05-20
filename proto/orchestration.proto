@@ -1043,7 +1043,8 @@ message WorkflowResumeRequest{
   string id=1;
   string resumedBy=2;
   optional string resumeReason=3;
- RequestMetadata meta = 4;
+  RequestMetadata meta = 4;
+  optional string workFlowInPut = 5;
 
 }
 

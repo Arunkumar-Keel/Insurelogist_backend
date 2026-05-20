@@ -818,9 +818,24 @@ export class StatusService {
         ...remainingContext
       } = instance?.contextData ?? {};
 
+      // Safely parse workFlowInPut — if it arrives as a JSON string (via gRPC), spreading
+      // a raw string causes JS to enumerate characters: { "0": "{", "1": "\"", ... }
+      let parsedWorkFlowInPut: Record<string, any> = {};
+      if (dto.workFlowInPut) {
+        if (typeof dto.workFlowInPut === 'string') {
+          try {
+            parsedWorkFlowInPut = JSON.parse(dto.workFlowInPut);
+          } catch (e) {
+            this.logger.error({ error: e.message }, 'Failed to parse workFlowInPut JSON string during resume');
+          }
+        } else if (typeof dto.workFlowInPut === 'object') {
+          parsedWorkFlowInPut = dto.workFlowInPut;
+        }
+      }
+
       const mergedContext = {
         ...remainingContext,
-        ...(dto.workFlowInPut || {}),
+        ...parsedWorkFlowInPut,
         resumedBy: meta?.createdBy ?? null,
         resumeReason: dto?.resumeReason ?? null,
         resumedAt: new Date().toISOString(),
