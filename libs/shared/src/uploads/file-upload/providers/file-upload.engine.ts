@@ -57,4 +57,11 @@ async exists(storageKey: string): Promise<boolean> {
     }
     return null;
   }
+
+  async readFile(storageKey: string): Promise<Buffer> {
+    if (typeof (this.provider as any).readFile !== 'function') {
+      throw new Error('readFile is not supported by the current storage provider');
+    }
+    return (this.provider as any).readFile(storageKey);
+  }
 }

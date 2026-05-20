@@ -73,6 +73,11 @@ export class LocalProvider implements FileStorageProvider {
     }
   }
 
+  async readFile(storageKey: string): Promise<Buffer> {
+    const filepath = join(this.baseUploadDir, storageKey);
+    return fs.readFile(filepath);
+  }
+
   private async cleanupEmptyDirectories(filepath: string): Promise<void> {
     try {
       const dir = join(filepath, '..');

@@ -233,6 +233,15 @@ export class FileUploadService {
   }
 
   /**
+   * Read a stored file and return its content as a Buffer
+   * @param storageKey - full storage path (e.g. "kyc/insurer-docs/abc.jpg")
+   */
+  async readFileAsBuffer(storageKey: string): Promise<Buffer> {
+    this.logger.log(`Reading file as buffer: ${storageKey}`);
+    return this.engine.readFile(storageKey);
+  }
+
+  /**
    * Delete file from storage
    */
   async deleteFile(pathEnvKey: string, filename: string): Promise<void> {

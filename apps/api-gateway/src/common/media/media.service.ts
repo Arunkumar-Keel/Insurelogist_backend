@@ -12,6 +12,7 @@ export class MediaService {
     'lead_quote_doc': 'PATH_INS_LEADS_QUOTE_DOC',
     'lead_payment_proof': 'PATH_INS_LEADS_PMT_PROOF',
     'posp_kyc_doc': 'PATH_POSP_KYC',
+    'insurer_kyc_doc': 'PATH_INSURER_KYC_DOC',
     'general': 'PATH_GENERAL',
   };
 

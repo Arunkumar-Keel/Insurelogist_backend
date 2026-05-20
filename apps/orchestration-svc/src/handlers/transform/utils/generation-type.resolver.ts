@@ -129,7 +129,8 @@ export async function resolveBySourceType(
   grpc: DynamicGrpcValidationService,
   validator: ValidationHandler,
   fieldPath?: string,
-  contextData?: any, // entire internal data, used for COMPUTED_FIELD dependencies
+  contextData?: any,
+  fileUploadService?: { readFileAsBuffer(storageKey: string): Promise<Buffer> },
 ): Promise<any> {
   let config: any;
   if (typeof mappingConfig === "string") {
@@ -436,6 +437,7 @@ export async function resolveBySourceType(
             validator,
             fieldPath,
             contextData,
+            fileUploadService,
           );
         } else {
           resolvedValue = thenResult;
@@ -1306,6 +1308,7 @@ export async function resolveBySourceType(
                 validator,
                 `${fieldPath}.${entry.name}`,
                 contextData,
+                fileUploadService,
               );
             } else {
               raw =
@@ -1519,6 +1522,54 @@ export async function resolveBySourceType(
       }
 
       resolvedValue = total;
+      break;
+    }
+
+    /* =========================
+       FILE_TO_BASE64
+       Reads file from storage (local/S3) using storageKey
+       and returns the binary content as a base64 string.
+       Use for insurer APIs that require base64-encoded documents.
+    ========================== */
+    case 'FILE_TO_BASE64': {
+      const storageKey =
+        (config.sourcePath
+          ? resolvePath(contextData, config.sourcePath) ??
+            getNestedValue(contextData, config.sourcePath)
+          : null) ?? inputValue;
+
+      if (!storageKey || typeof storageKey !== 'string') {
+        validator.addSimple(
+          ValidationStage.GENERATION,
+          'FILE_TO_BASE64: storageKey is missing or invalid',
+          fieldPath,
+          config,
+        );
+        return null;
+      }
+
+      if (!fileUploadService) {
+        validator.addSimple(
+          ValidationStage.GENERATION,
+          'FILE_TO_BASE64: fileUploadService not provided to resolver',
+          fieldPath,
+          storageKey,
+        );
+        return null;
+      }
+
+      try {
+        const buffer = await fileUploadService.readFileAsBuffer(storageKey);
+        resolvedValue = buffer.toString('base64');
+      } catch (err) {
+        validator.addSimple(
+          ValidationStage.GENERATION,
+          `FILE_TO_BASE64: failed to read file "${storageKey}": ${err.message}`,
+          fieldPath,
+          storageKey,
+        );
+        return null;
+      }
       break;
     }
 
