@@ -43,6 +43,7 @@ export class PrepareContextHandler {
       const instanceKey =
         workFlowInPut.instanceKey ||
         workFlowInPut.quoteId ||
+        workFlowInPut?.quoteNumber ||
         workFlowInPut.proposalId;
 
       if (!entityId) {

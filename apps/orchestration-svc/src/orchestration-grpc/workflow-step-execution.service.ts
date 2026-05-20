@@ -709,7 +709,7 @@ export class WorkflowStepExecutionService {
       await this.prisma.workflowInstance.update({
         where: { id: workflowInstanceId },
         data: {
-          workflowStatus: finalStatus,
+          workflowStatus: "completed",
           completedAt: new Date(),
         },
       });
