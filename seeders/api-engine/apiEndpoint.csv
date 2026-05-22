@@ -140,3 +140,37 @@ ba9ed172-f52e-4c73-8240-7309718a1e0b,8812bc91-5aaa-40bd-9aec-c62ff84777af,1f6160
   ""expiresInPath"": ""expires_in""
 }",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 1c13b8c7-14b9-4b0e-81eb-c7bf3e8c5689,4ab8b0d5-6fd3-4e68-9f24-b2223bf3b42f,1f61604e-26d2-41ad-806f-41361b4f4cc5, https://uat-gxapi.galaxyhealth.com/cbosgx-utils/api/v3/uploadDocument,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,9a3d7c5e-2f84-4b61-8d29-6c1e5f7a3b42,"{""authConfigId"": ""7f3a9d2e-4c81-4a6e-9b72-2e3f8c9d1a54""}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+615e185d-6e78-4993-b26a-5325142140c6,34ccfd64-ec6b-4932-b06a-928d22b1ce0d,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://uatportal.cholainsurance.com/Epolicyv3API/api/KYC/CholaMS_CKYC_Verify,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""tokenSource"": ""OAUTH2"",
+  ""method"": ""POST"",
+  ""tokenUrl"": ""https://uatportal.cholainsurance.com/Epolicyv3API/api/KYC/CholaMS_CKYC_Auth"",
+  ""authMode"": ""BODY"",
+  ""body"": {
+    ""PrivateKey"": ""RXZFcnoiXUh+aVwoS1lDVUB0"",
+    ""UserID"": """"
+  },
+  ""headers"": {
+    ""Content-Type"": ""application/json""
+  },
+  ""tokenPath"": ""TokenKey"",
+  ""expiresInPath"": """",
+  ""headerName"": ""TokenKey"",
+  ""scheme"": """"
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+17e714e7-8d99-40f9-9fd9-12bc8c743507,943e12ff-9397-47b5-8088-e4f42c688fba,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://uatportal.cholainsurance.com/Epolicyv3API/api/KYC/CholaMS_CKYC_QUERY,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""tokenSource"": ""OAUTH2"",
+  ""method"": ""POST"",
+  ""tokenUrl"": ""https://uatportal.cholainsurance.com/Epolicyv3API/api/KYC/CholaMS_CKYC_Auth"",
+  ""authMode"": ""BODY"",
+  ""body"": {
+    ""PrivateKey"": ""RXZFcnoiXUh+aVwoS1lDVUB0"",
+    ""UserID"": """"
+  },
+  ""headers"": {
+    ""Content-Type"": ""application/json""
+  },
+  ""tokenPath"": ""TokenKey"",
+  ""expiresInPath"": """",
+  ""headerName"": ""TokenKey"",
+  ""scheme"": """"
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",

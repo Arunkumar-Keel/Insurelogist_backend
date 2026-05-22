@@ -602,6 +602,16 @@ export async function resolveBySourceType(
         break;
       }
 
+      if (formula === 'sum') {
+        const paths: string[] = config.sourcePaths ?? [];
+        let total = 0;
+        for (const p of paths) {
+          const val = resolvePath(contextData, p) ?? getNestedValue(contextData, p) ?? 0;
+          total += Number(val) || 0;
+        }
+        resolvedValue = total;
+        break;
+      }
       if (formula === 'generateApplicationNumber') {
         const ts = Date.now().toString();
         const random = Math.floor(Math.random() * 10000).toString().padStart(4, '0'); // 4 digits
@@ -1343,7 +1353,7 @@ export async function resolveBySourceType(
               isAvailable = false;
             }
 
-           if (!hasId && isAvailable === false) {
+            if (!hasId && isAvailable === false) {
               return null
             } else {
               return {
@@ -1535,7 +1545,7 @@ export async function resolveBySourceType(
       const storageKey =
         (config.sourcePath
           ? resolvePath(contextData, config.sourcePath) ??
-            getNestedValue(contextData, config.sourcePath)
+          getNestedValue(contextData, config.sourcePath)
           : null) ?? inputValue;
 
       if (!storageKey || typeof storageKey !== 'string') {
@@ -1821,13 +1831,24 @@ function formatDate(value: any, format?: string): string | null {
   if (value instanceof Date) {
     date = value;
   } else if (typeof value === "string") {
-    const parts = value.split("/");
-    if (parts.length === 3 && parts[2].length === 4) {
-      const day = parseInt(parts[0], 10);
-      const month = parseInt(parts[1], 10) - 1;
-      const year = parseInt(parts[2], 10);
+    // ✅ Try DD/MM/YYYY
+    const slashParts = value.split("/");
+    if (slashParts.length === 3 && slashParts[2].length === 4) {
+      const day = parseInt(slashParts[0], 10);
+      const month = parseInt(slashParts[1], 10) - 1;
+      const year = parseInt(slashParts[2], 10);
       date = new Date(year, month, day);
-    } else {
+    }
+    // ✅ Try DD-MM-YYYY (e.g. "30-08-1997")
+    else if (/^\d{2}-\d{2}-\d{4}$/.test(value)) {
+      const [d, m, y] = value.split("-");
+      date = new Date(parseInt(y), parseInt(m) - 1, parseInt(d));
+    }
+    // ✅ Try YYYY-MM-DD (ISO)
+    else if (/^\d{4}-\d{2}-\d{2}/.test(value)) {
+      date = new Date(value);
+    }
+    else {
       date = new Date(value);
     }
   } else {
@@ -1837,6 +1858,8 @@ function formatDate(value: any, format?: string): string | null {
   if (isNaN(date.getTime())) return null;
 
   const pad = (n: number) => n.toString().padStart(2, "0");
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   switch (format) {
     case "YYYY-MM-DD":
@@ -1847,6 +1870,8 @@ function formatDate(value: any, format?: string): string | null {
       return `${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${date.getFullYear()}`;
     case "DD-MM-YYYY":
       return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()}`;
+    case "DD-MMM-YYYY":
+      return `${pad(date.getDate())}-${MONTHS[date.getMonth()]}-${date.getFullYear()}`;
     default:
       return date.toISOString();
   }

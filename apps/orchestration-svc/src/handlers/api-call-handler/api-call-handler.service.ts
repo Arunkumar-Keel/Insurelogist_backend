@@ -172,7 +172,9 @@ console.log('transformedRequesttransformedRequest', JSON.stringify(transformedRe
 
       // console.log('response.body response.body',  JSON.stringify(response.body, null, 2));
       
-      
+      const stepConfig = typeof workflowStep.config === "string"
+  ? JSON.parse(workflowStep.config || "{}")
+  : workflowStep.config || {};
       // Step 9: Transform Response 
       const transformedResponse =
         await this.fieldMappingService.transformResponse(
@@ -181,7 +183,8 @@ console.log('transformedRequesttransformedRequest', JSON.stringify(transformedRe
           apiOperation.apiCategoryId,
           apiOperation.responseSchemaId ?? "",
           workflowInstanceId,
-          apiRegistryData?.gSubProductId
+          apiRegistryData?.gSubProductId,
+          stepConfig?.persistFields ?? []
         );
 
     

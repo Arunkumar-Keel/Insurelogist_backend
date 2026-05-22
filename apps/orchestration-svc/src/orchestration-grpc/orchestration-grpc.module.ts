@@ -33,7 +33,7 @@ import { FormLoaderHandler } from '../handlers/form-loader-handler/form-loader-h
     PrepareContextHandler,
     StoreDomainRecordHandler,
     ProposalValidationHandler,
-    FormLoaderHandler,
+    FormLoaderHandler, 
   ],
   exports: [
     WorkflowStepExecutionService,
