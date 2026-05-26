@@ -1360,8 +1360,9 @@ export class TransformService {
 
   // ── Main Entry Point ──────────────────────────────────────────────────────
 
-  async transformData(internalData: any, mappings: any) {
+  async transformData(internalData: any, mappings: any) {    console.log(JSON.stringify(internalData, null, 2), "internalData");
     console.log(JSON.stringify(internalData, null, 2), "internalData");
+
 
     // ── Step 1: Load workflow instance ────────────────────────────────────
     const workflowInstance = (await this.repo.findActiveById(
@@ -1369,15 +1370,8 @@ export class TransformService {
       mappings?.workflowInstanceId,
     )) as any;
 
-    // ── Step 2: Persist fields via unified persistFields (ONE DB write) ───
-    //
-    // persistFields accepts two forms:
-    //   string  — field name is both source key and target key
-    //             e.g. "Transaction_ID"  reads internalData.Transaction_ID
-    //   object  — dot-path source mapped to a renamed target key
-    //             e.g. { from: "Data.idv_1", to: "idv_1" }
-    //             e.g. { from: "ListCovers.CoverageList.CoverDetail", to: "insurerCoverageList" }
-    //
+    // ── Step 2: Persist fields via unified persistFields
+   
     const persistFields: Array<string | { from: string; to: string }> =
       mappings?.persistFields ?? [];
 
