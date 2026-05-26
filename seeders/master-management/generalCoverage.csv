@@ -11,7 +11,6 @@ id,name,description,coverageTypeId,autoApply,mandatory,isActive,isDeleted,create
     ""categoryCode"": ""AD_CO_015""
   }
 }"
-,,,,,,,,,,,,,,,,
 7028e1e0-60c3-46c2-8d7e-4f3b300b332d,PA for Paid Driver,PA for Paid Driver,d9c82c43-a30a-4d5e-a5e2-264b294458ef,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE,"{
   ""fieldType"": ""SELECT_VALUE"",
   ""sourceOptions"": {
@@ -72,3 +71,25 @@ bc76bb4a-530d-4b64-b5e9-ef37d7eff537,Geographical Extension,Geographical Extensi
     ""categoryCode"": ""OP_CO_016""
   }
 }"
+fa2138e6-1234-4bc7-9abc-df76a1bc0001,Preferred Partner Network,PPN,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0002,Reduction in Pre-Existing Diseases (PED) waiting period,REDPEDWP,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0003,Reduction in Specific Disease Waiting Period,RDSPECDISWP,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0004,Room rent Modification,RRM,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0005,Voluntary Co-payment,VOLCOPAY,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0006,Sublimits on the Specific Diseases/Treatments,SUBLIMSPECTRET,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0007,Durable Medical Equipment/CAPD,DURACAPD,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0008,Enhanced Multiplier (3X/10X),ENHANMUL,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0009,Partner Protect,PARTPRCT,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0010,High end diagnostics,HIGHENDIAG,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0011,Reward Benefit (Wealth for Health),RWDBEN,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0012,Outpatient Benefit,OUTBEN,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0013,Assisted Living,ASSTLIV,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0014,Nursing at home,NURATHOM,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0015,Insta Care Cover,ABCD,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0016,Air Ambulance,AIRW,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0017,Delivery Expenses,MTEX,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0018,Personal Accident Cover,ADPTD,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0019,Hospital Cash,HSCB,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0020,Assisted Reproduction Treatment,ASRT,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0021,Compassionate Travel,COTR,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+fa2138e6-1234-4bc7-9abc-df76a1bc0022,Advance Access,ADVACCESS,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"

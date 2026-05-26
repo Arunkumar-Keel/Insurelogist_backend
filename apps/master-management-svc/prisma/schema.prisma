@@ -464,7 +464,7 @@ model GeneralCoverage {
   updatedAt      DateTime  @updatedAt @map("updated_at")
   deletedAt      DateTime? @map("deleted_at")
 
-  motorCategoryId  String   @map("motor_category_id")
+  motorCategoryId  String?   @map("motor_category_id")
   isPreviousPolicy Boolean? @map("is_previous_policy")
   config           Json?    @map("config")
 
