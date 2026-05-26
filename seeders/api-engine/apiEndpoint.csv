@@ -67,11 +67,11 @@ d1f6a8c2-3b94-4e7f-9c5a-2d0b8e6f1a55,b2af7736-1293-4213-9323-8641aae4139f,1f6160
 d1f6a8c2-3b94-4e7f-9c5a-2d0b8e6f1a57,b2af7736-1293-4213-9323-8641aae4132f,18bbb0bb-828f-4bed-9d3e-cf9d1fb4d8bd,https://preprod-oneapi.godigit.com/OneAPI/v1/executor,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""tokenSource"": ""OAUTH2"",
   ""method"": ""POST"",
-  ""tokenUrl"": ""https://preprod-oneapi.godigit.com/OneAPI/digit/generateAuthKey"",
+  ""tokenUrl"": ""https://preprod-oneapi.godigit.com/OneAPI/v1/auth"",
   ""authMode"": ""BODY"",
   ""body"": {
-    ""username"": ""35327650"",
-    ""password"": ""Digit@123$""
+    ""username"": ""A1wXkhlNun4H/FqADWstGw=="",
+    ""password"": ""HVAQkCXC+IyeI8fB7SvdnfiFwrPSPYPOLI5rYobYBQ4=""
   },
   ""headers"": {
     ""Content-Type"": ""application/json""
@@ -173,4 +173,24 @@ ba9ed172-f52e-4c73-8240-7309718a1e0b,8812bc91-5aaa-40bd-9aec-c62ff84777af,1f6160
   ""expiresInPath"": """",
   ""headerName"": ""TokenKey"",
   ""scheme"": """"
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+"b28d589a-0be3-4bd5-b96f-840d28ae076f
+
+",5929804b-d425-4908-8298-4ee9524597a1,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://developeruat.cholainsurance.com/endpoint/integration-services-comprehensive/v1.0.0/ProposalWrapper,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""body"": {
+    ""grant_type"": ""client_credentials""
+  },
+  ""method"": ""POST"",
+  ""scheme"": ""Bearer"",
+  ""headers"": {
+    ""Content-Type"": ""application/x-www-form-urlencoded""
+  },
+  ""authMode"": ""BASIC"",
+  ""tokenUrl"": ""https://developeruat.cholainsurance.com/oauth2/token"",
+  ""grantType"": ""client_credentials"",
+  ""tokenPath"": ""access_token"",
+  ""basicToken"": ""R050SmZLUzE0amFGVWY1ekxoc3EzTGlnS3RVYTpsMUZ6QlpoWGUyNG9DTnh0TGpkQWdzVG5aM0Vh"",
+  ""headerName"": ""Authorization"",
+  ""tokenSource"": ""OAUTH2"",
+  ""expiresInPath"": ""expires_in""
 }",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",

@@ -103,6 +103,7 @@ const sourceStepInstance =
       },
     },
   });
+  console.log(sourceStepInstance,"sourceStepInstancesourceStepInstance")
       if (!sourceStepInstance) {
         this.logger.warn("Source step instance not found for context preparation", {
           entityId,
