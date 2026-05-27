@@ -14315,3 +14315,53 @@ cc146589-02e4-4f14-b008-340a1652d461,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,9ba28
 
 ",,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,amount,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 f2e06280-9266-40ff-8f77-ca2aaeaaf1d2,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,Basic_Own_Damage_CNG_Elec_Non_Elec,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+a730a864-313b-4f9d-aa5d-c8c985191e3a,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,2a51ba57-0a91-4b08-a4b1-6baeac70605f,PAN,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourcePath"": ""panNo"",
+  ""sourceType"": ""USER_INPUT""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+14179bce-26a8-410c-abb4-3730d8e01eaf,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,2a51ba57-0a91-4b08-a4b1-6baeac70605f,DOB,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourcePath"": ""dob"",
+  ""sourceType"": ""USER_INPUT"",
+  ""transformFn"": {
+    ""type"": ""date_format"",
+    ""format"": ""DD-MM-YYYY""
+  }
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+d70dabe5-2727-448a-9087-bc1707abf07d,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,2a51ba57-0a91-4b08-a4b1-6baeac70605f,CKYC,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+d8488ebf-7cc5-4d05-8977-bd9adecc3604,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,2a51ba57-0a91-4b08-a4b1-6baeac70605f,MOBILE,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourcePath"": ""mobileNo"",
+  ""sourceType"": ""USER_INPUT""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+84d2ea63-643b-41a6-b7c2-f86e466119ef,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,2a51ba57-0a91-4b08-a4b1-6baeac70605f,PINCODE,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+59d3a93a-74d6-442d-a3bb-52f62df19710,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,2a51ba57-0a91-4b08-a4b1-6baeac70605f,BIRTHYEAR,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+19b1e95f-4493-49a9-8f10-fec443cbfe95,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,2a51ba57-0a91-4b08-a4b1-6baeac70605f,ReturnURL,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""https://szuat.reliancegeneral.co.in:100/Login/SupportLogin""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+7dfaade2-4d40-4744-96e6-709e4099d019,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,2a51ba57-0a91-4b08-a4b1-6baeac70605f,UNIQUEID,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""INTERNAL_GENERATION"",""generationType"":""UUID_V4""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+5091a7ee-9c60-48c8-bdd4-dd3630cea924,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,2a51ba57-0a91-4b08-a4b1-6baeac70605f,AADHAAR_No,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"`{
+  ""sourcePath"": ""aadharNo"",
+  ""sourceType"": ""USER_INPUT""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+d2da777d-28b3-4d58-b712-5016daad9122,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,2a51ba57-0a91-4b08-a4b1-6baeac70605f,CIN,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+236c2211-3f4f-426f-958c-83f1355ffebc,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,2a51ba57-0a91-4b08-a4b1-6baeac70605f,VOTERID,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourcePath"": ""voterID"",
+  ""sourceType"": ""USER_INPUT""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+6c0e782c-c1d4-4dad-9f0c-cfccc5cc102a,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,2a51ba57-0a91-4b08-a4b1-6baeac70605f,DL_No,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourcePath"": ""DLNo"",
+  ""sourceType"": ""USER_INPUT""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+706cb0fc-60c7-4461-aee8-002f41a592a3,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,2a51ba57-0a91-4b08-a4b1-6baeac70605f,PASSPORT,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourcePath"": ""passportNo"",
+  ""sourceType"": ""USER_INPUT""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+cd3f57dc-a3f4-4df7-a3b5-84ad229a9b78,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,2a51ba57-0a91-4b08-a4b1-6baeac70605f,Unique_Id,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourcePath"": ""Unique_Id"",
+  ""sourceType"": ""USER_INPUT""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+31d7b02b-e8d9-4f5f-b95d-c2c9b26c540c,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,2a51ba57-0a91-4b08-a4b1-6baeac70605f,KYC_Redirection_URL,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourcePath"": ""Endpoint_2_URL"",
+  ""sourceType"": ""USER_INPUT""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+b15b273f-1ba3-411c-9635-3fd16e368316,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,2a51ba57-0a91-4b08-a4b1-6baeac70605f,proccessStatus,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourcePath"": ""message"",
+  ""sourceType"": ""USER_INPUT""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,

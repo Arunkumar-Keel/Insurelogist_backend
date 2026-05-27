@@ -13,7 +13,7 @@ export class WorkflowOrchestratorService {
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly workflowExecutor: WorkflowExecutorService,
-  ) {}
+  ) { }
 
   /**
    * Main entry point - Create and execute workflow orchestration
@@ -581,24 +581,36 @@ export class WorkflowOrchestratorService {
   private mergeInsurerWorkflow(baseWorkflow: any, insurerConfigs: any[]): any {
     const mergedWorkflow = JSON.parse(JSON.stringify(baseWorkflow));
 
-    // Build stepCode → step map
+    // If insurer has explicit step configs, filter to only those steps
+    const insurerStepIds = new Set(
+      insurerConfigs
+        .filter(c => c.workflowStepId)
+        .map(c => c.workflowStepId)
+    );
+
+    if (insurerStepIds.size > 0) {
+      // Keep only steps that are in the insurer's config
+      mergedWorkflow.steps = mergedWorkflow.steps.filter((step: any) =>
+        insurerStepIds.has(step.id)
+      );
+    }
+
+    // Build stepCode → step map from filtered steps
     const stepMap = new Map<string, any>();
-    mergedWorkflow.steps.forEach((step) => {
+    mergedWorkflow.steps.forEach((step: any) => {
       stepMap.set(step.stepCode, step);
     });
+
     for (const config of insurerConfigs) {
-      // Workflow-level config
       if (!config.workflowStepId) {
         this.mergeConfig(mergedWorkflow, config.configType, config.configValue);
         continue;
       }
 
-      // Step-level config
       this.applyStepLevelConfig(mergedWorkflow, stepMap, config);
     }
 
-    // Maintain execution order
-    mergedWorkflow.steps.sort((a, b) => a.stepOrder - b.stepOrder);
+    mergedWorkflow.steps.sort((a: any, b: any) => a.stepOrder - b.stepOrder);
 
     return mergedWorkflow;
   }
@@ -667,45 +679,45 @@ export class WorkflowOrchestratorService {
    * Create workflow instance in database
    */
   private async createWorkflowInstance(
-  workflowDictionaryId: string,
-  insurerRegistryId: string,
-  workFlowInPut: Record<string, any>,
-  metadata?: Record<string, any>,
-  entityTypeIdId?: string,
-  entityId?: string,
-): Promise<any> {
-  // Guard: if entityId is provided, don't create duplicate running instances
-  if (entityId) {
-    const existing = await this.prisma.workflowInstance.findFirst({
-      where: {
+    workflowDictionaryId: string,
+    insurerRegistryId: string,
+    workFlowInPut: Record<string, any>,
+    metadata?: Record<string, any>,
+    entityTypeIdId?: string,
+    entityId?: string,
+  ): Promise<any> {
+    // Guard: if entityId is provided, don't create duplicate running instances
+    if (entityId) {
+      const existing = await this.prisma.workflowInstance.findFirst({
+        where: {
+          workflowDictionaryId,
+          entityId,
+          workflowStatus: { in: ['running', 'processing'] },
+          isDeleted: false,
+        },
+      });
+
+      if (existing) {
+        this.logger.warn('Duplicate workflow instance detected, reusing existing', {
+          existingId: existing.id,
+          entityId,
+        });
+        return existing;
+      }
+    }
+
+    return await this.prisma.workflowInstance.create({
+      data: {
         workflowDictionaryId,
+        iRegistryId: insurerRegistryId,
+        workflowStatus: 'running',
+        contextData: { ...workFlowInPut, metadata },
+        entityTypeId: entityTypeIdId,
         entityId,
-        workflowStatus: { in: ['running', 'processing'] },
-        isDeleted: false,
+        startedAt: new Date(),
       },
     });
-
-    if (existing) {
-      this.logger.warn('Duplicate workflow instance detected, reusing existing', {
-        existingId: existing.id,
-        entityId,
-      });
-      return existing;
-    }
   }
-
-  return await this.prisma.workflowInstance.create({
-    data: {
-      workflowDictionaryId,
-      iRegistryId: insurerRegistryId,
-      workflowStatus: 'running',
-      contextData: { ...workFlowInPut, metadata },
-      entityTypeId: entityTypeIdId,
-      entityId,
-      startedAt: new Date(),
-    },
-  });
-}
 
   /**
    * Update workflow instance with final status
@@ -733,33 +745,33 @@ export class WorkflowOrchestratorService {
   //     // Don't throw here as this is a cleanup operation
   //   }
   // }
-private async updateWorkflowInstance(
-  workflowInstanceId: string,
-  statusName: any,
-  executionResult: any,
-): Promise<void> {
-  try {
-    const isFinalStatus = statusName === "completed" || statusName === "failed";
+  private async updateWorkflowInstance(
+    workflowInstanceId: string,
+    statusName: any,
+    executionResult: any,
+  ): Promise<void> {
+    try {
+      const isFinalStatus = statusName === "completed" || statusName === "failed";
 
-    // ✅ FIX: Don't overwrite if already in a final status
-    await this.prisma.workflowInstance.updateMany({
-      where: {
-        id: workflowInstanceId,
-        workflowStatus: { notIn: ["completed", "failed", "cancelled"] }, // ← only update if not already final
-      },
-      data: {
-        workflowStatus: statusName,
-        errorMessage: executionResult.error?.message || null,
-        completedAt: isFinalStatus ? new Date() : null,
-      },
-    });
-  } catch (error) {
-    this.logger.error("Failed to update workflow instance", {
-      workflowInstanceId,
-      error: error.message,
-    });
+      // ✅ FIX: Don't overwrite if already in a final status
+      await this.prisma.workflowInstance.updateMany({
+        where: {
+          id: workflowInstanceId,
+          workflowStatus: { notIn: ["completed", "failed", "cancelled"] }, // ← only update if not already final
+        },
+        data: {
+          workflowStatus: statusName,
+          errorMessage: executionResult.error?.message || null,
+          completedAt: isFinalStatus ? new Date() : null,
+        },
+      });
+    } catch (error) {
+      this.logger.error("Failed to update workflow instance", {
+        workflowInstanceId,
+        error: error.message,
+      });
+    }
   }
-}
   /**
    * Resolve EntityType code based on workflowCode naming convention
    */
