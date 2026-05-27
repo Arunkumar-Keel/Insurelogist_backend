@@ -55,6 +55,8 @@ async listInsurerCoverage(data: {
     deleted,
     gInsurerId,
     gCoverageTypeId,
+    gProductId,
+    gPolicyTypeId,
     createdBy,
     updatedBy,
     searchTerm,
@@ -68,6 +70,8 @@ async listInsurerCoverage(data: {
     deleted,
     gInsurerId,
     gCoverageTypeId,
+    gProductId,
+    gPolicyTypeId,
     createdBy,
     updatedBy,
   };
