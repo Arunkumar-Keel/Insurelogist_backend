@@ -326,6 +326,16 @@ export class InsurerCoverageService {
       if (filters.createdBy) where.createdBy = filters.createdBy;
       if (filters.updatedBy) where.updatedBy = filters.updatedBy;
 
+            if (filters.gProductId || filters.gPolicyTypeId) {
+        where.mappings = {
+          some: {
+            isDeleted: false,
+            ...(filters.gProductId && { gProductId: filters.gProductId }),
+            ...(filters.gPolicyTypeId && { gPolicyTypeId: filters.gPolicyTypeId }),
+          },
+        };
+      }
+
       if (searchTerm && searchTerm.trim()) {
         where.OR = [
           { name: { contains: searchTerm, mode: "insensitive" } },
@@ -716,11 +726,9 @@ export class InsurerCoverageService {
 
   private async enrichWithNames(coverage: any) {
     try {
-      const mapping: any = await this.repo.findAll("insurerCoverageMap", {
-        where: {
+      const mapping: any = await this.repo.findFirst("insurerCoverageMap", {
           iCoverageId: coverage.id,
           isDeleted: false,
-        },
       });
 
       const [insurer, generalCoverage, coverageType, product, policyType] =
