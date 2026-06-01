@@ -43,6 +43,7 @@ export class PrepareContextHandler {
       const instanceKey =
         workFlowInPut.instanceKey ||
         workFlowInPut.quoteId ||
+        workFlowInPut?.quoteNumber ||
         workFlowInPut.proposalId;
 
       if (!entityId) {
@@ -102,6 +103,7 @@ const sourceStepInstance =
       },
     },
   });
+  console.log(sourceStepInstance,"sourceStepInstancesourceStepInstance")
       if (!sourceStepInstance) {
         this.logger.warn("Source step instance not found for context preparation", {
           entityId,

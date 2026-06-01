@@ -27,7 +27,7 @@ export interface StepCompletionEvent {
 export class WorkflowCompletionService {
   private readonly logger = new Logger(WorkflowCompletionService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   /**
    * Check and update workflow completion status
@@ -78,7 +78,7 @@ export class WorkflowCompletionService {
     // Check if workflow is complete
     const isComplete = pendingSteps === 0;
 
-    if (isComplete && workflowInstance.workflowStatus === "running") {
+    if (isComplete && (workflowInstance.workflowStatus === "running" || workflowInstance.workflowStatus === "processing")) {
       // Determine final status
       const failedRequiredSteps = workflowInstance.stepInstances.filter(
         (s) => s.stepStatus === "failed" && !s.step.isOptional,
@@ -91,7 +91,7 @@ export class WorkflowCompletionService {
       await this.prisma.workflowInstance.update({
         where: { id: workflowInstanceId },
         data: {
-          workflowStatus: finalStatus,
+          workflowStatus: "completed",
           completedAt: new Date(),
         },
       });
@@ -176,7 +176,7 @@ export class WorkflowCompletionService {
       duration:
         stepInstance.completedAt && stepInstance.startedAt
           ? stepInstance.completedAt.getTime() -
-            stepInstance.startedAt.getTime()
+          stepInstance.startedAt.getTime()
           : 0,
       outputData: stepInstance.outputData,
       errorMessage: stepInstance.errorMessage || "",
@@ -280,7 +280,7 @@ export class WorkflowCompletionService {
       const duration =
         workflowInstance.completedAt && workflowInstance.startedAt
           ? workflowInstance.completedAt.getTime() -
-            workflowInstance.startedAt.getTime()
+          workflowInstance.startedAt.getTime()
           : workflowInstance.startedAt
             ? Date.now() - workflowInstance.startedAt.getTime()
             : null;

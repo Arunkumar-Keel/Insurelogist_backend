@@ -466,7 +466,6 @@ export class WorkflowOrchestratorService {
         baseWorkflow.id,
         insurerRegistryId,
       );
-
       // Step 4: Merge insurer-specific workflow steps
       const mergedWorkflow = this.mergeInsurerWorkflow(
         baseWorkflow,
@@ -713,30 +712,56 @@ export class WorkflowOrchestratorService {
   /**
    * Update workflow instance with final status
    */
-  private async updateWorkflowInstance(
-    workflowInstanceId: string,
-    statusName: any,
-    executionResult: any,
-  ): Promise<void> {
-    try {
-      const isFinalStatus = statusName === "completed" || statusName === "failed";
-      await this.prisma.workflowInstance.update({
-        where: { id: workflowInstanceId },
-        data: {
-          workflowStatus: statusName,
-          errorMessage: executionResult.error?.message || null,
-          completedAt: isFinalStatus ? new Date() : null,
-        },
-      });
-    } catch (error) {
-      this.logger.error("Failed to update workflow instance", {
-        workflowInstanceId,
-        error: error.message,
-      });
-      // Don't throw here as this is a cleanup operation
-    }
-  }
+  // private async updateWorkflowInstance(
+  //   workflowInstanceId: string,
+  //   statusName: any,
+  //   executionResult: any,
+  // ): Promise<void> {
+  //   try {
+  //     const isFinalStatus = statusName === "completed" || statusName === "failed";
+  //     await this.prisma.workflowInstance.update({
+  //       where: { id: workflowInstanceId },
+  //       data: {
+  //         workflowStatus: statusName,
+  //         errorMessage: executionResult.error?.message || null,
+  //         completedAt: isFinalStatus ? new Date() : null,
+  //       },
+  //     });
+  //   } catch (error) {
+  //     this.logger.error("Failed to update workflow instance", {
+  //       workflowInstanceId,
+  //       error: error.message,
+  //     });
+  //     // Don't throw here as this is a cleanup operation
+  //   }
+  // }
+private async updateWorkflowInstance(
+  workflowInstanceId: string,
+  statusName: any,
+  executionResult: any,
+): Promise<void> {
+  try {
+    const isFinalStatus = statusName === "completed" || statusName === "failed";
 
+    // ✅ FIX: Don't overwrite if already in a final status
+    await this.prisma.workflowInstance.updateMany({
+      where: {
+        id: workflowInstanceId,
+        workflowStatus: { notIn: ["completed", "failed", "cancelled"] }, // ← only update if not already final
+      },
+      data: {
+        workflowStatus: statusName,
+        errorMessage: executionResult.error?.message || null,
+        completedAt: isFinalStatus ? new Date() : null,
+      },
+    });
+  } catch (error) {
+    this.logger.error("Failed to update workflow instance", {
+      workflowInstanceId,
+      error: error.message,
+    });
+  }
+}
   /**
    * Resolve EntityType code based on workflowCode naming convention
    */

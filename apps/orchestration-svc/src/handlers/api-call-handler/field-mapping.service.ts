@@ -10,6 +10,7 @@ export interface TransformationConfig {
   responseSchemaId?: string;
   workflowInstanceId?: string;
   gSubProductId?: string;
+  persistFields?: string[];
 }
 interface ValidationError {
   code: string;
@@ -68,7 +69,8 @@ export class FieldMappingService {
     apiCategoryId: string,
     responseSchemaId: string,
     workflowInstanceId:string,
-    gSubProductId?:string
+    gSubProductId?:string,
+    persistFields: string[] = [],
   ): Promise<Record<string, any>> {
     // Validate inputs
     this.validateTransformInputs(
@@ -85,7 +87,8 @@ export class FieldMappingService {
       responseSchemaId,
       dataDirection: "response",
       workflowInstanceId,
-      gSubProductId
+      gSubProductId,
+      persistFields,
     });
   }
 
@@ -153,7 +156,8 @@ export class FieldMappingService {
         requestSchemaId: config.requestSchemaId,
         responseSchemaId: config.responseSchemaId,
         workflowInstanceId: config.workflowInstanceId,
-        gSubProductId: config.gSubProductId
+        gSubProductId: config.gSubProductId,
+        persistFields: config.persistFields ?? [],
       };
 
       const output = await this.transformService.transformData(data, mappings);

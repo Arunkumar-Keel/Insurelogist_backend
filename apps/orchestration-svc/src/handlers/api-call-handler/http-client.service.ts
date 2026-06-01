@@ -250,7 +250,7 @@ export class HttpClientService {
     const protocol = (protocolName || "rest").toLowerCase();
     //  NEW: detect XML request
 
-   
+
 
     switch (protocol) {
       case "rest":
@@ -277,190 +277,190 @@ export class HttpClientService {
           retryPolicy,
           authTypeName,
         );
-        case "rest_xml":
-           return this.executeXmlRequest(
-        endpoint,
-        operation,
-        data,
-        retryPolicy,
-        authTypeName,
-      );
+      case "rest_xml":
+        return this.executeXmlRequest(
+          endpoint,
+          operation,
+          data,
+          retryPolicy,
+          authTypeName,
+        );
       default:
         ResponseFactory.badRequest(`Unsupported protocol: ${protocol}`);
     }
   }
-private async executeXmlRequest(
-  endpoint: ApiEndpointConfig,
-  operation: ApiOperationConfig,
-  data: Record<string, any>,
-  retryPolicy?: RetryPolicyConfig,
-  authTypeName?: string,
-): Promise<HttpResponse> {
-  const axios = require("axios");
-  const startTime = Date.now();
-
-  
-
-  // ── [2] URL ────────────────────────────────────────────────────────────
-  const url = this.buildUrl(endpoint.endpointUrl, operation.pathTemplate, data);
+  private async executeXmlRequest(
+    endpoint: ApiEndpointConfig,
+    operation: ApiOperationConfig,
+    data: Record<string, any>,
+    retryPolicy?: RetryPolicyConfig,
+    authTypeName?: string,
+  ): Promise<HttpResponse> {
+    const axios = require("axios");
+    const startTime = Date.now();
 
 
-  // ── [3] HTTP METHOD ────────────────────────────────────────────────────
-  const method = (
-    await this.resolveKeyValueName(operation.httpMethodId || "POST")
-  ).toUpperCase();
-  console.log("[XML REQUEST] ── METHOD :", method);
 
-  const validMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
-  if (!validMethods.includes(method)) {
-    console.error("[XML REQUEST] Invalid HTTP method:", method);
-    ResponseFactory.badRequest(`Invalid HTTP method: ${method}`);
-  }
+    // ── [2] URL ────────────────────────────────────────────────────────────
+    const url = this.buildUrl(endpoint.endpointUrl, operation.pathTemplate, data);
 
-  // ── [4] HEADERS ────────────────────────────────────────────────────────
-  const baseHeaders = await this.buildHeaders(endpoint, operation);
-  const headers: Record<string, string> = {
-    ...baseHeaders,
-    "Content-Type": "text/xml;charset=UTF-8",
-    Accept: "text/xml, application/xml, */*",
-  };
- 
-  // ── [5] XML BODY CONSTRUCTION ──────────────────────────────────────────
-  console.log("[XML REQUEST] ── XML BODY CONSTRUCTION");
-  let xmlBody: string;
 
-  if (operation.reqTemplate) {
-    console.log("  strategy      : using reqTemplate");
-    console.log("  template type :", typeof operation.reqTemplate);
-    console.log("  template preview (first 300):", 
-      typeof operation.reqTemplate === "string"
-        ? operation.reqTemplate.substring(0, 300)
-        : JSON.stringify(operation.reqTemplate).substring(0, 300)
-    );
+    // ── [3] HTTP METHOD ────────────────────────────────────────────────────
+    const method = (
+      await this.resolveKeyValueName(operation.httpMethodId || "POST")
+    ).toUpperCase();
+    console.log("[XML REQUEST] ── METHOD :", method);
 
-    try {
-      xmlBody = this.buildSoapEnvelopeFromTemplate(operation.reqTemplate, data);
-      console.log("  template build: SUCCESS");
-    } catch (templateErr) {
-      console.error("  template build: FAILED", templateErr.message);
-      throw templateErr;
+    const validMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+    if (!validMethods.includes(method)) {
+      console.error("[XML REQUEST] Invalid HTTP method:", method);
+      ResponseFactory.badRequest(`Invalid HTTP method: ${method}`);
     }
-  } else {
-const rootElement = operation.soapAction?.trim() || null;
-    console.log("  strategy      : auto-build from data");
-    console.log("  rootElement   :", rootElement);
 
-    try {
-      const innerXml = this.buildXmlContentFromData(data, rootElement);
-      xmlBody = `<?xml version="1.0" encoding="UTF-8"?>\n${innerXml}`;
-      console.log("  auto-build    : SUCCESS");
-    } catch (buildErr) {
-      console.error("  auto-build    : FAILED", buildErr.message);
-      throw buildErr;
+    // ── [4] HEADERS ────────────────────────────────────────────────────────
+    const baseHeaders = await this.buildHeaders(endpoint, operation);
+    const headers: Record<string, string> = {
+      ...baseHeaders,
+      "Content-Type": "text/xml;charset=UTF-8",
+      Accept: "text/xml, application/xml, */*",
+    };
+
+    // ── [5] XML BODY CONSTRUCTION ──────────────────────────────────────────
+    console.log("[XML REQUEST] ── XML BODY CONSTRUCTION");
+    let xmlBody: string;
+
+    if (operation.reqTemplate) {
+      console.log("  strategy      : using reqTemplate");
+      console.log("  template type :", typeof operation.reqTemplate);
+      console.log("  template preview (first 300):",
+        typeof operation.reqTemplate === "string"
+          ? operation.reqTemplate.substring(0, 300)
+          : JSON.stringify(operation.reqTemplate).substring(0, 300)
+      );
+
+      try {
+        xmlBody = this.buildSoapEnvelopeFromTemplate(operation.reqTemplate, data);
+        console.log("  template build: SUCCESS");
+      } catch (templateErr) {
+        console.error("  template build: FAILED", templateErr.message);
+        throw templateErr;
+      }
+    } else {
+      const rootElement = operation.soapAction?.trim() || null;
+      console.log("  strategy      : auto-build from data");
+      console.log("  rootElement   :", rootElement);
+
+      try {
+        const innerXml = this.buildXmlContentFromData(data, rootElement);
+        xmlBody = `<?xml version="1.0" encoding="UTF-8"?>\n${innerXml}`;
+        console.log("  auto-build    : SUCCESS");
+      } catch (buildErr) {
+        console.error("  auto-build    : FAILED", buildErr.message);
+        throw buildErr;
+      }
     }
-  }
 
- console.log("[XML REQUEST] ── FINAL XML BODY");
-  console.log("  xmlBody length:", xmlBody.length);
-  console.log("  starts with <? :", xmlBody.trimStart().startsWith("<?"));
-  console.log("  starts with <  :", xmlBody.trimStart().startsWith("<"));
-  console.log("  xmlBody (full) :\n", xmlBody);
-  // ── [6] AXIOS CONFIG ───────────────────────────────────────────────────
-  // Per-attempt timeout is intentionally capped at 15s so that up to 3 retries
-  // fit within the gRPC deadline budget (120s).
-  const perAttemptTimeoutMs = endpoint.timeoutMs || 15_000;
-  if (!endpoint.timeoutMs) {
-    this.logger.warn(
-      `[XML REQUEST] No timeoutMs on endpoint ${endpoint.id} — defaulting to ${perAttemptTimeoutMs}ms per attempt`,
-    );
-  }
-  const axiosConfig: any = {
-    method,
-    url,
-    headers,
-    timeout: perAttemptTimeoutMs,
-    validateStatus: () => true,
-  };
+    console.log("[XML REQUEST] ── FINAL XML BODY");
+    console.log("  xmlBody length:", xmlBody.length);
+    console.log("  starts with <? :", xmlBody.trimStart().startsWith("<?"));
+    console.log("  starts with <  :", xmlBody.trimStart().startsWith("<"));
+    console.log("  xmlBody (full) :\n", xmlBody);
+    // ── [6] AXIOS CONFIG ───────────────────────────────────────────────────
+    // Per-attempt timeout is intentionally capped at 15s so that up to 3 retries
+    // fit within the gRPC deadline budget (120s).
+    const perAttemptTimeoutMs = endpoint.timeoutMs || 15_000;
+    if (!endpoint.timeoutMs) {
+      this.logger.warn(
+        `[XML REQUEST] No timeoutMs on endpoint ${endpoint.id} — defaulting to ${perAttemptTimeoutMs}ms per attempt`,
+      );
+    }
+    const axiosConfig: any = {
+      method,
+      url,
+      headers,
+      timeout: perAttemptTimeoutMs,
+      validateStatus: () => true,
+    };
 
-  if (["POST", "PUT", "PATCH"].includes(method)) {
-    axiosConfig.data = xmlBody;
-  } else if (method === "GET") {
-    axiosConfig.params = data;
-  }
+    if (["POST", "PUT", "PATCH"].includes(method)) {
+      axiosConfig.data = xmlBody;
+    } else if (method === "GET") {
+      axiosConfig.params = data;
+    }
 
-  
 
-  // ── [7] RETRY LOOP ─────────────────────────────────────────────────────
-  let lastError: any;
-  const maxRetries = retryPolicy?.maxRetries ?? 3;
-  let retryCount = 0;
 
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    // ── [7] RETRY LOOP ─────────────────────────────────────────────────────
+    let lastError: any;
+    const maxRetries = retryPolicy?.maxRetries ?? 3;
+    let retryCount = 0;
 
-    try {
-      const response = await axios(axiosConfig);
-      let body: any = response.data;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
 
-      if (typeof body === "string") {
-        const trimmed = body.trim();
+      try {
+        const response = await axios(axiosConfig);
+        let body: any = response.data;
 
-        if (trimmed.startsWith("<")) {
-          try {
-            const rawParsed = this.xmlParser.parse(trimmed);
+        if (typeof body === "string") {
+          const trimmed = body.trim();
 
-            const cleaned = this.cleanParsedXml(rawParsed);
+          if (trimmed.startsWith("<")) {
+            try {
+              const rawParsed = this.xmlParser.parse(trimmed);
 
-            body = this.parseInnerXmlStrings(cleaned);
-          } catch (parseError) {
-            console.error("  parse result  : FAILED");
-            console.error("  parseError    :", parseError.message);
-            console.error("  returning _rawXml fallback");
-            body = { _rawXml: trimmed };
-          }
-        } else {
-          try {
-            body = this.parseHybridResponse(trimmed);
-          } catch (hybridErr) {
-            console.warn("  hybrid parse failed, returning raw string:", hybridErr.message);
-            body = trimmed;
+              const cleaned = this.cleanParsedXml(rawParsed);
+
+              body = this.parseInnerXmlStrings(cleaned);
+            } catch (parseError) {
+              console.error("  parse result  : FAILED");
+              console.error("  parseError    :", parseError.message);
+              console.error("  returning _rawXml fallback");
+              body = { _rawXml: trimmed };
+            }
+          } else {
+            try {
+              body = this.parseHybridResponse(trimmed);
+            } catch (hybridErr) {
+              console.warn("  hybrid parse failed, returning raw string:", hybridErr.message);
+              body = trimmed;
+            }
           }
         }
-      } 
 
-      // ── [10] FINAL RETURN ──────────────────────────────────────────────
-      const duration = Date.now() - startTime;
-    
-      return {
-        statusCode: response.status,
-        headers: response.headers ?? {},
-        body: body ?? {},
-        duration,
-        retryCount,
-        metadata: {
-          inputDataKeys: Object.keys(data),
-          protocol: "rest_xml",
-        },
-      };
+        // ── [10] FINAL RETURN ──────────────────────────────────────────────
+        const duration = Date.now() - startTime;
 
-    } catch (error) {
-      lastError = error;
-      retryCount = attempt;
+        return {
+          statusCode: response.status,
+          headers: response.headers ?? {},
+          body: body ?? {},
+          duration,
+          retryCount,
+          metadata: {
+            inputDataKeys: Object.keys(data),
+            protocol: "rest_xml",
+          },
+        };
 
-   
-      if (attempt < maxRetries && this.isRetryableError(error)) {
-        const delay = this.calculateBackoff(attempt, retryPolicy);
-        console.warn(`[XML REQUEST]    retrying in ${delay}ms (attempt ${attempt + 1}/${maxRetries})`);
-        await this.sleep(delay);
-        continue;
+      } catch (error) {
+        lastError = error;
+        retryCount = attempt;
+
+
+        if (attempt < maxRetries && this.isRetryableError(error)) {
+          const delay = this.calculateBackoff(attempt, retryPolicy);
+          console.warn(`[XML REQUEST]    retrying in ${delay}ms (attempt ${attempt + 1}/${maxRetries})`);
+          await this.sleep(delay);
+          continue;
+        }
+
+        console.error("[XML REQUEST] ── ALL RETRIES EXHAUSTED or non-retryable error");
+        break;
       }
-
-      console.error("[XML REQUEST] ── ALL RETRIES EXHAUSTED or non-retryable error");
-      break;
     }
-  }
 
-  this.handleRequestError(lastError, retryCount);
-}
+    this.handleRequestError(lastError, retryCount);
+  }
 
   // private async executeRestRequest(
   //   endpoint: ApiEndpointConfig,
@@ -684,584 +684,584 @@ const rootElement = operation.soapAction?.trim() || null;
 
   //   this.handleRequestError(lastError, retryCount);
   // }
-// private async executeRestRequest(
-//   endpoint: ApiEndpointConfig,
-//   operation: ApiOperationConfig,
-//   data: Record<string, any>,
-//   retryPolicy?: RetryPolicyConfig,
-//   authTypeName?: string,
-// ): Promise<HttpResponse> {
-//   const axios = require("axios");
-//   const startTime = Date.now();
+  // private async executeRestRequest(
+  //   endpoint: ApiEndpointConfig,
+  //   operation: ApiOperationConfig,
+  //   data: Record<string, any>,
+  //   retryPolicy?: RetryPolicyConfig,
+  //   authTypeName?: string,
+  // ): Promise<HttpResponse> {
+  //   const axios = require("axios");
+  //   const startTime = Date.now();
 
-//   const url = this.buildUrl(
-//     endpoint.endpointUrl,
-//     operation.pathTemplate,
-//     data,
-//   );
+  //   const url = this.buildUrl(
+  //     endpoint.endpointUrl,
+  //     operation.pathTemplate,
+  //     data,
+  //   );
 
-//   const method = (
-//     await this.resolveKeyValueName(operation.httpMethodId || "POST")
-//   ).toUpperCase();
+  //   const method = (
+  //     await this.resolveKeyValueName(operation.httpMethodId || "POST")
+  //   ).toUpperCase();
 
-//   // Validate HTTP method
-//   const validMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
-//   if (!validMethods.includes(method)) {
-//     ResponseFactory.badRequest(`Invalid HTTP method: ${method}`);
-//   }
+  //   // Validate HTTP method
+  //   const validMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+  //   if (!validMethods.includes(method)) {
+  //     ResponseFactory.badRequest(`Invalid HTTP method: ${method}`);
+  //   }
 
-//   // ═══════════════════════════════════════════════════════════════
-//   // CHECK AUTH CONFIGURATION ONCE — used throughout this method
-//   // ═══════════════════════════════════════════════════════════════
-//   const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
-//   const tokenSource = authConfig?.tokenSource?.toUpperCase();
-//   const hasAuth = !!(tokenSource && tokenSource !== 'NONE');
+  //   // ═══════════════════════════════════════════════════════════════
+  //   // CHECK AUTH CONFIGURATION ONCE — used throughout this method
+  //   // ═══════════════════════════════════════════════════════════════
+  //   const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
+  //   const tokenSource = authConfig?.tokenSource?.toUpperCase();
+  //   const hasAuth = !!(tokenSource && tokenSource !== 'NONE');
 
-//   // ═══════════════════════════════════════════════════════════════
-//   // HYBRID AUTH HANDLING
-//   // ═══════════════════════════════════════════════════════════════
-//   const authType = (authTypeName || "").toLowerCase();
-//   const isHybridAuth = authType === "RSA_AES_HYBRID";
+  //   // ═══════════════════════════════════════════════════════════════
+  //   // HYBRID AUTH HANDLING
+  //   // ═══════════════════════════════════════════════════════════════
+  //   const authType = (authTypeName || "").toLowerCase();
+  //   const isHybridAuth = authType === "RSA_AES_HYBRID";
 
-//   let headers: Record<string, string>;
-//   let requestBody: any;
+  //   let headers: Record<string, string>;
+  //   let requestBody: any;
 
-//   if (isHybridAuth) {
-//     this.logger.debug("Using RSA/AES hybrid authentication", {
-//       url,
-//       method,
-//       authConfigId: endpoint.authConfig?.authConfigId
-//     });
+  //   if (isHybridAuth) {
+  //     this.logger.debug("Using RSA/AES hybrid authentication", {
+  //       url,
+  //       method,
+  //       authConfigId: endpoint.authConfig?.authConfigId
+  //     });
 
-//     try {
-//       const authConfigId: any = endpoint.authConfig?.authConfigId;
-//       if (!authConfigId) {
-//         ResponseFactory.validationError(
-//           [{ code: "AUTH_CONFIG_MISSING", message: "Auth config ID is required for hybrid auth" }],
-//           "Invalid authentication configuration"
-//         );
-//       }
+  //     try {
+  //       const authConfigId: any = endpoint.authConfig?.authConfigId;
+  //       if (!authConfigId) {
+  //         ResponseFactory.validationError(
+  //           [{ code: "AUTH_CONFIG_MISSING", message: "Auth config ID is required for hybrid auth" }],
+  //           "Invalid authentication configuration"
+  //         );
+  //       }
 
-//       const { headers: authHeaders, encryptedPayload } =
-//         await this.hybridAuthService.getAuthHeaders(authConfigId, data);
+  //       const { headers: authHeaders, encryptedPayload } =
+  //         await this.hybridAuthService.getAuthHeaders(authConfigId, data);
 
-//       headers = {
-//         ...authHeaders,
-//         "Content-Type": "application/json",
-//       };
+  //       headers = {
+  //         ...authHeaders,
+  //         "Content-Type": "application/json",
+  //       };
 
-//       requestBody = {
-//         requestData: {
-//           encryptedData: encryptedPayload,
-//         },
-//       };
+  //       requestBody = {
+  //         requestData: {
+  //           encryptedData: encryptedPayload,
+  //         },
+  //       };
 
-//       this.logger.debug("Request encrypted successfully", {
-//         headerCount: Object.keys(headers).length,
-//         hasEncryptedPayload: !!encryptedPayload,
-//       });
-//     } catch (error) {
-//       this.logger.error("Failed to encrypt request", {
-//         error: error.message,
-//         stack: error.stack,
-//       });
-//       throw ResponseFactory.internalError(
-//         `Failed to encrypt request: ${error.message}`,
-//       );
-//     }
-//   } else {
-//     headers = await this.buildHeaders(endpoint, operation);
-//     requestBody = data;
-//   }
+  //       this.logger.debug("Request encrypted successfully", {
+  //         headerCount: Object.keys(headers).length,
+  //         hasEncryptedPayload: !!encryptedPayload,
+  //       });
+  //     } catch (error) {
+  //       this.logger.error("Failed to encrypt request", {
+  //         error: error.message,
+  //         stack: error.stack,
+  //       });
+  //       throw ResponseFactory.internalError(
+  //         `Failed to encrypt request: ${error.message}`,
+  //       );
+  //     }
+  //   } else {
+  //     headers = await this.buildHeaders(endpoint, operation);
+  //     requestBody = data;
+  //   }
 
-//   // ═══════════════════════════════════════════════════════════════
+  //   // ═══════════════════════════════════════════════════════════════
 
-//   const config: any = {
-//     method,
-//     url,
-//     headers,
-//     timeout: endpoint.timeoutMs || 30000,
-//     validateStatus: () => true,
-//   };
+  //   const config: any = {
+  //     method,
+  //     url,
+  //     headers,
+  //     timeout: endpoint.timeoutMs || 30000,
+  //     validateStatus: () => true,
+  //   };
 
-//   // Set request body or query params based on method
-//   if (["POST", "PUT", "PATCH"].includes(method)) {
-//     config.data = data;
-//   } else if (method === "GET") {
-//     config.params = data;
-//   }
+  //   // Set request body or query params based on method
+  //   if (["POST", "PUT", "PATCH"].includes(method)) {
+  //     config.data = data;
+  //   } else if (method === "GET") {
+  //     config.params = data;
+  //   }
 
-//   let lastError: any;
-//   const maxRetries = retryPolicy?.maxRetries || 3;
-//   let retryCount = 0;
+  //   let lastError: any;
+  //   const maxRetries = retryPolicy?.maxRetries || 3;
+  //   let retryCount = 0;
 
-//   for (let attempt = 0; attempt <= maxRetries; attempt++) {
-//     try {
-//       this.logger.debug(
-//         `Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`,
-//         {
-//           method,
-//           url,
-//           hasData: !!config.data,
-//           hasParams: !!config.params,
-//           hasAuth,
-//         },
-//       );
+  //   for (let attempt = 0; attempt <= maxRetries; attempt++) {
+  //     try {
+  //       this.logger.debug(
+  //         `Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`,
+  //         {
+  //           method,
+  //           url,
+  //           hasData: !!config.data,
+  //           hasParams: !!config.params,
+  //           hasAuth,
+  //         },
+  //       );
 
-//       const response = await axios(config);
-// if (
-//   response.status === 200 &&
-//   response.data?.MessageResult?.Result === "Failure" &&
-//   response.data?.MessageResult?.ErrorMessage === "Invalid Request" &&
-//   attempt < maxRetries
-// ) {
-//   const delay = this.calculateBackoff(attempt, retryPolicy);
-//   this.logger.warn(`Shriram returned Invalid Request — retrying in ${delay}ms`, {
-//     attempt: attempt + 1,
-//     maxRetries,
-//     operationCode: operation.operationCode,
-//   });
-//   await this.sleep(delay);
-//   continue;
-// }
-//       // ✅ Handle 401 — only retry if auth is configured
-//       if (response.status === 401) {
-//         if (!hasAuth) {
-//           // No auth configured — return 401 response as-is, don't retry
-//           this.logger.warn("Received 401 but no auth configured — returning response as-is", {
-//             url,
-//             operationCode: operation.operationCode,
-//           });
+  //       const response = await axios(config);
+  // if (
+  //   response.status === 200 &&
+  //   response.data?.MessageResult?.Result === "Failure" &&
+  //   response.data?.MessageResult?.ErrorMessage === "Invalid Request" &&
+  //   attempt < maxRetries
+  // ) {
+  //   const delay = this.calculateBackoff(attempt, retryPolicy);
+  //   this.logger.warn(`Shriram returned Invalid Request — retrying in ${delay}ms`, {
+  //     attempt: attempt + 1,
+  //     maxRetries,
+  //     operationCode: operation.operationCode,
+  //   });
+  //   await this.sleep(delay);
+  //   continue;
+  // }
+  //       // ✅ Handle 401 — only retry if auth is configured
+  //       if (response.status === 401) {
+  //         if (!hasAuth) {
+  //           // No auth configured — return 401 response as-is, don't retry
+  //           this.logger.warn("Received 401 but no auth configured — returning response as-is", {
+  //             url,
+  //             operationCode: operation.operationCode,
+  //           });
 
-//           let bodyData = response.data;
-//           if (typeof bodyData === 'string') {
-//             try {
-//               bodyData = this.parseHybridResponse(bodyData);
-//             } catch (e) {
-//               this.logger.error("Error parsing hybrid response", { error: e.message });
-//             }
-//           }
+  //           let bodyData = response.data;
+  //           if (typeof bodyData === 'string') {
+  //             try {
+  //               bodyData = this.parseHybridResponse(bodyData);
+  //             } catch (e) {
+  //               this.logger.error("Error parsing hybrid response", { error: e.message });
+  //             }
+  //           }
 
-//           return {
-//             statusCode: response.status,
-//             headers: response.headers || {},
-//             body: bodyData || {},
-//             duration: Date.now() - startTime,
-//             retryCount,
-//             metadata: {
-//               inputDataKeys: Object.keys(data),
-//             },
-//           };
-//         }
+  //           return {
+  //             statusCode: response.status,
+  //             headers: response.headers || {},
+  //             body: bodyData || {},
+  //             duration: Date.now() - startTime,
+  //             retryCount,
+  //             metadata: {
+  //               inputDataKeys: Object.keys(data),
+  //             },
+  //           };
+  //         }
 
-//         // Has auth — clear cache and retry with fresh token
-//         this.logger.warn("Received 401 — clearing token cache and retrying", {
-//           url,
-//           attempt: attempt + 1,
-//         });
+  //         // Has auth — clear cache and retry with fresh token
+  //         this.logger.warn("Received 401 — clearing token cache and retrying", {
+  //           url,
+  //           attempt: attempt + 1,
+  //         });
 
-//         for (const key of this.tokenCache.keys()) {
-//           if (key.startsWith(endpoint.id)) {
-//             this.tokenCache.delete(key);
-//           }
-//         }
+  //         for (const key of this.tokenCache.keys()) {
+  //           if (key.startsWith(endpoint.id)) {
+  //             this.tokenCache.delete(key);
+  //           }
+  //         }
 
-//         const freshHeaders = await this.buildHeaders(endpoint, operation);
-//         config.headers = freshHeaders;
+  //         const freshHeaders = await this.buildHeaders(endpoint, operation);
+  //         config.headers = freshHeaders;
 
-//         const retryResponse = await axios(config);
+  //         const retryResponse = await axios(config);
 
-//         if (retryResponse.status === 401) {
-//           throw new Error(
-//             retryResponse.data?.description ??
-//             retryResponse.data?.message ??
-//             "Authentication failed after token refresh"
-//           );
-//         }
+  //         if (retryResponse.status === 401) {
+  //           throw new Error(
+  //             retryResponse.data?.description ??
+  //             retryResponse.data?.message ??
+  //             "Authentication failed after token refresh"
+  //           );
+  //         }
 
-//         return {
-//           statusCode: retryResponse.status,
-//           headers: retryResponse.headers || {},
-//           body: retryResponse.data || {},
-//           duration: Date.now() - startTime,
-//           retryCount: retryCount + 1,
-//           metadata: {
-//             inputDataKeys: Object.keys(data),
-//           },
-//         };
-//       }
+  //         return {
+  //           statusCode: retryResponse.status,
+  //           headers: retryResponse.headers || {},
+  //           body: retryResponse.data || {},
+  //           duration: Date.now() - startTime,
+  //           retryCount: retryCount + 1,
+  //           metadata: {
+  //             inputDataKeys: Object.keys(data),
+  //           },
+  //         };
+  //       }
 
-//       // ✅ Handle Chola-style 200 with error code in body
-//       if (response.data?.code === "900901") {
-//         throw new Error(
-//           response.data?.description ??
-//           response.data?.message ??
-//           "Invalid credentials"
-//         );
-//       }
+  //       // ✅ Handle Chola-style 200 with error code in body
+  //       if (response.data?.code === "900901") {
+  //         throw new Error(
+  //           response.data?.description ??
+  //           response.data?.message ??
+  //           "Invalid credentials"
+  //         );
+  //       }
 
-//       this.logger.debug(`REST request completed`, {
-//         statusCode: response.status,
-//         duration: Date.now() - startTime,
-//         attempt: attempt + 1,
-//       });
+  //       this.logger.debug(`REST request completed`, {
+  //         statusCode: response.status,
+  //         duration: Date.now() - startTime,
+  //         attempt: attempt + 1,
+  //       });
 
-//       // Validate response structure
-//       if (!response || response.status === undefined) {
-//         throw new Error("Invalid response structure from API");
-//       }
+  //       // Validate response structure
+  //       if (!response || response.status === undefined) {
+  //         throw new Error("Invalid response structure from API");
+  //       }
 
-//       let bodyData = response.data;
-//       if (typeof bodyData === 'string') {
-//         try {
-//           bodyData = this.parseHybridResponse(bodyData);
-//         } catch (e) {
-//           this.logger.error("Error parsing hybrid response", { error: e.message });
-//         }
-//       }
+  //       let bodyData = response.data;
+  //       if (typeof bodyData === 'string') {
+  //         try {
+  //           bodyData = this.parseHybridResponse(bodyData);
+  //         } catch (e) {
+  //           this.logger.error("Error parsing hybrid response", { error: e.message });
+  //         }
+  //       }
 
-//       return {
-//         statusCode: response.status,
-//         headers: response.headers || {},
-//         body: bodyData || {},
-//         duration: Date.now() - startTime,
-//         retryCount,
-//         metadata: {
-//           inputDataKeys: Object.keys(data),
-//         },
-//       };
+  //       return {
+  //         statusCode: response.status,
+  //         headers: response.headers || {},
+  //         body: bodyData || {},
+  //         duration: Date.now() - startTime,
+  //         retryCount,
+  //         metadata: {
+  //           inputDataKeys: Object.keys(data),
+  //         },
+  //       };
 
-//     } catch (error) {
-//       lastError = error;
-//       retryCount = attempt;
+  //     } catch (error) {
+  //       lastError = error;
+  //       retryCount = attempt;
 
-//       if (attempt < maxRetries && this.isRetryableError(error)) {
-//         const delay = this.calculateBackoff(attempt, retryPolicy);
-//         this.logger.warn(`Request failed, retrying in ${delay}ms`, {
-//           attempt: attempt + 1,
-//           maxRetries,
-//           error: error.message,
-//         });
-//         await this.sleep(delay);
-//         continue;
-//       }
-//       break;
-//     }
-//   }
+  //       if (attempt < maxRetries && this.isRetryableError(error)) {
+  //         const delay = this.calculateBackoff(attempt, retryPolicy);
+  //         this.logger.warn(`Request failed, retrying in ${delay}ms`, {
+  //           attempt: attempt + 1,
+  //           maxRetries,
+  //           error: error.message,
+  //         });
+  //         await this.sleep(delay);
+  //         continue;
+  //       }
+  //       break;
+  //     }
+  //   }
 
-//   this.handleRequestError(lastError, retryCount);
-// }
-private async executeRestRequest(
-  endpoint: ApiEndpointConfig,
-  operation: ApiOperationConfig,
-  data: Record<string, any>,
-  retryPolicy?: RetryPolicyConfig,
-  authTypeName?: string,
-): Promise<HttpResponse> {
-  const axios = require("axios");
-  const startTime = Date.now();
+  //   this.handleRequestError(lastError, retryCount);
+  // }
+  private async executeRestRequest(
+    endpoint: ApiEndpointConfig,
+    operation: ApiOperationConfig,
+    data: Record<string, any>,
+    retryPolicy?: RetryPolicyConfig,
+    authTypeName?: string,
+  ): Promise<HttpResponse> {
+    const axios = require("axios");
+    const startTime = Date.now();
 
-  const url = this.buildUrl(
-    endpoint.endpointUrl,
-    operation.pathTemplate,
-    data,
-  );
+    const url = this.buildUrl(
+      endpoint.endpointUrl,
+      operation.pathTemplate,
+      data,
+    );
 
-  const method = (
-    await this.resolveKeyValueName(operation.httpMethodId || "POST")
-  ).toUpperCase();
+    const method = (
+      await this.resolveKeyValueName(operation.httpMethodId || "POST")
+    ).toUpperCase();
 
-  const validMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
-  if (!validMethods.includes(method)) {
-    ResponseFactory.badRequest(`Invalid HTTP method: ${method}`);
-  }
+    const validMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+    if (!validMethods.includes(method)) {
+      ResponseFactory.badRequest(`Invalid HTTP method: ${method}`);
+    }
 
-  // ═══════════════════════════════════════════════════════════════
-  // CHECK AUTH CONFIGURATION ONCE
-  // ═══════════════════════════════════════════════════════════════
-  const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
-  const tokenSource = authConfig?.tokenSource?.toUpperCase();
-  const hasAuth = !!(tokenSource && tokenSource !== 'NONE');
+    // ═══════════════════════════════════════════════════════════════
+    // CHECK AUTH CONFIGURATION ONCE
+    // ═══════════════════════════════════════════════════════════════
+    const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
+    const tokenSource = authConfig?.tokenSource?.toUpperCase();
+    const hasAuth = !!(tokenSource && tokenSource !== 'NONE');
 
-  // ═══════════════════════════════════════════════════════════════
-  // HYBRID AUTH HANDLING
-  // ═══════════════════════════════════════════════════════════════
-  const authType = (authTypeName || "").toLowerCase();
-  const isHybridAuth = authType === "rsa_aes_hybrid";
+    // ═══════════════════════════════════════════════════════════════
+    // HYBRID AUTH HANDLING
+    // ═══════════════════════════════════════════════════════════════
+    const authType = (authTypeName || "").toLowerCase();
+    const isHybridAuth = authType === "rsa_aes_hybrid";
 
-  let headers: Record<string, string>;
-  let requestBody: any;
+    let headers: Record<string, string>;
+    let requestBody: any;
 
-  if (isHybridAuth) {
-    this.logger.debug("Using RSA/AES hybrid authentication", {
-      url,
-      method,
-      authConfigId: endpoint.authConfig?.authConfigId
-    });
+    if (isHybridAuth) {
+      this.logger.debug("Using RSA/AES hybrid authentication", {
+        url,
+        method,
+        authConfigId: endpoint.authConfig?.authConfigId
+      });
 
-    try {
-      const normalizedAuthConfig = this.normalizeAuthConfig(endpoint.authConfig);
+      try {
+        const normalizedAuthConfig = this.normalizeAuthConfig(endpoint.authConfig);
 
-      const authConfigId = normalizedAuthConfig?.authConfigId;
-      
-      if (!authConfigId) {
-        ResponseFactory.validationError(
-          [{ code: "AUTH_CONFIG_MISSING", message: "Auth config ID is required for hybrid auth" }],
-          "Invalid authentication configuration"
+        const authConfigId = normalizedAuthConfig?.authConfigId;
+
+        if (!authConfigId) {
+          ResponseFactory.validationError(
+            [{ code: "AUTH_CONFIG_MISSING", message: "Auth config ID is required for hybrid auth" }],
+            "Invalid authentication configuration"
+          );
+        }
+
+        const { headers: authHeaders, encryptedPayload } =
+          await this.hybridAuthService.getAuthHeaders(authConfigId, data);
+
+        headers = {
+          ...authHeaders,
+          "Content-Type": "application/json",
+        };
+
+        requestBody = {
+          requestData: {
+            encryptedData: encryptedPayload,
+          },
+        };
+
+        this.logger.debug("Request encrypted successfully", {
+          headerCount: Object.keys(headers).length,
+          hasEncryptedPayload: !!encryptedPayload,
+        });
+      } catch (error) {
+        this.logger.error("Failed to encrypt request", {
+          error: error.message,
+          stack: error.stack,
+        });
+        throw ResponseFactory.internalError(
+          `Failed to encrypt request: ${error.message}`,
         );
-      }      
-      
-      const { headers: authHeaders, encryptedPayload } =
-        await this.hybridAuthService.getAuthHeaders(authConfigId, data);
+      }
+    } else {
+      headers = await this.buildHeaders(endpoint, operation);
+      requestBody = data;
+    }
 
-      headers = {
-        ...authHeaders,
-        "Content-Type": "application/json",
-      };
+    // ═══════════════════════════════════════════════════════════════
 
-      requestBody = {
-        requestData: {
-          encryptedData: encryptedPayload,
-        },
-      };
-
-      this.logger.debug("Request encrypted successfully", {
-        headerCount: Object.keys(headers).length,
-        hasEncryptedPayload: !!encryptedPayload,
-      });
-    } catch (error) {
-      this.logger.error("Failed to encrypt request", {
-        error: error.message,
-        stack: error.stack,
-      });
-      throw ResponseFactory.internalError(
-        `Failed to encrypt request: ${error.message}`,
+    // Per-attempt timeout is intentionally capped at 15s so that up to 3 retries
+    // fit within the gRPC deadline budget (120s).
+    const perAttemptTimeoutMs = endpoint.timeoutMs || 15_000;
+    if (!endpoint.timeoutMs) {
+      this.logger.warn(
+        `[REST REQUEST] No timeoutMs on endpoint ${endpoint.id} — defaulting to ${perAttemptTimeoutMs}ms per attempt`,
       );
     }
-  } else {
-    headers = await this.buildHeaders(endpoint, operation);
-    requestBody = data;
-  }
+    const config: any = {
+      method,
+      url,
+      headers,
+      timeout: perAttemptTimeoutMs,
+      validateStatus: () => true,
+    };
 
-  // ═══════════════════════════════════════════════════════════════
 
-  // Per-attempt timeout is intentionally capped at 15s so that up to 3 retries
-  // fit within the gRPC deadline budget (120s).
-  const perAttemptTimeoutMs = endpoint.timeoutMs || 15_000;
-  if (!endpoint.timeoutMs) {
-    this.logger.warn(
-      `[REST REQUEST] No timeoutMs on endpoint ${endpoint.id} — defaulting to ${perAttemptTimeoutMs}ms per attempt`,
-    );
-  }
-  const config: any = {
-    method,
-    url,
-    headers,
-    timeout: perAttemptTimeoutMs,
-    validateStatus: () => true,
-  };
 
-  
+    if (["POST", "PUT", "PATCH"].includes(method)) {
+      config.data = isHybridAuth ? requestBody : data;
+    } else if (method === "GET") {
+      config.params = data;
+    }
 
-  if (["POST", "PUT", "PATCH"].includes(method)) {
-  config.data = isHybridAuth ? requestBody : data;  
-  } else if (method === "GET") {
-    config.params = data;
-  }
+    let lastError: any;
+    const maxRetries = retryPolicy?.maxRetries || 3;
+    let retryCount = 0;
 
-  let lastError: any;
-  const maxRetries = retryPolicy?.maxRetries || 3;
-  let retryCount = 0;
-
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      this.logger.debug(
-        `Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`,
-        {
-          method,
-          url,
-          hasData: !!config.data,
-          hasParams: !!config.params,
-          hasAuth,
-        },
-      );
-  
-      const response = await axios(config);
-
-      console.log('=======>>>>>>', response.data.results)
-
-if (isHybridAuth && response.data?.results?.[0]?.encryptedData) {
-  const encryptedApiKey = response.headers['apikey'];
-  const checkSum = response.headers['checksum'];
-  const encryptedPayload = response.data.results[0].encryptedData;
-
-  const authConfigId = this.normalizeAuthConfig(endpoint.authConfig)?.authConfigId;
-
-  const decryptedBody = await this.hybridAuthService.decryptResponse(
-    authConfigId,
-    encryptedApiKey,
-    encryptedPayload,
-    checkSum,
-  );
-
-  return {
-    statusCode: response.status,
-    headers: response.headers || {},
-    body: decryptedBody,
-    duration: Date.now() - startTime,
-    retryCount,
-    metadata: { inputDataKeys: Object.keys(data) },
-  };
-}
-
-      // ✅ 1. Shriram Invalid Request retry — BEFORE all other checks
-      if (
-        response.status === 200 &&
-        response.data?.MessageResult?.Result === "Failure" &&
-        response.data?.MessageResult?.ErrorMessage === "Invalid Request" &&
-        attempt < maxRetries
-      ) {
-        const delay = 3000 + this.calculateBackoff(attempt, retryPolicy);
-        this.logger.warn(`Shriram returned Invalid Request — retrying in ${delay}ms`, {
-          attempt: attempt + 1,
-          maxRetries,
-          operationCode: operation.operationCode,
-        });
-        await this.sleep(delay);
-        continue;
-      }
-
-      // ✅ 2. Handle 401
-      if (response.status === 401) {
-        if (!hasAuth) {
-          this.logger.warn("Received 401 but no auth configured — returning response as-is", {
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        this.logger.debug(
+          `Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`,
+          {
+            method,
             url,
-            operationCode: operation.operationCode,
-          });
+            hasData: !!config.data,
+            hasParams: !!config.params,
+            hasAuth,
+          },
+        );
 
-          let bodyData = response.data;
-          if (typeof bodyData === 'string') {
-            try {
-              bodyData = this.parseHybridResponse(bodyData);
-            } catch (e) {
-              this.logger.error("Error parsing hybrid response", { error: e.message });
-            }
-          }
+        const response = await axios(config);
+
+        console.log('=======>>>>>>', response.data.results)
+
+        if (isHybridAuth && response.data?.results?.[0]?.encryptedData) {
+          const encryptedApiKey = response.headers['apikey'];
+          const checkSum = response.headers['checksum'];
+          const encryptedPayload = response.data.results[0].encryptedData;
+
+          const authConfigId = this.normalizeAuthConfig(endpoint.authConfig)?.authConfigId;
+
+          const decryptedBody = await this.hybridAuthService.decryptResponse(
+            authConfigId,
+            encryptedApiKey,
+            encryptedPayload,
+            checkSum,
+          );
 
           return {
             statusCode: response.status,
             headers: response.headers || {},
-            body: bodyData || {},
+            body: decryptedBody,
             duration: Date.now() - startTime,
             retryCount,
+            metadata: { inputDataKeys: Object.keys(data) },
+          };
+        }
+
+        // ✅ 1. Shriram Invalid Request retry — BEFORE all other checks
+        if (
+          response.status === 200 &&
+          response.data?.MessageResult?.Result === "Failure" &&
+          response.data?.MessageResult?.ErrorMessage === "Invalid Request" &&
+          attempt < maxRetries
+        ) {
+          const delay = 3000 + this.calculateBackoff(attempt, retryPolicy);
+          this.logger.warn(`Shriram returned Invalid Request — retrying in ${delay}ms`, {
+            attempt: attempt + 1,
+            maxRetries,
+            operationCode: operation.operationCode,
+          });
+          await this.sleep(delay);
+          continue;
+        }
+
+        // ✅ 2. Handle 401
+        if (response.status === 401) {
+          if (!hasAuth) {
+            this.logger.warn("Received 401 but no auth configured — returning response as-is", {
+              url,
+              operationCode: operation.operationCode,
+            });
+
+            let bodyData = response.data;
+            if (typeof bodyData === 'string') {
+              try {
+                bodyData = this.parseHybridResponse(bodyData);
+              } catch (e) {
+                this.logger.error("Error parsing hybrid response", { error: e.message });
+              }
+            }
+
+            return {
+              statusCode: response.status,
+              headers: response.headers || {},
+              body: bodyData || {},
+              duration: Date.now() - startTime,
+              retryCount,
+              metadata: {
+                inputDataKeys: Object.keys(data),
+              },
+            };
+          }
+
+          // Has auth — clear cache and retry with fresh token
+          this.logger.warn("Received 401 — clearing token cache and retrying", {
+            url,
+            attempt: attempt + 1,
+          });
+
+          for (const key of this.tokenCache.keys()) {
+            if (key.startsWith(endpoint.id)) {
+              this.tokenCache.delete(key);
+            }
+          }
+
+          const freshHeaders = await this.buildHeaders(endpoint, operation);
+          config.headers = freshHeaders;
+
+          const retryResponse = await axios(config);
+
+          if (retryResponse.status === 401) {
+            throw new Error(
+              retryResponse.data?.description ??
+              retryResponse.data?.message ??
+              "Authentication failed after token refresh"
+            );
+          }
+
+          return {
+            statusCode: retryResponse.status,
+            headers: retryResponse.headers || {},
+            body: retryResponse.data || {},
+            duration: Date.now() - startTime,
+            retryCount: retryCount + 1,
             metadata: {
               inputDataKeys: Object.keys(data),
             },
           };
         }
 
-        // Has auth — clear cache and retry with fresh token
-        this.logger.warn("Received 401 — clearing token cache and retrying", {
-          url,
-          attempt: attempt + 1,
-        });
-
-        for (const key of this.tokenCache.keys()) {
-          if (key.startsWith(endpoint.id)) {
-            this.tokenCache.delete(key);
-          }
-        }
-
-        const freshHeaders = await this.buildHeaders(endpoint, operation);
-        config.headers = freshHeaders;
-
-        const retryResponse = await axios(config);
-
-        if (retryResponse.status === 401) {
+        // ✅ 3. Handle Chola-style 200 with error code in body
+        if (response.data?.code === "900901") {
           throw new Error(
-            retryResponse.data?.description ??
-            retryResponse.data?.message ??
-            "Authentication failed after token refresh"
+            response.data?.description ??
+            response.data?.message ??
+            "Invalid credentials"
           );
         }
 
-        return {
-          statusCode: retryResponse.status,
-          headers: retryResponse.headers || {},
-          body: retryResponse.data || {},
+        this.logger.debug(`REST request completed`, {
+          statusCode: response.status,
           duration: Date.now() - startTime,
-          retryCount: retryCount + 1,
+          attempt: attempt + 1,
+        });
+
+        if (!response || response.status === undefined) {
+          throw new Error("Invalid response structure from API");
+        }
+
+        let bodyData = response.data;
+
+
+        if (typeof bodyData === 'string') {
+          try {
+            bodyData = this.parseHybridResponse(bodyData);
+          } catch (e) {
+            this.logger.error("Error parsing hybrid response", { error: e.message });
+          }
+        }
+
+        return {
+          statusCode: response.status,
+          headers: response.headers || {},
+          body: bodyData || {},
+          duration: Date.now() - startTime,
+          retryCount,
           metadata: {
             inputDataKeys: Object.keys(data),
           },
         };
-      }
 
-      // ✅ 3. Handle Chola-style 200 with error code in body
-      if (response.data?.code === "900901") {
-        throw new Error(
-          response.data?.description ??
-          response.data?.message ??
-          "Invalid credentials"
-        );
-      }
+      } catch (error) {
+        lastError = error;
+        retryCount = attempt;
 
-      this.logger.debug(`REST request completed`, {
-        statusCode: response.status,
-        duration: Date.now() - startTime,
-        attempt: attempt + 1,
-      });
-
-      if (!response || response.status === undefined) {
-        throw new Error("Invalid response structure from API");
-      }
-
-      let bodyData = response.data;
-
-           
-      if (typeof bodyData === 'string') {
-        try {
-          bodyData = this.parseHybridResponse(bodyData);
-        } catch (e) {
-          this.logger.error("Error parsing hybrid response", { error: e.message });
+        if (attempt < maxRetries && this.isRetryableError(error)) {
+          const delay = this.calculateBackoff(attempt, retryPolicy);
+          this.logger.warn(`Request failed, retrying in ${delay}ms`, {
+            attempt: attempt + 1,
+            maxRetries,
+            errorType: error.constructor?.name,
+            errorMessage: error.message,
+            errorCode: error.code,
+            statusCode: error.response?.status,
+            url,
+          });
+          await this.sleep(delay);
+          continue;
         }
+        break;
       }
-
-      return {
-        statusCode: response.status,
-        headers: response.headers || {},
-        body: bodyData || {},
-        duration: Date.now() - startTime,
-        retryCount,
-        metadata: {
-          inputDataKeys: Object.keys(data),
-        },
-      };
-
-    } catch (error) {
-      lastError = error;
-      retryCount = attempt;
-
-      if (attempt < maxRetries && this.isRetryableError(error)) {
-        const delay = this.calculateBackoff(attempt, retryPolicy);
-        this.logger.warn(`Request failed, retrying in ${delay}ms`, {
-          attempt: attempt + 1,
-          maxRetries,
-          errorType: error.constructor?.name,
-          errorMessage: error.message,
-          errorCode: error.code,
-          statusCode: error.response?.status,
-          url,
-        });
-        await this.sleep(delay);
-        continue;
-      }
-      break;
     }
-  }
 
-  this.handleRequestError(lastError, retryCount);
-}
+    this.handleRequestError(lastError, retryCount);
+  }
   /**
    * Execute SOAP request using database-stored template with actual values
    */
@@ -1516,142 +1516,142 @@ if (isHybridAuth && response.data?.results?.[0]?.encryptedData) {
   /**
    * Build SOAP envelope from database-stored template that contains actual values
    */
-//   private buildSoapEnvelopeFromTemplate(
-//     template: any,
-//     data: Record<string, any>,
-//   ): string {
-//     // console.log("=== TEMPLATE DEBUG ===");
-//     // console.log("1. Template type:", typeof template);
-//     // console.log("2. Incoming data keys:", Object.keys(data));
-//     // console.log("=====================");
+  //   private buildSoapEnvelopeFromTemplate(
+  //     template: any,
+  //     data: Record<string, any>,
+  //   ): string {
+  //     // console.log("=== TEMPLATE DEBUG ===");
+  //     // console.log("1. Template type:", typeof template);
+  //     // console.log("2. Incoming data keys:", Object.keys(data));
+  //     // console.log("=====================");
 
-//     this.logger.debug("Building SOAP envelope from XML template", {
-//       templateType: typeof template,
-//       dataKeys: Object.keys(data),
-//     });
+  //     this.logger.debug("Building SOAP envelope from XML template", {
+  //       templateType: typeof template,
+  //       dataKeys: Object.keys(data),
+  //     });
 
-//     // Validate template is a string
-//     if (typeof template !== "string") {
-//       console.error("Invalid template type:", typeof template);
-//       ResponseFactory.validationError(
-//         [
-//           {
-//             code: "INVALID_TEMPLATE",
-//             message: `Template must be an XML string, got ${typeof template}`,
-//           },
-//         ],
-//         "Invalid SOAP template configuration",
-//       );
-//     }
-//     // console.log("cleaning templateeeeeeeee");
+  //     // Validate template is a string
+  //     if (typeof template !== "string") {
+  //       console.error("Invalid template type:", typeof template);
+  //       ResponseFactory.validationError(
+  //         [
+  //           {
+  //             code: "INVALID_TEMPLATE",
+  //             message: `Template must be an XML string, got ${typeof template}`,
+  //           },
+  //         ],
+  //         "Invalid SOAP template configuration",
+  //       );
+  //     }
+  //     // console.log("cleaning templateeeeeeeee");
 
-//     const trimmed = this.cleanTemplate(template);
-//     console.log("trimmedtrimmedtrimmed", trimmed);
-// console.log('🧹 CLEANED TEMPLATE:', JSON.stringify(trimmed.substring(0, 500)));
-// console.log('🧹 STARTS WITH <:', trimmed.startsWith('<'));
-// console.log('🧹 HAS PLACEHOLDER:', trimmed.includes('{{XmlContent}}'));
-//     // Validate it's XML (starts with <)
-//     if (!trimmed.startsWith("<")) {
-//       console.error("Template does not start with <, not valid XML");
-//       ResponseFactory.validationError(
-//         [
-//           {
-//             code: "INVALID_TEMPLATE",
-//             message: "Template must be valid XML starting with <",
-//           },
-//         ],
-//         "Invalid SOAP template configuration",
-//       );
-//     }
+  //     const trimmed = this.cleanTemplate(template);
+  //     console.log("trimmedtrimmedtrimmed", trimmed);
+  // console.log('🧹 CLEANED TEMPLATE:', JSON.stringify(trimmed.substring(0, 500)));
+  // console.log('🧹 STARTS WITH <:', trimmed.startsWith('<'));
+  // console.log('🧹 HAS PLACEHOLDER:', trimmed.includes('{{XmlContent}}'));
+  //     // Validate it's XML (starts with <)
+  //     if (!trimmed.startsWith("<")) {
+  //       console.error("Template does not start with <, not valid XML");
+  //       ResponseFactory.validationError(
+  //         [
+  //           {
+  //             code: "INVALID_TEMPLATE",
+  //             message: "Template must be valid XML starting with <",
+  //           },
+  //         ],
+  //         "Invalid SOAP template configuration",
+  //       );
+  //     }
 
-//     // console.log("Template is XML STRING");
-//     // console.log("Template length:", trimmed.length);
-//     // console.log("Template preview:", trimmed.substring(0, 300));
+  //     // console.log("Template is XML STRING");
+  //     // console.log("Template length:", trimmed.length);
+  //     // console.log("Template preview:", trimmed.substring(0, 300));
 
-//     // Check if template has {{XmlContent}} placeholder
-//     if (!trimmed.includes("{{XmlContent}}")) {
-//       // console.log("No {{XmlContent}} placeholder found, using template as-is");
-//       return trimmed;
-//     }
+  //     // Check if template has {{XmlContent}} placeholder
+  //     if (!trimmed.includes("{{XmlContent}}")) {
+  //       // console.log("No {{XmlContent}} placeholder found, using template as-is");
+  //       return trimmed;
+  //     }
 
-//     // console.log(
-//     //   "Found {{XmlContent}} placeholder, generating XML from data...",
-//     // );
+  //     // console.log(
+  //     //   "Found {{XmlContent}} placeholder, generating XML from data...",
+  //     // );
 
-//     // Generate XML content from data
-//     let xmlContent: string;
-//     const dataKeys = Object.keys(data);
+  //     // Generate XML content from data
+  //     let xmlContent: string;
+  //     const dataKeys = Object.keys(data);
 
-//     if (dataKeys.length === 1 && typeof data[dataKeys[0]] === "object") {
-//       // Data has single root key: { "Root": { "Uid": "...", ... } }
-//       // Generate XML with that root element
-//       const rootKey = dataKeys[0];
-//       const rootData = data[rootKey];
-//       xmlContent = this.buildXmlContentFromData(rootData, rootKey);
-//       // console.log(
-//       //   `Data has single root key "${rootKey}", generated XML with root element`,
-//       // );
-//     } else {
-//       // Data has multiple keys at top level: { "Uid": "...", "VendorCode": "...", ... }
-//       // Generate XML without wrapper
-//       xmlContent = this.buildXmlContentFromData(data, null);
-//       // console.log(
-//       //   "Data has multiple top-level keys, generated XML without root wrapper",
-//       // );
-//     }
+  //     if (dataKeys.length === 1 && typeof data[dataKeys[0]] === "object") {
+  //       // Data has single root key: { "Root": { "Uid": "...", ... } }
+  //       // Generate XML with that root element
+  //       const rootKey = dataKeys[0];
+  //       const rootData = data[rootKey];
+  //       xmlContent = this.buildXmlContentFromData(rootData, rootKey);
+  //       // console.log(
+  //       //   `Data has single root key "${rootKey}", generated XML with root element`,
+  //       // );
+  //     } else {
+  //       // Data has multiple keys at top level: { "Uid": "...", "VendorCode": "...", ... }
+  //       // Generate XML without wrapper
+  //       xmlContent = this.buildXmlContentFromData(data, null);
+  //       // console.log(
+  //       //   "Data has multiple top-level keys, generated XML without root wrapper",
+  //       // );
+  //     }
 
-//     // console.log("Generated XML content length:", xmlContent.length);
-//     // console.log("Generated XML content preview:", xmlContent.substring(0, 300));
+  //     // console.log("Generated XML content length:", xmlContent.length);
+  //     // console.log("Generated XML content preview:", xmlContent.substring(0, 300));
 
-//     // Replace {{XmlContent}} with generated XML
-//     const result = trimmed.replace("{{XmlContent}}", xmlContent);
+  //     // Replace {{XmlContent}} with generated XML
+  //     const result = trimmed.replace("{{XmlContent}}", xmlContent);
 
-//     // console.log("Final envelope length:", result.length);
-//     // console.log("Final envelope preview:", result.substring(0, 500));
+  //     // console.log("Final envelope length:", result.length);
+  //     // console.log("Final envelope preview:", result.substring(0, 500));
 
-//     this.logger.debug("SOAP envelope built from XML template", {
-//       envelopeLength: result.length,
-//       hasPlaceholder: true,
-//     });
+  //     this.logger.debug("SOAP envelope built from XML template", {
+  //       envelopeLength: result.length,
+  //       hasPlaceholder: true,
+  //     });
 
-//     return result;
-//   }
-private buildSoapEnvelopeFromTemplate(
-  template: any,
-  data: Record<string, any>,
-): string {
-  const trimmed = this.cleanTemplate(template);
-  
-  if (!trimmed.includes("{{XmlContent}}")) {
-    return trimmed;
+  //     return result;
+  //   }
+  private buildSoapEnvelopeFromTemplate(
+    template: any,
+    data: Record<string, any>,
+  ): string {
+    const trimmed = this.cleanTemplate(template);
+
+    if (!trimmed.includes("{{XmlContent}}")) {
+      return trimmed;
+    }
+
+    // UNWRAP if data has a single key that matches template root
+    let contentData = data;
+    const dataKeys = Object.keys(data);
+    const templateRootMatch = trimmed.match(/^<(\w+)/);
+    const templateRoot = templateRootMatch ? templateRootMatch[1] : null;
+
+    if (dataKeys.length === 1 && templateRoot === dataKeys[0]) {
+      // Data is wrapped with same root as template - unwrap it
+      contentData = data[dataKeys[0]];
+    }
+
+    // Generate XML content from unwrapped data
+    let xmlContent: string;
+    const contentKeys = Object.keys(contentData);
+
+    if (contentKeys.length === 1 && typeof contentData[contentKeys[0]] === "object") {
+      const rootKey = contentKeys[0];
+      const rootData = contentData[rootKey];
+      xmlContent = this.buildXmlContentFromData(rootData, rootKey);
+    } else {
+      xmlContent = this.buildXmlContentFromData(contentData, null);
+    }
+
+    const result = trimmed.replace("{{XmlContent}}", xmlContent);
+    return result;
   }
-
-  // UNWRAP if data has a single key that matches template root
-  let contentData = data;
-  const dataKeys = Object.keys(data);
-  const templateRootMatch = trimmed.match(/^<(\w+)/);
-  const templateRoot = templateRootMatch ? templateRootMatch[1] : null;
-  
-  if (dataKeys.length === 1 && templateRoot === dataKeys[0]) {
-    // Data is wrapped with same root as template - unwrap it
-    contentData = data[dataKeys[0]];
-  }
-
-  // Generate XML content from unwrapped data
-  let xmlContent: string;
-  const contentKeys = Object.keys(contentData);
-  
-  if (contentKeys.length === 1 && typeof contentData[contentKeys[0]] === "object") {
-    const rootKey = contentKeys[0];
-    const rootData = contentData[rootKey];
-    xmlContent = this.buildXmlContentFromData(rootData, rootKey);
-  } else {
-    xmlContent = this.buildXmlContentFromData(contentData, null);
-  }
-
-  const result = trimmed.replace("{{XmlContent}}", xmlContent);
-  return result;
-}
   /**
    * Inject incoming data into template
    */
@@ -1768,54 +1768,54 @@ private buildSoapEnvelopeFromTemplate(
   //   // No wrapper - return just the inner XML
   //   return innerXml;
   // }
-private buildXmlContentFromData(
-  data: Record<string, any>,
-  rootElement?: string | null,
-): string {
-  const buildXmlNode = (obj: any, indentLevel: number = 0): string => {
-    const indent = "\t".repeat(indentLevel);
-    let xml = "";
+  private buildXmlContentFromData(
+    data: Record<string, any>,
+    rootElement?: string | null,
+  ): string {
+    const buildXmlNode = (obj: any, indentLevel: number = 0): string => {
+      const indent = "\t".repeat(indentLevel);
+      let xml = "";
 
-    if (typeof obj === "object" && obj !== null && !Array.isArray(obj)) {
-      for (const [key, value] of Object.entries(obj)) {
-        // Special handling for IsExistingRGICustomer
-        if (key === "IsExistingRGICustomer" && (!value || value === "" || value === null)) {
-          xml += `${indent}<${key} xsi:nil="true"/>\n`;
-        }
-        else if (value === null || value === undefined || value === "") {
-          xml += `${indent}<${key}/>\n`;
-        }
-        else if (typeof value === "object" && !Array.isArray(value)) {
-          xml += `${indent}<${key}>\n`;
-          xml += buildXmlNode(value, indentLevel + 1);
-          xml += `${indent}</${key}>\n`;
-        }
-        else if (Array.isArray(value)) {
-          value.forEach((item) => {
+      if (typeof obj === "object" && obj !== null && !Array.isArray(obj)) {
+        for (const [key, value] of Object.entries(obj)) {
+          // Special handling for IsExistingRGICustomer
+          if (key === "IsExistingRGICustomer" && (!value || value === "" || value === null)) {
+            xml += `${indent}<${key} xsi:nil="true"/>\n`;
+          }
+          else if (value === null || value === undefined || value === "") {
+            xml += `${indent}<${key}/>\n`;
+          }
+          else if (typeof value === "object" && !Array.isArray(value)) {
             xml += `${indent}<${key}>\n`;
-            if (typeof item === "object") {
-              xml += buildXmlNode(item, indentLevel + 1);
-            } else {
-              xml += `${indent}\t${item}\n`;
-            }
+            xml += buildXmlNode(value, indentLevel + 1);
             xml += `${indent}</${key}>\n`;
-          });
-        }
-        else {
-          xml += `${indent}<${key}>${value}</${key}>\n`;
+          }
+          else if (Array.isArray(value)) {
+            value.forEach((item) => {
+              xml += `${indent}<${key}>\n`;
+              if (typeof item === "object") {
+                xml += buildXmlNode(item, indentLevel + 1);
+              } else {
+                xml += `${indent}\t${item}\n`;
+              }
+              xml += `${indent}</${key}>\n`;
+            });
+          }
+          else {
+            xml += `${indent}<${key}>${value}</${key}>\n`;
+          }
         }
       }
+      return xml;
+    };
+
+    const innerXml = buildXmlNode(data, rootElement ? 1 : 0);
+
+    if (rootElement) {
+      return `<${rootElement}>\n${innerXml}</${rootElement}>`;
     }
-    return xml;
-  };
-
-  const innerXml = buildXmlNode(data, rootElement ? 1 : 0);
-
-  if (rootElement) {
-    return `<${rootElement}>\n${innerXml}</${rootElement}>`;
+    return innerXml;
   }
-  return innerXml;
-}
   /**
    * Process CDATA sections marked with @_cdata: true
    */
@@ -1877,7 +1877,7 @@ private buildXmlContentFromData(
    */
   private parseHybridResponse(data: any): any {
     if (typeof data !== 'string') return data;
-    
+
     const trimmed = data.trim();
     if (!trimmed) return {};
 
@@ -1888,7 +1888,7 @@ private buildXmlContentFromData(
       const splitIndex = match.index! + 1;
       const xmlString = trimmed.substring(0, splitIndex).trim();
       const jsonString = trimmed.substring(splitIndex).trim();
-      
+
       try {
         const parsedXml = this.cleanParsedXml(this.xmlParser.parse(xmlString));
         const parsedJson = JSON.parse(jsonString);
@@ -1901,17 +1901,17 @@ private buildXmlContentFromData(
         return data;
       }
     }
-    
+
     // Check if it's pure XML that Axios didn't parse
     if (trimmed.startsWith('<') && trimmed.endsWith('>')) {
       try {
         const parsedXml = this.xmlParser.parse(trimmed);
         return this.cleanParsedXml(parsedXml);
       } catch (e) {
-        return data; 
+        return data;
       }
     }
-    
+
     // Check if it's pure JSON that Axios failed to parse
     if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
       try {
@@ -1920,7 +1920,7 @@ private buildXmlContentFromData(
         return data;
       }
     }
-    
+
     return data;
   }
 
@@ -2056,131 +2056,131 @@ private buildXmlContentFromData(
   //   }
   // }
   private parseSoapResponseToJson(xml: string): Record<string, any> {
-  // ── Guard: handle non-string input gracefully ─────────────────────────
-  if (!xml) return {};
+    // ── Guard: handle non-string input gracefully ─────────────────────────
+    if (!xml) return {};
 
-  if (typeof xml !== "string") {
-    this.logger.warn("parseSoapResponseToJson received non-string, cleaning directly", {
-      type: typeof xml,
-    });
-    const cleaned = this.cleanParsedXml(xml);
-    return this.parseInnerXmlStrings(cleaned);
-  }
-
-  // ── rest of your existing parseSoapResponseToJson code unchanged ──────
-  try {
-    this.logger.debug("Parsing SOAP response", {
-      xmlLength: xml.length,
-      xmlPreview: xml.substring(0, 200),
-    });
-
-    const parsed = this.xmlParser.parse(xml);
-
-    let envelope = null;
-    for (const key of Object.keys(parsed)) {
-      if (key === "Envelope" || key.endsWith(":Envelope")) {
-        envelope = parsed[key];
-        break;
-      }
-    }
-
-    if (!envelope) {
-      this.logger.error("SOAP envelope not found", {
-        availableKeys: Object.keys(parsed),
+    if (typeof xml !== "string") {
+      this.logger.warn("parseSoapResponseToJson received non-string, cleaning directly", {
+        type: typeof xml,
       });
-      ResponseFactory.internalError("Invalid SOAP response: No envelope found");
+      const cleaned = this.cleanParsedXml(xml);
+      return this.parseInnerXmlStrings(cleaned);
     }
 
-    let body = null;
-    for (const key of Object.keys(envelope)) {
-      if (key === "Body" || key.endsWith(":Body")) {
-        body = envelope[key];
-        break;
+    // ── rest of your existing parseSoapResponseToJson code unchanged ──────
+    try {
+      this.logger.debug("Parsing SOAP response", {
+        xmlLength: xml.length,
+        xmlPreview: xml.substring(0, 200),
+      });
+
+      const parsed = this.xmlParser.parse(xml);
+
+      let envelope = null;
+      for (const key of Object.keys(parsed)) {
+        if (key === "Envelope" || key.endsWith(":Envelope")) {
+          envelope = parsed[key];
+          break;
+        }
       }
-    }
 
-    if (!body) {
-      this.logger.error("SOAP body not found");
-      ResponseFactory.internalError("Invalid SOAP response: No body found");
-    }
-
-    let fault: any = null;
-    for (const key of Object.keys(body)) {
-      if (key === "Fault" || key.endsWith(":Fault")) {
-        fault = body[key];
-        break;
+      if (!envelope) {
+        this.logger.error("SOAP envelope not found", {
+          availableKeys: Object.keys(parsed),
+        });
+        ResponseFactory.internalError("Invalid SOAP response: No envelope found");
       }
-    }
 
-    if (fault) {
-      const faultCode =
-        (typeof fault.faultcode === "object"
-          ? fault.faultcode["#text"]
-          : fault.faultcode) ||
-        (typeof fault.Code === "object" ? fault.Code["#text"] : fault.Code) ||
-        "UNKNOWN";
+      let body = null;
+      for (const key of Object.keys(envelope)) {
+        if (key === "Body" || key.endsWith(":Body")) {
+          body = envelope[key];
+          break;
+        }
+      }
 
-      const faultString =
-        (typeof fault.faultstring === "object"
-          ? fault.faultstring["#text"]
-          : fault.faultstring) ||
-        (typeof fault.Reason === "object"
-          ? fault.Reason["#text"]
-          : fault.Reason) ||
-        "Unknown SOAP fault";
+      if (!body) {
+        this.logger.error("SOAP body not found");
+        ResponseFactory.internalError("Invalid SOAP response: No body found");
+      }
+
+      let fault: any = null;
+      for (const key of Object.keys(body)) {
+        if (key === "Fault" || key.endsWith(":Fault")) {
+          fault = body[key];
+          break;
+        }
+      }
+
+      if (fault) {
+        const faultCode =
+          (typeof fault.faultcode === "object"
+            ? fault.faultcode["#text"]
+            : fault.faultcode) ||
+          (typeof fault.Code === "object" ? fault.Code["#text"] : fault.Code) ||
+          "UNKNOWN";
+
+        const faultString =
+          (typeof fault.faultstring === "object"
+            ? fault.faultstring["#text"]
+            : fault.faultstring) ||
+          (typeof fault.Reason === "object"
+            ? fault.Reason["#text"]
+            : fault.Reason) ||
+          "Unknown SOAP fault";
+
+        return {
+          success: false,
+          error: {
+            type: "SOAP_FAULT",
+            code: faultCode,
+            message: faultString,
+            details: fault.detail || fault.Detail,
+          },
+        };
+      }
+
+      const responseKey = Object.keys(body).find((key) => {
+        if (key.startsWith("@_")) return false;
+        if (key.toLowerCase().includes("fault")) return false;
+        return true;
+      });
+
+      if (!responseKey) {
+        this.logger.warn("No response element found in SOAP body");
+        return {};
+      }
+
+      const responseData = body[responseKey];
+
+      let cleanedResponse =
+        typeof responseData === "object" && responseData !== null
+          ? this.cleanParsedXml(responseData)
+          : { value: responseData };
+
+      cleanedResponse = this.parseInnerXmlStrings(cleanedResponse);
+
+      return cleanedResponse;
+    } catch (error) {
+      this.logger.error("Failed to parse SOAP response", {
+        error: error.message,
+        stack: error.stack,
+      });
 
       return {
         success: false,
         error: {
-          type: "SOAP_FAULT",
-          code: faultCode,
-          message: faultString,
-          details: fault.detail || fault.Detail,
+          type: "PARSE_ERROR",
+          code: "XML_PARSE_FAILED",
+          message: error.message,
+          details: {
+            errorType: error.name,
+            xmlPreview: xml.substring(0, 500),
+          },
         },
       };
     }
-
-    const responseKey = Object.keys(body).find((key) => {
-      if (key.startsWith("@_")) return false;
-      if (key.toLowerCase().includes("fault")) return false;
-      return true;
-    });
-
-    if (!responseKey) {
-      this.logger.warn("No response element found in SOAP body");
-      return {};
-    }
-
-    const responseData = body[responseKey];
-
-    let cleanedResponse =
-      typeof responseData === "object" && responseData !== null
-        ? this.cleanParsedXml(responseData)
-        : { value: responseData };
-
-    cleanedResponse = this.parseInnerXmlStrings(cleanedResponse);
-
-    return cleanedResponse;
-  } catch (error) {
-    this.logger.error("Failed to parse SOAP response", {
-      error: error.message,
-      stack: error.stack,
-    });
-
-    return {
-      success: false,
-      error: {
-        type: "PARSE_ERROR",
-        code: "XML_PARSE_FAILED",
-        message: error.message,
-        details: {
-          errorType: error.name,
-          xmlPreview: xml.substring(0, 500),
-        },
-      },
-    };
   }
-}
   /**
    * Recursively parse any inner XML strings to JSON objects
    */
@@ -2442,45 +2442,44 @@ private buildXmlContentFromData(
   // console.log(headers,"headersssss")
   //     return headers;
   //   }
-private async buildHeaders(
-  endpoint: ApiEndpointConfig,
-  operation: ApiOperationConfig,
-): Promise<Record<string, string>> {
+  private async buildHeaders(
+    endpoint: ApiEndpointConfig,
+    operation: ApiOperationConfig,
+  ): Promise<Record<string, string>> {
 
-  let parsedHeaders: Record<string, string> = {};
+    let parsedHeaders: Record<string, string> = {};
 
-if (operation.headersConfig) {
-  if (typeof operation.headersConfig === "string") {
-    let temp = JSON.parse(operation.headersConfig);
-console.log(operation.headersConfig,"operation.headersConfig")
-    // if still string → parse again
-    if (typeof temp === "string") {
-      temp = JSON.parse(temp);
+    if (operation.headersConfig) {
+      if (typeof operation.headersConfig === "string") {
+        let temp = JSON.parse(operation.headersConfig);
+        // if still string → parse again
+        if (typeof temp === "string") {
+          temp = JSON.parse(temp);
+        }
+
+        parsedHeaders = temp;
+      } else {
+        parsedHeaders = operation.headersConfig;
+      }
     }
 
-    parsedHeaders = temp;
-  } else {
-    parsedHeaders = operation.headersConfig;
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...parsedHeaders,
+    };
+
+    const authHeaders = await this.getAuthToken(endpoint);
+
+    if (authHeaders) {
+      Object.assign(headers, authHeaders);
+    }
+
+    this.logger.debug("Final request headers", {
+      headerKeys: Object.keys(headers),
+    });
+
+    return headers;
   }
-}
-
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...parsedHeaders, 
-  };
-
-  const authHeaders = await this.getAuthToken(endpoint);
-
-  if (authHeaders) {
-    Object.assign(headers, authHeaders);
-  }
-
-  this.logger.debug("Final request headers", {
-    headerKeys: Object.keys(headers),
-  });
-
-  return headers;
-}
   private tokenCache = new Map<
     string,
     { token: string; expiresAt: number; headerName: string }
@@ -2493,7 +2492,7 @@ console.log(operation.headersConfig,"operation.headersConfig")
     if (!authConfig) return null;
 
     const tokenSource = authConfig.tokenSource?.toUpperCase();
-const hasAuth = tokenSource && tokenSource !== 'NONE';
+    const hasAuth = tokenSource && tokenSource !== 'NONE';
     // ===== NONE =====
     if (!tokenSource || tokenSource === "NONE") {
       return null;
@@ -2510,7 +2509,7 @@ const hasAuth = tokenSource && tokenSource !== 'NONE';
     let token: string;
     let expiresIn = 3600;
     let headerName = authConfig.headerName || "Authorization";
-    let scheme = authConfig.scheme || "Bearer";
+    let scheme = authConfig.scheme ?? "";
 
     switch (tokenSource) {
 
@@ -2593,94 +2592,96 @@ const hasAuth = tokenSource && tokenSource !== 'NONE';
       // =====================
       // OAUTH2
       // =====================
-      case "OAUTH2": {
+ case "OAUTH2": {
+      const axios = require("axios");
 
-        const axios = require("axios");
+      if (!authConfig.tokenUrl) {
+        ResponseFactory.validationError(
+          [{ code: "TOKEN_URL_MISSING", message: "tokenUrl required" }],
+          "Invalid OAuth2 configuration",
+        );
+      }
 
-        if (!authConfig.tokenUrl) {
+      const tokenHeaders: Record<string, string> = {
+        ...(authConfig.headers || {}),
+      };
+
+      const tokenBody: Record<string, any> = {
+        grant_type: authConfig.grantType || "client_credentials",
+        ...(authConfig.body || {}),
+      };
+        // BASIC auth mode
+      if (authConfig.authMode === "BASIC") {
+        if (!authConfig.basicToken) {
           ResponseFactory.validationError(
-            [{ code: "TOKEN_URL_MISSING", message: "tokenUrl required" }],
+            [{ code: "BASIC_TOKEN_MISSING", message: "basicToken required" }],
             "Invalid OAuth2 configuration",
           );
         }
-
-        const tokenHeaders: Record<string, string> = {
-          ...(authConfig.headers || {}),
-        };
-
-        const tokenBody: Record<string, any> = {
-          grant_type: authConfig.grantType || "client_credentials",
-          ...(authConfig.body || {}),
-        };
-
-        // BASIC auth mode
-        if (authConfig.authMode === "BASIC") {
-          if (!authConfig.basicToken) {
-            ResponseFactory.validationError(
-              [{ code: "BASIC_TOKEN_MISSING", message: "basicToken required" }],
-              "Invalid OAuth2 configuration",
-            );
-          }
-
-          tokenHeaders["Authorization"] = `Basic ${authConfig.basicToken}`;
-        }
-
-        // BODY auth mode - Only set if provided at root, otherwise keep what's in 'body'
-        if (authConfig.authMode === "BODY") {
-          if (authConfig.clientId) tokenBody.client_id = authConfig.clientId;
-          if (authConfig.clientSecret) tokenBody.client_secret = authConfig.clientSecret;
-        }
-
-        const isForm =
-          tokenHeaders["Content-Type"] ===
-          "application/x-www-form-urlencoded";
-
-        let response;
-        try {
-          response = await axios({
-            method: authConfig.method || "POST",
-            url: authConfig.tokenUrl,
-            headers: tokenHeaders,
-            data: isForm
-              ? new URLSearchParams(tokenBody).toString()
-              : tokenBody,
-            timeout: 10000, // 10s timeout to prevent hanging the whole workflow
-          });
-
-          console.log("OAuth2 Token Response", response.data);
-        } catch (error) {
-          const errorData = error.response?.data;
-          this.logger.error("OAuth2 Token Request Failed", {
-            status: error.response?.status,
-            error: error.message,
-            errorDetails: errorData,
-            tokenUrl: authConfig.tokenUrl,
-            params: isForm ? "urlencoded" : "json"
-          });
-          
-          ResponseFactory.error(
-            `Failed to fetch OAuth2 token: ${errorData?.error_description || errorData?.error || error.message}`,
-            [{ code: "OAUTH2_TOKEN_FAILED", message: error.message, details: errorData }],
-            error.response?.status || 500
-          );
-        }
-
-        const tokenPath = authConfig.tokenPath || "access_token";
-        const expiresPath = authConfig.expiresInPath || "expires_in";
-
-        token = this.getValueByPath(response.data, tokenPath);
-        expiresIn =
-          this.getValueByPath(response.data, expiresPath) || 3600;
-
-        if (!token) {
-          ResponseFactory.internalError(
-            `OAuth2 token not found at path '${tokenPath}'`,
-          );
-        }
-
-        break;
+        tokenHeaders["Authorization"] = `Basic ${authConfig.basicToken}`;
       }
 
+      if (authConfig.authMode === "BODY") {
+        if (authConfig.clientId) tokenBody.client_id = authConfig.clientId;
+        if (authConfig.clientSecret) tokenBody.client_secret = authConfig.clientSecret;
+      }
+
+      const isForm =
+        tokenHeaders["Content-Type"] === "application/x-www-form-urlencoded";
+
+      let response;
+      try {
+        response = await axios({
+          method: authConfig.method || "POST",
+          url: authConfig.tokenUrl,
+          headers: tokenHeaders,
+          data: isForm
+            ? new URLSearchParams(tokenBody).toString()
+            : tokenBody,
+          timeout: 10000,
+        });
+
+        this.logger.debug("OAuth2 Token Response", {
+          status: response.status,
+          tokenPath: authConfig.tokenPath,
+        });
+      } catch (error) {
+        const errorData = error.response?.data;
+        this.logger.error("OAuth2 Token Request Failed", {
+          status: error.response?.status,
+          error: error.message,
+          errorDetails: errorData,
+          tokenUrl: authConfig.tokenUrl,
+          params: isForm ? "urlencoded" : "json",
+        });
+
+        ResponseFactory.error(
+          `Failed to fetch OAuth2 token: ${errorData?.error_description || errorData?.error || error.message}`,
+          [{ code: "OAUTH2_TOKEN_FAILED", message: error.message, details: errorData }],
+          error.response?.status || 500
+        );
+      }
+
+      const tokenPath = authConfig.tokenPath || "access_token";
+      const expiresPath = authConfig.expiresInPath;
+
+      token = this.getValueByPath(response.data, tokenPath);
+      if (expiresPath && expiresPath.trim() !== "") {
+        expiresIn = this.getValueByPath(response.data, expiresPath) || 3600;
+      } else {
+        expiresIn = 0; 
+      }
+
+      if (!token) {
+        ResponseFactory.internalError(
+          `OAuth2 token not found at path '${tokenPath}'`,
+        );
+      }
+
+      scheme = authConfig.scheme ?? "";
+
+      break;
+    }
       default:
         this.logger.warn(`Unknown tokenSource: ${tokenSource}`);
         return null;
@@ -2689,7 +2690,6 @@ const hasAuth = tokenSource && tokenSource !== 'NONE';
     const finalToken = scheme
       ? `${scheme} ${token}`
       : token;
-
     // Cache token (5 sec early expiry)
     this.tokenCache.set(cacheKey, {
       token: finalToken,

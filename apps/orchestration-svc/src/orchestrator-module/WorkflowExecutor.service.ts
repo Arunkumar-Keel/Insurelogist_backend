@@ -847,32 +847,71 @@ export class WorkflowExecutorService {
       });
     }
   }
-  private extractInstanceKey(outputData: any, config?: any): string | null {
-    if (!outputData) return null;
+//  private extractInstanceKey(outputData: any, config?: any): string | null {
+//   if (!outputData) return null;
 
-    // 1. Check if a custom path is defined in configuration
-    const configObj = typeof config === "string" ? JSON.parse(config) : config;
-    const customPath = configObj?.instanceKeyPath;
+//   // 1. Check if a custom path is defined in configuration
+//   const configObj = typeof config === "string" ? JSON.parse(config) : config;
+//   const customPath = configObj?.instanceKeyPath;
 
-    if (customPath) {
-      const parts = customPath.split(".");
-      let current = outputData;
-      for (const part of parts) {
-        if (current == null) break;
-        current = current[part];
-      }
-      if (current) return String(current);
+//   if (customPath) {
+//     const parts = customPath.split(".");
+//     let current = outputData;
+//     for (const part of parts) {
+//       if (current == null) break;
+//       current = current[part];
+//     }
+//     if (current) return String(current);
+//   }
+
+
+//   // 2. Fallback to default common keys
+//   return (
+//     outputData?.quoteResponse?.quoteId ||
+//     outputData?.quoteNumber ||
+//     outputData?.proposalNumber ||
+//     outputData?.policyNumber ||
+//     outputData?.paymentId ||
+//     outputData?.orderId ||
+//     outputData?.insurerQuoteId ||
+//     outputData?.proposalId ||
+//     outputData?.insurerProposalId ||
+//     outputData?.transactionId ||
+//     null
+//   );
+// }
+public getInstanceKey(outputData: any, config?: any): string | null {
+  return this.extractInstanceKey(outputData, config);
+}
+
+private extractInstanceKey(outputData: any, config?: any): string | null {
+  if (!outputData) return null;
+
+  const configObj = typeof config === "string" ? JSON.parse(config) : config;
+  const customPath = configObj?.instanceKeyPath;
+
+  if (customPath) {
+    const parts = customPath.split(".");
+    let current = outputData;
+    for (const part of parts) {
+      if (current == null) break;
+      current = current[part];
     }
-
-    // 2. Fallback to default common keys
-    return (
-      outputData?.quoteResponse?.quoteId ||
-      outputData.insurerQuoteId ||
-      outputData.proposalId ||
-      outputData.insurerProposalId ||
-      outputData.paymentId ||
-      outputData.transactionId ||
-      null
-    );
+    if (current) return String(current);
   }
+
+  return (
+    outputData?.quoteResponse?.quoteId ||
+    outputData?.quoteNumber ||
+    outputData?.proposalNumber ||
+    outputData?.policyNumber ||
+    outputData?.paymentId ||
+    outputData?.orderId ||
+    outputData?.insurerQuoteId ||
+    outputData?.proposalId ||
+    outputData?.insurerProposalId ||
+    outputData?.transactionId ||
+    null
+  );
+}
 }
