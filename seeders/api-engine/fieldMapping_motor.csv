@@ -14365,3 +14365,16 @@ b15b273f-1ba3-411c-9635-3fd16e368316,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,2a51b
   ""sourcePath"": ""message"",
   ""sourceType"": ""USER_INPUT""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+fd4cb3a2-07cf-464f-af88-1a34db9af62f,,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,d283fa5d-2809-498a-8f13-d92085ff8288,insurerId,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""resolver"": {
+    ""type"": ""GRPC"",
+    ""method"": ""GetInsurer"",
+    ""params"": [
+      ""gInsurerId""
+    ],
+    ""service"": ""masters"",
+    ""payloadKey"": ""id"",
+    ""responseKey"": ""id""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,

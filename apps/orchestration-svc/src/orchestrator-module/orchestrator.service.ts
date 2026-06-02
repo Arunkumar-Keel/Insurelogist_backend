@@ -586,6 +586,7 @@ export class WorkflowOrchestratorService {
       insurerConfigs
         .filter(c => c.workflowStepId)
         .map(c => c.workflowStepId)
+        
     );
 
     if (insurerStepIds.size > 0) {
