@@ -2168,8 +2168,7 @@ ab43f9f5-d44f-42ff-9196-f2e6f5b29b3a,CHOLA_CKYC_VERIFY,683ce302-7eae-404c-ae21-2
   },
   ""additionalProperties"": true
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-d665629d-f670-4673-9f8a-646f3e941163,CHOLA_CKYC_QUERY,"683ce302-7eae-404c-ae21-21059d07a283
-",2a51ba57-0a91-4b08-a4b1-6baeac70605f,"""1.0""","{
+d665629d-f670-4673-9f8a-646f3e941163,CHOLA_CKYC_QUERY,683ce302-7eae-404c-ae21-21059d07a283,2a51ba57-0a91-4b08-a4b1-6baeac70605f,"""1.0""","{
   ""type"": ""object"",
   ""title"": ""CHOLA_CKYC_STATUS_REQUEST"",
   ""required"": [
@@ -2184,6 +2183,73 @@ d665629d-f670-4673-9f8a-646f3e941163,CHOLA_CKYC_QUERY,"683ce302-7eae-404c-ae21-2
     ""Transaction_ID"": {
       ""type"": ""string"",
       ""description"": ""Transaction ID received from CKYC initiation response""
+    }
+  },
+  ""additionalProperties"": true
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+ed006ebc-c8be-4463-ba0c-4c4ab92c1eff,RELIANCE_CKYC,683ce302-7eae-404c-ae21-21059d07a283,2a51ba57-0a91-4b08-a4b1-6baeac70605f,"""1.0""","{
+  ""type"": ""object"",
+  ""title"": ""RELIANCE_CKYC_REQUEST"",
+  ""required"": [
+    ""PAN"",
+    ""DOB"",
+    ""UNIQUEID"",
+    ""ReturnURL""
+  ],
+  ""properties"": {
+    ""PAN"": {
+      ""type"": ""string"",
+      ""description"": ""PAN card number""
+    },
+    ""DOB"": {
+      ""type"": ""string"",
+      ""description"": ""Date of Birth in DD-MM-YYYY format""
+    },
+    ""CKYC"": {
+      ""type"": ""string"",
+      ""description"": ""CKYC number if available""
+    },
+    ""MOBILE"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[0-9]{10}$"",
+      ""description"": ""Customer mobile number""
+    },
+    ""PINCODE"": {
+      ""type"": ""string"",
+      ""description"": ""Pincode""
+    },
+    ""BIRTHYEAR"": {
+      ""type"": ""string"",
+      ""description"": ""Birth year""
+    },
+    ""ReturnURL"": {
+      ""type"": ""string"",
+      ""format"": ""uri"",
+      ""description"": ""Redirect URL after CKYC verification""
+    },
+    ""UNIQUEID"": {
+      ""type"": ""string"",
+      ""description"": ""Unique transaction reference ID""
+    },
+    ""AADHAAR_No"": {
+      ""type"": ""string"",
+      ""description"": ""Aadhaar number""
+    },
+    ""CIN"": {
+      ""type"": ""string"",
+      ""description"": ""Corporate Identification Number""
+    },
+    ""VOTERID"": {
+      ""type"": ""string"",
+      ""description"": ""Voter ID number""
+    },
+    ""DL_No"": {
+      ""type"": ""string"",
+      ""description"": ""Driving License number""
+    },
+    ""PASSPORT"": {
+      ""type"": ""string"",
+      ""description"": ""Passport number""
     }
   },
   ""additionalProperties"": true

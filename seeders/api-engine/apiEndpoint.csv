@@ -174,9 +174,7 @@ ba9ed172-f52e-4c73-8240-7309718a1e0b,8812bc91-5aaa-40bd-9aec-c62ff84777af,1f6160
   ""headerName"": ""TokenKey"",
   ""scheme"": """"
 }",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
-"b28d589a-0be3-4bd5-b96f-840d28ae076f
-
-",5929804b-d425-4908-8298-4ee9524597a1,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://developeruat.cholainsurance.com/endpoint/integration-services-comprehensive/v1.0.0/ProposalWrapper,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+b28d589a-0be3-4bd5-b96f-840d28ae076f,5929804b-d425-4908-8298-4ee9524597a1,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://developeruat.cholainsurance.com/endpoint/integration-services-comprehensive/v1.0.0/ProposalWrapper,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""body"": {
     ""grant_type"": ""client_credentials""
   },
@@ -194,3 +192,5 @@ ba9ed172-f52e-4c73-8240-7309718a1e0b,8812bc91-5aaa-40bd-9aec-c62ff84777af,1f6160
   ""tokenSource"": ""OAUTH2"",
   ""expiresInPath"": ""expires_in""
 }",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+
+64682580-cf4b-4931-8d3e-f700018be723,3ccc5113-f55b-4979-b113-f02db2e195cb,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api.brobotinsurance.com/Verify_CKYC_Details,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
