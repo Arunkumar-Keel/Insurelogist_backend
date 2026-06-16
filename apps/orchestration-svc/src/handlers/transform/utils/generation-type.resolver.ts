@@ -1434,6 +1434,28 @@ export async function resolveBySourceType(
       }
       break;
 
+    case 'URL_TEMPLATE': {
+      const template: string = config.template ?? '';
+      const params: Record<string, string> = config.params ?? {};
+      const envKey: string | undefined = config.envKey;
+
+      const baseUrl = envKey
+        ? (process.env[envKey] ?? '').replace(/\/$/, '') // strip trailing slash
+        : '';
+
+      const resolvedTemplate = baseUrl ? `${baseUrl}${template}` : template;
+
+      resolvedValue = resolvedTemplate.replace(/\{(\w+)\}/g, (_, key) => {
+        const sourcePath = params[key] ?? key;
+        const val =
+          resolvePath(contextData, sourcePath) ??
+          getNestedValue(contextData, sourcePath) ??
+          '';
+        return String(val);
+      });
+      break;
+    }
+
     case "ARRAY_FILTER": {
       if (!config.arrayPath || !config.filters || !config.returnField) {
         validator.addSimple(

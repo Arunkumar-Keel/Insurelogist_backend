@@ -2254,3 +2254,44 @@ ed006ebc-c8be-4463-ba0c-4c4ab92c1eff,RELIANCE_CKYC,683ce302-7eae-404c-ae21-21059
   },
   ""additionalProperties"": true
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+ca83abb3-c594-484d-97ba-76641c4c35dd,CHOLA_PAYMENT_REQUEST,683ce302-7eae-404c-ae21-21059d07a283,18bce86c-8fe9-4413-ac40-3fb55d7a60a4,"""1.0""","{
+  ""type"": ""object"",
+  ""title"": ""CHOLA_PAYMENT_REQUEST"",
+  ""required"": [
+    ""user_code"",
+    ""billdesk_txn_date"",
+    ""billdesk_txn_amount"",
+    ""billdesk_txn_ref_no""
+  ],
+  ""properties"": {
+    ""user_code"": {
+      ""type"": ""string"",
+      ""description"": ""Agent/broker user code""
+    },
+    ""payment_id"": {
+      ""type"": ""string"",
+      ""description"": ""Payment ID (e.g. PY000000182889)""
+    },
+    ""total_amount"": {
+      ""type"": [""string"", ""number""],
+      ""description"": ""Total premium amount""
+    },
+    ""payment_mode"": {
+      ""type"": ""string"",
+      ""description"": ""Payment mode, defaults to PG if not passed""
+    },
+    ""billdesk_txn_date"": {
+      ""type"": ""string"",
+      ""description"": ""Transaction date in YYYY-MM-DD format""
+    },
+    ""billdesk_txn_amount"": {
+      ""type"": [""string"", ""number""],
+      ""description"": ""Transaction amount from BillDesk""
+    },
+    ""billdesk_txn_ref_no"": {
+      ""type"": ""string"",
+      ""description"": ""BillDesk transaction reference number""
+    }
+  },
+  ""additionalProperties"": true
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
