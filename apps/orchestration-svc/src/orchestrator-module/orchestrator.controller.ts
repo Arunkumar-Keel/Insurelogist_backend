@@ -346,4 +346,44 @@ export class WorkflowOrchestratorGrpcController {
       };
     }
   }
+
+  /**
+   * Get GHI Domain details via gRPC
+   */
+  @GrpcMethod('OrchestrationService', 'GetGhiDomain')
+  async getGhiDomain(data: { productCode: string; domainName: string }) {
+    try {
+      this.logger.log('gRPC: Received GHI GetDomain request', {
+        productCode: data.productCode,
+        domainName: data.domainName,
+      });
+
+      const result = await this.workflowOrchestratorService.getGhiDomain(data);
+
+      return {
+        success: result.success,
+        message: result.message,
+        data: result.data || '',
+        error: result.error ? {
+          code: result.error.code,
+          message: result.error.message
+        } : null
+      };
+    } catch (error) {
+      this.logger.error('gRPC: GHI GetDomain failed', {
+        productCode: data.productCode,
+        domainName: data.domainName,
+        error: error.message,
+      });
+
+      return {
+        success: false,
+        message: 'GHI GetDomain failed',
+        error: {
+          code: 'GHI_GET_DOMAIN_ERROR',
+          message: error.message
+        }
+      };
+    }
+  }
 }

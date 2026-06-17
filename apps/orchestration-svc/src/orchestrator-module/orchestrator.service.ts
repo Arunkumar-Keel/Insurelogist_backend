@@ -3,6 +3,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { WorkflowExecutorService } from "./WorkflowExecutor.service";
 import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { HttpClientService } from "../handlers/api-call-handler/http-client.service";
 import { v4 as uuidv4 } from "uuid";
 
 @Injectable()
@@ -13,7 +14,8 @@ export class WorkflowOrchestratorService {
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly workflowExecutor: WorkflowExecutorService,
-  ) { }
+    private readonly httpClient: HttpClientService,
+  ) {}
 
   /**
    * Main entry point - Create and execute workflow orchestration
@@ -791,5 +793,108 @@ export class WorkflowOrchestratorService {
     if (workflowCode.includes("PROPOSAL")) return prefix + "SAVE_PROPOSAL";
 
     return null;
+  }
+
+  /**
+   * Fetch GHI Domain master data and decrypt
+   */
+  async getGhiDomain(data: { productCode: string; domainName: string }): Promise<any> {
+    try {
+      this.logger.log("Executing GHI getDomain API request", data);
+
+      const operationId = "43780a5c-b466-4130-ae41-6b538ae26a95";
+
+      // 1. Fetch API operation from api_engine
+      const apiOperation = await this.grpcValidator.verify<any>(
+        "api_engine",
+        "GetApiOperation",
+        { id: operationId },
+        "API operation",
+        { returnData: true },
+      );
+
+      if (!apiOperation) {
+        throw ResponseFactory.notFound(`API operation not found: ${operationId}`);
+      }
+
+      // 2. Fetch API endpoint from api_engine
+      const apiEndpoint = await this.grpcValidator.verify<any>(
+        "api_engine",
+        "GetApiEndPoint",
+        { id: apiOperation.apiEndpointId },
+        "API endpoint",
+        { returnData: true },
+      );
+
+      if (!apiEndpoint) {
+        throw ResponseFactory.notFound(`API endpoint not found: ${apiOperation.apiEndpointId}`);
+      }
+
+      // 3. Resolve protocol and auth type name
+      const protocolName = await this.resolveKeyValueName(apiOperation.protocolId);
+      const authTypeName = apiEndpoint.authTypeId
+        ? await this.resolveKeyValueName(apiEndpoint.authTypeId)
+        : undefined;
+
+      // 4. Invoke HttpClientService to execute request
+      const response = await this.httpClient.executeRequest(
+        apiEndpoint,
+        apiOperation,
+        data,
+        apiEndpoint.retryPolicy,
+        protocolName,
+        authTypeName,
+      );
+
+      this.logger.log("GHI getDomain API call completed successfully", {
+        statusCode: response.statusCode,
+        duration: response.duration,
+      });
+
+      return {
+        success: true,
+        message: "GHI getDomain retrieved successfully",
+        data: JSON.stringify(response.body),
+      };
+    } catch (error) {
+      this.logger.error("Failed to execute GHI getDomain request", {
+        error: error.message,
+        stack: error.stack,
+      });
+
+      return {
+        success: false,
+        message: error.message || "Failed to execute GHI getDomain request",
+        error: {
+          code: error.error?.code || "GHI_GET_DOMAIN_FAILED",
+          message: error.message,
+        },
+      };
+    }
+  }
+
+  private async resolveKeyValueName(kvId: string): Promise<string> {
+    try {
+      const result = await this.grpcValidator.execute<any>(
+        "api_engine",
+        "GetApiEngineKeyValueStore",
+        { id: kvId },
+      );
+
+      if (!result || !result.code) {
+        throw ResponseFactory.internalError(`Key-value entry not found: ${kvId}`);
+      }
+
+      return result.code;
+    } catch (error) {
+      this.logger.error(`Failed to resolve key-value name`, {
+        kvId,
+        error: error.message,
+      });
+
+      throw ResponseFactory.internalError(
+        `Failed to resolve configuration: ${error.message}`,
+      );
+    }
   }
 }
