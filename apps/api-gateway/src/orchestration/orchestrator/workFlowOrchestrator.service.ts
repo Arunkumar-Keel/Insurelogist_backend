@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { firstValueFrom, Observable } from "rxjs";
 import type { ClientGrpc } from "@nestjs/microservices";
-import { CreateWorkflowDto } from "./dto/Orchestrator.dto";
+import { CreateWorkflowDto, GetGhiDomainDto } from "./dto/Orchestrator.dto";
 
 interface ExecuteWorkflowRequest {
   workflowCode: string;
@@ -25,6 +25,11 @@ interface IsWorkflowCompleteRequest {
   workflowInstanceId: string;
 }
 
+interface GetGhiDomainRequest {
+  productCode: string;
+  domainName: string;
+}
+
 interface OrchestratorServiceGrpc {
   WorkFlowOrchestrator(data: ExecuteWorkflowRequest): Observable<any>;
   GetWorkflowCompletion(data: GetWorkflowCompletionRequest): Observable<any>;
@@ -32,6 +37,7 @@ interface OrchestratorServiceGrpc {
   IsWorkflowComplete(data: IsWorkflowCompleteRequest): Observable<any>;
   HandleWebhookAuthentication(data: any): Observable<any>;
   HandleWebhookCallback(data: any): Observable<any>;
+  GetGhiDomain(data: GetGhiDomainRequest): Observable<any>;
 }
 
 @Injectable()
@@ -167,5 +173,28 @@ export class OrchestratorService {
         percentage: response.progress.percentage,
       },
     };
+  }
+
+  /**
+   * Get GHI Domain details via gRPC from orchestration service
+   */
+  async getGhiDomain(dto: GetGhiDomainDto): Promise<any> {
+    const grpcRequest: GetGhiDomainRequest = {
+      productCode: dto.productCode,
+      domainName: dto.domainName,
+    };
+
+    const response = await firstValueFrom(
+      this.grpcService.GetGhiDomain(grpcRequest),
+    );
+
+    if (response.success && response.data) {
+      try {
+        response.data = JSON.parse(response.data);
+      } catch (error) {
+        // Keep raw string if it's not valid JSON
+      }
+    }
+    return response;
   }
 }

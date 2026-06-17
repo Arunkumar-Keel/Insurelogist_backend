@@ -3,7 +3,7 @@ import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { OrchestratorService } from './workFlowOrchestrator.service';
-import { CreateWorkflowDto } from './dto/Orchestrator.dto';
+import { CreateWorkflowDto, GetGhiDomainDto } from './dto/Orchestrator.dto';
 
 @ApiTags('Orchestrator')
 @Controller('orchestrator')
@@ -200,5 +200,26 @@ export class OrchestratorController {
     );
 
     return ResponseFactory.success(response, 'Workflow completion status checked');
+  }
+
+  @Post('ghi/domain')
+  @ApiOperation({
+    summary: 'Get GHI Domain master data details',
+    description: 'Retrieves domain master data from GHI using hybrid encryption'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Domain details retrieved successfully',
+  })
+  async getGhiDomain(
+    @Body(new ValidationPipe({ transform: true })) dto: GetGhiDomainDto,
+  ): Promise<BaseResponse<any>> {
+    const response = await this.workFlowOrchestratorSvc.getGhiDomain(dto);
+    
+    if (!response.success) {
+      return ResponseFactory.badRequest(response.message || 'Failed to retrieve GHI Domain details');
+    }
+
+    return ResponseFactory.success(response.data, response.message || 'GHI Domain details retrieved');
   }
 }

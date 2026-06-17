@@ -70,3 +70,21 @@ export class CreateWorkflowDto {
   @IsOptional()
   metadata?: Record<string, any>;
 }
+
+export class GetGhiDomainDto {
+  @ApiProperty({
+    description: "Product code for the domain details request",
+    example: "GXGLXYPRMS"
+  })
+  @IsString()
+  @IsNotEmpty()
+  productCode: string;
+
+  @ApiProperty({
+    description: "Domain name identifier",
+    example: "PLNTYP"
+  })
+  @IsString()
+  @IsNotEmpty()
+  domainName: string;
+}

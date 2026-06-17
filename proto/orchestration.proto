@@ -77,7 +77,8 @@ rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (W
  rpc TriggerKeyRotation (TriggerKeyRotationRequest) returns (TriggerKeyRotationResponse);
 
  rpc HandleWebhookAuthentication (WebhookAuthRequest) returns (WebhookAuthResponse);
- rpc HandleWebhookCallback (WebhookCallbackRequest) returns (WebhookCallbackResponse);
+  rpc HandleWebhookCallback (WebhookCallbackRequest) returns (WebhookCallbackResponse);
+  rpc GetGhiDomain (GetGhiDomainRequest) returns (GetGhiDomainResponse);
 }
 
 message ExecuteApiCallRequest {
@@ -1435,5 +1436,17 @@ message WebhookCallbackResponse {
   bool success = 1;
   string message = 2;
   string data = 3; // JSON string
+  optional Error error = 4;
+}
+
+message GetGhiDomainRequest {
+  string productCode = 1;
+  string domainName = 2;
+}
+
+message GetGhiDomainResponse {
+  bool success = 1;
+  string message = 2;
+  string data = 3; // Decrypted GHI domain details JSON string
   optional Error error = 4;
 }
