@@ -1341,7 +1341,8 @@ export class StatusService {
         if (
           stepCode === "VAAHAN_FETCH" ||
           stepCode === "CHOLA_IDV_CALC" ||
-          stepCode === "CHOLA_PREMIUM_CALC"
+          stepCode === "CHOLA_PREMIUM_CALC"||
+          stepCode === "PREP_CHOLA_PROPOSAL_CTX"
         ) {
           return false;
         }
