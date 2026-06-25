@@ -966,7 +966,6 @@ export class HttpClientService {
       operation.pathTemplate,
       data,
     );
-
     const method = (
       await this.resolveKeyValueName(operation.httpMethodId || "POST")
     ).toUpperCase();
@@ -2320,128 +2319,40 @@ export class HttpClientService {
     return obj;
   }
 
-  private buildUrl(
-    baseUrl: string,
-    pathTemplate?: string,
-    data?: Record<string, any>,
-  ): string {
-    if (!pathTemplate) return baseUrl;
 
-    let url = `${baseUrl}${pathTemplate}`;
+private buildUrl(
+  baseUrl: string,
+  pathTemplate?: string,
+  data?: Record<string, any>,
+): string {
+  if (!pathTemplate) return baseUrl;
 
-    // Replace path parameters
-    if (data) {
-      for (const [key, value] of Object.entries(data)) {
-        if (value !== undefined && value !== null) {
-          url = url.replace(`{${key}}`, encodeURIComponent(String(value)));
-        }
-      }
+  let url = `${baseUrl}${pathTemplate}`;
+
+  if (data) {
+    // Helper: convert camelCase to snake_case
+    const toSnakeCase = (str: string) =>
+      str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+
+    // Build a snake_case lookup map from the data
+    const snakeMap: Record<string, any> = {};
+    for (const [key, value] of Object.entries(data)) {
+      snakeMap[toSnakeCase(key)] = value; // policyId → policy_id
+      snakeMap[key] = value;              // keep original too
     }
 
-    return url;
+    // Replace all {placeholder} patterns
+    url = url.replace(/\{(\w+)\}/g, (match, placeholder) => {
+      const resolved = snakeMap[placeholder];
+      return resolved !== undefined && resolved !== null
+        ? encodeURIComponent(String(resolved))
+        : match; // leave unreplaced if not found
+    });
   }
 
-  // private async buildHeaders(
-  //   endpoint: ApiEndpointConfig,
-  //   operation: ApiOperationConfig,
-  //   authTypeName?: string,
-  // ): Promise<Record<string, string>> {
-  //   const headers: Record<string, string> = {
-  //     "User-Agent": "WorkflowEngine/1.0",
-  //   };
-
-  //   if (operation.headersConfig) {
-  //     if (typeof operation.headersConfig === "object" && !Array.isArray(operation.headersConfig)) {
-  //       Object.entries(operation.headersConfig).forEach(([key, value]) => {
-  //         if (value !== null && value !== undefined) headers[key] = String(value);
-  //       });
-  //     } else if (typeof operation.headersConfig === "string") {
-  //       try {
-  //         const parsed = JSON.parse(operation.headersConfig);
-  //         if (typeof parsed === "object") {
-  //           Object.entries(parsed).forEach(([key, value]) => {
-  //             if (value !== null && value !== undefined) headers[key] = String(value);
-  //           });
-  //         }
-  //       } catch (error) {
-  //         this.logger.warn("Failed to parse headersConfig", { error: error.message });
-  //       }
-  //     }
-  //   }
-
-  //   if (!headers["Content-Type"]) {
-  //     headers["Content-Type"] = "application/json";
-  //   }
-
-  //   const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
-  //   if (!authConfig || !authTypeName) return headers;
-
-  //   const authType = authTypeName.toLowerCase();
-  //   console.log(authType, "authType");
-
-  //   switch (authType) {
-  //     case "bearer": {
-  //       if (!authConfig.token) {
-  //         ResponseFactory.validationError(
-  //           [
-  //             {
-  //               code: "AUTH_TOKEN_MISSING",
-  //               message: "Bearer token is required",
-  //             },
-  //           ],
-  //           "Invalid authentication configuration",
-  //         );
-  //       }
-  //       headers["Authorization"] = `Bearer ${authConfig.token}`;
-  //       break;
-  //     }
-
-  //     case "basic": {
-  //       if (!authConfig.username || !authConfig.password) {
-  //         ResponseFactory.validationError(
-  //           [{ code: "AUTH_CREDENTIALS_MISSING", message: "Username and password are required" }],
-  //           "Invalid authentication configuration for basic auth",
-  //         );
-  //       }
-  //       const credentials = Buffer.from(
-  //         `${authConfig.username}:${authConfig.password}`,
-  //       ).toString("base64");
-  //       headers["Authorization"] = `Basic ${credentials}`;
-  //       break;
-  //     }
-
-  //     case "api_key": {
-  //       if (!authConfig.apiKey) {
-  //         ResponseFactory.validationError(
-  //           [{ code: "API_KEY_MISSING", message: "API key is required" }],
-  //           "Invalid authentication configuration",
-  //         );
-  //       }
-  //       const headerName = authConfig.headerName || "X-API-Key";
-  //       headers[headerName] = authConfig.apiKey;
-  //       break;
-  //     }
-
-  //     default:
-  //       this.logger.warn(`Unknown authentication type: ${authType}`);
-  //   }
-
-  //   return headers;
-  // }
-  //   private async buildHeaders(endpoint: any, operation: any) {
-  //     const headers: Record<string, string> = {
-  //       "Content-Type": "application/json",
-  //       ...(operation.headers || {}),
-  //     };
-
-  //     const authData = await this.getAuthToken(endpoint);
-
-  //     if (authData) {
-  //       headers[authData.headerName] = authData.value;
-  //     }
-  // console.log(headers,"headersssss")
-  //     return headers;
-  //   }
+  return url;
+}
+ 
   private async buildHeaders(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
