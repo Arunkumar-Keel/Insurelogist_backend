@@ -2295,3 +2295,152 @@ ca83abb3-c594-484d-97ba-76641c4c35dd,CHOLA_PAYMENT_REQUEST,683ce302-7eae-404c-ae
   },
   ""additionalProperties"": true
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+0e7ad417-abf8-4600-a29b-3abbadf17370,GODIGIT_KYC_REQ,683ce302-7eae-404c-ae21-21059d07a283,2a51ba57-0a91-4b08-a4b1-6baeac70605f,"""1.0""","{
+  
+  ""title"": ""GODIGIT_KYC_REQ"",
+  ""type"": ""object"",
+  ""required"": [
+    ""externalReferenceNumber"",
+    ""agentCode"",
+    ""policyHolderType"",
+    ""dateOfBirth"",
+    ""idVerificationDocType"",
+    ""idVerificationDoc""
+  ],
+  ""properties"": {
+    ""externalReferenceNumber"": {
+      ""type"": ""string"",
+      ""minLength"": 1,
+      ""maxLength"": 100
+    },
+    ""agentCode"": {
+      ""type"": ""string"",
+      ""minLength"": 1,
+      ""maxLength"": 50
+    },
+    ""policyHolderType"": {
+      ""type"": ""string"",
+      ""enum"": [
+        ""Individual"",
+        ""Corporate""
+      ]
+    },
+    ""dateOfBirth"": {
+      ""type"": ""string"",
+      ""format"": ""date""
+    },
+    ""firstName"": {
+      ""type"": ""string""
+    },
+    ""middleName"": {
+      ""type"": ""string""
+    },
+    ""lastName"": {
+      ""type"": ""string""
+    },
+    ""gender"": {
+      ""type"": ""string"",
+      ""enum"": [
+        ""Male"",
+        ""Female"",
+        ""Other""
+      ]
+    },
+    ""mobileNumber"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[6-9][0-9]{9}$""
+    },
+    ""emailId"": {
+      ""type"": ""string"",
+      ""format"": ""email""
+    },
+    ""panNumber"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[A-Z]{5}[0-9]{4}[A-Z]{1}$""
+    },
+    ""aadhaarNumber"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[0-9]{12}$""
+    },
+    ""idVerificationDocType"": {
+      ""type"": ""string"",
+      ""enum"": [
+        ""D01"",
+        ""D02"",
+        ""D03"",
+        ""D04"",
+        ""D05"",
+        ""D06"",
+        ""D25""
+      ]
+    },
+    ""idVerificationDoc"": {
+      ""type"": ""array"",
+      ""minItems"": 1,
+      ""items"": {
+        ""type"": ""string""
+      }
+    },
+    ""address"": {
+      ""type"": ""object"",
+      ""properties"": {
+        ""addressLine1"": {
+          ""type"": ""string""
+        },
+        ""addressLine2"": {
+          ""type"": ""string""
+        },
+        ""addressLine3"": {
+          ""type"": ""string""
+        },
+        ""city"": {
+          ""type"": ""string""
+        },
+        ""district"": {
+          ""type"": ""string""
+        },
+        ""state"": {
+          ""type"": ""string""
+        },
+        ""country"": {
+          ""type"": ""string""
+        },
+        ""pincode"": {
+          ""type"": ""string"",
+          ""pattern"": ""^[0-9]{6}$""
+        }
+      },
+      ""additionalProperties"": false
+    },
+    ""occupation"": {
+      ""type"": ""string""
+    },
+    ""annualIncome"": {
+      ""type"": ""number""
+    },
+    ""maritalStatus"": {
+      ""type"": ""string"",
+      ""enum"": [
+        ""Single"",
+        ""Married"",
+        ""Divorced"",
+        ""Widowed""
+      ]
+    },
+    ""nationality"": {
+      ""type"": ""string""
+    },
+    ""kycMode"": {
+      ""type"": ""string"",
+      ""enum"": [
+        ""CKYC"",
+        ""Offline"",
+        ""Online""
+      ]
+    },
+    ""consent"": {
+      ""type"": ""boolean""
+    }
+  },
+  ""additionalProperties"": false
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,

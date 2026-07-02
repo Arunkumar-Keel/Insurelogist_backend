@@ -180,6 +180,7 @@ export async function resolveBySourceType(
       }
       break;
 
+
     /* =========================
        CONTEXT
        Reads from workflow context using sourcePath.
@@ -618,7 +619,13 @@ export async function resolveBySourceType(
         resolvedValue = (ts + random).slice(0, 17);
         break;
       }
-
+      if (formula === 'generateExternalReferenceNumber') {
+        const prefix = config.prefix ?? 'ERN';
+        const ts = Date.now().toString(36).toUpperCase(); // base36 timestamp, ~8 chars
+        const random = Math.random().toString(36).slice(2, 8).toUpperCase(); // 6 chars random
+        resolvedValue = `${prefix}${ts}${random}`.slice(0, 25);
+        break;
+      }
 
       if (formula === "buildCoverCode") {
 
@@ -1697,6 +1704,13 @@ function resolveConditionalLogic(
         return val === c.equals || norm === c.equals;
       });
     }
+
+    if (when === "EXISTS") {
+      const val = field
+        ? (resolvePath(contextData, field) ?? getNestedValue(contextData, field))
+        : inputValue;
+      matches = typeof val === "string" ? val.trim() !== "" : (val !== null && val !== undefined);
+    }
     if (when === "NOT_EXISTS") {
       const val = field
         ? (resolvePath(contextData, field) ?? getNestedValue(contextData, field))
@@ -1769,8 +1783,12 @@ function applyTransformFn(
     replacement?: string;
   },
 ): any {
-  if (value === null || value === undefined || !transformFn) return value;
+  if (!transformFn) return value;
 
+  // to_array must run even for null/undefined so it can still produce [""]
+  if (transformFn.type === "to_array") {
+    return [value ?? ""];
+  }
   switch (transformFn.type) {
     case "to_upper":
       return typeof value === "string" ? value.toUpperCase() : value;
@@ -1837,6 +1855,8 @@ function applyTransformFn(
       const index = transformFn.index ?? 0;
       return parts[index]?.trim() ?? "";
     }
+    case "to_array":
+      return [value];
     default:
       return value;
   }

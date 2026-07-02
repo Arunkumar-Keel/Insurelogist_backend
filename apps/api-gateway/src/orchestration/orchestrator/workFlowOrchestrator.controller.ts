@@ -1,5 +1,6 @@
-import { Controller, Post, Body, ValidationPipe, Get, Param } from '@nestjs/common';
-import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Post, Body, ValidationPipe, Get, Param, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { ApiConsumes, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
 import { OrchestratorService } from './workFlowOrchestrator.service';
@@ -28,9 +29,20 @@ export class OrchestratorController {
     status: 404,
     description: 'Workflow definition not found',
   })
+  @ApiConsumes('multipart/form-data', 'application/json')
+  @UseInterceptors(FileInterceptor('file'))
   async createWorkFlow(
     @Body(new ValidationPipe({ transform: true })) dto: CreateWorkflowDto,
+    @UploadedFile() file?: Express.Multer.File,
   ): Promise<BaseResponse<any>> {
+    if (file) {
+      if (!dto.workFlowInPut) {
+        dto.workFlowInPut = {};
+      }
+      dto.workFlowInPut.fileBase64 = file.buffer.toString('base64');
+      dto.workFlowInPut.fileName = file.originalname;
+      dto.workFlowInPut.fileMimeType = file.mimetype;
+    }
     if (dto.entityTypeId && !dto.entityId) {
       return ResponseFactory.validationError(
         [{
