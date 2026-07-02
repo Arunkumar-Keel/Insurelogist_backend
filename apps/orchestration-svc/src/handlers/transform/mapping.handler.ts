@@ -258,7 +258,6 @@ export class MappingHandler {
           internalData,
           this.fileUploadService,
         );
-
         // ===== APPLY TRANSFORMATION =====
         if (transformFnId) {
           // console.log(`[MAPPING] Applying transformation: ${transformFnId}`);
@@ -270,8 +269,8 @@ export class MappingHandler {
             { returnData: true }
           );
 
-          if (fnResp?.code) {
-            value = await this.dataTransformer.transform(value, fnResp.code, {});
+        if (fnResp?.code && !(Array.isArray(value) && fnResp.code !== 'ARRAY_SAFE_CODE')) {
+    value = await this.dataTransformer.transform(value, fnResp.code, {});
             // console.log(`[MAPPING] After transformation: ${JSON.stringify(value)}`);
           }
         }

@@ -4,6 +4,7 @@ import {
   IsObject,
   IsOptional,
 } from "class-validator";
+import { Transform } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 
@@ -55,6 +56,16 @@ export class CreateWorkflowDto {
       premium: 10000
     }
   })
+  @Transform(({ value }) => {
+    if (typeof value === 'string') {
+      try {
+        return JSON.parse(value);
+      } catch (e) {
+        return value;
+      }
+    }
+    return value;
+  })
   @IsObject()
   @IsOptional()
   workFlowInPut: Record<string, any>;
@@ -66,9 +77,27 @@ export class CreateWorkflowDto {
       channel: "direct"
     }
   })
+  @Transform(({ value }) => {
+    if (typeof value === 'string') {
+      try {
+        return JSON.parse(value);
+      } catch (e) {
+        return value;
+      }
+    }
+    return value;
+  })
   @IsObject()
   @IsOptional()
   metadata?: Record<string, any>;
+
+  @ApiPropertyOptional({
+    description: "Optional file upload for the workflow",
+    type: "string",
+    format: "binary",
+  })
+  @IsOptional()
+  file?: any;
 }
 
 export class GetGhiDomainDto {
