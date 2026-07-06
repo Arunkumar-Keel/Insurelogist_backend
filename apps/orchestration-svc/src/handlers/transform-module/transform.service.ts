@@ -1360,7 +1360,8 @@ export class TransformService {
 
   // ── Main Entry Point ──────────────────────────────────────────────────────
 
-  async transformData(internalData: any, mappings: any) {    console.log(JSON.stringify(internalData, null, 2), "internalData");
+  async transformData(internalData: any, mappings: any) {
+    console.log(JSON.stringify(internalData, null, 2), "internalData");
     console.log(JSON.stringify(internalData, null, 2), "internalData");
 
 
@@ -1371,7 +1372,7 @@ export class TransformService {
     )) as any;
 
     // ── Step 2: Persist fields via unified persistFields
-   
+
     const persistFields: Array<string | { from: string; to: string }> =
       mappings?.persistFields ?? [];
 
@@ -1619,6 +1620,7 @@ export class TransformService {
         output.quoteResponse.members = ghiData.members;
       }
     }
+    console.log(JSON.stringify(output, null, 2), "Final Output");
 
     return output;
   }
