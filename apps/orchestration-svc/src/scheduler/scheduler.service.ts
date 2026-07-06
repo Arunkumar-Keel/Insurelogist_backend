@@ -141,6 +141,13 @@ export class SchedulerService implements OnModuleInit {
       if (ghiAuthConfigId) {
         this.logger.log('Initializing GHI key rotation jobs from environment');
 
+        // Deactivate the old single key rotation job if it exists to prevent conflicts
+        const oldJob = await this.scheduledJobService.findJobByName('GHI Daily Key Rotation');
+        if (oldJob && oldJob.isActive) {
+          this.logger.log('Deactivating old single GHI Daily Key Rotation job to avoid conflict with split jobs');
+          await this.scheduledJobService.disableJob(oldJob.id);
+        }
+
         // 1. Current Key Exchange (5:05 AM / 12:05 AM)
         await this.scheduledJobService.createOrUpdateJob({
           jobName: 'GHI Current Key Exchange',
