@@ -69,6 +69,9 @@ export class KeyRotationJob {
           result = await this.hybridAuthService.executeCurrentKeyExchange(authConfigId);
         } else if (type === 'next') {
           result = await this.hybridAuthService.executeNextKeyExchange(authConfigId);
+          if (result.success) {
+            await this.hybridAuthService.finalizeKeyRotation(authConfigId);
+          }
         } else {
           result = await this.hybridAuthService.executeDailyKeyRotation(authConfigId);
         }
