@@ -24,6 +24,7 @@ async function main() {
         'workflowStepInstance',
         'insurerWorkflowConfig',
         'scheduledJob',
+        'cryptoKeyStore',
     ];
 
     const excelDir = path.join(

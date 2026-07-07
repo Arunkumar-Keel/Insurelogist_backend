@@ -260,7 +260,7 @@ export class ScheduledJobService {
    */
   async disableJob(jobId: string): Promise<void> {
     try {
-      await this.repo.update('scheduledJob', jobId, {
+      await this.repo.update('scheduledJob', { id: jobId }, {
         isActive: false,
       });
 
@@ -282,7 +282,7 @@ export class ScheduledJobService {
    */
   async enableJob(jobId: string): Promise<void> {
     try {
-      await this.repo.update('scheduledJob', jobId, {
+      await this.repo.update('scheduledJob', { id: jobId }, {
         isActive: true,
       });
 
@@ -304,7 +304,7 @@ export class ScheduledJobService {
    */
   async deleteJob(jobId: string): Promise<void> {
     try {
-      await this.repo.update('scheduledJob', jobId, {
+      await this.repo.update('scheduledJob', { id: jobId }, {
         isActive: false,
         isDeleted: true,
         deletedAt: new Date(),
