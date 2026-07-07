@@ -331,6 +331,11 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
       ""to"": ""elec_acc_type_1"",
       ""from"": ""elec_acc_type_1""
     },
+ {
+      ""to"": ""prev_exp_date_comp"",
+      ""from"": ""prev_exp_date_comp""
+    },
+
     {
       ""to"": ""od_prev_policy_no"",
       ""from"": ""od_prev_policy_no""
@@ -544,25 +549,590 @@ c27989af-6764-4eef-8266-7c61a78b49a0,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,PREP_G
     }
   ],
   ""mappings"": [
-    { ""to"": ""enquiryId"", ""from"": ""enquiryId"" },
-    { ""to"": ""insuranceProductCode"", ""from"": ""contract.insuranceProductCode"" },
-    { ""to"": ""subInsuranceProductCode"", ""from"": ""contract.subInsuranceProductCode"" },
-    { ""to"": ""startDate"", ""from"": ""contract.startDate"" },
-    { ""to"": ""endDate"", ""from"": ""contract.endDate"" },
-    { ""to"": ""netPremium"", ""from"": ""netPremium"" },
-    { ""to"": ""grossPremium"", ""from"": ""grossPremium"" },
-    { ""to"": ""idv"", ""from"": ""vehicle.vehicleIDV.idv"" },
-    { ""to"": ""make"", ""from"": ""vehicle.make"" },
-    { ""to"": ""model"", ""from"": ""vehicle.model"" },
-    { ""to"": ""vehicleMaincode"", ""from"": ""vehicle.vehicleMaincode"" },
-    { ""to"": ""licensePlateNumber"", ""from"": ""vehicle.licensePlateNumber"" },
-    { ""to"": ""registrationDate"", ""from"": ""vehicle.registrationDate"" },
-    { ""to"": ""odNetPremium"", ""from"": ""contract.coverages.ownDamage.netPremium"" },
-    { ""to"": ""tpNetPremium"", ""from"": ""contract.coverages.thirdPartyLiability.netPremium"" },
-    { ""to"": ""paNetPremium"", ""from"": ""contract.coverages.personalAccident.netPremium"" },
-    { ""to"": ""previousInsurerCode"", ""from"": ""previousInsurer.previousInsurerCode"" },
-    { ""to"": ""previousPolicyNumber"", ""from"": ""previousInsurer.previousPolicyNumber"" },
-    { ""to"": ""previousNoClaimBonus"", ""from"": ""previousInsurer.previousNoClaimBonus"" }
+    {
+      ""to"": ""enquiryId"",
+      ""from"": ""enquiryId""
+    },
+    {
+      ""to"": ""contract.insuranceProductCode"",
+      ""from"": ""contract.insuranceProductCode""
+    },
+    {
+      ""to"": ""contract.subInsuranceProductCode"",
+      ""from"": ""contract.subInsuranceProductCode""
+    },
+    {
+      ""to"": ""contract.startDate"",
+      ""from"": ""contract.startDate""
+    },
+    {
+      ""to"": ""contract.endDate"",
+      ""from"": ""contract.endDate""
+    },
+    {
+      ""to"": ""contract.policyHolderType"",
+      ""from"": ""contract.policyHolderType""
+    },
+    {
+      ""to"": ""contract.externalPolicyNumber"",
+      ""from"": ""contract.externalPolicyNumber""
+    },
+    {
+      ""to"": ""contract.isNCBTransfer"",
+      ""from"": ""contract.isNCBTransfer""
+    },
+    {
+      ""to"": ""netPremium"",
+      ""from"": ""netPremium""
+    },
+    {
+      ""to"": ""grossPremium"",
+      ""from"": ""grossPremium""
+    },
+    {
+      ""to"": ""contract.coverages.voluntaryDeductible"",
+      ""from"": ""contract.coverages.voluntaryDeductible""
+    },
+    {
+      ""to"": ""contract.coverages.thirdPartyLiability.isTPPD"",
+      ""from"": ""contract.coverages.thirdPartyLiability.isTPPD""
+    },
+    {
+      ""to"": ""contract.coverages.ownDamage.discount.userSpecialDiscountPercent"",
+      ""from"": ""contract.coverages.ownDamage.discount.userSpecialDiscountPercent""
+    },
+    {
+      ""to"": ""contract.coverages.ownDamage.discount.discounts"",
+      ""from"": ""contract.coverages.ownDamage.discount.discounts""
+    },
+    {
+      ""to"": ""contract.coverages.ownDamage.surcharge.loadings"",
+      ""from"": ""contract.coverages.ownDamage.surcharge.loadings""
+    },
+    {
+      ""to"": ""contract.coverages.ownDamage.netPremium"",
+      ""from"": ""contract.coverages.ownDamage.netPremium""
+    },
+    {
+      ""to"": ""contract.coverages.thirdPartyLiability.netPremium"",
+      ""from"": ""contract.coverages.thirdPartyLiability.netPremium""
+    },
+    {
+      ""to"": ""contract.coverages.personalAccident.selection"",
+      ""from"": ""contract.coverages.personalAccident.selection""
+    },
+    {
+      ""to"": ""contract.coverages.personalAccident.insuredAmount"",
+      ""from"": ""contract.coverages.personalAccident.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.personalAccident.coverTerm"",
+      ""from"": ""contract.coverages.personalAccident.coverTerm""
+    },
+    {
+      ""to"": ""contract.coverages.personalAccident.netPremium"",
+      ""from"": ""contract.coverages.personalAccident.netPremium""
+    },
+    {
+      ""to"": ""contract.coverages.accessories.cng.selection"",
+      ""from"": ""contract.coverages.accessories.cng.selection""
+    },
+    {
+      ""to"": ""contract.coverages.accessories.cng.insuredAmount"",
+      ""from"": ""contract.coverages.accessories.cng.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.accessories.electrical.selection"",
+      ""from"": ""contract.coverages.accessories.electrical.selection""
+    },
+    {
+      ""to"": ""contract.coverages.accessories.electrical.insuredAmount"",
+      ""from"": ""contract.coverages.accessories.electrical.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.accessories.nonElectrical.selection"",
+      ""from"": ""contract.coverages.accessories.nonElectrical.selection""
+    },
+    {
+      ""to"": ""contract.coverages.accessories.nonElectrical.insuredAmount"",
+      ""from"": ""contract.coverages.accessories.nonElectrical.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.addons.partsDepreciation.claimsCovered"",
+      ""from"": ""contract.coverages.addons.partsDepreciation.claimsCovered""
+    },
+    {
+      ""to"": ""contract.coverages.addons.partsDepreciation.selection"",
+      ""from"": ""contract.coverages.addons.partsDepreciation.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.roadSideAssistance.selection"",
+      ""from"": ""contract.coverages.addons.roadSideAssistance.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.personalBelonging.selection"",
+      ""from"": ""contract.coverages.addons.personalBelonging.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.keyAndLockProtect.selection"",
+      ""from"": ""contract.coverages.addons.keyAndLockProtect.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.engineProtection.selection"",
+      ""from"": ""contract.coverages.addons.engineProtection.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.tyreProtection.selection"",
+      ""from"": ""contract.coverages.addons.tyreProtection.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.rimProtection.selection"",
+      ""from"": ""contract.coverages.addons.rimProtection.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.returnToInvoice.selection"",
+      ""from"": ""contract.coverages.addons.returnToInvoice.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.consumables.selection"",
+      ""from"": ""contract.coverages.addons.consumables.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.evShield.selection"",
+      ""from"": ""contract.coverages.addons.evShield.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.evShield.planC.selection"",
+      ""from"": ""contract.coverages.addons.evShield.planC.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.evShield.noCopayEV.selection"",
+      ""from"": ""contract.coverages.addons.evShield.noCopayEV.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.evShield.evClaims2.selection"",
+      ""from"": ""contract.coverages.addons.evShield.evClaims2.selection""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.paidDriverLL.selection"",
+      ""from"": ""contract.coverages.legalLiability.paidDriverLL.selection""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.paidDriverLL.insuredCount"",
+      ""from"": ""contract.coverages.legalLiability.paidDriverLL.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.employeesLL.selection"",
+      ""from"": ""contract.coverages.legalLiability.employeesLL.selection""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.employeesLL.insuredCount"",
+      ""from"": ""contract.coverages.legalLiability.employeesLL.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.unnamedPaxLL.selection"",
+      ""from"": ""contract.coverages.legalLiability.unnamedPaxLL.selection""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.unnamedPaxLL.insuredCount"",
+      ""from"": ""contract.coverages.legalLiability.unnamedPaxLL.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.cleanersLL.selection"",
+      ""from"": ""contract.coverages.legalLiability.cleanersLL.selection""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.cleanersLL.insuredCount"",
+      ""from"": ""contract.coverages.legalLiability.cleanersLL.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.nonFarePaxLL.selection"",
+      ""from"": ""contract.coverages.legalLiability.nonFarePaxLL.selection""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.nonFarePaxLL.insuredCount"",
+      ""from"": ""contract.coverages.legalLiability.nonFarePaxLL.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.workersCompensationLL.selection"",
+      ""from"": ""contract.coverages.legalLiability.workersCompensationLL.selection""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.workersCompensationLL.insuredCount"",
+      ""from"": ""contract.coverages.legalLiability.workersCompensationLL.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPax.selection"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPax.selection""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPax.insuredAmount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPax.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPax.insuredCount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPax.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPaidDriver.selection"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPaidDriver.selection""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPaidDriver.insuredAmount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPaidDriver.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPaidDriver.insuredCount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPaidDriver.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedHirer.selection"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedHirer.selection""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedHirer.insuredAmount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedHirer.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedHirer.insuredCount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedHirer.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPillionRider.selection"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPillionRider.selection""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPillionRider.insuredAmount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPillionRider.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPillionRider.insuredCount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPillionRider.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedCleaner.selection"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedCleaner.selection""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedCleaner.insuredAmount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedCleaner.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedCleaner.insuredCount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedCleaner.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedConductor.selection"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedConductor.selection""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedConductor.insuredAmount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedConductor.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedConductor.insuredCount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedConductor.insuredCount""
+    },
+    {
+      ""to"": ""vehicle.isVehicleNew"",
+      ""from"": ""vehicle.isVehicleNew""
+    },
+    {
+      ""to"": ""vehicle.vehicleMaincode"",
+      ""from"": ""vehicle.vehicleMaincode""
+    },
+    {
+      ""to"": ""vehicle.licensePlateNumber"",
+      ""from"": ""vehicle.licensePlateNumber""
+    },
+    {
+      ""to"": ""vehicle.vehicleIdentificationNumber"",
+      ""from"": ""vehicle.vehicleIdentificationNumber""
+    },
+    {
+      ""to"": ""vehicle.registrationAuthority"",
+      ""from"": ""vehicle.registrationAuthority""
+    },
+    {
+      ""to"": ""vehicle.engineNumber"",
+      ""from"": ""vehicle.engineNumber""
+    },
+    {
+      ""to"": ""vehicle.manufactureDate"",
+      ""from"": ""vehicle.manufactureDate""
+    },
+    {
+      ""to"": ""vehicle.registrationDate"",
+      ""from"": ""vehicle.registrationDate""
+    },
+    {
+      ""to"": ""vehicle.vehicleIDV.idv"",
+      ""from"": ""vehicle.vehicleIDV.idv""
+    },
+    {
+      ""to"": ""vehicle.permitType"",
+      ""from"": ""vehicle.permitType""
+    },
+    {
+      ""to"": ""vehicle.motorType"",
+      ""from"": ""vehicle.motorType""
+    },
+    {
+      ""to"": ""vehicle.make"",
+      ""from"": ""vehicle.make""
+    },
+    {
+      ""to"": ""vehicle.model"",
+      ""from"": ""vehicle.model""
+    },
+    {
+      ""to"": ""previousInsurer.isPreviousInsurerKnown"",
+      ""from"": ""previousInsurer.isPreviousInsurerKnown""
+    },
+    {
+      ""to"": ""previousInsurer.previousInsurerCode"",
+      ""from"": ""previousInsurer.previousInsurerCode""
+    },
+    {
+      ""to"": ""previousInsurer.previousPolicyNumber"",
+      ""from"": ""previousInsurer.previousPolicyNumber""
+    },
+    {
+      ""to"": ""previousInsurer.previousPolicyExpiryDate"",
+      ""from"": ""previousInsurer.previousPolicyExpiryDate""
+    },
+    {
+      ""to"": ""previousInsurer.isClaimInLastYear"",
+      ""from"": ""previousInsurer.isClaimInLastYear""
+    },
+    {
+      ""to"": ""previousInsurer.originalPreviousPolicyType"",
+      ""from"": ""previousInsurer.originalPreviousPolicyType""
+    },
+    {
+      ""to"": ""previousInsurer.previousPolicyType"",
+      ""from"": ""previousInsurer.previousPolicyType""
+    },
+    {
+      ""to"": ""previousInsurer.previousNoClaimBonus"",
+      ""from"": ""previousInsurer.previousNoClaimBonus""
+    },
+    {
+      ""to"": ""previousInsurer.currentThirdPartyPolicy"",
+      ""from"": ""previousInsurer.currentThirdPartyPolicy""
+    },
+    {
+      ""to"": ""pospInfo.isPOSP"",
+      ""from"": ""pospInfo.isPOSP""
+    },
+    {
+      ""to"": ""pospInfo.pospName"",
+      ""from"": ""pospInfo.pospName""
+    },
+    {
+      ""to"": ""pospInfo.pospUniqueNumber"",
+      ""from"": ""pospInfo.pospUniqueNumber""
+    },
+    {
+      ""to"": ""pospInfo.pospLocation"",
+      ""from"": ""pospInfo.pospLocation""
+    },
+    {
+      ""to"": ""pospInfo.pospPanNumber"",
+      ""from"": ""pospInfo.pospPanNumber""
+    },
+    {
+      ""to"": ""pospInfo.pospAadhaarNumber"",
+      ""from"": ""pospInfo.pospAadhaarNumber""
+    },
+    {
+      ""to"": ""pospInfo.pospContactNumber"",
+      ""from"": ""pospInfo.pospContactNumber""
+    },
+    {
+      ""to"": ""persons[0].personType"",
+      ""from"": ""persons[0].personType""
+    },
+    {
+      ""to"": ""persons[0].addresses[0].addressType"",
+      ""from"": ""persons[0].addresses[0].addressType""
+    },
+    {
+      ""to"": ""persons[0].addresses[0].flatNumber"",
+      ""from"": ""persons[0].addresses[0].flatNumber""
+    },
+    {
+      ""to"": ""persons[0].addresses[0].streetNumber"",
+      ""from"": ""persons[0].addresses[0].streetNumber""
+    },
+    {
+      ""to"": ""persons[0].addresses[0].street"",
+      ""from"": ""persons[0].addresses[0].street""
+    },
+    {
+      ""to"": ""persons[0].addresses[0].district"",
+      ""from"": ""persons[0].addresses[0].district""
+    },
+    {
+      ""to"": ""persons[0].addresses[0].state"",
+      ""from"": ""persons[0].addresses[0].state""
+    },
+    {
+      ""to"": ""persons[0].addresses[0].city"",
+      ""from"": ""persons[0].addresses[0].city""
+    },
+    {
+      ""to"": ""persons[0].addresses[0].country"",
+      ""from"": ""persons[0].addresses[0].country""
+    },
+    {
+      ""to"": ""persons[0].addresses[0].pincode"",
+      ""from"": ""persons[0].addresses[0].pincode""
+    },
+    {
+      ""to"": ""persons[0].communications[0].communicationType"",
+      ""from"": ""persons[0].communications[0].communicationType""
+    },
+    {
+      ""to"": ""persons[0].communications[0].communicationId"",
+      ""from"": ""persons[0].communications[0].communicationId""
+    },
+    {
+      ""to"": ""persons[0].communications[0].isPrefferedCommunication"",
+      ""from"": ""persons[0].communications[0].isPrefferedCommunication""
+    },
+    {
+      ""to"": ""persons[0].communications[1].communicationType"",
+      ""from"": ""persons[0].communications[1].communicationType""
+    },
+    {
+      ""to"": ""persons[0].communications[1].communicationId"",
+      ""from"": ""persons[0].communications[1].communicationId""
+    },
+    {
+      ""to"": ""persons[0].communications[1].isPrefferedCommunication"",
+      ""from"": ""persons[0].communications[1].isPrefferedCommunication""
+    },
+    {
+      ""to"": ""persons[0].identificationDocuments[0].documentId"",
+      ""from"": ""persons[0].identificationDocuments[0].documentId""
+    },
+    {
+      ""to"": ""persons[0].identificationDocuments[1].documentId"",
+      ""from"": ""persons[0].identificationDocuments[1].documentId""
+    },
+    {
+      ""to"": ""persons[0].identificationDocuments[1].issuingPlace"",
+      ""from"": ""persons[0].identificationDocuments[1].issuingPlace""
+    },
+    {
+      ""to"": ""persons[0].isPolicyHolder"",
+      ""from"": ""persons[0].isPolicyHolder""
+    },
+    {
+      ""to"": ""persons[0].isVehicleOwner"",
+      ""from"": ""persons[0].isVehicleOwner""
+    },
+    {
+      ""to"": ""persons[0].firstName"",
+      ""from"": ""persons[0].firstName""
+    },
+    {
+      ""to"": ""persons[0].middleName"",
+      ""from"": ""persons[0].middleName""
+    },
+    {
+      ""to"": ""persons[0].lastName"",
+      ""from"": ""persons[0].lastName""
+    },
+    {
+      ""to"": ""persons[0].dateOfBirth"",
+      ""from"": ""persons[0].dateOfBirth""
+    },
+    {
+      ""to"": ""persons[0].gender"",
+      ""from"": ""persons[0].gender""
+    },
+    {
+      ""to"": ""persons[0].isDriver"",
+      ""from"": ""persons[0].isDriver""
+    },
+    {
+      ""to"": ""persons[0].isInsuredPerson"",
+      ""from"": ""persons[0].isInsuredPerson""
+    },
+    {
+      ""to"": ""dealer.dealerName"",
+      ""from"": ""dealer.dealerName""
+    },
+    {
+      ""to"": ""dealer.city"",
+      ""from"": ""dealer.city""
+    },
+    {
+      ""to"": ""dealer.deliveryDate"",
+      ""from"": ""dealer.deliveryDate""
+    },
+    {
+      ""to"": ""motorQuestions.furtherAgreement"",
+      ""from"": ""motorQuestions.furtherAgreement""
+    },
+    {
+      ""to"": ""motorQuestions.selfInspection"",
+      ""from"": ""motorQuestions.selfInspection""
+    },
+    {
+      ""to"": ""motorQuestions.financer"",
+      ""from"": ""motorQuestions.financer""
+    },
+    {
+      ""to"": ""motorBreakIn.isBreakin"",
+      ""from"": ""motorBreakIn.isBreakin""
+    },
+    {
+      ""to"": ""motorBreakIn.breakinExcess"",
+      ""from"": ""motorBreakIn.breakinExcess""
+    },
+    {
+      ""to"": ""motorBreakIn.breakinComments"",
+      ""from"": ""motorBreakIn.breakinComments""
+    },
+    {
+      ""to"": ""motorBreakIn.isPreInspectionWaived"",
+      ""from"": ""motorBreakIn.isPreInspectionWaived""
+    },
+    {
+      ""to"": ""motorBreakIn.isPreInspectionCompleted"",
+      ""from"": ""motorBreakIn.isPreInspectionCompleted""
+    },
+    {
+      ""to"": ""motorBreakIn.isDocumentUploaded"",
+      ""from"": ""motorBreakIn.isDocumentUploaded""
+    },
+    {
+      ""to"": ""kyc.isKYCDone"",
+      ""from"": ""kyc.isKYCDone""
+    },
+    {
+      ""to"": ""kyc.isPartnerKYCVerified"",
+      ""from"": ""kyc.isPartnerKYCVerified""
+    },
+    {
+      ""to"": ""kyc.ckycReferenceDocId"",
+      ""from"": ""kyc.ckycReferenceDocId""
+    },
+    {
+      ""to"": ""kyc.ckycReferenceNumber"",
+      ""from"": ""kyc.ckycReferenceNumber""
+    },
+    {
+      ""to"": ""kyc.dateOfBirth"",
+      ""from"": ""kyc.dateOfBirth""
+    },
+    {
+      ""to"": ""kyc.photo"",
+      ""from"": ""kyc.photo""
+    }
   ],
   ""mandatory"": true
 }",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
