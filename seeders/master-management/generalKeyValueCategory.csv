@@ -48,3 +48,4 @@ e9f1a3b4-c74b-4956-f7a8-9b0c1d2e3018,Yes No,YSNFLAG_045,Generic Yes / No flag,TR
 f5c8d0e1-f55e-4623-c4d5-5t7f8a9b0455,Family Category,FCT_047,Type of family covered under the policy.,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",	
 9f2c6a41-3b7e-4d8f-a9c2-6e1b5d7f8a78,General Coverage,GE_CO_06,General Coverage,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 9f2c6a41-3b7e-4d8f-a9c2-6e1b5d7f8a45,Client Type,CL_049,Client Type,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+e9860ebf-deaf-4c6f-bba5-58730f505f8050,Co-Pay Percentage,CO_PAY_PE_050,Co-pay percentage slabs,TRUE,FALSE,,,,"""2026-07-09 12:00:00.000""","""2026-07-09 12:00:00.000""",

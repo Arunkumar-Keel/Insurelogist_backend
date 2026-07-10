@@ -123,3 +123,7 @@ e9860ebf-deaf-4c6f-bba5-58730f505f8045,,Yes No,IN_YSNFLAG_045,field indicating t
 e9860ebf-deaf-4c6f-bba5-58730f505f8046,,Title,IN_TTL_046,"Prefix used before a person's name (Mr., Mrs., Dr., etc.).",TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 e9860ebf-deaf-4c6f-bba5-58730f505f8047,,Client Type,IN_CT_047,Type of Client,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 e9860ebf-deaf-4c6f-bba5-58730f505f8048,,Family category,IN_FC_048,Type of family covered under the policy.,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+e9860ebf-deaf-4c6f-bba5-58730f505f8050,,Co-Pay Percentage,IN_CO_PAY_PE_050,Insurer Co-pay percentage slabs,TRUE,FALSE,,,,"""2026-07-09 12:00:00.000""","""2026-07-09 12:00:00.000""",
+b4d7a2c9-5e61-4f3a-8b9d-7c2e1f6a8b87,,Deductible Options,IN_DDCTBLPTNS_008,Deductible options available,TRUE,FALSE,,,,"""2026-07-09 12:00:00.000""","""2026-07-09 12:00:00.000""",
+
+
