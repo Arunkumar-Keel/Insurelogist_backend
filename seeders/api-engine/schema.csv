@@ -2665,3 +2665,61 @@ ca83abb3-c594-484d-97ba-76641c4c35dd,CHOLA_PAYMENT_REQUEST,683ce302-7eae-404c-ae
     }
   }
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+3214b185-5162-4c3a-b587-d91f577ef79e,GODIGIT_PAYMENT_REQ,683ce302-7eae-404c-ae21-21059d07a283,18bce86c-8fe9-4413-ac40-3fb55d7a60a4,"""1.0""","{
+  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
+  ""title"": ""PAYMENT_REQUEST"",
+  ""type"": ""object"",
+  ""required"": [
+    ""paymentMode"",
+    ""successReturnUrl"",
+    ""cancelReturnUrl"",
+    ""applicationId""
+  ],
+  ""properties"": {
+    ""paymentMode"": {
+      ""type"": ""string"",
+      ""enum"": [
+        ""EB""
+      ]
+    },
+    ""successReturnUrl"": {
+      ""type"": ""string"",
+      ""format"": ""uri""
+    },
+    ""cancelReturnUrl"": {
+      ""type"": ""string"",
+      ""format"": ""uri""
+    },
+    ""applicationId"": {
+      ""type"": ""string""
+    }
+  },
+  ""additionalProperties"": false
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+7da2f3bf-45a0-4cac-a5dc-ada653d81856,GODIGIT_POLICYDOWNLOAD_REQ,683ce302-7eae-404c-ae21-21059d07a283,f610044f-82b0-45c7-a444-2ff15c390660,"""1.0""","{
+  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
+  ""title"": ""POLICY_DOWNLOAD_REQUEST"",
+  ""type"": ""object"",
+  ""required"": [
+    ""policyId"",
+    ""headerParam""
+  ],
+  ""properties"": {
+    ""policyId"": {
+      ""type"": ""string""
+    },
+    ""headerParam"": {
+      ""type"": ""object"",
+      ""required"": [
+        ""Authorization""
+      ],
+      ""properties"": {
+        ""Authorization"": {
+          ""type"": ""string""
+        }
+      },
+      ""additionalProperties"": false
+    }
+  },
+  ""additionalProperties"": false
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
