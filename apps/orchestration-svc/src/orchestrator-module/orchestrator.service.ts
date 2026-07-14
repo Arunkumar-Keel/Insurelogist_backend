@@ -125,7 +125,6 @@ export class WorkflowOrchestratorService {
         request.entityId = request.workFlowInPut.entityId;
       }
 
-
       // 1. Handle entityId generation for Quote workflows
       if (request.workflowCode?.includes("QUOTE") && !request.entityId) {
         request.entityId = uuidv4();
@@ -251,6 +250,11 @@ export class WorkflowOrchestratorService {
         "completed",
         executionResult,
       );
+      // Fetch latest workflow instance to retrieve any newly generated instanceKey
+      const latestInstance = await this.prisma.workflowInstance.findUnique({
+        where: { id: workflowInstance.id },
+        select: { instanceKey: true },
+      });
 
       this.logger.log("Workflow orchestration completed", {
         workflowInstanceId: workflowInstance.id,
@@ -262,6 +266,8 @@ export class WorkflowOrchestratorService {
           workflowInstanceId: workflowInstance.id,
           entityId: workflowInstance.entityId,
           entityTypeId: workflowInstance.entityTypeId,
+          instanceKey:
+            latestInstance?.instanceKey || workflowInstance.instanceKey,
           status: "completed",
           mode: "sync",
           success: executionResult.success,
@@ -669,45 +675,72 @@ export class WorkflowOrchestratorService {
    * Create workflow instance in database
    */
   private async createWorkflowInstance(
-  workflowDictionaryId: string,
-  insurerRegistryId: string,
-  workFlowInPut: Record<string, any>,
-  metadata?: Record<string, any>,
-  entityTypeIdId?: string,
-  entityId?: string,
-): Promise<any> {
-  // Guard: if entityId is provided, don't create duplicate running instances
-  if (entityId) {
-    const existing = await this.prisma.workflowInstance.findFirst({
-      where: {
+    workflowDictionaryId: string,
+    insurerRegistryId: string,
+    workFlowInPut: Record<string, any>,
+    metadata?: Record<string, any>,
+    entityTypeIdId?: string,
+    entityId?: string,
+  ): Promise<any> {
+    // Guard: check for existing instance to avoid unique constraint violations
+    const instanceKey =
+      workFlowInPut?.instanceKey ||
+      workFlowInPut?.quoteId ||
+      workFlowInPut?.proposalId ||
+      undefined;
+    const orConditions: any[] = [];
+
+    if (entityId) orConditions.push({ entityId });
+    if (instanceKey) orConditions.push({ instanceKey });
+
+    if (orConditions.length > 0) {
+      const existing = await this.prisma.workflowInstance.findFirst({
+        where: {
+          workflowDictionaryId,
+          OR: orConditions,
+          isDeleted: false,
+        },
+      });
+
+      if (existing) {
+        this.logger.warn(
+          "Existing workflow instance detected, reusing existing",
+          {
+            existingId: existing.id,
+            entityId,
+            instanceKey,
+          },
+        );
+
+        // If reusing a failed or cancelled workflow, reset it to running
+        if (["failed", "cancelled"].includes(existing.workflowStatus)) {
+          return await this.prisma.workflowInstance.update({
+            where: { id: existing.id },
+            data: { workflowStatus: "running" },
+          });
+        }
+
+        return existing;
+      }
+    }
+
+    return await this.prisma.workflowInstance.create({
+      data: {
         workflowDictionaryId,
+        iRegistryId: insurerRegistryId,
+        workflowStatus: "running",
+        contextData: { ...workFlowInPut, metadata },
+        entityTypeId: entityTypeIdId,
         entityId,
-        workflowStatus: { in: ['running', 'processing'] },
-        isDeleted: false,
+        instanceKey:
+          workFlowInPut?.instanceKey ||
+          workFlowInPut?.quoteId ||
+          workFlowInPut?.proposalId ||
+          undefined,
+        startedAt: new Date(),
       },
     });
-
-    if (existing) {
-      this.logger.warn('Duplicate workflow instance detected, reusing existing', {
-        existingId: existing.id,
-        entityId,
-      });
-      return existing;
-    }
   }
-
-  return await this.prisma.workflowInstance.create({
-    data: {
-      workflowDictionaryId,
-      iRegistryId: insurerRegistryId,
-      workflowStatus: 'running',
-      contextData: { ...workFlowInPut, metadata },
-      entityTypeId: entityTypeIdId,
-      entityId,
-      startedAt: new Date(),
-    },
-  });
-}
 
   /**
    * Update workflow instance with final status
@@ -735,33 +768,34 @@ export class WorkflowOrchestratorService {
   //     // Don't throw here as this is a cleanup operation
   //   }
   // }
-private async updateWorkflowInstance(
-  workflowInstanceId: string,
-  statusName: any,
-  executionResult: any,
-): Promise<void> {
-  try {
-    const isFinalStatus = statusName === "completed" || statusName === "failed";
+  private async updateWorkflowInstance(
+    workflowInstanceId: string,
+    statusName: any,
+    executionResult: any,
+  ): Promise<void> {
+    try {
+      const isFinalStatus =
+        statusName === "completed" || statusName === "failed";
 
-    // ✅ FIX: Don't overwrite if already in a final status
-    await this.prisma.workflowInstance.updateMany({
-      where: {
-        id: workflowInstanceId,
-        workflowStatus: { notIn: ["completed", "failed", "cancelled"] }, // ← only update if not already final
-      },
-      data: {
-        workflowStatus: statusName,
-        errorMessage: executionResult.error?.message || null,
-        completedAt: isFinalStatus ? new Date() : null,
-      },
-    });
-  } catch (error) {
-    this.logger.error("Failed to update workflow instance", {
-      workflowInstanceId,
-      error: error.message,
-    });
+      // ✅ FIX: Don't overwrite if already in a final status
+      await this.prisma.workflowInstance.updateMany({
+        where: {
+          id: workflowInstanceId,
+          workflowStatus: { notIn: ["completed", "failed", "cancelled"] }, // ← only update if not already final
+        },
+        data: {
+          workflowStatus: statusName,
+          errorMessage: executionResult.error?.message || null,
+          completedAt: isFinalStatus ? new Date() : null,
+        },
+      });
+    } catch (error) {
+      this.logger.error("Failed to update workflow instance", {
+        workflowInstanceId,
+        error: error.message,
+      });
+    }
   }
-}
   /**
    * Resolve EntityType code based on workflowCode naming convention
    */
@@ -785,7 +819,10 @@ private async updateWorkflowInstance(
   /**
    * Fetch GHI Domain master data and decrypt
    */
-  async getGhiDomain(data: { productCode: string; domainName: string }): Promise<any> {
+  async getGhiDomain(data: {
+    productCode: string;
+    domainName: string;
+  }): Promise<any> {
     try {
       this.logger.log("Executing GHI getDomain API request", data);
 
@@ -801,7 +838,9 @@ private async updateWorkflowInstance(
       );
 
       if (!apiOperation) {
-        throw ResponseFactory.notFound(`API operation not found: ${operationId}`);
+        throw ResponseFactory.notFound(
+          `API operation not found: ${operationId}`,
+        );
       }
 
       // 2. Fetch API endpoint from api_engine
@@ -814,11 +853,15 @@ private async updateWorkflowInstance(
       );
 
       if (!apiEndpoint) {
-        throw ResponseFactory.notFound(`API endpoint not found: ${apiOperation.apiEndpointId}`);
+        throw ResponseFactory.notFound(
+          `API endpoint not found: ${apiOperation.apiEndpointId}`,
+        );
       }
 
       // 3. Resolve protocol and auth type name
-      const protocolName = await this.resolveKeyValueName(apiOperation.protocolId);
+      const protocolName = await this.resolveKeyValueName(
+        apiOperation.protocolId,
+      );
       const authTypeName = apiEndpoint.authTypeId
         ? await this.resolveKeyValueName(apiEndpoint.authTypeId)
         : undefined;
@@ -869,7 +912,9 @@ private async updateWorkflowInstance(
       );
 
       if (!result || !result.code) {
-        throw ResponseFactory.internalError(`Key-value entry not found: ${kvId}`);
+        throw ResponseFactory.internalError(
+          `Key-value entry not found: ${kvId}`,
+        );
       }
 
       return result.code;
