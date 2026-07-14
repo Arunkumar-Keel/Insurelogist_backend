@@ -64,7 +64,7 @@ d1f6a8c2-3b94-4e7f-9c5a-2d0b8e6f1a56,b2af7736-1293-4213-9323-8641aae4131f,1f6160
 d1f6a8c2-3b94-4e7f-9c5a-2d0b8e6f1a55,b2af7736-1293-4213-9323-8641aae4139f,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api.brobotinsurance.com/smartzone-motor1/API/Service/CoverageDetailsForMotor,9d5ee598-416c-4f92-af26-43748ae22016,,,,,,,,15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",
 2e4a9c6b-7d13-4f8a-9c5e-1b7d3a2f6c90,f3b9c2f4-9c5e-4b5a-8f6a-6c4e2e8c1a71,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api.brobotinsurance.com/smartzone-health1/api/Services/PremiumCalulationForHealth,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,3000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 9f1b6e2c-4a7d-4c88-b2f1-5d3e9a6c7b44,7a1d0f6e-3d92-4c8e-9fbb-2e6a4a5d7c19,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api.brobotinsurance.com/smartzone-health1/API/HealthInfinityAPIService/PremiumCalulationForHealthInfinity,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,3000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
-d1f6a8c2-3b94-4e7f-9c5a-2d0b8e6f1a57,b2af7736-1293-4213-9323-8641aae4132f,18bbb0bb-828f-4bed-9d3e-cf9d1fb4d8bd,https://preprod-oneapi.godigit.com/OneAPI/v1/executor,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+d1f6a8c2-3b94-4e7f-9c5a-2d0b8e6f1a57,b2af7736-1293-4213-9323-8641aae4132f,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://preprod-oneapi.godigit.com/OneAPI/v1/executor,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""tokenSource"": ""OAUTH2"",
   ""method"": ""POST"",
   ""tokenUrl"": ""https://preprod-oneapi.godigit.com/OneAPI/v1/auth"",
@@ -249,6 +249,40 @@ b28d589a-0be3-4bd5-b96f-840d28ae076f,5929804b-d425-4908-8298-4ee9524597a1,1f6160
   ""scheme"": ""Bearer""
 }",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 5ca50c51-f474-44ec-9d21-27faf0d664ba,6a64b361-b572-407b-9d58-a06ba046567f,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://preprod-oneapi.godigit.com/OneAPI/v1/executor,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""tokenSource"": ""OAUTH2"",
+  ""method"": ""POST"",
+  ""tokenUrl"": ""https://preprod-oneapi.godigit.com/OneAPI/v1/auth"",
+  ""authMode"": ""BODY"",
+  ""body"": {
+    ""username"": ""A1wXkhlNun4H/FqADWstGw=="",
+    ""password"": ""HVAQkCXC+IyeI8fB7SvdnfiFwrPSPYPOLI5rYobYBQ4=""
+  },
+  ""headers"": {
+    ""Content-Type"": ""application/json""
+  },
+  ""tokenPath"": ""access_token"",
+  ""expiresInPath"": ""expiresIn"",
+  ""headerName"": ""Authorization"",
+  ""scheme"": ""Bearer""
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+dd36b24d-58df-4b75-a36e-6e6d0c0669ed,4cddc9d6-ce4f-4f45-be82-a75edad72d00,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://preprod-oneapi.godigit.com/OneAPI/v1/executor,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""tokenSource"": ""OAUTH2"",
+  ""method"": ""POST"",
+  ""tokenUrl"": ""https://preprod-oneapi.godigit.com/OneAPI/v1/auth"",
+  ""authMode"": ""BODY"",
+  ""body"": {
+    ""username"": ""A1wXkhlNun4H/FqADWstGw=="",
+    ""password"": ""HVAQkCXC+IyeI8fB7SvdnfiFwrPSPYPOLI5rYobYBQ4=""
+  },
+  ""headers"": {
+    ""Content-Type"": ""application/json""
+  },
+  ""tokenPath"": ""access_token"",
+  ""expiresInPath"": ""expiresIn"",
+  ""headerName"": ""Authorization"",
+  ""scheme"": ""Bearer""
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+b2572452-523b-4928-adb3-2336b08730c5,f29b4352-4d88-418e-8f97-a5dfc092e969,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://preprod-oneapi.godigit.com/OneAPI/v1/executor,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""tokenSource"": ""OAUTH2"",
   ""method"": ""POST"",
   ""tokenUrl"": ""https://preprod-oneapi.godigit.com/OneAPI/v1/auth"",

@@ -287,20 +287,24 @@ export class PrepareContextHandler {
   }
 
   private setValueByPath(obj: any, path: string, value: any): void {
-    if (!path) return;
+  if (!path) return;
 
-    // Normalize path for the setter too
-    const normalizedPath = path.replace(/\[(\d+)\]/g, ".$1").replace(/^\./, "");
-    const parts = normalizedPath.split(".").filter((p) => p !== "");
+  const normalizedPath = path.replace(/\[(\d+)\]/g, ".$1").replace(/^\./, "");
+  const parts = normalizedPath.split(".").filter((p) => p !== "");
 
-    let current = obj;
-    for (let i = 0; i < parts.length - 1; i++) {
-      const part = parts[i];
-      if (!(part in current)) {
-        current[part] = {};
-      }
-      current = current[part];
+  let current = obj;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const part = parts[i];
+    const nextPart = parts[i + 1];
+    const nextIsIndex = /^\d+$/.test(nextPart);
+
+    if (!(part in current) || current[part] == null) {
+      current[part] = nextIsIndex ? [] : {};
     }
-    current[parts[parts.length - 1]] = value;
+    current = current[part];
   }
+
+  const lastPart = parts[parts.length - 1];
+  current[lastPart] = value;
+}
 }
