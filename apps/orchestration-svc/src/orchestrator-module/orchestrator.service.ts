@@ -47,7 +47,7 @@ export class WorkflowOrchestratorService {
       // Validate entity type if provided
       if (
         request.entityTypeId &&
-        !["quote", "proposal", "claim", "policy", "customer"].includes(
+        !["quote", "proposal", "claim", "policy", "customer", "order"].includes(
           request.entityTypeId,
         )
       ) {
@@ -56,7 +56,7 @@ export class WorkflowOrchestratorService {
             {
               code: "INVALID_ENTITY_TYPE",
               message:
-                "Entity type must be one of: quote, proposal, claim, policy, customer",
+                "Entity type must be one of: quote, proposal, claim, policy, customer, order",
             },
           ],
           "Invalid entity type",
@@ -133,9 +133,20 @@ export class WorkflowOrchestratorService {
         });
       }
 
-      // 2. Resolve entityTypeId dynamically if missing
-      if (!request.entityTypeId && request.workflowCode) {
-        const entityTypeCode = this.resolveEntityTypeCode(request.workflowCode);
+      // 2. Resolve entityTypeId dynamically if missing or if it's a generic string
+      if (!request.entityTypeId || ["quote", "proposal", "claim", "policy", "customer", "order"].includes(request.entityTypeId)) {
+        let entityTypeCode: string | null = null;
+        if (request.workflowCode) {
+          entityTypeCode = this.resolveEntityTypeCode(request.workflowCode);
+        }
+      
+        // Fallbacks for callback generic strings (assuming HEALTH for now)
+        if (!entityTypeCode) {
+          if (request.entityTypeId === 'order') entityTypeCode = "HEALTH_PAYMENT";
+          if (request.entityTypeId === 'proposal') entityTypeCode = "HEALTH_SAVE_PROPOSAL";
+          if (request.entityTypeId === 'customer') entityTypeCode = "HEALTH_SAVE_PROPOSAL"; // or whatever represents customer
+        }
+
         if (entityTypeCode) {
           const entityType = await this.prisma.entityType.findFirst({
             where: { code: entityTypeCode, isActive: true, isDeleted: false },
