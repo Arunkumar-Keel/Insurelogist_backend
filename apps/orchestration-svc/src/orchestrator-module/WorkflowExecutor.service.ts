@@ -192,18 +192,23 @@ export class WorkflowExecutorService {
             aggregatedOutput[step.stepCode] = result.outputData;
             executionContext[step.stepCode] = result.outputData;
             completedSteps.set(step.stepCode, result.outputData);
-
           } else {
             completedSteps.set(step.stepCode, null);
           }
 
           // ⏸ Pause workflow if this is a FORM step AND it was just executed (not skipped)
           if (step.stepType?.code === "FORM" && !result.skipped) {
-            this.logger.log(`Workflow paused after ${step.stepCode} to wait for user input`);
+            this.logger.log(
+              `Workflow paused after ${step.stepCode} to wait for user input`,
+            );
             return {
               success: true,
               outputData: aggregatedOutput,
-              metadata: { mode: "sync", paused: true, pausedStep: step.stepCode },
+              metadata: {
+                mode: "sync",
+                paused: true,
+                pausedStep: step.stepCode,
+              },
             };
           }
         }
@@ -243,7 +248,6 @@ export class WorkflowExecutorService {
         completedSteps: [...completedSteps.keys()],
         failedSteps: [...failedSteps],
       });
-
 
       return {
         success: !hasRequiredFailures,
@@ -611,7 +615,10 @@ export class WorkflowExecutorService {
     });
 
     // Execute step only if not already completed/skipped
-    if (stepInstance.stepStatus === "completed" || stepInstance.stepStatus === "skipped") {
+    if (
+      stepInstance.stepStatus === "completed" ||
+      stepInstance.stepStatus === "skipped"
+    ) {
       this.logger.debug("Skipping already finished step", {
         stepCode: step.stepCode,
         status: stepInstance.stepStatus,
@@ -680,7 +687,10 @@ export class WorkflowExecutorService {
 
       if (existing) {
         // Only reset if it's NOT completed or skipped
-        if (existing.stepStatus === "completed" || existing.stepStatus === "skipped") {
+        if (
+          existing.stepStatus === "completed" ||
+          existing.stepStatus === "skipped"
+        ) {
           return existing;
         }
 
@@ -725,8 +735,8 @@ export class WorkflowExecutorService {
         result.success === true &&
         (result?.metadata?.statusCode == null ||
           result?.metadata?.statusCode < 400);
-          console.log('result.outputData', result.outputData);
-          
+      console.log("result.outputData", result.outputData);
+
       const instanceKey = this.extractInstanceKey(
         result.outputData,
         stepConfig,
@@ -757,6 +767,19 @@ export class WorkflowExecutorService {
           updated.workflowInstanceId,
           updated.workflowStepId,
         );
+      }
+
+      // Propagate instanceKey to the parent workflow instance if not already set
+      if (instanceKey) {
+        await this.prisma.workflowInstance.updateMany({
+          where: { 
+            id: updated.workflowInstanceId,
+            instanceKey: null,
+          },
+          data: {
+            instanceKey,
+          },
+        });
       }
 
       await this.workflowCompletionService
@@ -847,71 +870,70 @@ export class WorkflowExecutorService {
       });
     }
   }
-//  private extractInstanceKey(outputData: any, config?: any): string | null {
-//   if (!outputData) return null;
+  //  private extractInstanceKey(outputData: any, config?: any): string | null {
+  //   if (!outputData) return null;
 
-//   // 1. Check if a custom path is defined in configuration
-//   const configObj = typeof config === "string" ? JSON.parse(config) : config;
-//   const customPath = configObj?.instanceKeyPath;
+  //   // 1. Check if a custom path is defined in configuration
+  //   const configObj = typeof config === "string" ? JSON.parse(config) : config;
+  //   const customPath = configObj?.instanceKeyPath;
 
-//   if (customPath) {
-//     const parts = customPath.split(".");
-//     let current = outputData;
-//     for (const part of parts) {
-//       if (current == null) break;
-//       current = current[part];
-//     }
-//     if (current) return String(current);
-//   }
+  //   if (customPath) {
+  //     const parts = customPath.split(".");
+  //     let current = outputData;
+  //     for (const part of parts) {
+  //       if (current == null) break;
+  //       current = current[part];
+  //     }
+  //     if (current) return String(current);
+  //   }
 
-
-//   // 2. Fallback to default common keys
-//   return (
-//     outputData?.quoteResponse?.quoteId ||
-//     outputData?.quoteNumber ||
-//     outputData?.proposalNumber ||
-//     outputData?.policyNumber ||
-//     outputData?.paymentId ||
-//     outputData?.orderId ||
-//     outputData?.insurerQuoteId ||
-//     outputData?.proposalId ||
-//     outputData?.insurerProposalId ||
-//     outputData?.transactionId ||
-//     null
-//   );
-// }
-public getInstanceKey(outputData: any, config?: any): string | null {
-  return this.extractInstanceKey(outputData, config);
-}
-
-private extractInstanceKey(outputData: any, config?: any): string | null {
-  if (!outputData) return null;
-
-  const configObj = typeof config === "string" ? JSON.parse(config) : config;
-  const customPath = configObj?.instanceKeyPath;
-
-  if (customPath) {
-    const parts = customPath.split(".");
-    let current = outputData;
-    for (const part of parts) {
-      if (current == null) break;
-      current = current[part];
-    }
-    if (current) return String(current);
+  //   // 2. Fallback to default common keys
+  //   return (
+  //     outputData?.quoteResponse?.quoteId ||
+  //     outputData?.quoteNumber ||
+  //     outputData?.proposalNumber ||
+  //     outputData?.policyNumber ||
+  //     outputData?.paymentId ||
+  //     outputData?.orderId ||
+  //     outputData?.insurerQuoteId ||
+  //     outputData?.proposalId ||
+  //     outputData?.insurerProposalId ||
+  //     outputData?.transactionId ||
+  //     null
+  //   );
+  // }
+  public getInstanceKey(outputData: any, config?: any): string | null {
+    return this.extractInstanceKey(outputData, config);
   }
 
-  return (
-    outputData?.quoteResponse?.quoteId ||
-    outputData?.quoteNumber ||
-    outputData?.proposalNumber ||
-    outputData?.policyNumber ||
-    outputData?.paymentId ||
-    outputData?.orderId ||
-    outputData?.insurerQuoteId ||
-    outputData?.proposalId ||
-    outputData?.insurerProposalId ||
-    outputData?.transactionId ||
-    null
-  );
-}
+  private extractInstanceKey(outputData: any, config?: any): string | null {
+    if (!outputData) return null;
+
+    const configObj = typeof config === "string" ? JSON.parse(config) : config;
+    const customPath = configObj?.instanceKeyPath;
+
+    if (customPath) {
+      const parts = customPath.split(".");
+      let current = outputData;
+      for (const part of parts) {
+        if (current == null) break;
+        current = current[part];
+      }
+      if (current) return String(current);
+    }
+
+    return (
+      outputData?.quoteResponse?.quoteId ||
+      outputData?.quoteNumber ||
+      outputData?.proposalNumber ||
+      outputData?.policyNumber ||
+      outputData?.paymentId ||
+      outputData?.orderId ||
+      outputData?.insurerQuoteId ||
+      outputData?.proposalId ||
+      outputData?.insurerProposalId ||
+      outputData?.transactionId ||
+      null
+    );
+  }
 }

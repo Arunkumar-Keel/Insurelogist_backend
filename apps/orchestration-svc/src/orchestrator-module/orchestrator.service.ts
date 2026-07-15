@@ -47,7 +47,7 @@ export class WorkflowOrchestratorService {
       // Validate entity type if provided
       if (
         request.entityTypeId &&
-        !["quote", "proposal", "claim", "policy", "customer"].includes(
+        !["quote", "proposal", "claim", "policy", "customer", "order"].includes(
           request.entityTypeId,
         )
       ) {
@@ -56,7 +56,7 @@ export class WorkflowOrchestratorService {
             {
               code: "INVALID_ENTITY_TYPE",
               message:
-                "Entity type must be one of: quote, proposal, claim, policy, customer",
+                "Entity type must be one of: quote, proposal, claim, policy, customer, order",
             },
           ],
           "Invalid entity type",
@@ -125,7 +125,6 @@ export class WorkflowOrchestratorService {
         request.entityId = request.workFlowInPut.entityId;
       }
 
-
       // 1. Handle entityId generation for Quote workflows
       if (request.workflowCode?.includes("QUOTE") && !request.entityId) {
         request.entityId = uuidv4();
@@ -134,9 +133,20 @@ export class WorkflowOrchestratorService {
         });
       }
 
-      // 2. Resolve entityTypeId dynamically if missing
-      if (!request.entityTypeId && request.workflowCode) {
-        const entityTypeCode = this.resolveEntityTypeCode(request.workflowCode);
+      // 2. Resolve entityTypeId dynamically if missing or if it's a generic string
+      if (!request.entityTypeId || ["quote", "proposal", "claim", "policy", "customer", "order"].includes(request.entityTypeId)) {
+        let entityTypeCode: string | null = null;
+        if (request.workflowCode) {
+          entityTypeCode = this.resolveEntityTypeCode(request.workflowCode);
+        }
+      
+        // Fallbacks for callback generic strings (assuming HEALTH for now)
+        if (!entityTypeCode) {
+          if (request.entityTypeId === 'order') entityTypeCode = "HEALTH_PAYMENT";
+          if (request.entityTypeId === 'proposal') entityTypeCode = "HEALTH_SAVE_PROPOSAL";
+          if (request.entityTypeId === 'customer') entityTypeCode = "HEALTH_SAVE_PROPOSAL"; // or whatever represents customer
+        }
+
         if (entityTypeCode) {
           const entityType = await this.prisma.entityType.findFirst({
             where: { code: entityTypeCode, isActive: true, isDeleted: false },
@@ -251,6 +261,11 @@ export class WorkflowOrchestratorService {
         "completed",
         executionResult,
       );
+      // Fetch latest workflow instance to retrieve any newly generated instanceKey
+      const latestInstance = await this.prisma.workflowInstance.findUnique({
+        where: { id: workflowInstance.id },
+        select: { instanceKey: true },
+      });
 
       this.logger.log("Workflow orchestration completed", {
         workflowInstanceId: workflowInstance.id,
@@ -262,6 +277,8 @@ export class WorkflowOrchestratorService {
           workflowInstanceId: workflowInstance.id,
           entityId: workflowInstance.entityId,
           entityTypeId: workflowInstance.entityTypeId,
+          instanceKey:
+            latestInstance?.instanceKey || workflowInstance.instanceKey,
           status: "completed",
           mode: "sync",
           success: executionResult.success,
@@ -689,22 +706,36 @@ export class WorkflowOrchestratorService {
     entityTypeIdId?: string,
     entityId?: string,
   ): Promise<any> {
-    // Guard: if entityId is provided, don't create duplicate running instances
-    if (entityId) {
+    // Guard: check for existing running instance to avoid duplicate running instances
+    const instanceKey =
+      workFlowInPut?.instanceKey ||
+      workFlowInPut?.quoteId ||
+      workFlowInPut?.proposalId ||
+      undefined;
+    const orConditions: any[] = [];
+
+    if (entityId) orConditions.push({ entityId });
+    if (instanceKey) orConditions.push({ instanceKey });
+
+    if (orConditions.length > 0) {
       const existing = await this.prisma.workflowInstance.findFirst({
         where: {
           workflowDictionaryId,
-          entityId,
           workflowStatus: { in: ['running', 'processing'] },
+          OR: orConditions,
           isDeleted: false,
         },
       });
 
       if (existing) {
-        this.logger.warn('Duplicate workflow instance detected, reusing existing', {
-          existingId: existing.id,
-          entityId,
-        });
+        this.logger.warn(
+          "Duplicate running workflow instance detected, reusing existing",
+          {
+            existingId: existing.id,
+            entityId,
+            instanceKey,
+          },
+        );
         return existing;
       }
     }
@@ -717,6 +748,7 @@ export class WorkflowOrchestratorService {
         contextData: { ...workFlowInPut, metadata },
         entityTypeId: entityTypeIdId,
         entityId,
+        instanceKey,
         startedAt: new Date(),
       },
     });
@@ -798,7 +830,10 @@ export class WorkflowOrchestratorService {
   /**
    * Fetch GHI Domain master data and decrypt
    */
-  async getGhiDomain(data: { productCode: string; domainName: string }): Promise<any> {
+  async getGhiDomain(data: {
+    productCode: string;
+    domainName: string;
+  }): Promise<any> {
     try {
       this.logger.log("Executing GHI getDomain API request", data);
 
@@ -814,7 +849,9 @@ export class WorkflowOrchestratorService {
       );
 
       if (!apiOperation) {
-        throw ResponseFactory.notFound(`API operation not found: ${operationId}`);
+        throw ResponseFactory.notFound(
+          `API operation not found: ${operationId}`,
+        );
       }
 
       // 2. Fetch API endpoint from api_engine
@@ -827,11 +864,15 @@ export class WorkflowOrchestratorService {
       );
 
       if (!apiEndpoint) {
-        throw ResponseFactory.notFound(`API endpoint not found: ${apiOperation.apiEndpointId}`);
+        throw ResponseFactory.notFound(
+          `API endpoint not found: ${apiOperation.apiEndpointId}`,
+        );
       }
 
       // 3. Resolve protocol and auth type name
-      const protocolName = await this.resolveKeyValueName(apiOperation.protocolId);
+      const protocolName = await this.resolveKeyValueName(
+        apiOperation.protocolId,
+      );
       const authTypeName = apiEndpoint.authTypeId
         ? await this.resolveKeyValueName(apiEndpoint.authTypeId)
         : undefined;
@@ -882,7 +923,9 @@ export class WorkflowOrchestratorService {
       );
 
       if (!result || !result.code) {
-        throw ResponseFactory.internalError(`Key-value entry not found: ${kvId}`);
+        throw ResponseFactory.internalError(
+          `Key-value entry not found: ${kvId}`,
+        );
       }
 
       return result.code;

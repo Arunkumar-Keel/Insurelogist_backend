@@ -57,7 +57,7 @@ export class HybridAuthService {
     private readonly cryptoKeyService: CryptoKeyService,
     private readonly encryptionService: EncryptionService,
     private readonly configService: ConfigService,
-  ) { }
+  ) {}
 
   // ─────────────────────────────────────────────────────────────────────
   // CONFIGURATION LOADER - Uses gRPC to fetch from API Engine
@@ -72,7 +72,7 @@ export class HybridAuthService {
   private async loadAuthConfig(authConfigId: string): Promise<AuthConfig> {
     try {
       this.logger.debug("Loading auth config via gRPC", { authConfigId });
-console.log('authConfigIdauthConfigId', authConfigId);
+      console.log("authConfigIdauthConfigId", authConfigId);
 
       const authConfigResponse = await this.grpcValidation.execute(
         "api_engine",
@@ -167,14 +167,16 @@ console.log('authConfigIdauthConfigId', authConfigId);
     return defaultValue;
   }
 
-
   private getMidnightTtlSeconds(): number {
     const now = new Date();
     const midnight = new Date(
       now.getFullYear(),
       now.getMonth(),
       now.getDate() + 1,
-      0, 0, 0, 0,
+      0,
+      0,
+      0,
+      0,
     );
     return Math.floor((midnight.getTime() - now.getTime()) / 1000);
   }
@@ -214,7 +216,7 @@ console.log('authConfigIdauthConfigId', authConfigId);
         "provider",
         "current",
         "rsa_public",
-      );      
+      );
 
       if (!insurerPublicKey) {
         throw ResponseFactory.internalError(
@@ -234,15 +236,15 @@ console.log('authConfigIdauthConfigId', authConfigId);
         apiKeyData.plainApiKey,
       );
 
-      console.log('encryptedPayload', encryptedPayload);
+      console.log("encryptedPayload", encryptedPayload);
 
       // Step 6: Generate checkSum (if required by insurer)
       const checkSum =
         authConfig.encryptionConfig?.requiresCheckSum !== false
           ? this.encryptionService.generateCheckSum(
-            apiKeyData.plainApiKey,
-            encryptedPayload,
-          )
+              apiKeyData.plainApiKey,
+              encryptedPayload,
+            )
           : null;
 
       // Step 7: Build headers (configuration-driven, different for each insurer)
@@ -481,10 +483,13 @@ console.log('authConfigIdauthConfigId', authConfigId);
   private getCurrentTimeBlock(): string {
     const now = new Date();
     const yyyy = now.getFullYear();
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const dd = String(now.getDate()).padStart(2, '0');
-    const hh = String(now.getHours()).padStart(2, '0');
-    const block = String(Math.floor(now.getMinutes() / 20) * 20).padStart(2, '0');
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    const hh = String(now.getHours()).padStart(2, "0");
+    const block = String(Math.floor(now.getMinutes() / 20) * 20).padStart(
+      2,
+      "0",
+    );
     return `${yyyy}${mm}${dd}-${hh}${block}`;
   }
 
@@ -496,7 +501,6 @@ console.log('authConfigIdauthConfigId', authConfigId);
     return 20 * 60 - secondsIntoBlock; // remaining seconds in this block
   }
 
-
   private async getApiKey(
     authConfig: AuthConfig,
   ): Promise<{ plainApiKey: string; apiKeyHash: string }> {
@@ -507,7 +511,9 @@ console.log('authConfigIdauthConfigId', authConfigId);
 
     const generatedAt = new Date();
     // Retention: Keep track of used keys until midnight to prevent any daily repeats
-    const expiresAt = new Date(generatedAt.getTime() + this.getMidnightTtlSeconds() * 1000);
+    const expiresAt = new Date(
+      generatedAt.getTime() + this.getMidnightTtlSeconds() * 1000,
+    );
 
     // 2. Store in database (Tracking & Audit)
     // The @unique constraint on apiKeyHash in the DB ensures 100% daily uniqueness.
@@ -520,10 +526,13 @@ console.log('authConfigIdauthConfigId', authConfigId);
       timeBlock: "PER_REQUEST", // Marked as per-request instead of 20-min block
     });
 
-    this.logger.log("Fresh per-request apiKey generated and stored in database", {
-      insurerName: authConfig.insurerName,
-      generatedAt,
-    });
+    this.logger.log(
+      "Fresh per-request apiKey generated and stored in database",
+      {
+        insurerName: authConfig.insurerName,
+        generatedAt,
+      },
+    );
 
     return { plainApiKey, apiKeyHash };
   }
@@ -548,7 +557,7 @@ console.log('authConfigIdauthConfigId', authConfigId);
 
   /**
    * Prune old session keys from the database to prevent infinite growth.
-   * 
+   *
    * Typically called by a scheduled job.
    * @param retentionHours - How many hours of keys to keep (default: 24h)
    */
@@ -556,7 +565,9 @@ console.log('authConfigIdauthConfigId', authConfigId);
     const cutoff = new Date(Date.now() - retentionHours * 60 * 60 * 1000);
 
     try {
-      this.logger.log(`Cleaning session keys older than ${cutoff.toISOString()} (${retentionHours}h retention)`);
+      this.logger.log(
+        `Cleaning session keys older than ${cutoff.toISOString()} (${retentionHours}h retention)`,
+      );
       const result: any = await this.repo.deleteMany("apiSessionKey", {
         createdAt: { lt: cutoff },
       });
@@ -565,11 +576,12 @@ console.log('authConfigIdauthConfigId', authConfigId);
       this.logger.log(`Session key cleanup complete. Removed ${count} keys.`);
       return count;
     } catch (error) {
-      this.logger.error("Failed to cleanup old session keys", { error: error.message });
+      this.logger.error("Failed to cleanup old session keys", {
+        error: error.message,
+      });
       throw error;
     }
   }
-
 
   // ─────────────────────────────────────────────────────────────────────
   // DAILY KEY ROTATION - Generic for any insurer
@@ -597,7 +609,9 @@ console.log('authConfigIdauthConfigId', authConfigId);
     authConfigId: string,
   ): Promise<KeyExchangeResult & { insurerName: string }> {
     const authConfig = await this.loadAuthConfig(authConfigId);
-    this.logger.log(`🔄 Starting current key exchange for: ${authConfig.insurerName}`);
+    this.logger.log(
+      `🔄 Starting current key exchange for: ${authConfig.insurerName}`,
+    );
 
     // Generate fresh key pair B
     const keyPairB = await this.cryptoKeyService.generateRsaKeyPair();
@@ -625,10 +639,15 @@ console.log('authConfigIdauthConfigId', authConfigId);
       }),
     ]);
 
-    const result = await this.exchangeCurrentPublicKey(authConfig, keyPairB.publicKey);
+    const result = await this.exchangeCurrentPublicKey(
+      authConfig,
+      keyPairB.publicKey,
+    );
 
     if (result.success) {
-      this.logger.log(`✅ Current key exchange completed for ${authConfig.insurerName}`);
+      this.logger.log(
+        `✅ Current key exchange completed for ${authConfig.insurerName}`,
+      );
     }
 
     return { ...result, insurerName: authConfig.insurerName };
@@ -642,7 +661,9 @@ console.log('authConfigIdauthConfigId', authConfigId);
     authConfigId: string,
   ): Promise<KeyExchangeResult & { insurerName: string }> {
     const authConfig = await this.loadAuthConfig(authConfigId);
-    this.logger.log(`🔄 Starting next key exchange for: ${authConfig.insurerName}`);
+    this.logger.log(
+      `🔄 Starting next key exchange for: ${authConfig.insurerName}`,
+    );
 
     // Generate fresh key pair C
     const keyPairC = await this.cryptoKeyService.generateRsaKeyPair();
@@ -670,10 +691,15 @@ console.log('authConfigIdauthConfigId', authConfigId);
       }),
     ]);
 
-    const result = await this.exchangeNextPublicKey(authConfig, keyPairC.publicKey);
+    const result = await this.exchangeNextPublicKey(
+      authConfig,
+      keyPairC.publicKey,
+    );
 
     if (result.success) {
-      this.logger.log(`✅ Next key exchange completed for ${authConfig.insurerName}`);
+      this.logger.log(
+        `✅ Next key exchange completed for ${authConfig.insurerName}`,
+      );
     }
 
     return { ...result, insurerName: authConfig.insurerName };
@@ -694,7 +720,7 @@ console.log('authConfigIdauthConfigId', authConfigId);
 
   /**
    * Execute daily key rotation for ANY insurer
-   * 
+   *
    * NOTE: For GHI, this should ideally be split into two calls at 5 AM and 6 AM.
    * This wrapper remains for insurers who don't have strict time window requirements.
    */
@@ -720,7 +746,10 @@ console.log('authConfigIdauthConfigId', authConfigId);
         nextKeyExchanged: true,
       };
     } catch (error) {
-      this.logger.error("Daily key rotation failed", { authConfigId, error: error.message });
+      this.logger.error("Daily key rotation failed", {
+        authConfigId,
+        error: error.message,
+      });
       return {
         success: false,
         currentKeyExchanged: false,
@@ -836,7 +865,7 @@ console.log('authConfigIdauthConfigId', authConfigId);
     const publicKeyBase64 =
       this.cryptoKeyService.getPublicKeyBase64(yourNewPublicKey);
     const encryptedPayload = this.encryptionService.aesEncrypt(
-      JSON.stringify({ publicKey: publicKeyBase64 }),
+      publicKeyBase64,
       plainApiKey,
     );
 
@@ -856,11 +885,16 @@ console.log('authConfigIdauthConfigId', authConfigId);
     // Call insurer's API
     let response: any;
     try {
-      response = await axios.post(
+      const requestPayload = {
+        requestData: { encryptedData: encryptedPayload },
+      };
+      this.logger.debug(`[${logLabel}] Full request:`, {
         endpoint,
-        { requestData: { encryptedData: encryptedPayload } },
-        { headers },
-      );
+        headers,
+        payload: requestPayload,
+      });
+
+      response = await axios.post(endpoint, requestPayload, { headers });
     } catch (error) {
       this.logger.error(`Failed to call ${logLabel}`, {
         endpoint,
@@ -895,15 +929,23 @@ console.log('authConfigIdauthConfigId', authConfigId);
     }
 
     // Store insurer's new public key
-    const responsePayload = JSON.parse(
-      this.encryptionService.aesDecrypt(
-        responseEncryptedData,
-        plainResponseApiKey,
-      ),
+    const decryptedResponse = this.encryptionService.aesDecrypt(
+      responseEncryptedData,
+      plainResponseApiKey,
     );
-    const insurerNewPublicKeyPem = this.cryptoKeyService.base64ToPublicKeyPem(
-      responsePayload.publicKey,
-    );
+    
+    let insurerNewPublicKeyPem: string;
+    try {
+      const responsePayload = JSON.parse(decryptedResponse);
+      insurerNewPublicKeyPem = this.cryptoKeyService.base64ToPublicKeyPem(
+        responsePayload.publicKey,
+      );
+    } catch (e) {
+      // If it's not JSON, assume they returned the raw base64 string
+      insurerNewPublicKeyPem = this.cryptoKeyService.base64ToPublicKeyPem(
+        decryptedResponse,
+      );
+    }
     await storeKey(insurerNewPublicKeyPem);
 
     return { success: true };

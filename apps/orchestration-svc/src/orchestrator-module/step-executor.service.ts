@@ -4,6 +4,7 @@ import { VaahanFetchHandler } from '../handlers/vaahan-fetch-handler/vaahan.hand
 import { PrismaService } from '../prisma/prisma.service';
 import { PrepareContextHandler } from '../handlers/prepare-context-handler/prepare-context-handler.service';
 import { StoreDomainRecordHandler } from '../handlers/store-domain-record-handler/store-domain-record-handler.service';
+import { UpdateDomainRecordHandler } from '../handlers/update-domain-record-handler/update-domain-record-handler.service';
 import { ProposalValidationHandler } from '../handlers/proposal-validation-handler/proposal-validation-handler.service';
 import { FormLoaderHandler } from '../handlers/form-loader-handler/form-loader-handler.service';
 
@@ -17,6 +18,7 @@ export class StepExecutorService {
     private readonly prisma: PrismaService,
     private readonly prepareContextHandler: PrepareContextHandler,
     private readonly storeDomainRecordHandler: StoreDomainRecordHandler,
+    private readonly updateDomainRecordHandler: UpdateDomainRecordHandler,
     private readonly proposalValidationHandler: ProposalValidationHandler,
     private readonly formLoaderHandler: FormLoaderHandler,
   ) { }
@@ -104,6 +106,13 @@ export class StepExecutorService {
 
         case 'STORE_DOMAIN_RECORD':
           return await this.storeDomainRecordHandler.execute(
+            stepInstance,
+            step,
+            workFlowInPut
+          );
+          
+        case 'UPDATE_DOMAIN_RECORD':
+          return await this.updateDomainRecordHandler.execute(
             stepInstance,
             step,
             workFlowInPut

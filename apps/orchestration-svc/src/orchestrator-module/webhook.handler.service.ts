@@ -34,7 +34,11 @@ export class WebhookHandlerService {
         'security registry',
         { returnData: true }
       );
+      console.log('authCodeauthCode', authCode);
+      
+    console.log('registryResponseregistryResponse', registryResponse);
 
+    
       const registry = registryResponse?.items?.find((item: any) => item.code === authCode);
       if (!registry) {
         this.logger.error(`No security registry found with code: ${authCode}`);
@@ -73,7 +77,7 @@ export class WebhookHandlerService {
       if (transformedEmail === expectedEmail && transformedPwd === expectedPwd) {
         this.logger.log(`Inbound auth successful for ${insurerCode}`);
 
-        const jwtSecret = process.env.WEBHOOK_JWT_SECRET || 'secret';
+        const jwtSecret = process.env.WEBHOOK_JWT_SECRET || 'your-secret-key';
         const token = this.cryptoTransform.jwtSign(
           {
             insurerCode,
@@ -134,36 +138,53 @@ export class WebhookHandlerService {
     this.logger.log(`Handling webhook callback for: ${normalizedInsurer} [${normalizedEvent}]`);
 
     try {
-      // 1. Resolve dynamic workflow code based on insurer and event type
-      // const workflowCode = `${normalizedInsurer}_${normalizedEvent}_CALLBACK_WF`;
+      // 1. Resolve dynamic workflow code based on event type
+      const workflowCode = `${normalizedEvent}_CALLBACK_WF`;
 
-      // // 2. Map Entity Type based on Event Type convention
-      // let entityTypeId = 'ORDER'; // fallback
-      // if (normalizedEvent === 'KYC') entityTypeId = 'PROPOSAL';
-      // if (normalizedEvent === 'DOCUMENT') entityTypeId = 'CUSTOMER';
-      // if (normalizedEvent.includes('PAYMENT')) entityTypeId = 'ORDER';
+      // 2. Map Entity Type based on Event Type convention
+      let entityTypeId = 'order'; // fallback
+      if (normalizedEvent === 'KYC') entityTypeId = 'proposal';
+      if (normalizedEvent === 'DOCUMENT') entityTypeId = 'customer';
+      if (normalizedEvent.includes('PAYMENT')) entityTypeId = 'order';
 
-      // const orderId = payload.orderId || payload.referenceId || payload.transactionId;
+      const orderId = payload.orderId || payload.referenceId || payload.transactionId || 'UNKNOWN_ORDER';
 
-      // const response = await this.orchestratorService.createExecuteWorkFlow({
-      //   workflowCode,
-      //   entityId: orderId,
-      //   entityTypeId,
-      //   insurerId: normalizedInsurer,
-      //   workFlowInPut: JSON.stringify({
-      //     insurerCode: normalizedInsurer,
-      //     eventType: normalizedEvent,
-      //     webhookPayload: payload,
-      //     triggeredAt: new Date().toISOString()
-      //   })
-      // });
+      // 3. Resolve actual Insurer UUID from company code
+      const insurerList = await this.grpcValidator.verify(
+        'masters',
+        'ListInsurers',
+        { limit: 100, page: 1 },
+        'insurer search',
+        { returnData: true }
+      );
+      this.logger.debug(`Found ${insurerList?.items?.length} insurers in total.`);
+      const insurer = insurerList?.items?.find((i: any) => i.companyCode === normalizedInsurer);
+      this.logger.debug(`Resolved Insurer: ${JSON.stringify(insurer)}`);
+      const actualInsurerId = insurer ? insurer.id : normalizedInsurer;
+
+      const response = await this.orchestratorService.createExecuteWorkFlow({
+        workflowCode,
+        entityId: orderId,
+        entityTypeId,
+        insurerId: actualInsurerId,
+        workFlowInPut: JSON.stringify({
+          insurerCode: normalizedInsurer,
+          eventType: normalizedEvent,
+          webhookPayload: payload,
+          triggeredAt: new Date().toISOString(),
+          orderId: orderId,
+          transactionId: orderId
+        })
+      });
+console.log('responseresponseresponse', response);
 
       return {
         success: true,
         message: 'Webhook callback processed',
         data: JSON.stringify({
           responseCode: "200",
-          responseMessage: "Success"
+          status: "SUCCESS",
+          workflowInstanceId: response?.workflowInstanceId || null
         })
       };
     } catch (error) {
