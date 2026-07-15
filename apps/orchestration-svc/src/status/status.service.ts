@@ -481,8 +481,8 @@ export class StatusService {
       throw error;
     }
   }
- 
- async workflowPause(payload: { meta?: any } & WorkflowPause) {
+
+  async workflowPause(payload: { meta?: any } & WorkflowPause) {
     const { meta, ...dto } = payload;
     try {
       const instance = await this.repo.findActiveById<any>(
@@ -745,7 +745,7 @@ export class StatusService {
       throw error;
     }
   }
-  
+
   async workflowResume(payload: { meta?: any } & WorkflowResume) {
     const { meta, ...dto } = payload;
 
@@ -923,7 +923,7 @@ export class StatusService {
       await this.repo.update(
         'workflowInstance',
         { id: dto.id },
-        { 
+        {
           workflowStatus: isPaused ? 'paused' : (executionResult.success ? 'completed' : 'failed'),
           completedAt: isPaused ? null : new Date(),
         },
@@ -1341,7 +1341,8 @@ export class StatusService {
         if (
           stepCode === "VAAHAN_FETCH" ||
           stepCode === "CHOLA_IDV_CALC" ||
-          stepCode === "CHOLA_PREMIUM_CALC"
+          stepCode === "CHOLA_PREMIUM_CALC" ||
+          stepCode?.startsWith("PREP")
         ) {
           return false;
         }

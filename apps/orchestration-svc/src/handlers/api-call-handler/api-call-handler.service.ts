@@ -108,16 +108,43 @@ console.log('apiRegistryDataapiRegistryData',apiRegistryData);
       // console.log("workFlowInPutworkFlowInPut", workFlowInPut);
 
       // Step 5: Transform Request
-      const transformedRequest =
-        await this.fieldMappingService.transformRequest(
-          workFlowInPut,
-          apiOperation?.apiRegistry?.iRegistryId,
-          apiOperation.apiCategoryId,
-          apiOperation.requestSchemaId ?? "",
-          workflowInstanceId,
-          apiRegistryData.gSubProductId 
-        );
+      // const transformedRequest =
+      //   await this.fieldMappingService.transformRequest(
+      //     workFlowInPut,
+      //     apiOperation?.apiRegistry?.iRegistryId,
+      //     apiOperation.apiCategoryId,
+      //     apiOperation.requestSchemaId ?? "",
+      //     workflowInstanceId,
+      //     apiRegistryData.gSubProductId 
+      //   );
+const hasRequestSchema = !!(apiOperation.requestSchemaId?.trim());
 
+    let transformedRequest: Record<string, any>;
+
+    if (!hasRequestSchema) {
+      this.logger.debug('Skipping request transformation — no requestSchemaId, passing raw input', {
+        operationCode: apiOperation.operationCode,
+        pathTemplate: apiOperation.pathTemplate,
+      });
+      transformedRequest = workFlowInPut;
+    } else {
+      transformedRequest = await this.fieldMappingService.transformRequest(
+        workFlowInPut,
+        apiOperation?.apiRegistry?.iRegistryId,
+        apiOperation.apiCategoryId,
+        apiOperation.requestSchemaId,
+        workflowInstanceId,
+        apiRegistryData?.gSubProductId,
+      );
+    }
+
+    this.logger.debug('Transformed request', {
+      inputKeys: Object.keys(workFlowInPut),
+      transformedKeys: Object.keys(transformedRequest),
+      workflowInstanceId,
+      skippedMapping: !hasRequestSchema,
+    });
+    console.log('transformedRequest', JSON.stringify(transformedRequest, null, 2));
         this.logger.debug(`TransformeddddddddddddddddReqqqqqqqqqqqqqqqq`,  transformedRequest );
 console.log('transformedRequesttransformedRequest', JSON.stringify(transformedRequest, null, 2));
 

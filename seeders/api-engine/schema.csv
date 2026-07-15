@@ -2168,8 +2168,7 @@ ab43f9f5-d44f-42ff-9196-f2e6f5b29b3a,CHOLA_CKYC_VERIFY,683ce302-7eae-404c-ae21-2
   },
   ""additionalProperties"": true
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-d665629d-f670-4673-9f8a-646f3e941163,CHOLA_CKYC_QUERY,"683ce302-7eae-404c-ae21-21059d07a283
-",2a51ba57-0a91-4b08-a4b1-6baeac70605f,"""1.0""","{
+d665629d-f670-4673-9f8a-646f3e941163,CHOLA_CKYC_QUERY,683ce302-7eae-404c-ae21-21059d07a283,2a51ba57-0a91-4b08-a4b1-6baeac70605f,"""1.0""","{
   ""type"": ""object"",
   ""title"": ""CHOLA_CKYC_STATUS_REQUEST"",
   ""required"": [
@@ -2189,3 +2188,539 @@ d665629d-f670-4673-9f8a-646f3e941163,CHOLA_CKYC_QUERY,"683ce302-7eae-404c-ae21-2
   ""additionalProperties"": true
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
 sbi00001-schm-4000-8000-000000000001,SBI_ALPHA_ULTIMATE_QUOTE_REQ,7e670f8b-bae3-4c17-8e37-b8ec535dad78,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{""type"":""object"",""required"":[""RequestBody"",""RequestHeader""],""properties"":{""RequestBody"":{""type"":""object"",""required"":[""ProductCode"",""ProductVersion"",""ArogyaPolicyType"",""SBIGBranchStateCode"",""EffectiveDate"",""ExpiryDate"",""AgreementCode"",""DIYPolicyTenure"",""PolicyCustomerList"",""PolicyLobList""],""properties"":{""ProductCode"":{""type"":""string""},""ProductVersion"":{""type"":""string""},""ArogyaPolicyType"":{""type"":""string""},""DIYFamilyCat"":{""type"":""string""},""DIYPlanVariant"":{""type"":""string""},""SBIGBranchStateCode"":{""type"":""string""},""EffectiveDate"":{""type"":""string""},""ExpiryDate"":{""type"":""string""},""DIYPreHospDays"":{""type"":""string""},""DIYPostHospDays"":{""type"":""string""},""RoomRentCoverage"":{""type"":""string""},""DIYPEDWaiting"":{""type"":""string""},""HasConcurPolicy"":{""type"":""string""},""DIYSDWaiting"":{""type"":""string""},""AgreementCode"":{""type"":""string""},""DIYPolicyTenure"":{""type"":""string""},""RoadAmbSI"":{""type"":""string""},""AirAmbulanceSI"":{""type"":""string""},""RadioCabSI"":{""type"":""string""},""OrganDonorSI"":{""type"":""string""},""ModernTreatmentSI"":{""type"":""string""},""HomeHealthCareSI"":{""type"":""string""},""ConvalescenceSI"":{""type"":""string""},""CompanionSI"":{""type"":""string""},""AdventureSI"":{""type"":""string""},""GymSI"":{""type"":""string""},""VisionCorrectionSI"":{""type"":""string""},""VisionCorrWP"":{""type"":""string""},""ReconstructiveSI"":{""type"":""string""},""ProstheticsSI"":{""type"":""string""},""GenderReassignSI"":{""type"":""string""},""MaternityExpensesSI"":{""type"":""string""},""DIYMaternityWP"":{""type"":""string""},""DIYOPDLimit"":{""type"":""string""},""OPDCoPay"":{""type"":""string""},""GlobalWaiting"":{""type"":""string""},""DIYHDCSIPerDay"":{""type"":""string""},""DIYHDCPayPerYear"":{""type"":""string""},""DIYHDCDeductible"":{""type"":""string""},""DIYHealthCheckUp"":{""type"":""string""},""HospitalType"":{""type"":""string""},""VoluntaryDeductibleYN"":{""type"":""string""},""VoluntaryDeductible"":{""type"":""string""},""LimitDeductibleAmount"":{""type"":""string""},""NoClaimBonusType"":{""type"":""string""},""CoPayOpted"":{""type"":""string""},""CoPayPercent"":{""type"":[""string"",""null""]},""CommlieuDisc"":{""type"":""string""},""WelcomeDiscYN"":{""type"":""string""},""IsCrossSell"":{""type"":""string""},""ASBADeclaration"":{""type"":""string""},""IsOnlineDisc"":{""type"":""string""},""CriticalIllnessSI"":{""type"":""string""},""PolicyCustomerList"":{""type"":""array"",""items"":{""type"":""object""}},""PolicyLobList"":{""type"":""array"",""items"":{""type"":""object""}}}},""RequestHeader"":{""type"":""object"",""required"":[""action"",""channel"",""requestID"",""transactionTimestamp""],""properties"":{""action"":{""type"":""string""},""channel"":{""type"":""string""},""requestID"":{""type"":""string""},""transactionTimestamp"":{""type"":""string""}}}},""additionalProperties"":true}}","""2026-07-10 12:00:00""",,TRUE,FALSE,,,,"""2026-07-10 12:00:00""","""2026-07-10 12:00:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+ed006ebc-c8be-4463-ba0c-4c4ab92c1eff,RELIANCE_CKYC,683ce302-7eae-404c-ae21-21059d07a283,2a51ba57-0a91-4b08-a4b1-6baeac70605f,"""1.0""","{
+  ""type"": ""object"",
+  ""title"": ""RELIANCE_CKYC_REQUEST"",
+  ""required"": [
+    ""PAN"",
+    ""DOB"",
+    ""UNIQUEID"",
+    ""ReturnURL""
+  ],
+  ""properties"": {
+    ""PAN"": {
+      ""type"": ""string"",
+      ""description"": ""PAN card number""
+    },
+    ""DOB"": {
+      ""type"": ""string"",
+      ""description"": ""Date of Birth in DD-MM-YYYY format""
+    },
+    ""CKYC"": {
+      ""type"": ""string"",
+      ""description"": ""CKYC number if available""
+    },
+    ""MOBILE"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[0-9]{10}$"",
+      ""description"": ""Customer mobile number""
+    },
+    ""PINCODE"": {
+      ""type"": ""string"",
+      ""description"": ""Pincode""
+    },
+    ""BIRTHYEAR"": {
+      ""type"": ""string"",
+      ""description"": ""Birth year""
+    },
+    ""ReturnURL"": {
+      ""type"": ""string"",
+      ""format"": ""uri"",
+      ""description"": ""Redirect URL after CKYC verification""
+    },
+    ""UNIQUEID"": {
+      ""type"": ""string"",
+      ""description"": ""Unique transaction reference ID""
+    },
+    ""AADHAAR_No"": {
+      ""type"": ""string"",
+      ""description"": ""Aadhaar number""
+    },
+    ""CIN"": {
+      ""type"": ""string"",
+      ""description"": ""Corporate Identification Number""
+    },
+    ""VOTERID"": {
+      ""type"": ""string"",
+      ""description"": ""Voter ID number""
+    },
+    ""DL_No"": {
+      ""type"": ""string"",
+      ""description"": ""Driving License number""
+    },
+    ""PASSPORT"": {
+      ""type"": ""string"",
+      ""description"": ""Passport number""
+    }
+  },
+  ""additionalProperties"": true
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+ca83abb3-c594-484d-97ba-76641c4c35dd,CHOLA_PAYMENT_REQUEST,683ce302-7eae-404c-ae21-21059d07a283,18bce86c-8fe9-4413-ac40-3fb55d7a60a4,"""1.0""","{
+  ""type"": ""object"",
+  ""title"": ""CHOLA_PAYMENT_REQUEST"",
+  ""required"": [
+    ""user_code"",
+    ""billdesk_txn_date"",
+    ""billdesk_txn_amount"",
+    ""billdesk_txn_ref_no""
+  ],
+  ""properties"": {
+    ""user_code"": {
+      ""type"": ""string"",
+      ""description"": ""Agent/broker user code""
+    },
+    ""payment_id"": {
+      ""type"": ""string"",
+      ""description"": ""Payment ID (e.g. PY000000182889)""
+    },
+    ""total_amount"": {
+      ""type"": [""string"", ""number""],
+      ""description"": ""Total premium amount""
+    },
+    ""payment_mode"": {
+      ""type"": ""string"",
+      ""description"": ""Payment mode, defaults to PG if not passed""
+    },
+    ""billdesk_txn_date"": {
+      ""type"": ""string"",
+      ""description"": ""Transaction date in YYYY-MM-DD format""
+    },
+    ""billdesk_txn_amount"": {
+      ""type"": [""string"", ""number""],
+      ""description"": ""Transaction amount from BillDesk""
+    },
+    ""billdesk_txn_ref_no"": {
+      ""type"": ""string"",
+      ""description"": ""BillDesk transaction reference number""
+    }
+  },
+  ""additionalProperties"": true
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+0e7ad417-abf8-4600-a29b-3abbadf17370,GODIGIT_KYC_REQ,683ce302-7eae-404c-ae21-21059d07a283,2a51ba57-0a91-4b08-a4b1-6baeac70605f,"""1.0""","{
+  
+  ""title"": ""GODIGIT_KYC_REQ"",
+  ""type"": ""object"",
+  ""required"": [
+    ""externalReferenceNumber"",
+    ""agentCode"",
+    ""policyHolderType"",
+    ""dateOfBirth"",
+    ""idVerificationDocType"",
+    ""idVerificationDoc""
+  ],
+  ""properties"": {
+    ""externalReferenceNumber"": {
+      ""type"": ""string"",
+      ""minLength"": 1,
+      ""maxLength"": 100
+    },
+    ""agentCode"": {
+      ""type"": ""string"",
+      ""minLength"": 1,
+      ""maxLength"": 50
+    },
+    ""policyHolderType"": {
+      ""type"": ""string"",
+      ""enum"": [
+        ""Individual"",
+        ""Corporate""
+      ]
+    },
+    ""dateOfBirth"": {
+      ""type"": ""string"",
+      ""format"": ""date""
+    },
+    ""firstName"": {
+      ""type"": ""string""
+    },
+    ""middleName"": {
+      ""type"": ""string""
+    },
+    ""lastName"": {
+      ""type"": ""string""
+    },
+    ""gender"": {
+      ""type"": ""string"",
+      ""enum"": [
+        ""Male"",
+        ""Female"",
+        ""Other""
+      ]
+    },
+    ""mobileNumber"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[6-9][0-9]{9}$""
+    },
+    ""emailId"": {
+      ""type"": ""string"",
+      ""format"": ""email""
+    },
+    ""panNumber"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[A-Z]{5}[0-9]{4}[A-Z]{1}$""
+    },
+    ""aadhaarNumber"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[0-9]{12}$""
+    },
+    ""idVerificationDocType"": {
+      ""type"": ""string"",
+      ""enum"": [
+        ""D01"",
+        ""D02"",
+        ""D03"",
+        ""D04"",
+        ""D05"",
+        ""D06"",
+        ""D25""
+      ]
+    },
+    ""idVerificationDoc"": {
+      ""type"": ""array"",
+      ""minItems"": 1,
+      ""items"": {
+        ""type"": ""string""
+      }
+    },
+    ""address"": {
+      ""type"": ""object"",
+      ""properties"": {
+        ""addressLine1"": {
+          ""type"": ""string""
+        },
+        ""addressLine2"": {
+          ""type"": ""string""
+        },
+        ""addressLine3"": {
+          ""type"": ""string""
+        },
+        ""city"": {
+          ""type"": ""string""
+        },
+        ""district"": {
+          ""type"": ""string""
+        },
+        ""state"": {
+          ""type"": ""string""
+        },
+        ""country"": {
+          ""type"": ""string""
+        },
+        ""pincode"": {
+          ""type"": ""string"",
+          ""pattern"": ""^[0-9]{6}$""
+        }
+      },
+      ""additionalProperties"": false
+    },
+    ""occupation"": {
+      ""type"": ""string""
+    },
+    ""annualIncome"": {
+      ""type"": ""number""
+    },
+    ""maritalStatus"": {
+      ""type"": ""string"",
+      ""enum"": [
+        ""Single"",
+        ""Married"",
+        ""Divorced"",
+        ""Widowed""
+      ]
+    },
+    ""nationality"": {
+      ""type"": ""string""
+    },
+    ""kycMode"": {
+      ""type"": ""string"",
+      ""enum"": [
+        ""CKYC"",
+        ""Offline"",
+        ""Online""
+      ]
+    },
+    ""consent"": {
+      ""type"": ""boolean""
+    }
+  },
+  ""additionalProperties"": false
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+56512e7e-8e43-4835-86e4-ebd92b78733f,GODIGIT_PROPOSAL_REQ,683ce302-7eae-404c-ae21-21059d07a283,9ba281ae-45e5-48b4-b93f-dd981461cf7d,"""1.0""","{
+ 
+  ""type"": ""object"",
+""title"": ""GODIGIT_QUOTE_REQUEST"",
+""required"": [""enquiryId"", ""contract"", ""vehicle"", ""persons""],
+  ""properties"": {
+    ""enquiryId"": { ""type"": ""string"" },
+
+    ""contract"": {
+      ""type"": ""object"",
+      ""properties"": {
+        ""insuranceProductCode"": { ""type"": ""string"" },
+        ""subInsuranceProductCode"": { ""type"": ""string"" },
+        ""startDate"": { ""type"": ""string"", ""format"": ""date"" },
+        ""endDate"": { ""type"": [""string"", ""null""], ""format"": ""date"" },
+        ""policyHolderType"": { ""type"": ""string"" },
+        ""quotationDate"": { ""type"": [""string"", ""null""], ""format"": ""date"" },
+
+        ""coverages"": {
+          ""type"": ""object"",
+          ""properties"": {
+            ""thirdPartyLiability"": {
+              ""type"": ""object"",
+              ""properties"": {
+                ""netPremium"": { ""type"": ""string"" },
+                ""isTPPD"": { ""type"": ""boolean"" }
+              }
+            },
+
+            ""ownDamage"": {
+              ""type"": ""object"",
+              ""properties"": {
+                ""netPremium"": { ""type"": [""string"", ""null""] },
+                ""traiffPremium"": { ""type"": [""string"", ""null""] },
+                ""withZeroDepNetPremium"": { ""type"": [""string"", ""null""] },
+                ""ncbDiscountWithZeroDep"": { ""type"": [""string"", ""null""] },
+                ""policyNetPremiumWithZeroDep"": { ""type"": [""string"", ""null""] },
+                ""policyGrossPremiumWithZeroDep"": { ""type"": [""string"", ""null""] },
+                ""withoutZeroDepNetPremium"": { ""type"": [""string"", ""null""] },
+                ""ncbDiscountWithoutZeroDep"": { ""type"": [""string"", ""null""] },
+                ""policyNetPremiumWithoutZeroDep"": { ""type"": [""string"", ""null""] },
+                ""policyGrossPremiumWithoutZeroDep"": { ""type"": [""string"", ""null""] },
+
+                ""discount"": {
+                  ""type"": ""object"",
+                  ""properties"": {
+                    ""userSpecialDiscountPercent"": { ""type"": ""number"" },
+                    ""defaultSpecialDiscountPercent"": { ""type"": ""number"" },
+                    ""effectiveSpecialDiscountPercent"": { ""type"": ""number"" },
+                    ""effectiveSpecialDiscountPercentWithZeroDep"": { ""type"": ""number"" },
+                    ""effectiveSpecialDiscountPercentWithoutZeroDep"": { ""type"": ""number"" },
+                    ""minSpecialDiscountPercent"": { ""type"": ""number"" },
+                    ""maxSpecialDiscountPercent"": { ""type"": ""number"" },
+                    ""discounts"": { ""type"": ""array"", ""items"": {} },
+                    ""discountsWithZeroDep"": { ""type"": [""array"", ""null""], ""items"": {} },
+                    ""discountsWithoutZeroDep"": { ""type"": [""array"", ""null""], ""items"": {} }
+                  }
+                }
+              }
+            },
+
+            ""personalAccident"": {
+              ""type"": ""object"",
+              ""properties"": {
+                ""selection"": { ""type"": ""boolean"" },
+                ""coverTerm"": { ""type"": ""number"" },
+                ""coverAvailability"": { ""type"": [""string"", ""null""] },
+                ""netPremium"": { ""type"": [""string"", ""null""] }
+              }
+            },
+
+            ""addons"": {
+              ""type"": ""object"",
+              ""properties"": {
+                ""partsDepreciation"": {
+                  ""type"": [""object"", ""null""],
+                  ""properties"": {
+                    ""claimsCovered"": { ""type"": ""string"" },
+                    ""selection"": { ""type"": ""boolean"" },
+                    ""coverAvailability"": { ""type"": ""string"" },
+                    ""netPremium"": { ""type"": ""string"" }
+                  }
+                },
+                ""roadSideAssistance"": {
+                  ""type"": [""object"", ""null""],
+                  ""properties"": {
+                    ""selection"": { ""type"": ""boolean"" },
+                    ""coverAvailability"": { ""type"": ""string"" },
+                    ""netPremium"": { ""type"": ""string"" }
+                  }
+                },
+                ""engineProtection"": { ""type"": [""object"", ""null""] },
+                ""returnToInvoice"": { ""type"": [""object"", ""null""] },
+                ""consumables"": { ""type"": [""object"", ""null""] }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    ""vehicle"": {
+      ""type"": ""object"",
+      ""properties"": {
+        ""isVehicleNew"": { ""type"": ""boolean"" },
+        ""vehicleMaincode"": { ""type"": ""string"" },
+        ""licensePlateNumber"": { ""type"": ""string"" },
+        ""vehicleIdentificationNumber"": { ""type"": ""string"" },
+        ""engineNumber"": { ""type"": ""string"" },
+        ""manufactureDate"": { ""type"": ""string"", ""format"": ""date"" },
+        ""registrationDate"": { ""type"": ""string"", ""format"": ""date"" },
+
+        ""vehicleIDV"": {
+          ""type"": ""object"",
+          ""properties"": {
+            ""idv"": { ""type"": ""number"" }
+          }
+        },
+
+        ""trailers"": { ""type"": [""array"", ""null""], ""items"": {} },
+        ""make"": { ""type"": [""string"", ""null""] },
+        ""model"": { ""type"": [""string"", ""null""] }
+      }
+    },
+
+    ""persons"": {
+      ""type"": ""array"",
+      ""items"": {
+        ""type"": ""object"",
+        ""properties"": {
+          ""addresses"": {
+            ""type"": ""array"",
+            ""items"": {
+              ""type"": ""object"",
+              ""properties"": {
+                ""addressType"": { ""type"": ""string"" },
+                ""city"": { ""type"": ""string"" },
+                ""country"": { ""type"": ""string"" },
+                ""district"": { ""type"": [""string"", ""null""] },
+                ""flatNumber"": { ""type"": [""string"", ""null""] },
+                ""pincode"": { ""type"": ""string"" },
+                ""state"": { ""type"": ""string"" },
+                ""street"": { ""type"": ""string"" },
+                ""streetNumber"": { ""type"": [""string"", ""null""] }
+              }
+            }
+          },
+
+          ""communications"": {
+            ""type"": ""array"",
+            ""items"": {
+              ""type"": ""object"",
+              ""properties"": {
+                ""communicationId"": { ""type"": ""string"" },
+                ""communicationType"": { ""type"": ""string"" },
+                ""isPrefferedCommunication"": { ""type"": ""boolean"" }
+              }
+            }
+          },
+
+          ""dateOfBirth"": { ""type"": ""string"", ""format"": ""date"" },
+          ""firstName"": { ""type"": ""string"" },
+          ""gender"": { ""type"": ""string"" },
+          ""identificationDocuments"": { ""type"": ""array"", ""items"": {} },
+          ""isDriver"": { ""type"": ""boolean"" },
+          ""isInsuredPerson"": { ""type"": ""boolean"" },
+          ""isPolicyHolder"": { ""type"": ""boolean"" },
+          ""isVehicleOwner"": { ""type"": ""boolean"" },
+          ""lastName"": { ""type"": ""string"" },
+          ""middleName"": { ""type"": [""string"", ""null""] },
+          ""personType"": { ""type"": ""string"" }
+        }
+      }
+    },
+
+    ""nominee"": { ""type"": [""object"", ""null""] },
+    ""netPremium"": { ""type"": [""string"", ""null""] },
+    ""grossPremium"": { ""type"": ""string"" },
+
+    ""previousInsurer"": {
+      ""type"": ""object"",
+      ""properties"": {
+        ""previousInsurerCode"": { ""type"": [""string"", ""null""] },
+        ""previousPolicyNumber"": { ""type"": [""string"", ""null""] },
+        ""previousPolicyExpiryDate"": { ""type"": [""string"", ""null""], ""format"": ""date"" },
+        ""previousNoClaimBonus"": { ""type"": [""string"", ""null""] },
+        ""previousPolicyType"": { ""type"": [""string"", ""null""] },
+        ""originalPreviousPolicyType"": { ""type"": [""string"", ""null""] },
+        ""previousNoClaimBonusValue"": { ""type"": [""number"", ""null""] },
+        ""currentThirdPartyPolicy"": { ""type"": [""object"", ""null""] },
+        ""isPreviousInsurerKnown"": { ""type"": ""boolean"" },
+        ""isClaimInLastYear"": { ""type"": [""boolean"", ""null""] }
+      }
+    },
+
+    ""motorQuestions"": {
+      ""type"": ""object"",
+      ""properties"": {
+        ""furtherAgreement"": { ""type"": ""string"" },
+        ""selfInspection"": { ""type"": ""boolean"" },
+        ""financer"": { ""type"": ""string"" }
+      }
+    },
+
+    ""kyc"": {
+      ""type"": ""object"",
+      ""properties"": {
+        ""isKYCDone"": { ""type"": ""boolean"" },
+        ""ckycReferenceDocId"": { ""type"": ""string"" },
+        ""ckycReferenceNumber"": { ""type"": ""string"" },
+        ""dateOfBirth"": { ""type"": ""string"", ""format"": ""date"" },
+        ""photo"": { ""type"": [""string"", ""null""] },
+        ""idVerificationDocType"": { ""type"": [""string"", ""null""] },
+        ""idVerificationDoc"": { ""type"": [""string"", ""null""] },
+        ""addressVerificationDocType"": { ""type"": [""string"", ""null""] },
+        ""addressVerificationDoc"": { ""type"": [""string"", ""null""] },
+        ""isPartnerKYCVerified"": { ""type"": ""boolean"" }
+      }
+    }
+  }
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+3214b185-5162-4c3a-b587-d91f577ef79e,GODIGIT_PAYMENT_REQ,683ce302-7eae-404c-ae21-21059d07a283,18bce86c-8fe9-4413-ac40-3fb55d7a60a4,"""1.0""","{
+  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
+  ""title"": ""PAYMENT_REQUEST"",
+  ""type"": ""object"",
+  ""required"": [
+    ""paymentMode"",
+    ""successReturnUrl"",
+    ""cancelReturnUrl"",
+    ""applicationId""
+  ],
+  ""properties"": {
+    ""paymentMode"": {
+      ""type"": ""string"",
+      ""enum"": [
+        ""EB""
+      ]
+    },
+    ""successReturnUrl"": {
+      ""type"": ""string"",
+      ""format"": ""uri""
+    },
+    ""cancelReturnUrl"": {
+      ""type"": ""string"",
+      ""format"": ""uri""
+    },
+    ""applicationId"": {
+      ""type"": ""string""
+    }
+  },
+  ""additionalProperties"": false
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+7da2f3bf-45a0-4cac-a5dc-ada653d81856,GODIGIT_POLICYDOWNLOAD_REQ,683ce302-7eae-404c-ae21-21059d07a283,f610044f-82b0-45c7-a444-2ff15c390660,"""1.0""","{
+  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
+  ""title"": ""POLICY_DOWNLOAD_REQUEST"",
+  ""type"": ""object"",
+  ""required"": [
+    ""policyId"",
+    ""headerParam""
+  ],
+  ""properties"": {
+    ""policyId"": {
+      ""type"": ""string""
+    },
+    ""headerParam"": {
+      ""type"": ""object"",
+      ""required"": [
+        ""Authorization""
+      ],
+      ""properties"": {
+        ""Authorization"": {
+          ""type"": ""string""
+        }
+      },
+      ""additionalProperties"": false
+    }
+  },
+  ""additionalProperties"": false
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,

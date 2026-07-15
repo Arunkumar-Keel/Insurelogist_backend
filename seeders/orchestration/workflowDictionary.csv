@@ -7,3 +7,5 @@ d9b33167-8a66-469b-b7c3-c2cd769f2f36,HLTH_PROPOSAL_WF_GHI,Health Proposal Galaxy
 dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,MTOR_PROPOSAL_WF,Motor Kyc Base Workflow,683ce302-7eae-404c-ae21-21059d07a283,,,,,"""1.0""",,,TRUE,FALSE,,,,"""2025-12-15 08:14:00.964""","""2025-12-15 08:14:00.964""",
 5c9fadd1-5ab3-465e-85c5-6613b781e970,MTOR_KYC_WF,Motor Kyc Base Workflow,683ce302-7eae-404c-ae21-21059d07a283,,,,,"""1.0""",,,TRUE,FALSE,,,,"""2025-12-15 08:14:00.964""","""2025-12-15 08:14:00.964""",
 8d4f0d3a-23d9-4b6e-8d5c-9c7a2b0e6f31,PAYMENT_CALLBACK_WF,Payment Callback Workflow,683ce302-7eae-404c-ae21-21059d07a273,,,,,"""1.0""",,,TRUE,FALSE,,,,"""2026-07-15 08:14:00.000""","""2026-07-15 08:14:00.000""",
+ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,MTOR_PYMT_WF,Motor Payment Base Workflow,683ce302-7eae-404c-ae21-21059d07a273,,,,,"""1.0""",,,TRUE,FALSE,,,,"""2025-12-15 08:14:00.964""","""2025-12-15 08:14:00.964""",
+59638b80-d35d-4a3e-beea-82981aacff0a,MTOR_POLICY_DOWNLOAD_WF,Motor Policy Download Base Workflow,683ce302-7eae-404c-ae21-21059d07a273,,,,,"""1.0""",,,TRUE,FALSE,,,,"""2025-12-15 08:14:00.964""","""2025-12-15 08:14:00.964""",

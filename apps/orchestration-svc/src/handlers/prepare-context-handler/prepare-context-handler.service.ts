@@ -6,7 +6,7 @@ import { ResponseFactory } from "@app/shared";
 export class PrepareContextHandler {
   private readonly logger = new Logger(PrepareContextHandler.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   /**
    * Execute context preparation logic
@@ -31,11 +31,13 @@ export class PrepareContextHandler {
         },
       );
 
-      const { source, mappings } = config;
-      if (!source) {
+
+      const { source, sources, mappings } = config;
+      const sourceList = sources ?? (source ? [source] : []);
+
+      if (!sourceList.length) {
         throw new Error("Source configuration missing in PREPARE_CONTEXT step");
       }
-
       // 1. Determine lookup identifiers
       const entityId =
         workFlowInPut.entityId ||
@@ -50,126 +52,138 @@ export class PrepareContextHandler {
         throw new Error("No entityId found to search for previous context");
       }
 
-      // 2. Search for the source step instance
-      // We look for the MOST RECENT successful step instance that matches our criteria
-const orConditions: any[] = [];
 
-if (instanceKey) {
-  orConditions.push({ instanceKey });
-}
+      const mergedSourceData: Record<string, any> = {};
+      let primarySourceStepInstance: any = null;
 
-if (entityId) {
-  orConditions.push({
-    workflowInstance: { entityId },
-  });
-}
+      for (const src of sourceList) {
+        const orConditions: any[] = [];
 
-this.logger.debug(
-  `Searching for source step: ${source.stepCode} in workflow: ${
-    source.workflowCode || "any"
-  }`,
-  { entityId, instanceKey }
-);
-
-const sourceStepInstance =
-  await this.prisma.workflowStepInstance.findFirst({
-    where: {
-      stepStatus: "completed",
-      OR: orConditions,
-
-      workflowInstance: {
-        workflowDefinition: source.workflowCode
-          ? { code: source.workflowCode }
-          : undefined,
-      },
-
-      step: source.stepCode
-        ? { stepCode: source.stepCode }
-        : undefined,
-
-      isDeleted: false,
-    },
-    orderBy: {
-      completedAt: "desc",
-    },
-    include: {
-      step: true,
-      workflowInstance: {
-        select: {
-          id: true,
-          entityId: true,
-          contextData: true,
-        },
-      },
-    },
-  });
-  console.log(sourceStepInstance,"sourceStepInstancesourceStepInstance")
-      if (!sourceStepInstance) {
-        this.logger.warn("Source step instance not found for context preparation", {
-          entityId,
-          instanceKey,
-          sourceConfig: source
-        });
-        
-        // If mandatory, we should fail
-        if (config.mandatory === true) {
-           return {
-             success: false,
-             error: {
-               code: "SOURCE_CONTEXT_NOT_FOUND",
-               message: `Mandatory source context not found for ${source.workflowCode || 'any'} : ${source.stepCode || 'any'}`
-             }
-           };
+        if (instanceKey) {
+          orConditions.push({ instanceKey });
         }
 
+        if (entityId) {
+          orConditions.push({
+            workflowInstance: {
+              entityId,
+              ...(src.workflowCode
+                ? {
+                  workflowDefinition: {
+                    code: src.workflowCode,
+                  },
+                }
+                : {}),
+            },
+          });
+        }
+
+        this.logger.debug(
+          `Searching for source step: ${src.stepCode} in workflow: ${src.workflowCode || "any"
+          }`,
+          { entityId, instanceKey },
+        );
+
+        const sourceStepInstance =
+          await this.prisma.workflowStepInstance.findFirst({
+            where: {
+              stepStatus: "completed",
+              OR: orConditions,
+
+              step: src.stepCode
+                ? {
+                  stepCode: src.stepCode,
+                }
+                : undefined,
+
+              isDeleted: false,
+            },
+            orderBy: {
+              completedAt: "desc",
+            },
+            include: {
+              step: true,
+              workflowInstance: {
+                select: {
+                  id: true,
+                  entityId: true,
+                  contextData: true,
+                },
+              },
+            },
+          });
+
+        if (!sourceStepInstance) {
+          const isMandatory =
+            sourceList.length === 1
+              ? config.mandatory === true
+              : src.mandatory === true;
+
+          if (isMandatory) {
+            return {
+              success: false,
+              error: {
+                code: "SOURCE_CONTEXT_NOT_FOUND",
+                message: `Mandatory source context not found for ${src.workflowCode || "any"
+                  } : ${src.stepCode || "any"}`,
+              },
+            };
+          }
+
+          continue;
+        }
+
+        if (!primarySourceStepInstance) {
+          primarySourceStepInstance = sourceStepInstance;
+        }
+
+        let sourceDataRaw: any;
+
+        switch (src.sourceType) {
+          case "input":
+            sourceDataRaw = sourceStepInstance.inputData;
+            break;
+
+          case "context":
+            sourceDataRaw =
+              sourceStepInstance.workflowInstance?.contextData;
+            break;
+
+          case "output":
+          default:
+            sourceDataRaw = sourceStepInstance.outputData;
+            break;
+        }
+
+        if (!sourceDataRaw) {
+          continue;
+        }
+
+        let sourceData: Record<string, any>;
+
+        if (typeof sourceDataRaw === "string") {
+          try {
+            sourceData = JSON.parse(sourceDataRaw);
+          } catch {
+            sourceData = sourceDataRaw as any;
+          }
+        } else {
+          sourceData = sourceDataRaw;
+        }
+
+        for (const [key, value] of Object.entries(sourceData)) {
+          if (!(key in mergedSourceData)) {
+            mergedSourceData[key] = value;
+          }
+        }
+      }
+
+      if (!primarySourceStepInstance) {
         return {
           success: true,
-          outputData: workFlowInPut, // continue with current input
-          message: "No source context found; proceeding with current input",
+          outputData: workFlowInPut,
+          message: "No source context found",
         };
-      }
-
-      // 3. Extract and map data based on sourceType
-      //
-      //  "output"  → WorkflowStepInstance.outputData  (Galaxy API response)
-      //  "input"   → WorkflowStepInstance.inputData   (transformed request sent to insurer API)
-      //  "context" → WorkflowInstance.contextData     (raw original user input, saved at journey start)
-       let sourceDataRaw: any;
-
-      switch (source.sourceType) {
-        case "input":
-          sourceDataRaw = sourceStepInstance.inputData;
-          break;
-        case "context":
-          sourceDataRaw =
-            sourceStepInstance.workflowInstance?.contextData;
-          break;
-        case "output":
-        default:
-          sourceDataRaw = sourceStepInstance.outputData;
-      }
-
-      if (!sourceDataRaw) {
-        throw new Error(
-          `Source data is empty for sourceType "${
-            source.sourceType || "output"
-          }" in step instance "${
-            sourceStepInstance.id
-          }"`,
-        );
-      }
-
-      // Ensure sourceData is an object
-      let sourceData: Record<string, any>;
-      if (typeof sourceDataRaw === 'string') {
-        try {
-          sourceData = JSON.parse(sourceDataRaw);
-        } catch (e) {
-          this.logger.warn("Source data is a string but not valid JSON; using as-is if object-like", { sourceDataRaw });
-          sourceData = sourceDataRaw as any;
-        }
-      } else {
-        sourceData = sourceDataRaw as Record<string, any>;
       }
 
       const preparedContext = { ...workFlowInPut };
@@ -178,8 +192,10 @@ const sourceStepInstance =
       if (mappings && Array.isArray(mappings)) {
         for (const mapping of mappings) {
           const { from, to } = mapping;
-          const value = this.getValueByPath(sourceData, from);
-          
+          const value = this.getValueByPath(
+            mergedSourceData,
+            from,
+          );
           if (value !== undefined) {
             this.setValueByPath(preparedContext, to, value);
             mappedCount++;
@@ -188,14 +204,14 @@ const sourceStepInstance =
           }
         }
       } else if (config.mergeAll === true) {
-        Object.assign(preparedContext, sourceData);
-        mappedCount = Object.keys(sourceData).length;
+        Object.assign(preparedContext, mergedSourceData);
+        mappedCount = Object.keys(mergedSourceData).length;
       }
 
       this.logger.log("Context prepared successfully", {
         stepCode: workflowStep.stepCode,
         mappedFieldsCount: mappedCount,
-        sourceInstanceId: sourceStepInstance.id
+        sourceInstanceId: primarySourceStepInstance?.id
       });
 
       // Persist the prepared context back to the workflow instance record for downstream observability
@@ -209,9 +225,12 @@ const sourceStepInstance =
         outputData: preparedContext,
         metadata: {
           duration: Date.now() - startTime,
-          sourceWorkflowInstanceId: sourceStepInstance.workflowInstanceId,
-          sourceStepInstanceId: sourceStepInstance.id,
-          mappedFieldsCount: mappedCount
+          sourceWorkflowInstanceId:
+            primarySourceStepInstance?.workflowInstanceId,
+          sourceStepInstanceId:
+            primarySourceStepInstance?.id,
+          mappedFieldsCount: mappedCount,
+          sourceCount: sourceList.length
         }
       };
     } catch (error) {
@@ -268,20 +287,24 @@ const sourceStepInstance =
   }
 
   private setValueByPath(obj: any, path: string, value: any): void {
-    if (!path) return;
+  if (!path) return;
 
-    // Normalize path for the setter too
-    const normalizedPath = path.replace(/\[(\d+)\]/g, ".$1").replace(/^\./, "");
-    const parts = normalizedPath.split(".").filter((p) => p !== "");
+  const normalizedPath = path.replace(/\[(\d+)\]/g, ".$1").replace(/^\./, "");
+  const parts = normalizedPath.split(".").filter((p) => p !== "");
 
-    let current = obj;
-    for (let i = 0; i < parts.length - 1; i++) {
-      const part = parts[i];
-      if (!(part in current)) {
-        current[part] = {};
-      }
-      current = current[part];
+  let current = obj;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const part = parts[i];
+    const nextPart = parts[i + 1];
+    const nextIsIndex = /^\d+$/.test(nextPart);
+
+    if (!(part in current) || current[part] == null) {
+      current[part] = nextIsIndex ? [] : {};
     }
-    current[parts[parts.length - 1]] = value;
+    current = current[part];
   }
+
+  const lastPart = parts[parts.length - 1];
+  current[lastPart] = value;
+}
 }

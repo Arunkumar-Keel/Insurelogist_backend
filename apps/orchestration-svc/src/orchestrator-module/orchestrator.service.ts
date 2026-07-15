@@ -600,24 +600,37 @@ export class WorkflowOrchestratorService {
   private mergeInsurerWorkflow(baseWorkflow: any, insurerConfigs: any[]): any {
     const mergedWorkflow = JSON.parse(JSON.stringify(baseWorkflow));
 
-    // Build stepCode → step map
+    // If insurer has explicit step configs, filter to only those steps
+    const insurerStepIds = new Set(
+      insurerConfigs
+        .filter(c => c.workflowStepId)
+        .map(c => c.workflowStepId)
+        
+    );
+
+    if (insurerStepIds.size > 0) {
+      // Keep only steps that are in the insurer's config
+      mergedWorkflow.steps = mergedWorkflow.steps.filter((step: any) =>
+        insurerStepIds.has(step.id)
+      );
+    }
+
+    // Build stepCode → step map from filtered steps
     const stepMap = new Map<string, any>();
-    mergedWorkflow.steps.forEach((step) => {
+    mergedWorkflow.steps.forEach((step: any) => {
       stepMap.set(step.stepCode, step);
     });
+
     for (const config of insurerConfigs) {
-      // Workflow-level config
       if (!config.workflowStepId) {
         this.mergeConfig(mergedWorkflow, config.configType, config.configValue);
         continue;
       }
 
-      // Step-level config
       this.applyStepLevelConfig(mergedWorkflow, stepMap, config);
     }
 
-    // Maintain execution order
-    mergedWorkflow.steps.sort((a, b) => a.stepOrder - b.stepOrder);
+    mergedWorkflow.steps.sort((a: any, b: any) => a.stepOrder - b.stepOrder);
 
     return mergedWorkflow;
   }
@@ -693,7 +706,7 @@ export class WorkflowOrchestratorService {
     entityTypeIdId?: string,
     entityId?: string,
   ): Promise<any> {
-    // Guard: check for existing instance to avoid unique constraint violations
+    // Guard: check for existing running instance to avoid duplicate running instances
     const instanceKey =
       workFlowInPut?.instanceKey ||
       workFlowInPut?.quoteId ||
@@ -708,6 +721,7 @@ export class WorkflowOrchestratorService {
       const existing = await this.prisma.workflowInstance.findFirst({
         where: {
           workflowDictionaryId,
+          workflowStatus: { in: ['running', 'processing'] },
           OR: orConditions,
           isDeleted: false,
         },
@@ -715,22 +729,13 @@ export class WorkflowOrchestratorService {
 
       if (existing) {
         this.logger.warn(
-          "Existing workflow instance detected, reusing existing",
+          "Duplicate running workflow instance detected, reusing existing",
           {
             existingId: existing.id,
             entityId,
             instanceKey,
           },
         );
-
-        // If reusing a failed or cancelled workflow, reset it to running
-        if (["failed", "cancelled"].includes(existing.workflowStatus)) {
-          return await this.prisma.workflowInstance.update({
-            where: { id: existing.id },
-            data: { workflowStatus: "running" },
-          });
-        }
-
         return existing;
       }
     }
@@ -739,15 +744,11 @@ export class WorkflowOrchestratorService {
       data: {
         workflowDictionaryId,
         iRegistryId: insurerRegistryId,
-        workflowStatus: "running",
+        workflowStatus: 'running',
         contextData: { ...workFlowInPut, metadata },
         entityTypeId: entityTypeIdId,
         entityId,
-        instanceKey:
-          workFlowInPut?.instanceKey ||
-          workFlowInPut?.quoteId ||
-          workFlowInPut?.proposalId ||
-          undefined,
+        instanceKey,
         startedAt: new Date(),
       },
     });
@@ -785,8 +786,7 @@ export class WorkflowOrchestratorService {
     executionResult: any,
   ): Promise<void> {
     try {
-      const isFinalStatus =
-        statusName === "completed" || statusName === "failed";
+      const isFinalStatus = statusName === "completed" || statusName === "failed";
 
       // ✅ FIX: Don't overwrite if already in a final status
       await this.prisma.workflowInstance.updateMany({

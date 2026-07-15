@@ -26,6 +26,8 @@ export async function createGrpcMicroservice(config: MicroserviceConfig) {
   const port =
     configService.get<string>(config.portEnvVar) || config.defaultPort;
 
+  await appContext.close();
+
   const app = await NestFactory.createMicroservice<MicroserviceOptions>(
     config.module,
     {
