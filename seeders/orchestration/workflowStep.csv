@@ -1080,4 +1080,19 @@ c27989af-6764-4eef-8266-7c61a78b49a0,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,PREP_G
   ""mandatory"": true
 }",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 f703d18c-9a25-4e1d-8e83-8e11f4e81585,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,GODIGIT_PAYMENT,Godigit Payment,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
-a698c12d-ee33-4e57-9879-187f13062418,59638b80-d35d-4a3e-beea-82981aacff0a,GODIGIT_POLICY_DOWNLOAD,Godigit Policy Download,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
+a698c12d-ee33-4e57-9879-187f13062418,59638b80-d35d-4a3e-beea-82981aacff0a,GODIGIT_POLICY_DOWNLOAD,Godigit Policy Download,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
+7499ce7f-610e-4db6-a7c3-c0c066162bef,59638b80-d35d-4a3e-beea-82981aacff0a,PREP_GODIGIT_POLICY_DOWNLOAD_CTX,Prepare Godigit Policy Download context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
+  ""sources"": [
+    {
+      ""stepCode"": ""GODIGIT_PAYMENT"",
+      ""mandatory"": true,
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""MTOR_PYMT_WF""
+    }  ],
+  ""mappings"": [
+    {
+      ""to"": ""policyId"",
+      ""from"": ""policyId""
+    }  ],
+  ""mandatory"": true
+}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
