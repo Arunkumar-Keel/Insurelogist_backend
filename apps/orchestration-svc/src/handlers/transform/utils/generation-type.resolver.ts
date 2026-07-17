@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from "uuid";
 import axios from "axios";
+import * as crypto from "crypto";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { ValidationHandler } from "../../validation-handler/validation.handler";
 import { ValidationStage } from "../../validation-handler/validation.types";
@@ -847,6 +848,166 @@ export async function resolveBySourceType(
         const days = config.days ?? 30;
         resolvedValue = moment().add(days, 'days').format(fmt);
         break;
+      }
+
+      /* -------------------------------------------------------
+         buildCholaMotorPaymentMsg
+
+         Constructs the BillDesk pipe-delimited msg parameter for
+         Chola Motor payment and appends an HMAC-SHA256 checksum.
+
+         env vars used:
+           PAYMENT_REDIRECT_URL             – frontend redirect URL
+           CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY – HMAC-SHA256 secret
+           CHOLA_BILLDESK_URL               – BillDesk gateway base URL
+
+         config options:
+           fields.<key>  – contextData path OR literal "NA" for each
+                           of the 20 pipe fields (before redirectUrl).
+           returnType    – "fullUrl" (default) | "msgOnly" | "checksumOnly"
+           contextKey    – key under which to store the full URL in
+                           contextData (default: "cholaPaymentUrl")
+
+         Expected pipe field order (21 segments, matches Chola UAT):
+           [0]  merchantId        e.g. CHMSGIUAT1
+           [1]  txnRef            e.g. PY000000186881
+           [2]  txnDate           e.g. NA
+           [3]  amount            e.g. 24640.00
+           [4]  na1               NA
+           [5]  na2               NA
+           [6]  na3               NA
+           [7]  currency          INR
+           [8]  na4               NA
+           [9]  returnType2       R
+           [10] merchantIdLower   e.g. chmsgiuat1
+           [11] na5               NA
+           [12] na6               NA
+           [13] paymentMode       F
+           [14] na7               NA
+           [15] na8               NA
+           [16] na9               NA
+           [17] na10              NA
+           [18] na11              NA
+           [19] na12              NA
+           [20] redirectUrl       ← from PAYMENT_REDIRECT_URL env
+           then  |  <HMAC-SHA256 checksum>
+      ------------------------------------------------------- */
+      if (formula === 'buildCholaMotorPaymentMsg') {
+        try {
+          // ── Helper: resolve a single field value ──────────────────────
+          const resolveField = (pathOrLiteral: string): string => {
+            if (!pathOrLiteral || pathOrLiteral === 'NA') return 'NA';
+            // If it looks like a context path (contains a dot or camelCase key),
+            // try resolving against contextData first; fall back to literal.
+            const fromCtx =
+              resolvePath(contextData, pathOrLiteral) ??
+              getNestedValue(contextData, pathOrLiteral);
+            return fromCtx !== undefined && fromCtx !== null
+              ? String(fromCtx)
+              : pathOrLiteral; // treat as static literal
+          };
+
+          // ── Field defaults (all configurable via config.fields) ───────
+          const f = config.fields ?? {};
+
+          // ── Helper: resolve & format amount as 2 decimal places ───────
+          const resolveAmount = (pathOrLiteral: string): string => {
+            const raw = resolveField(pathOrLiteral);
+            const num = parseFloat(raw);
+            return !isNaN(num) ? num.toFixed(2) : raw;
+          };
+
+          const segments: string[] = [
+            resolveField(f.merchantId      ?? 'CHMSGIUAT1'),
+            resolveField(f.txnRef          ?? 'payment_id'),
+            resolveField(f.txnDate         ?? 'NA'),
+            resolveAmount(f.amount         ?? 'total_amount'),
+            resolveField(f.na1             ?? 'NA'),
+            resolveField(f.na2             ?? 'NA'),
+            resolveField(f.na3             ?? 'NA'),
+            resolveField(f.currency        ?? 'INR'),
+            resolveField(f.na4             ?? 'NA'),
+            resolveField(f.returnType2     ?? 'R'),
+            resolveField(f.merchantIdLower ?? 'chmsgiuat1'),
+            resolveField(f.na5             ?? 'NA'),
+            resolveField(f.na6             ?? 'NA'),
+            resolveField(f.paymentMode     ?? 'F'),
+            resolveField(f.na7             ?? 'NA'),
+            resolveField(f.na8             ?? 'NA'),
+            resolveField(f.na9             ?? 'NA'),
+            resolveField(f.na10            ?? 'NA'),
+            resolveField(f.na11            ?? 'NA'),
+            resolveField(f.na12            ?? 'NA'),
+            resolveField(f.na13           ?? 'NA'),
+
+          ];
+
+          // ── Redirect URL from env (replaces hardcoded localhost:3000) ─
+          const redirectUrl =
+            process.env.PAYMENT_REDIRECT_URL ??
+            resolveField(f.redirectUrl ?? 'NA');
+          segments.push(redirectUrl);
+
+          // ── Build raw pipe-delimited message ─────────────────────────
+          const rawMessage = segments.join('|');
+
+          // ── HMAC-SHA256 checksum ─────────────────────────────────────
+          const checksumKey =
+            process.env.CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY ??
+            config.checksumKey ?? '';
+
+          if (!checksumKey) {
+            validator.addSimple(
+              ValidationStage.GENERATION,
+              'buildCholaMotorPaymentMsg: CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY env var is not set',
+              fieldPath,
+              config,
+            );
+            resolvedValue = null;
+            break;
+          }
+
+          const checksum = crypto
+            .createHmac('sha256', checksumKey)
+            .update(rawMessage, 'utf8')
+            .digest('hex')
+            .toUpperCase();
+
+          // ── Final msg parameter value (message + checksum) ────────────
+          const msgParam = `${rawMessage}|${checksum}`;
+
+          // ── Build full BillDesk URL ───────────────────────────────────
+          const billdeskBase =
+            process.env.CHOLA_BILLDESK_URL ??
+            config.billdeskBaseUrl ??
+            'https://uat1.billdesk.com/pgidsk/PGIMerchantPayment';
+
+          const fullUrl = `${billdeskBase}?msg=${msgParam}`;
+
+          // ── Persist full URL into contextData for downstream steps ────
+          const contextKey = config.contextKey ?? 'cholaPaymentUrl';
+          if (contextData) {
+            contextData[contextKey]  = fullUrl;
+            contextData['cholaPaymentMsg']      = msgParam;
+            contextData['cholaPaymentChecksum'] = checksum;
+          }
+
+          // ── Return value based on returnType ──────────────────────────
+          const returnType = config.returnType ?? 'fullUrl';
+          if (returnType === 'msgOnly')       { resolvedValue = msgParam;  break; }
+          if (returnType === 'checksumOnly')  { resolvedValue = checksum;  break; }
+          resolvedValue = fullUrl; // default: "fullUrl"
+          break;
+        } catch (err: any) {
+          validator.addSimple(
+            ValidationStage.GENERATION,
+            `buildCholaMotorPaymentMsg failed: ${err.message}`,
+            fieldPath,
+            config,
+          );
+          resolvedValue = null;
+          break;
+        }
       }
 
       if (formula === 'buildGHIPremiumOptions') {

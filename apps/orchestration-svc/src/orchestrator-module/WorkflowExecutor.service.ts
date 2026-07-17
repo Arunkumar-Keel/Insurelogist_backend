@@ -734,7 +734,7 @@ export class WorkflowExecutorService {
       const isSuccess =
         result.success === true &&
         (result?.metadata?.statusCode == null ||
-          result?.metadata?.statusCode < 400);
+          result?.metadata?.statusCode < 500);
       console.log("result.outputData", result.outputData);
 
       const instanceKey = this.extractInstanceKey(
