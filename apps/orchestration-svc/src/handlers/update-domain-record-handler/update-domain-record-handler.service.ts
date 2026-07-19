@@ -51,10 +51,22 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       });
 
       // The webhook payload is usually inside webhookPayload
-      const webhookPayload = workFlowInput.webhookPayload || workFlowInput;
+      let webhookPayload = workFlowInput.webhookPayload || workFlowInput;
+      if (typeof webhookPayload === 'string') {
+        try {
+          webhookPayload = JSON.parse(webhookPayload);
+        } catch (e) {
+          // ignore
+        }
+      }
       
+      this.logger.debug("Inside UPDATE_DOMAIN_RECORD", {
+        workFlowInput,
+        webhookPayload
+      });
+
       // Determine the reference ID from the webhook
-      const orderId = workFlowInput.entityId || webhookPayload.orderId || webhookPayload.referenceId || webhookPayload.transactionId;
+      const orderId = workFlowInput.entityId || webhookPayload.orderId || webhookPayload.referenceId || webhookPayload.transactionId || workFlowInput.orderId || workFlowInput.transactionId;
       
       if (!orderId) {
          throw new Error("Missing orderId/transactionId to identify the payment record");
