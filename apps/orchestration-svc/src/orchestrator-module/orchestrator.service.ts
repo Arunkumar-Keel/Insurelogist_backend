@@ -721,7 +721,6 @@ export class WorkflowOrchestratorService {
       const existing = await this.prisma.workflowInstance.findFirst({
         where: {
           workflowDictionaryId,
-          workflowStatus: { in: ['running', 'processing'] },
           OR: orConditions,
           isDeleted: false,
         },
@@ -729,13 +728,22 @@ export class WorkflowOrchestratorService {
 
       if (existing) {
         this.logger.warn(
-          "Duplicate running workflow instance detected, reusing existing",
+          "Duplicate or existing workflow instance detected, reusing existing",
           {
             existingId: existing.id,
             entityId,
             instanceKey,
           },
         );
+
+        // If reusing a failed or cancelled workflow, reset it to running
+        if (["failed", "cancelled"].includes(existing.workflowStatus)) {
+          return await this.prisma.workflowInstance.update({
+            where: { id: existing.id },
+            data: { workflowStatus: "running" },
+          });
+        }
+
         return existing;
       }
     }
