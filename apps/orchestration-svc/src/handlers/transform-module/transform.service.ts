@@ -1127,23 +1127,35 @@ export class TransformService {
   ): Promise<void> {
     console.log("Full Health Context Data:", JSON.stringify(contextData, null, 2));
 
-    const getKvs = (baseKvsId: string) =>
-      this.grpc.verify(
-        "motor_insurer",
-        "GetInsurerKeyValueByPolicy",
-        { baseKvsId, gInsurerId },
-        "kvs",
-        { returnData: true },
-      );
+    const getKvs = async (baseKvsId: string) => {
+      try {
+        return await this.grpc.verify(
+          "motor_insurer",
+          "GetInsurerKeyValueByPolicy",
+          { baseKvsId, gInsurerId },
+          "kvs",
+          { returnData: true },
+        );
+      } catch (err) {
+        console.warn(`[enrichHealthContext] Missing kvs for baseKvsId ${baseKvsId} and insurer ${gInsurerId}. Passing null.`);
+        return null;
+      }
+    };
 
-    const GetGeneralKeyValueStore = (id: string) =>
-      this.grpc.verify(
-        "masters",
-        "GetGeneralKeyValueStore",
-        { id },
-        "generalKeyValueStore",
-        { returnData: true },
-      );
+    const GetGeneralKeyValueStore = async (id: string) => {
+      try {
+        return await this.grpc.verify(
+          "masters",
+          "GetGeneralKeyValueStore",
+          { id },
+          "generalKeyValueStore",
+          { returnData: true },
+        );
+      } catch (err) {
+        console.warn(`[enrichHealthContext] Missing generalKeyValueStore for id ${id}. Passing null.`);
+        return null;
+      }
+    };
 
     const [maritalStatusRes, planTypeRes] = await Promise.all([
       contextData?.basicDetails?.maritalStatus
