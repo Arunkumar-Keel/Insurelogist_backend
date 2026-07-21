@@ -157,6 +157,7 @@ export async function resolveBySourceType(
     conditions,
     generationType,
     formula,
+    expression,
     dependsOn,
     url,
     httpMethod = "GET",
@@ -164,6 +165,8 @@ export async function resolveBySourceType(
     reqBody,
     responsePath,
   } = config;
+
+  formula = formula ?? expression;
 
   let resolvedValue: any = null;
 
@@ -527,6 +530,48 @@ export async function resolveBySourceType(
           config,
         );
         return null;
+      }
+      if (formula === "deriveSalutation") {
+        let gender = resolvePath(contextData, "gender") ?? getNestedValue(contextData, "gender");
+        if (!gender && contextData._childItem?.memberDetails) {
+            gender = contextData._childItem.memberDetails.gender;
+        }
+
+        let maritalStatus = resolvePath(contextData, "maritalStatus") ?? getNestedValue(contextData, "maritalStatus");
+        if (!maritalStatus && contextData._childItem?.memberDetails) {
+            maritalStatus = contextData._childItem.memberDetails.maritalStatus;
+        }
+
+        const isMale = gender === '1111a1a1-aaaa-4aaa-9aaa-000000000001';
+        const isMarried = maritalStatus === 'a1b2fr4566r-e5f6-4a71-b8c9-0t5e2f3a4006';
+
+        let baseKvsId = "";
+        if (isMale) {
+          baseKvsId = "4444d4d4-dddd-4ddd-9ddd-000000000004"; // Mr.
+        } else {
+          baseKvsId = isMarried ? "5555e5e5-eeee-4eee-8eee-000000000005" : "6666f6f6-ffff-4fff-7fff-000000000006"; // Mrs. or Ms.
+        }
+        
+        const gInsurerId = resolvePath(contextData, "gInsurerId") ?? getNestedValue(contextData, "gInsurerId") ?? resolvePath(contextData, "quoteRequest.gInsurerId");
+        
+        if (gInsurerId && grpc) {
+          try {
+            const res = await grpc.verify(
+              "motor_insurer",
+              "GetInsurerKeyValueByPolicy",
+              { gInsurerId, baseKvsId },
+              "GetInsurerKeyValueByPolicy",
+              { returnData: true }
+            );
+            resolvedValue = res?.code ?? null;
+          } catch (err) {
+            console.error('[deriveSalutation GRPC failed]', err);
+            resolvedValue = null;
+          }
+        } else {
+            resolvedValue = baseKvsId;
+        }
+        break;
       }
 
       if (formula === "minDOBFromMembers") {
