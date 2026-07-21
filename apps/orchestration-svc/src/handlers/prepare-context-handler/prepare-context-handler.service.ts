@@ -42,11 +42,15 @@ export class PrepareContextHandler {
       const entityId =
         workFlowInPut.entityId ||
         workflowStepInstance.workflowInstance?.entityId;
+
       const instanceKey =
         workFlowInPut.instanceKey ||
-        workFlowInPut.quoteId ||
-        workFlowInPut?.quoteNumber ||
-        workFlowInPut.proposalId;
+        (workFlowInPut.quoteId && workFlowInPut.proposalId
+          ? workFlowInPut.payment_id
+          : workFlowInPut.quoteId ||
+            workFlowInPut?.quoteNumber ||
+            workFlowInPut.proposalId) ||
+        workFlowInPut.payment_id;
 
       if (!entityId) {
         throw new Error("No entityId found to search for previous context");
@@ -75,6 +79,12 @@ export class PrepareContextHandler {
                 }
                 : {}),
             },
+          });
+        }
+
+        if (workflowStepInstance.workflowInstanceId) {
+          orConditions.push({
+            workflowInstanceId: workflowStepInstance.workflowInstanceId,
           });
         }
 
