@@ -297,6 +297,18 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
       ""from"": ""od_red""
     },
     {
+      ""from"": ""vaahanData.mMakeId"",
+      ""to"": ""makeId""
+    },
+    {
+      ""from"": ""vaahanData.mModelId"",
+      ""to"": ""modelId""
+    },
+    {
+      ""from"": ""vaahanData.mVariantId"",
+      ""to"": ""variantId""
+    },
+    {
       ""to"": ""od_rsd"",
       ""from"": ""od_rsd""
     },
@@ -332,16 +344,15 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
       ""to"": ""elec_acc_type_1"",
       ""from"": ""elec_acc_type_1""
     },
- {
+    {
       ""to"": ""prev_exp_date_comp"",
       ""from"": ""prev_exp_date_comp""
     },
-
     {
       ""to"": ""od_prev_policy_no"",
       ""from"": ""od_prev_policy_no""
     },
-{
+    {
       ""to"": ""elec_acc_value_1"",
       ""from"": ""elec_acc_value_1""
     },
@@ -425,11 +436,10 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
       ""to"": ""CKYC_Aadhar_No"",
       ""from"": ""Aadhar_No""
     },
-{
+    {
       ""to"": ""od_prev_insurer_name"",
       ""from"": ""od_prev_insurer_name""
     },
-
     {
       ""to"": ""insurerAddonList"",
       ""from"": ""insurerAddonList""
@@ -500,7 +510,7 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
 b11b11b1-b22b-b33b-b44b-b555b666b777,8d4f0d3a-23d9-4b6e-8d5c-9c7a2b0e6f31,UPDATE_PYMT_RECORD,Update Payment Record,e4b1cc22-7a22-44e2-8f33-0a9b7c301042,1,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-07-15 08:14:00.000""","""2026-07-15 08:14:00.000""",
 5dbe7916-62b4-41cf-831b-6a278c70ca0c,5c9fadd1-5ab3-465e-85c5-6613b781e970,RELIANCE_CKYC,Reliance Ckyc Query,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 105c117b-6ef9-4cc9-8a4c-92985fa963f3,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,CHOLA_PAYMENT,Chola Payment,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
-889d8371-37e2-4c3d-9f75-e2d7e247abf7,59638b80-d35d-4a3e-beea-82981aacff0a,PREP_CHOLA_POLICY_DOWNLOAD_CTX,Prepare Chola Policy DownloadContext,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
+889d8371-37e2-4c3d-9f75-e2d7e247abf7,59638b80-d35d-4a3e-beea-82981aacff0a,PREP_CHOLA_POLICY_DOWNLOAD_CTX,Prepare Chola Policy DownloadContext,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,3,FALSE,FALSE,"{
   ""sources"": [
     {
       ""stepCode"": ""CHOLA_PAYMENT"",
@@ -533,12 +543,12 @@ d7c6952f-0e25-4797-ba9d-cd5570ebd178,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,PREP_C
     },
     {
       ""to"": ""total_amount"",
-      ""from"": ""totalPremium""
+      ""from"": ""premium.totalPremium""
     }
   ],
   ""mandatory"": true
 }",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
-44dc9044-9293-48b1-8f2b-d5e9383bf5c5,59638b80-d35d-4a3e-beea-82981aacff0a,CHOLA_POLICY_DOWNLOAD,Chola Policy Download,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
+44dc9044-9293-48b1-8f2b-d5e9383bf5c5,59638b80-d35d-4a3e-beea-82981aacff0a,CHOLA_POLICY_DOWNLOAD,Chola Policy Download,9a1b2c44-4d11-4b0b-a111-3eab90102021,4,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 5e9aaab8-b0f6-46ed-8368-205f6977c97c,5c9fadd1-5ab3-465e-85c5-6613b781e970,GODIGIT_KYC,Godigit kyc,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 ee121ab2-75e7-4d5f-984d-c41973d9e5f8,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,GODIGIT_PROPOSAL,Godigit PROPOSAL,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 c27989af-6764-4eef-8266-7c61a78b49a0,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,PREP_GODIGIT_PROPOSAL_CTX,Prepare Godigit Proposal Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
@@ -1084,15 +1094,55 @@ a698c12d-ee33-4e57-9879-187f13062418,59638b80-d35d-4a3e-beea-82981aacff0a,GODIGI
 7499ce7f-610e-4db6-a7c3-c0c066162bef,59638b80-d35d-4a3e-beea-82981aacff0a,PREP_GODIGIT_POLICY_DOWNLOAD_CTX,Prepare Godigit Policy Download context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
   ""sources"": [
     {
-      ""stepCode"": ""GODIGIT_PAYMENT"",
+      ""stepCode"": ""GODIGIT_PROPOSAL"",
       ""mandatory"": true,
       ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_PYMT_WF""
-    }  ],
+      ""workflowCode"": ""MTOR_PROPOSAL_WF""
+    }
+  ],
   ""mappings"": [
     {
       ""to"": ""policyId"",
-      ""from"": ""policyId""
-    }  ],
+      ""from"": ""applicationId""
+    }
+  ],
+  ""mandatory"": true
+}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
+d50cdbe4-1a69-45ed-ac7d-478d57d64e76,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,CHOLA_PAYMENT_URL,Prepare Chola billdesk payment Context,a7c1b667-7111-4f78-d387-bghi70804047,2,FALSE,FALSE,"{
+  ""insurerRegistryId"": ""45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f"",
+  ""apiCategoryId"": ""18bce86c-8fe9-4413-ac40-3fb55d7a60a4"",
+  ""dataDirection"": ""response""
+}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
+7b818020-85e0-4fdc-966a-ce191859789a,59638b80-d35d-4a3e-beea-82981aacff0a,PREP_CHOLA_BILLPAYMENT_CTX,Prepare Chola payment Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
+  ""sources"": [
+    {
+      ""stepCode"": ""CHOLA_PROPOSAL"",
+      ""mandatory"": true,
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""MTOR_PROPOSAL_WF""
+    },
+ {
+      ""stepCode"": ""CHOLA_PAYMENT_URL"",
+      ""mandatory"": true,
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""MTOR_PYMT_WF""
+    }
+
+  ],
+  ""mappings"": [
+    {
+      ""to"": ""payment_id"",
+      ""from"": ""paymentId""
+    },
+    {
+      ""to"": ""total_amount"",
+      ""from"": ""premium.totalPremium""
+    },
+{
+      ""to"": ""paymentLink"",
+      ""from"": ""paymentLink""
+    }
+
+  ],
   ""mandatory"": true
 }",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",

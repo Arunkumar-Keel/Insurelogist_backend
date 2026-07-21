@@ -1342,6 +1342,7 @@ export class StatusService {
           stepCode === "VAAHAN_FETCH" ||
           stepCode === "CHOLA_IDV_CALC" ||
           stepCode === "CHOLA_PREMIUM_CALC" ||
+          stepCode === "CHOLA_PAYMENT" ||
           stepCode?.startsWith("PREP")
         ) {
           return false;
@@ -1661,7 +1662,7 @@ export class StatusService {
       const completedStepOutputs = stepInstances
         .filter((si) =>
           terminalStepCodes.has(si.step?.stepCode) &&
-          (si.stepStatus === 'completed' || si.stepStatus === 'failed') && // ✅ include failed
+          (si.stepStatus === 'completed' ) && // ✅ include failed
           (si.outputData != null || si.stepStatus === 'failed')
         )
         .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
