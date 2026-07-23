@@ -47,7 +47,7 @@ export class SchedulerService implements OnModuleInit {
    */
   @Cron("* * * * *", {
     name: "check-scheduled-jobs",
-    timeZone: "UTC",
+    timeZone: "Asia/Kolkata",
   })
   async checkScheduledJobs() {
     try {
