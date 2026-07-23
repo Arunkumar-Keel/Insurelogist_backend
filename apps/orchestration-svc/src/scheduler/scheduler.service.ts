@@ -1,15 +1,15 @@
 // apps/orchestration-svc/src/scheduler/scheduler.service.ts
 
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
-import { ConfigService } from '@nestjs/config';
-import { KeyRotationJob } from './jobs/key-rotation.job';
-import { SessionKeyCleanupJob } from './jobs/session-key-cleanup.job';
-import { ScheduledJobService } from './services/scheduled-job.service';
+import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
+import { Cron } from "@nestjs/schedule";
+import { ConfigService } from "@nestjs/config";
+import { KeyRotationJob } from "./jobs/key-rotation.job";
+import { SessionKeyCleanupJob } from "./jobs/session-key-cleanup.job";
+import { ScheduledJobService } from "./services/scheduled-job.service";
 
 /**
  * SchedulerService (GENERIC - Works for ALL insurers)
- * 
+ *
  * Central scheduler for all orchestration jobs
  * - Loads job configurations from database
  * - Schedules key rotations for ALL insurers (GHI, HDFC, ICICI, etc.)
@@ -27,7 +27,7 @@ export class SchedulerService implements OnModuleInit {
     private readonly sessionKeyCleanupJob: SessionKeyCleanupJob,
     private readonly scheduledJobService: ScheduledJobService,
   ) {
-    this.isProduction = this.configService.get('NODE_ENV') === 'production';
+    this.isProduction = this.configService.get("NODE_ENV") === "production";
   }
 
   async onModuleInit() {
@@ -41,13 +41,13 @@ export class SchedulerService implements OnModuleInit {
 
   /**
    * Check for due jobs every minute
-   * 
+   *
    * This replaces hardcoded cron jobs for each insurer
    * Jobs are stored in database with their own schedule expressions
    */
-  @Cron('* * * * *', {
-    name: 'check-scheduled-jobs',
-    timeZone: 'UTC',
+  @Cron("* * * * *", {
+    name: "check-scheduled-jobs",
+    timeZone: "UTC",
   })
   async checkScheduledJobs() {
     try {
@@ -55,7 +55,7 @@ export class SchedulerService implements OnModuleInit {
       const dueJobs = await this.scheduledJobService.getJobsDueForExecution();
 
       if (dueJobs.length === 0) {
-        this.logger.debug('No jobs due for execution');
+        this.logger.debug("No jobs due for execution");
         return;
       }
 
@@ -66,7 +66,7 @@ export class SchedulerService implements OnModuleInit {
         await this.executeScheduledJob(job);
       }
     } catch (error) {
-      this.logger.error('Error checking scheduled jobs', {
+      this.logger.error("Error checking scheduled jobs", {
         error: error.message,
         stack: error.stack,
       });
@@ -85,12 +85,12 @@ export class SchedulerService implements OnModuleInit {
       });
 
       switch (job.jobType) {
-        case 'key_rotation':
-        case 'current_key_exchange':
-        case 'next_key_exchange': {
-          let type: 'current' | 'next' | 'full' = 'full';
-          if (job.jobType === 'current_key_exchange') type = 'current';
-          else if (job.jobType === 'next_key_exchange') type = 'next';
+        case "key_rotation":
+        case "current_key_exchange":
+        case "next_key_exchange": {
+          let type: "current" | "next" | "full" = "full";
+          if (job.jobType === "current_key_exchange") type = "current";
+          else if (job.jobType === "next_key_exchange") type = "next";
 
           await this.keyRotationJob.execute(
             job.targetAuthConfigId,
@@ -100,7 +100,7 @@ export class SchedulerService implements OnModuleInit {
           break;
         }
 
-        case 'session_key_cleanup': {
+        case "session_key_cleanup": {
           const retentionHours = job.jobConfig?.retentionHours || 24;
           await this.sessionKeyCleanupJob.execute(job.id, retentionHours);
           break;
@@ -120,9 +120,11 @@ export class SchedulerService implements OnModuleInit {
 
       // Update job status to failed
       await this.scheduledJobService.updateJobStatus(job.id, {
-        lastRunStatus: 'failed',
+        lastRunStatus: "failed",
         lastErrorMessage: error.message,
-        nextRunAt: this.scheduledJobService.calculateNextRun(job.scheduleExpression),
+        nextRunAt: this.scheduledJobService.calculateNextRun(
+          job.scheduleExpression,
+        ),
       });
     }
   }
@@ -136,51 +138,56 @@ export class SchedulerService implements OnModuleInit {
    */
   private async initializeScheduledJobs() {
     try {
-      const ghiAuthConfigId = this.configService.get('GHI_AUTH_CONFIG_ID');
+      const ghiAuthConfigId = this.configService.get("GHI_AUTH_CONFIG_ID");
 
       if (ghiAuthConfigId) {
-        this.logger.log('Initializing GHI key rotation jobs from environment');
+        this.logger.log("Initializing GHI key rotation jobs from environment");
 
         // Deactivate the old single key rotation job if it exists to prevent conflicts
-        const oldJob = await this.scheduledJobService.findJobByName('GHI Daily Key Rotation');
+        const oldJob = await this.scheduledJobService.findJobByName(
+          "GHI Daily Key Rotation",
+        );
         if (oldJob && oldJob.isActive) {
-          this.logger.log('Deactivating old single GHI Daily Key Rotation job to avoid conflict with split jobs');
+          this.logger.log(
+            "Deactivating old single GHI Daily Key Rotation job to avoid conflict with split jobs",
+          );
           await this.scheduledJobService.disableJob(oldJob.id);
         }
 
-        // 1. Current Key Exchange (5:05 AM / 12:05 AM)
+        // 1. Current Key Exchange (12:05 AM IST Prod / 05:05 AM IST Non-Prod)
         await this.scheduledJobService.createOrUpdateJob({
-          jobName: 'GHI Current Key Exchange',
-          jobType: 'current_key_exchange',
-          scheduleExpression: this.isProduction ? '5 0 * * *' : '5 5 * * *',
+          jobName: "GHI Current Key Exchange",
+          jobType: "current_key_exchange",
+          scheduleExpression: this.isProduction ? "5 0 * * *" : "5 5 * * *",
           targetAuthConfigId: ghiAuthConfigId,
-          jobConfig: { insurerName: 'GHI', timezone: 'UTC' },
+          jobConfig: { insurerName: "GHI", timezone: "Asia/Kolkata" },
           maxRetries: 3,
         });
 
-        // 2. Next Key Exchange (6:05 AM / 1:05 AM)
+        // 2. Next Key Exchange (12:05 AM IST Prod / 06:05 AM IST Non-Prod)
+        // Note: Running next key exchange 1 min later in prod to avoid overlap
         await this.scheduledJobService.createOrUpdateJob({
-          jobName: 'GHI Next Key Exchange',
-          jobType: 'next_key_exchange',
-          scheduleExpression: this.isProduction ? '5 1 * * *' : '5 6 * * *',
+          jobName: "GHI Next Key Exchange",
+          jobType: "next_key_exchange",
+          scheduleExpression: this.isProduction ? "6 0 * * *" : "5 6 * * *",
           targetAuthConfigId: ghiAuthConfigId,
-          jobConfig: { insurerName: 'GHI', timezone: 'UTC' },
+          jobConfig: { insurerName: "GHI", timezone: "Asia/Kolkata" },
           maxRetries: 3,
         });
 
-        this.logger.log('GHI key rotation jobs initialized');
+        this.logger.log("GHI key rotation jobs initialized");
       }
 
       // 3. Session Key Cleanup (Midnight Daily)
       await this.scheduledJobService.createOrUpdateJob({
-        jobName: 'Database Session Key Cleanup',
-        jobType: 'session_key_cleanup',
-        scheduleExpression: '0 0 * * *', // Daily at 00:00 (Midnight)
+        jobName: "Database Session Key Cleanup",
+        jobType: "session_key_cleanup",
+        scheduleExpression: "0 0 * * *", // Daily at 00:00 (Midnight)
         jobConfig: { retentionHours: 24 },
         maxRetries: 1,
       });
 
-      this.logger.log('Scheduled jobs initialization complete');
+      this.logger.log("Scheduled jobs initialization complete");
 
       // TODO: Load additional jobs from database
       // This allows adding new insurers without code changes:
@@ -207,9 +214,9 @@ export class SchedulerService implements OnModuleInit {
       //   }
       // }
 
-      this.logger.log('Scheduled jobs initialization complete');
+      this.logger.log("Scheduled jobs initialization complete");
     } catch (error) {
-      this.logger.error('Failed to initialize scheduled jobs', {
+      this.logger.error("Failed to initialize scheduled jobs", {
         error: error.message,
         stack: error.stack,
       });
@@ -222,17 +229,15 @@ export class SchedulerService implements OnModuleInit {
 
   /**
    * Manually trigger key rotation for ANY insurer
-   * 
+   *
    * @param authConfigId - UUID from api_authentication_configs table
    */
-  async triggerKeyRotationManually(
-    authConfigId: string,
-  ): Promise<{
+  async triggerKeyRotationManually(authConfigId: string): Promise<{
     success: boolean;
     message: string;
     result?: any;
   }> {
-    this.logger.log('🔧 Manual key rotation triggered', { authConfigId });
+    this.logger.log("🔧 Manual key rotation triggered", { authConfigId });
 
     try {
       const result = await this.keyRotationJob.execute(authConfigId);
@@ -245,7 +250,7 @@ export class SchedulerService implements OnModuleInit {
         result,
       };
     } catch (error) {
-      this.logger.error('Manual key rotation failed', {
+      this.logger.error("Manual key rotation failed", {
         authConfigId,
         error: error.message,
         stack: error.stack,
@@ -276,7 +281,7 @@ export class SchedulerService implements OnModuleInit {
 
       const jobsSummary = activeJobs.map((job) => ({
         jobName: job.jobName,
-        lastStatus: job.lastRunStatus || 'never-run',
+        lastStatus: job.lastRunStatus || "never-run",
         nextRun: job.nextRunAt,
       }));
 
@@ -293,7 +298,7 @@ export class SchedulerService implements OnModuleInit {
         jobsSummary,
       };
     } catch (error) {
-      this.logger.error('Failed to get scheduler health status', {
+      this.logger.error("Failed to get scheduler health status", {
         error: error.message,
       });
 
@@ -308,5 +313,4 @@ export class SchedulerService implements OnModuleInit {
   // ────────────────────────────────────────────────────────────────────────
   // HELPERS
   // ────────────────────────────────────────────────────────────────────────
-
 }
