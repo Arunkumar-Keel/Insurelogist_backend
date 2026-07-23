@@ -1685,11 +1685,18 @@ export async function resolveBySourceType(
           resolvePath(contextData, config.arrayPath) ??
           getNestedValue(contextData, config.arrayPath);
 
-        if (!Array.isArray(arr)) {
-          const altPath = config.arrayPath.replace("GetQuoteResult.", "insurerResponse.");
-          arr = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
-        }
-
+        // if (!Array.isArray(arr)) {
+        //   const altPath = config.arrayPath.replace("GetQuoteResult.", "insurerResponse.");
+        //   arr = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
+        // }
+if (!Array.isArray(arr)) {
+  const candidatePrefixes = ['insurerResponse.', 'quoteResponse.', 'GetQuoteResult.', ''];
+  for (const prefix of candidatePrefixes) {
+    const altPath = `${prefix}${config.arrayPath}`;
+    arr = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
+    if (Array.isArray(arr)) break;
+  }
+}
         if (!Array.isArray(arr)) {
           console.warn(`[ARRAY_FILTER] No array found at ${config.arrayPath}`);
           resolvedValue = null;

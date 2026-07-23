@@ -1433,13 +1433,16 @@ export class TransformService {
       ...internalData,
     };
     // ── Step 5: PRESERVE FIELDS — fresh DB always wins for these ──────────
-    const PRESERVE_FIELDS = ["coverages", "addons", "discounts"];
-    for (const field of PRESERVE_FIELDS) {
-      const dbVal = dbContext[field];
-      if (Array.isArray(dbVal) && dbVal.length > 0) {
-        contextData[field] = dbVal;
-      }
-    }
+   const PRESERVE_FIELDS = ["coverages", "addons", "discounts"];
+for (const field of PRESERVE_FIELDS) {
+  const dbVal = dbContext[field];
+  if (Array.isArray(dbVal) && dbVal.length > 0) {
+    contextData[field] = dbVal;
+  } else if (!Array.isArray(contextData[field])) {
+    // never let a non-array value survive into contextData
+    contextData[field] = [];
+  }
+}
 
     // Flatten workFlowInPut fields so paths like "proposer.mobileNumber"
     // are directly resolvable without the "workFlowInPut." prefix.
