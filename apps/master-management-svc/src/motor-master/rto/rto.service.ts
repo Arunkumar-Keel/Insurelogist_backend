@@ -314,13 +314,14 @@ export class RtoService {
         }
       );
       if (!rto) {
-        this.logger.warn({ action: 'GET_RTO_NOT_FOUND', code });
-        return ResponseFactory.notFound(ResponseMessages.MOTOR_RTO.NOT_FOUND);
+        this.logger.warn({ action: 'GET_RTO_BY_CODE_NOT_FOUND', code });
+        return null;
       }
 
       const result = this.rtoResponse(rto);
       this.logger.info({ action: 'GET_RTO_SUCCESS', code });
      return result
+
     } catch (error) {
       this.logger.error(
         { action: 'VIEW_ERRoR', error: error.message },

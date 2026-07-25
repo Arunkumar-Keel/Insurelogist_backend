@@ -3,12 +3,39 @@ import { NestFactory } from '@nestjs/core';
 import { SeedModule } from './seeder/seed.module';
 import { MasterSeederService } from './seeder/seeder.service';
 import { readFileWithoutExt } from '@app/shared/database/seeders/read-file.util';
+import { PrismaClient } from '@prisma/client-master';
 import * as path from 'path';
 import * as fs from 'fs';
+
+/**
+ * Ensures the pg_trgm extension exists in the current database.
+ * Runs CREATE EXTENSION IF NOT EXISTS so it is safe to call on every seed/migrate.
+ * Logs the current state via pg_extension for visibility.
+ */
+async function ensurePgTrgmExtension(prisma: PrismaClient): Promise<void> {
+  // Check if extension already exists
+  const existing = await prisma.$queryRaw<{ extname: string }[]>`
+    SELECT extname FROM pg_extension WHERE extname = 'pg_trgm'
+  `;
+
+  if (existing.length > 0) {
+    console.log('✔  pg_trgm extension already exists — skipping creation.');
+  } else {
+    console.log('⚙  pg_trgm extension not found — creating...');
+    await prisma.$executeRaw`CREATE EXTENSION IF NOT EXISTS pg_trgm`;
+    console.log('✔  pg_trgm extension created successfully.');
+  }
+}
 
 async function main() {
   const app = await NestFactory.createApplicationContext(SeedModule);
   const seeder = app.get(MasterSeederService);
+
+  // Run extension check before seeding
+  const prisma = new PrismaClient();
+  await prisma.$connect();
+  await ensurePgTrgmExtension(prisma);
+  await prisma.$disconnect();
 
   const modules = [
     'generalCountry', 'generalState', 'generalDistrict', 'generalCity',
