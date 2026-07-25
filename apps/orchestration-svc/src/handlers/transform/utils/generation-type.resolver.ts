@@ -175,15 +175,14 @@ export async function resolveBySourceType(
     /* =========================
        USER INPUT
     ========================== */
-    case "USER_INPUT":
-      if (config.sourcePath) {
-        resolvedValue = resolvePath(contextData, config.sourcePath)
-          ?? getNestedValue(contextData, config.sourcePath);
-      } else {
-        resolvedValue = inputValue;
-      }
-      break;
-
+  case "USER_INPUT":
+  if (config.sourcePath) {
+    resolvedValue = resolvePath(contextData, config.sourcePath)
+      ?? getNestedValue(contextData, config.sourcePath);
+  } else {
+    resolvedValue = inputValue;
+  }
+  break;
 
     /* =========================
        CONTEXT
@@ -1685,11 +1684,18 @@ export async function resolveBySourceType(
           resolvePath(contextData, config.arrayPath) ??
           getNestedValue(contextData, config.arrayPath);
 
-        if (!Array.isArray(arr)) {
-          const altPath = config.arrayPath.replace("GetQuoteResult.", "insurerResponse.");
-          arr = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
-        }
-
+        // if (!Array.isArray(arr)) {
+        //   const altPath = config.arrayPath.replace("GetQuoteResult.", "insurerResponse.");
+        //   arr = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
+        // }
+if (!Array.isArray(arr)) {
+  const candidatePrefixes = ['insurerResponse.', 'quoteResponse.', 'GetQuoteResult.', ''];
+  for (const prefix of candidatePrefixes) {
+    const altPath = `${prefix}${config.arrayPath}`;
+    arr = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
+    if (Array.isArray(arr)) break;
+  }
+}
         if (!Array.isArray(arr)) {
           console.warn(`[ARRAY_FILTER] No array found at ${config.arrayPath}`);
           resolvedValue = null;
@@ -1940,36 +1946,73 @@ function resolveConditionalLogic(
 /* =========================
    EXCEL SERIAL DATE
 ========================== */
+// function toExcelSerial(value: any): number | null | string {
+//   if (!value) return "";
+//   let date: Date;
+
+//   if (value instanceof Date) {
+//     date = value;
+//   } else if (typeof value === "string") {
+//     const parts = value.split("/");
+//     if (parts.length === 3 && parts[2].length === 4) {
+//       date = new Date(
+//         parseInt(parts[2]),
+//         parseInt(parts[1]) - 1,
+//         parseInt(parts[0]),
+//       );
+//     } else {
+//       date = new Date(value);
+//     }
+//   } else {
+//     return null;
+//   }
+
+//   if (isNaN(date.getTime())) return null;
+
+//   const excelEpoch = new Date(1899, 11, 30);
+//   const msPerDay = 24 * 60 * 60 * 1000;
+//   const serial = Math.round((date.getTime() - excelEpoch.getTime()) / msPerDay);
+
+//   return serial;
+// }
 function toExcelSerial(value: any): number | null | string {
   if (!value) return "";
-  let date: Date;
+
+  let year: number, month: number, day: number;
 
   if (value instanceof Date) {
-    date = value;
+    year = value.getFullYear();
+    month = value.getMonth();
+    day = value.getDate();
   } else if (typeof value === "string") {
     const parts = value.split("/");
     if (parts.length === 3 && parts[2].length === 4) {
-      date = new Date(
-        parseInt(parts[2]),
-        parseInt(parts[1]) - 1,
-        parseInt(parts[0]),
-      );
+      // DD/MM/YYYY
+      day = parseInt(parts[0], 10);
+      month = parseInt(parts[1], 10) - 1;
+      year = parseInt(parts[2], 10);
     } else {
-      date = new Date(value);
+      // Fall back to native parsing (handles ISO YYYY-MM-DD, etc.)
+      const d = new Date(value);
+      if (isNaN(d.getTime())) return null;
+      // Date-only ISO strings parse as UTC — read back with UTC getters
+      // so we don't silently pick up a local-timezone shift.
+      year = d.getUTCFullYear();
+      month = d.getUTCMonth();
+      day = d.getUTCDate();
     }
   } else {
     return null;
   }
 
-  if (isNaN(date.getTime())) return null;
+  const serialDate = Date.UTC(year, month, day);
+  if (isNaN(serialDate)) return null;
 
-  const excelEpoch = new Date(1899, 11, 30);
+  const excelEpoch = Date.UTC(1899, 11, 30); // Excel's day 0
   const msPerDay = 24 * 60 * 60 * 1000;
-  const serial = Math.round((date.getTime() - excelEpoch.getTime()) / msPerDay);
 
-  return serial;
+  return Math.round((serialDate - excelEpoch) / msPerDay);
 }
-
 /* =========================
    TRANSFORM FUNCTION
 ========================== */
