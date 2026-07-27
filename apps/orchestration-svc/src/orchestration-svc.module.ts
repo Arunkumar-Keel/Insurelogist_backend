@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ApiCallHandlerModule } from './handlers/api-call-handler/api-call-handler.module';
 import { AppConfigModule } from '@app/config';
 import { workFlowDictionaryModule } from './workFlow-Dictionary/workFlow-dictionary.module';
@@ -22,6 +23,7 @@ import { SchedulerModule } from './scheduler/scheduler.module';
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     ApiCallHandlerModule,
     AppConfigModule,
     workFlowDictionaryModule,

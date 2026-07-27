@@ -1,17 +1,17 @@
 // apps/orchestration-svc/src/scheduler/services/scheduled-job.service.ts
 
-import { Injectable, Logger } from '@nestjs/common';
-import { ResponseFactory } from '@app/shared';
-import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { Injectable, Logger } from "@nestjs/common";
+import { ResponseFactory } from "@app/shared";
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 
 /**
  * ScheduledJobService
- * 
+ *
  * Manages scheduled_jobs table
  * - Create/update job records
  * - Track job execution status
  * - Handle retry logic
- * 
+ *
  * Uses your RepositoryService (Prisma) pattern
  */
 @Injectable()
@@ -34,25 +34,37 @@ export class ScheduledJobService {
   }): Promise<any> {
     try {
       // Check if job already exists
-      const existing: any = await this.repo.findFirst('scheduledJob', {
+      const existing: any = await this.repo.findFirst("scheduledJob", {
         jobName: params.jobName,
         jobType: params.jobType,
         isDeleted: false,
       });
 
       if (existing) {
-        // Update existing job
-        return await this.repo.update('scheduledJob', { id: existing.id }, {
+        const updateData: any = {
           scheduleExpression: params.scheduleExpression,
           targetAuthConfigId: params.targetAuthConfigId,
           targetApiRegistryId: params.targetApiRegistryId,
           jobConfig: params.jobConfig,
           maxRetries: params.maxRetries || 3,
-          nextRunAt: this.calculateNextRun(params.scheduleExpression),
-        });
+        };
+
+        // Only update nextRunAt if the schedule expression changed
+        if (existing.scheduleExpression !== params.scheduleExpression) {
+          updateData.nextRunAt = this.calculateNextRun(
+            params.scheduleExpression,
+          );
+        }
+
+        // Update existing job
+        return await this.repo.update(
+          "scheduledJob",
+          { id: existing.id },
+          updateData,
+        );
       } else {
         // Create new job
-        return await this.repo.create('scheduledJob', {
+        return await this.repo.create("scheduledJob", {
           jobName: params.jobName,
           jobType: params.jobType,
           scheduleExpression: params.scheduleExpression,
@@ -68,7 +80,7 @@ export class ScheduledJobService {
         });
       }
     } catch (error) {
-      this.logger.error('Failed to create/update scheduled job', {
+      this.logger.error("Failed to create/update scheduled job", {
         jobName: params.jobName,
         error: error.message,
       });
@@ -84,9 +96,11 @@ export class ScheduledJobService {
    */
   async findJobById(jobId: string): Promise<any> {
     try {
-      return await this.repo.findUnique('scheduledJob', { where: { id: jobId } });
+      return await this.repo.findUnique("scheduledJob", {
+        where: { id: jobId },
+      });
     } catch (error) {
-      this.logger.error('Failed to find scheduled job', {
+      this.logger.error("Failed to find scheduled job", {
         jobId,
         error: error.message,
       });
@@ -99,13 +113,13 @@ export class ScheduledJobService {
    */
   async findJobByType(jobType: string): Promise<any> {
     try {
-      return await this.repo.findFirst('scheduledJob', {
+      return await this.repo.findFirst("scheduledJob", {
         jobType,
         isActive: true,
         isDeleted: false,
       });
     } catch (error) {
-      this.logger.error('Failed to find scheduled job', {
+      this.logger.error("Failed to find scheduled job", {
         jobType,
         error: error.message,
       });
@@ -118,13 +132,13 @@ export class ScheduledJobService {
    */
   async findJobByName(jobName: string): Promise<any> {
     try {
-      return await this.repo.findFirst('scheduledJob', {
+      return await this.repo.findFirst("scheduledJob", {
         jobName,
         isActive: true,
         isDeleted: false,
       });
     } catch (error) {
-      this.logger.error('Failed to find scheduled job', {
+      this.logger.error("Failed to find scheduled job", {
         jobName,
         error: error.message,
       });
@@ -138,7 +152,7 @@ export class ScheduledJobService {
   async updateJobStatus(
     jobId: string,
     status: {
-      lastRunStatus?: 'success' | 'failed' | 'running' | 'skipped';
+      lastRunStatus?: "success" | "failed" | "running" | "skipped";
       lastRunAt?: Date;
       lastRunDurationMs?: number;
       lastErrorMessage?: string | null;
@@ -147,14 +161,14 @@ export class ScheduledJobService {
     },
   ): Promise<void> {
     try {
-      await this.repo.update('scheduledJob', { id: jobId }, status);
+      await this.repo.update("scheduledJob", { id: jobId }, status);
 
-      this.logger.debug('Job status updated', {
+      this.logger.debug("Job status updated", {
         jobId,
         status: status.lastRunStatus,
       });
     } catch (error) {
-      this.logger.error('Failed to update job status', {
+      this.logger.error("Failed to update job status", {
         jobId,
         error: error.message,
       });
@@ -167,14 +181,14 @@ export class ScheduledJobService {
    */
   async getActiveJobs(): Promise<any[]> {
     try {
-      return await this.repo.findAll('scheduledJob', {
+      return await this.repo.findAll("scheduledJob", {
         where: {
           isActive: true,
           isDeleted: false,
         },
       });
     } catch (error) {
-      this.logger.error('Failed to get active jobs', {
+      this.logger.error("Failed to get active jobs", {
         error: error.message,
       });
       return [];
@@ -188,7 +202,7 @@ export class ScheduledJobService {
     try {
       const now = new Date();
 
-      return await this.repo.findAll('scheduledJob', {
+      return await this.repo.findAll("scheduledJob", {
         where: {
           isActive: true,
           isDeleted: false,
@@ -196,7 +210,7 @@ export class ScheduledJobService {
         },
       });
     } catch (error) {
-      this.logger.error('Failed to get jobs due for execution', {
+      this.logger.error("Failed to get jobs due for execution", {
         error: error.message,
       });
       return [];
@@ -219,7 +233,9 @@ export class ScheduledJobService {
     }>;
   }> {
     try {
-      const job: any = await this.repo.findUnique('scheduledJob', { where: { id: jobId } });
+      const job: any = await this.repo.findUnique("scheduledJob", {
+        where: { id: jobId },
+      });
 
       if (!job) {
         throw ResponseFactory.notFound(`Scheduled job not found: ${jobId}`);
@@ -240,11 +256,11 @@ export class ScheduledJobService {
         ].filter((e) => e.runAt), // Filter out if no run yet
       };
     } catch (error) {
-      if (error.name === 'RpcException') {
+      if (error.name === "RpcException") {
         throw error;
       }
 
-      this.logger.error('Failed to get job history', {
+      this.logger.error("Failed to get job history", {
         jobId,
         error: error.message,
       });
@@ -260,13 +276,17 @@ export class ScheduledJobService {
    */
   async disableJob(jobId: string): Promise<void> {
     try {
-      await this.repo.update('scheduledJob', { id: jobId }, {
-        isActive: false,
-      });
+      await this.repo.update(
+        "scheduledJob",
+        { id: jobId },
+        {
+          isActive: false,
+        },
+      );
 
-      this.logger.log('Job disabled', { jobId });
+      this.logger.log("Job disabled", { jobId });
     } catch (error) {
-      this.logger.error('Failed to disable job', {
+      this.logger.error("Failed to disable job", {
         jobId,
         error: error.message,
       });
@@ -282,13 +302,17 @@ export class ScheduledJobService {
    */
   async enableJob(jobId: string): Promise<void> {
     try {
-      await this.repo.update('scheduledJob', { id: jobId }, {
-        isActive: true,
-      });
+      await this.repo.update(
+        "scheduledJob",
+        { id: jobId },
+        {
+          isActive: true,
+        },
+      );
 
-      this.logger.log('Job enabled', { jobId });
+      this.logger.log("Job enabled", { jobId });
     } catch (error) {
-      this.logger.error('Failed to enable job', {
+      this.logger.error("Failed to enable job", {
         jobId,
         error: error.message,
       });
@@ -304,15 +328,19 @@ export class ScheduledJobService {
    */
   async deleteJob(jobId: string): Promise<void> {
     try {
-      await this.repo.update('scheduledJob', { id: jobId }, {
-        isActive: false,
-        isDeleted: true,
-        deletedAt: new Date(),
-      });
+      await this.repo.update(
+        "scheduledJob",
+        { id: jobId },
+        {
+          isActive: false,
+          isDeleted: true,
+          deletedAt: new Date(),
+        },
+      );
 
-      this.logger.log('Job deleted', { jobId });
+      this.logger.log("Job deleted", { jobId });
     } catch (error) {
-      this.logger.error('Failed to delete job', {
+      this.logger.error("Failed to delete job", {
         jobId,
         error: error.message,
       });
@@ -336,7 +364,7 @@ export class ScheduledJobService {
     const nextRun = new Date(now);
 
     // Parse cron expression (assuming format: "minute hour * * *")
-    const parts = cronExpression.split(' ');
+    const parts = cronExpression.split(" ");
     if (parts.length < 5) {
       // Invalid cron, default to tomorrow at same time
       nextRun.setDate(nextRun.getDate() + 1);
@@ -344,10 +372,18 @@ export class ScheduledJobService {
     }
 
     const [minute, hour] = parts;
+    const hourNum = parseInt(hour, 10);
+    const minuteNum = parseInt(minute, 10);
 
-    // Set next run to tomorrow at specified time
-    nextRun.setDate(nextRun.getDate() + 1);
-    nextRun.setUTCHours(parseInt(hour, 10), parseInt(minute, 10), 0, 0);
+    // Set to specified time today
+    // We treat the hour/minute as Indian Standard Time (IST) 
+    // IST is UTC+5:30, so we subtract 5 hours and 30 minutes to convert to UTC
+    nextRun.setUTCHours(hourNum - 5, minuteNum - 30, 0, 0);
+
+    // If the time has already passed today, schedule for tomorrow
+    if (nextRun.getTime() <= now.getTime()) {
+      nextRun.setDate(nextRun.getDate() + 1);
+    }
 
     return nextRun;
   }
