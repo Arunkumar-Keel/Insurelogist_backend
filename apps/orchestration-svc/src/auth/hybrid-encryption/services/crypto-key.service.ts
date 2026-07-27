@@ -205,6 +205,46 @@ export class CryptoKeyService {
    *
    * Call AFTER a successful key exchange with insurer.
    */
+  /**
+   * Checks if GHI's current key is older than 24 hours.
+   * If yes, and a next key exists, shifts next -> current to align with GHI's daily key cycle.
+   */
+  async autoAlignOutdatedKeys(authConfigId: string): Promise<void> {
+    try {
+      const currentKey = await this.getKey(authConfigId, 'provider', 'current', 'rsa_public');
+      if (!currentKey) {
+        this.logger.warn(`No current public key found for insurer ${authConfigId} during auto-alignment check.`);
+        return;
+      }
+
+      const keyAgeHours = (Date.now() - new Date((currentKey as any).createdAt).getTime()) / (1000 * 60 * 60);
+      
+      // GHI changes keys daily, so if our current key is older than 24 hours, we may need to catch up.
+      if (keyAgeHours > 24) {
+        this.logger.warn(
+          `GHI current key for ${authConfigId} is outdated (${keyAgeHours.toFixed(1)} hours old). Checking for 'next' keys to auto-align.`,
+        );
+
+        // Check if GHI has a next key in our DB to promote
+        const ghiNextKey = await this.getKey(authConfigId, 'provider', 'next', 'rsa_public');
+        
+        if (ghiNextKey) {
+          this.logger.log(`Auto-aligning outdated GHI keys: shifting roles next -> current`);
+          // Rotate self (Evergod) and provider (GHI) keys to shift next to current
+          await this.rotateKeys(authConfigId, 'self');
+          await this.rotateKeys(authConfigId, 'provider');
+        } else {
+          this.logger.warn(`No 'next' keys found to promote for ${authConfigId}. Unable to auto-align.`);
+        }
+      }
+    } catch (error) {
+      this.logger.error('Failed to auto-align outdated keys', {
+        authConfigId,
+        error: error.message,
+      });
+    }
+  }
+
   async rotateKeys(authConfigId: string, keyOwner: KeyOwner): Promise<void> {
     this.logger.log(
       `Starting key rotation — authConfigId=${authConfigId}, keyOwner=${keyOwner}`,
