@@ -54,13 +54,14 @@ export class KeyRotationJob {
     let retryCount = 0;
     let lastError: string = 'Unknown error';
     let insurerName: string = 'Unknown';
+    const maxRetries = job ? (job.maxRetries ?? 2) : 1;
 
-    for (let attempt = 0; attempt < this.maxRetries; attempt++) {
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
       retryCount = attempt;
 
       try {
         this.logger.log(
-          `Executing ${type} key rotation (attempt ${attempt + 1}/${this.maxRetries})`,
+          `Executing ${type} key rotation (attempt ${attempt + 1}/${maxRetries})`,
           { authConfigId, type },
         );
 
@@ -97,14 +98,14 @@ export class KeyRotationJob {
           return { success: true, insurerName, duration };
         } else {
           lastError = result.error || 'Failed';
-          if (attempt < this.maxRetries - 1) {
+          if (attempt < maxRetries - 1) {
             await this.sleep(this.calculateBackoff(attempt));
             continue;
           }
         }
       } catch (error) {
         lastError = error.message;
-        if (attempt < this.maxRetries - 1) {
+        if (attempt < maxRetries - 1) {
           await this.sleep(this.calculateBackoff(attempt));
           continue;
         }
@@ -120,7 +121,7 @@ export class KeyRotationJob {
         lastErrorMessage: lastError,
         nextRunAt: this.scheduledJobService.calculateNextRun(job.scheduleExpression),
       });
-      await this.sendFailureAlert(job, lastError, insurerName);
+      await this.sendFailureAlert(job, lastError, insurerName, maxRetries);
     }
 
     return { success: false, error: lastError, insurerName };
@@ -159,6 +160,7 @@ export class KeyRotationJob {
     job: any,
     errorMessage: string,
     insurerName: string,
+    maxRetries: number,
   ): Promise<void> {
     const notificationChannels =
       job.jobConfig?.notificationChannels || ['email'];
@@ -168,7 +170,7 @@ export class KeyRotationJob {
       jobName: job.jobName,
       insurerName,
       error: errorMessage,
-      retryCount: this.maxRetries,
+      retryCount: maxRetries,
       lastRunAt: job.lastRunAt,
       environment: this.configService.get('NODE_ENV'),
     });
