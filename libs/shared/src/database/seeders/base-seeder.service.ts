@@ -339,26 +339,35 @@ export abstract class BaseSeederService {
   async genericInsert(table: string, row: any): Promise<boolean> {
     const data = this.normalizeRow(row);
 
-    const where: any = { isDeleted: false };
-
-    if (data.id) {
-      where.id = data.id;
-    }
-
-    const existing =
-      Object.keys(where).length > 1
-        ? await this.repo.findFirst(table, where)
-        : null;
-
-    if (existing) {
-      return false;
-    }
-
-    // defaults
+    // Apply defaults
     data.isActive ??= true;
     data.isDeleted ??= false;
-    data.createdBy ??= "system";
+    data.createdBy ??= 'system';
 
+    // If the row has an explicit id, use upsert so that re-seeding after a
+    // reset updates existing records (e.g. workflowStepId changes) instead of
+    // silently skipping them.
+    if (data.id) {
+      const { id, ...updateData } = data;
+
+      // Remove auto-managed fields from the update payload to avoid conflicts
+      delete updateData.createdAt;
+      delete updateData.createdBy;
+
+      const existing = await this.repo.findFirst(table, { id, isDeleted: false });
+
+      if (existing) {
+        // Record exists → update it with the latest CSV values
+        await this.repo.update(table, { id }, updateData);
+        return false; // counted as "updated" (skipped in old terminology)
+      }
+
+      // Record does not exist → create it
+      await this.repo.create(table, data);
+      return true;
+    }
+
+    // No id provided → always insert
     await this.repo.create(table, data);
     return true;
   }
