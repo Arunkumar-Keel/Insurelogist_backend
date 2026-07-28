@@ -613,9 +613,6 @@ export class HybridAuthService {
       `🔄 Starting current key exchange for: ${authConfig.insurerName}`,
     );
 
-    // Auto-align keys if they are outdated before initiating the exchange
-    await this.cryptoKeyService.autoAlignOutdatedKeys(authConfigId);
-
     // Generate fresh key pair B
     const keyPairB = await this.cryptoKeyService.generateRsaKeyPair();
     const now = new Date();
