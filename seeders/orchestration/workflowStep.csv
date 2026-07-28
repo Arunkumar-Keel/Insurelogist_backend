@@ -534,6 +534,17 @@ d7c6952f-0e25-4797-ba9d-cd5570ebd178,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,PREP_C
       ""mandatory"": true,
       ""sourceType"": ""output"",
       ""workflowCode"": ""MTOR_PROPOSAL_WF""
+    },
+    {
+      ""stepCode"": ""CHOLA_QUOTE_API_CALL"",
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""MTOR_QUOTE_WF""
+    },
+    {
+      ""stepCode"": ""CHOLA_CKYC_VERIFY"",
+      ""mandatory"": true,
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""MTOR_KYC_WF""
     }
   ],
   ""mappings"": [
@@ -544,6 +555,14 @@ d7c6952f-0e25-4797-ba9d-cd5570ebd178,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,PREP_C
     {
       ""to"": ""total_amount"",
       ""from"": ""premium.totalPremium""
+    },
+    {
+      ""to"": ""quoteNumber"",
+      ""from"": ""quoteNumber""
+    },
+    {
+      ""to"": ""Transaction_ID"",
+      ""from"": ""Transaction_ID""
     }
   ],
   ""mandatory"": true

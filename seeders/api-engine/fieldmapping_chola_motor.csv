@@ -5294,8 +5294,29 @@ b1d3349b-34bf-492b-b77b-1b36f5141b91,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,18bce
   ""value"": """"
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 121326cb-732c-42de-b84a-13246f45691a,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,ErrorMessage,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
-  ""sourcePath"": ""Message"",
-  ""sourceType"": ""USER_INPUT""
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""CONTAINS"",
+      ""field"": ""Message"",
+      ""equals"": ""IDV"",
+      ""then"": """"
+    },
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""Message"",
+      ""equals"": ""Success"",
+      ""then"": """"
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": {
+        ""sourceType"": ""USER_INPUT"",
+        ""sourcePath"": ""Message"",
+        ""default"": """"
+      }
+    }
+  ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 26040985-ecbe-402d-9359-5e64173a59b3,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,18bce86c-8fe9-4413-ac40-3fb55d7a60a4,Transaction_ID,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 1a4587a6-e276-439c-8863-4dd363ce44bb,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,18bce86c-8fe9-4413-ac40-3fb55d7a60a4,quote/proposalId,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
@@ -5583,4 +5604,8 @@ b1d3349b-34bf-492b-b77b-1b36f5141b91,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,18bce
   ""transformFn"": {
     ""type"": ""excel_date""
   }
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+89790069-6395-495a-bcd6-521e24fa4b9c,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,18bce86c-8fe9-4413-ac40-3fb55d7a60a4,premium,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourcePath"": ""total_amount"",
+  ""sourceType"": ""USER_INPUT""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
