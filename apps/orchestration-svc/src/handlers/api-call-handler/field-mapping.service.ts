@@ -167,6 +167,11 @@ export class FieldMappingService {
         throw new Error("Transform service returned invalid output");
       }
 
+      // If the transform service returned a SafeError, throw it so the step is marked as failed
+      if ("stage" in output && "message" in output) {
+        throw new Error(String((output as any).message));
+      }
+
       this.logger.debug(`${config.dataDirection} transformation completed`, {
         inputKeys: Object.keys(data),
         outputKeys: Object.keys(output),

@@ -1081,12 +1081,18 @@ c27989af-6764-4eef-8266-7c61a78b49a0,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,PREP_G
       ""mandatory"": true,
       ""sourceType"": ""output"",
       ""workflowCode"": ""MTOR_PROPOSAL_WF""
-    }  ],
+    }
+  ],
   ""mappings"": [
     {
       ""to"": ""applicationId"",
       ""from"": ""applicationId""
-    }  ],
+    },
+    {
+      ""to"": ""enquiryId"",
+      ""from"": ""enquiryId""
+    }
+  ],
   ""mandatory"": true
 }",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 f703d18c-9a25-4e1d-8e83-8e11f4e81585,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,GODIGIT_PAYMENT,Godigit Payment,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
@@ -1121,13 +1127,23 @@ d50cdbe4-1a69-45ed-ac7d-478d57d64e76,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,CHOLA_
       ""sourceType"": ""output"",
       ""workflowCode"": ""MTOR_PROPOSAL_WF""
     },
- {
+    {
+      ""stepCode"": ""CHOLA_QUOTE_API_CALL"",
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""MTOR_QUOTE_WF""
+    },
+    {
+      ""stepCode"": ""CHOLA_CKYC_VERIFY"",
+      ""mandatory"": true,
+      ""sourceType"": ""input"",
+      ""workflowCode"": ""MTOR_KYC_WF""
+    },
+    {
       ""stepCode"": ""CHOLA_PAYMENT_URL"",
       ""mandatory"": true,
       ""sourceType"": ""output"",
       ""workflowCode"": ""MTOR_PYMT_WF""
     }
-
   ],
   ""mappings"": [
     {
@@ -1138,11 +1154,18 @@ d50cdbe4-1a69-45ed-ac7d-478d57d64e76,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,CHOLA_
       ""to"": ""total_amount"",
       ""from"": ""premium.totalPremium""
     },
-{
+    {
+      ""to"": ""quoteNumber"",
+      ""from"": ""quoteNumber""
+    },
+    {
+      ""to"": ""Transaction_ID"",
+      ""from"": ""Transaction_ID""
+    },
+    {
       ""to"": ""paymentLink"",
       ""from"": ""paymentLink""
     }
-
   ],
   ""mandatory"": true
 }",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
