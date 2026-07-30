@@ -614,18 +614,9 @@ fbb481e5-b128-4bb6-ab91-98729b80caf7,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 69f09017-eb0e-49bc-a10e-bc341420fea1,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,vehicle.licensePlateNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""resolver"": {
-    ""type"": ""GRPC"",
-    ""method"": ""GetByInsurerAndRto"",
-    ""params"": [
-      ""gInsurerId"",
-      ""rtoId""
-    ],
-    ""service"": ""motor_insurer"",
-    ""description"": ""Fetch vehicle rto code from id"",
-    ""responseKey"": ""code""
-  },
-  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+  ""sourceType"": ""USER_INPUT"",
+  ""sourcePath"": ""registrationNo""
+
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 24f2bf64-8610-4a65-971d-8f671f4f0e0b,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,vehicle.vehicleIdentificationNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 fd420cce-1301-4d02-b241-77fc882506af,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,vehicle.engineNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""engineNo""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
@@ -1012,7 +1003,21 @@ a9fe4715-b7f7-4ddc-b8db-c69f16002f94,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 641f8a1d-dbc6-43f9-b460-513b3b66cdb9,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,policyDetails.ncbPercent,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""USER_INPUT"",
-  ""sourcePath"": ""contract.currentNoClaimBonus""
+  ""sourcePath"": ""contract.currentNoClaimBonus"",
+  ""transformFn"": {
+    ""type"": ""map"",
+    ""map"": {
+      ""ZERO"": 0,
+      ""TWENTY"": 20,
+      ""TWENTY_FIVE"": 25,
+      ""THIRTY_FIVE"": 35,
+      ""FORTY_FIVE"": 45,
+      ""FIFTY"": 50,
+      ""FIFTY_FIVE"": 55,
+      ""SIXTY_FIVE"": 65
+    },
+    ""default"": 0
+  }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 284140ec-fb89-41f6-b008-795d69d434b9,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,policyDetails.policyStartDate,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""USER_INPUT"",
