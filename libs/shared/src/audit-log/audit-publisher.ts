@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
-import { CreateAuditLogDto } from './dtos/audit-log.dto';
+import { CreateAuditLogDto, CreateThirdpartyAuditDto } from './dtos/audit-log.dto';
 
 @Injectable()
 export class AuditPublisher {
@@ -47,6 +47,43 @@ export class AuditPublisher {
       this.logger.error(
         { error },
         'Failed to emit audit log',
+      );
+    }
+  }
+
+  async logThirdparty(data: Partial<CreateThirdpartyAuditDto>) {
+    try {
+      const payload: CreateThirdpartyAuditDto = {
+        partner: data.partner ?? 'UNKNOWN',
+        partnerEndpoint: data.partnerEndpoint,
+        requestId: data.requestId,
+        correlationId: data.correlationId,
+        sourceService: data.sourceService ?? 'orchestration-svc',
+        method: data.method ?? 'POST',
+        statusCode: data.statusCode,
+        status: data.status ?? 'PENDING',
+        durationMs: data.durationMs,
+        requestHeaders: data.requestHeaders ?? undefined,
+        requestPayload: data.requestPayload ?? undefined,
+        responseHeaders: data.responseHeaders ?? undefined,
+        responsePayload: data.responsePayload ?? undefined,
+        errorMessage: data.errorMessage ?? undefined,
+        retryCount: data.retryCount ?? 0,
+      };
+
+      this.logger.debug({ payload }, 'Emitting third-party audit log');
+
+      await this.auditClient.connect();
+      this.auditClient.emit('create_thirdparty_audit_log', payload);
+
+      this.logger.info(
+        { partner: payload.partner, endpoint: payload.partnerEndpoint },
+        'Third-party audit log emitted successfully',
+      );
+    } catch (error) {
+      this.logger.error(
+        { error },
+        'Failed to emit third-party audit log',
       );
     }
   }

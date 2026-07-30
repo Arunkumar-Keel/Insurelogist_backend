@@ -7,6 +7,7 @@ import axios from "axios";
 
 import { CryptoKeyService } from "./crypto-key.service";
 import { EncryptionService } from "./encryption.service";
+import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 
 interface AuthHeaders {
   headers: Record<string, string>;
@@ -57,6 +58,7 @@ export class HybridAuthService {
     private readonly cryptoKeyService: CryptoKeyService,
     private readonly encryptionService: EncryptionService,
     private readonly configService: ConfigService,
+    private readonly auditHelper: AuditPublisher,
   ) {}
 
   // ─────────────────────────────────────────────────────────────────────
@@ -613,35 +615,51 @@ export class HybridAuthService {
       `🔄 Starting current key exchange for: ${authConfig.insurerName}`,
     );
 
-    // Generate fresh key pair B
-    const keyPairB = await this.cryptoKeyService.generateRsaKeyPair();
-    const now = new Date();
+    // Check if we already have a pending key from a previous retry today
+    const existingPublicKey = await this.cryptoKeyService.getKey(
+      authConfigId,
+      "self",
+      "pending_current",
+      "rsa_public",
+    );
+    
+    let publicKeyToExchange = (existingPublicKey as any)?.keyMaterial;
 
-    // Store pending keys
-    await Promise.all([
-      this.cryptoKeyService.storeKey({
-        authConfigId,
-        keyOwner: "self",
-        keyType: "rsa_public",
-        keyRole: "pending_current",
-        keyMaterial: keyPairB.publicKey,
-        validFrom: now,
-        metadata: { description: "New current key (B) — pending rotation" },
-      }),
-      this.cryptoKeyService.storeKey({
-        authConfigId,
-        keyOwner: "self",
-        keyType: "rsa_private",
-        keyRole: "pending_current",
-        keyMaterial: keyPairB.privateKey,
-        validFrom: now,
-        metadata: { description: "Private key for B" },
-      }),
-    ]);
+    if (!publicKeyToExchange) {
+      this.logger.log(`No existing pending_current key found. Generating fresh key pair B.`);
+      // Generate fresh key pair B
+      const keyPairB = await this.cryptoKeyService.generateRsaKeyPair();
+      const now = new Date();
+
+      // Store pending keys
+      await Promise.all([
+        this.cryptoKeyService.storeKey({
+          authConfigId,
+          keyOwner: "self",
+          keyType: "rsa_public",
+          keyRole: "pending_current",
+          keyMaterial: keyPairB.publicKey,
+          validFrom: now,
+          metadata: { description: "New current key (B) — pending rotation" },
+        }),
+        this.cryptoKeyService.storeKey({
+          authConfigId,
+          keyOwner: "self",
+          keyType: "rsa_private",
+          keyRole: "pending_current",
+          keyMaterial: keyPairB.privateKey,
+          validFrom: now,
+          metadata: { description: "Private key for B" },
+        }),
+      ]);
+      publicKeyToExchange = keyPairB.publicKey;
+    } else {
+      this.logger.log(`Found existing pending_current key. Reusing it for retry.`);
+    }
 
     const result = await this.exchangeCurrentPublicKey(
       authConfig,
-      keyPairB.publicKey,
+      publicKeyToExchange,
     );
 
     if (result.success) {
@@ -665,35 +683,51 @@ export class HybridAuthService {
       `🔄 Starting next key exchange for: ${authConfig.insurerName}`,
     );
 
-    // Generate fresh key pair C
-    const keyPairC = await this.cryptoKeyService.generateRsaKeyPair();
-    const now = new Date();
+    // Check if we already have a pending key from a previous retry today
+    const existingPublicKey = await this.cryptoKeyService.getKey(
+      authConfigId,
+      "self",
+      "pending_next",
+      "rsa_public",
+    );
+    
+    let publicKeyToExchange = (existingPublicKey as any)?.keyMaterial;
 
-    // Store pending keys
-    await Promise.all([
-      this.cryptoKeyService.storeKey({
-        authConfigId,
-        keyOwner: "self",
-        keyType: "rsa_public",
-        keyRole: "pending_next",
-        keyMaterial: keyPairC.publicKey,
-        validFrom: now,
-        metadata: { description: "New next key (C) — pending rotation" },
-      }),
-      this.cryptoKeyService.storeKey({
-        authConfigId,
-        keyOwner: "self",
-        keyType: "rsa_private",
-        keyRole: "pending_next",
-        keyMaterial: keyPairC.privateKey,
-        validFrom: now,
-        metadata: { description: "Private key for C" },
-      }),
-    ]);
+    if (!publicKeyToExchange) {
+      this.logger.log(`No existing pending_next key found. Generating fresh key pair C.`);
+      // Generate fresh key pair C
+      const keyPairC = await this.cryptoKeyService.generateRsaKeyPair();
+      const now = new Date();
+
+      // Store pending keys
+      await Promise.all([
+        this.cryptoKeyService.storeKey({
+          authConfigId,
+          keyOwner: "self",
+          keyType: "rsa_public",
+          keyRole: "pending_next",
+          keyMaterial: keyPairC.publicKey,
+          validFrom: now,
+          metadata: { description: "New next key (C) — pending rotation" },
+        }),
+        this.cryptoKeyService.storeKey({
+          authConfigId,
+          keyOwner: "self",
+          keyType: "rsa_private",
+          keyRole: "pending_next",
+          keyMaterial: keyPairC.privateKey,
+          validFrom: now,
+          metadata: { description: "Private key for C" },
+        }),
+      ]);
+      publicKeyToExchange = keyPairC.publicKey;
+    } else {
+      this.logger.log(`Found existing pending_next key. Reusing it for retry.`);
+    }
 
     const result = await this.exchangeNextPublicKey(
       authConfig,
-      keyPairC.publicKey,
+      publicKeyToExchange,
     );
 
     if (result.success) {
@@ -884,10 +918,11 @@ export class HybridAuthService {
 
     // Call insurer's API
     let response: any;
+    const startTime = Date.now();
+    const requestPayload = {
+      requestData: { encryptedData: encryptedPayload },
+    };
     try {
-      const requestPayload = {
-        requestData: { encryptedData: encryptedPayload },
-      };
       this.logger.debug(`[${logLabel}] Full request:`, {
         endpoint,
         headers,
@@ -903,6 +938,22 @@ export class HybridAuthService {
         response: error.response?.status,
         responseBody: error.response?.data,
       });
+
+      await this.auditHelper.logThirdparty({
+        partner: authConfig.insurerName,
+        partnerEndpoint: endpoint,
+        sourceService: "orchestration-svc",
+        method: "POST",
+        statusCode: error.response?.status ?? 500,
+        status: "FAILED",
+        durationMs: Date.now() - startTime,
+        requestHeaders: headers,
+        requestPayload: JSON.stringify(requestPayload),
+        responseHeaders: error.response?.headers,
+        responsePayload: error.response?.data ? JSON.stringify(error.response.data) : undefined,
+        errorMessage: error.message,
+      });
+
       throw error;
     }
 
@@ -912,6 +963,20 @@ export class HybridAuthService {
     const responseEncryptedData: string =
       response.data.results?.[0]?.encryptedData ??
       response.data.responseData?.encryptedData;
+
+    await this.auditHelper.logThirdparty({
+      partner: authConfig.insurerName,
+      partnerEndpoint: endpoint,
+      sourceService: "orchestration-svc",
+      method: "POST",
+      statusCode: response.status,
+      status: "SUCCESS",
+      durationMs: Date.now() - startTime,
+      requestHeaders: headers,
+      requestPayload: JSON.stringify(requestPayload),
+      responseHeaders: response.headers,
+      responsePayload: JSON.stringify(response.data),
+    });
 
     const plainResponseApiKey = this.encryptionService.rsaDecrypt(
       responseApiKey,
