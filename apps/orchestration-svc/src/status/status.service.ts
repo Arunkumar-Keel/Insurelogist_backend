@@ -1351,10 +1351,10 @@ export class StatusService {
         // if (output.success === false) {
         //   return false;
         // }
-        if (
-          typeof output.ErrorMessage === "string" &&
-          output.ErrorMessage.trim() !== ""
-        ) return false;
+        // if (
+        //   typeof output.ErrorMessage === "string" &&
+        //   output.ErrorMessage.trim() !== ""
+        // ) return false;
 
 
 
@@ -1662,7 +1662,7 @@ export class StatusService {
       const completedStepOutputs = stepInstances
         .filter((si) =>
           terminalStepCodes.has(si.step?.stepCode) &&
-          (si.stepStatus === 'completed' ) && // ✅ include failed
+          (si.stepStatus === 'completed' || si.stepStatus === 'failed') && 
           (si.outputData != null || si.stepStatus === 'failed')
         )
         .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))

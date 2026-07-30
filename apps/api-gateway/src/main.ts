@@ -31,7 +31,7 @@ async function bootstrap() {
   const origins =
     rawOrigins && rawOrigins.trim().length > 0
       ? rawOrigins.split(",").map((o) => o.trim())
-      : ["http://localhost:3000","http://localhost:3001"];
+      : ["http://localhost:3000","http://localhost:3001","http://localhost:3002"];
 
   // app.enableCors({
   //   origin: origins,

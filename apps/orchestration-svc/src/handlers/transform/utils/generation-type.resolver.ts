@@ -184,7 +184,6 @@ export async function resolveBySourceType(
       }
       break;
 
-
     /* =========================
        CONTEXT
        Reads from workflow context using sourcePath.
@@ -535,12 +534,12 @@ export async function resolveBySourceType(
       if (formula === "deriveSalutation") {
         let gender = resolvePath(contextData, "gender") ?? getNestedValue(contextData, "gender");
         if (!gender && contextData._childItem?.memberDetails) {
-            gender = contextData._childItem.memberDetails.gender;
+          gender = contextData._childItem.memberDetails.gender;
         }
 
         let maritalStatus = resolvePath(contextData, "maritalStatus") ?? getNestedValue(contextData, "maritalStatus");
         if (!maritalStatus && contextData._childItem?.memberDetails) {
-            maritalStatus = contextData._childItem.memberDetails.maritalStatus;
+          maritalStatus = contextData._childItem.memberDetails.maritalStatus;
         }
 
         const isMale = gender === '1111a1a1-aaaa-4aaa-9aaa-000000000001';
@@ -552,9 +551,9 @@ export async function resolveBySourceType(
         } else {
           baseKvsId = isMarried ? "5555e5e5-eeee-4eee-8eee-000000000005" : "6666f6f6-ffff-4fff-7fff-000000000006"; // Mrs. or Ms.
         }
-        
+
         const gInsurerId = resolvePath(contextData, "gInsurerId") ?? getNestedValue(contextData, "gInsurerId") ?? resolvePath(contextData, "quoteRequest.gInsurerId");
-        
+
         if (gInsurerId && grpc) {
           try {
             const res = await grpc.verify(
@@ -570,7 +569,7 @@ export async function resolveBySourceType(
             resolvedValue = null;
           }
         } else {
-            resolvedValue = baseKvsId;
+          resolvedValue = baseKvsId;
         }
         break;
       }
@@ -918,27 +917,27 @@ export async function resolveBySourceType(
           };
 
           const segments: string[] = [
-            resolveField(f.merchantId      ?? 'CHMSGIUAT1'),
-            resolveField(f.txnRef          ?? 'payment_id'),
-            resolveField(f.txnDate         ?? 'NA'),
-            resolveAmount(f.amount         ?? 'total_amount'),
-            resolveField(f.na1             ?? 'NA'),
-            resolveField(f.na2             ?? 'NA'),
-            resolveField(f.na3             ?? 'NA'),
-            resolveField(f.currency        ?? 'INR'),
-            resolveField(f.na4             ?? 'NA'),
-            resolveField(f.returnType2     ?? 'R'),
+            resolveField(f.merchantId ?? 'CHMSGIUAT1'),
+            resolveField(f.txnRef ?? 'payment_id'),
+            resolveField(f.txnDate ?? 'NA'),
+            resolveAmount(f.amount ?? 'total_amount'),
+            resolveField(f.na1 ?? 'NA'),
+            resolveField(f.na2 ?? 'NA'),
+            resolveField(f.na3 ?? 'NA'),
+            resolveField(f.currency ?? 'INR'),
+            resolveField(f.na4 ?? 'NA'),
+            resolveField(f.returnType2 ?? 'R'),
             resolveField(f.merchantIdLower ?? 'chmsgiuat1'),
-            resolveField(f.na5             ?? 'NA'),
-            resolveField(f.na6             ?? 'NA'),
-            resolveField(f.paymentMode     ?? 'F'),
-            resolveField(f.na7             ?? 'NA'),
-            resolveField(f.na8             ?? 'NA'),
-            resolveField(f.na9             ?? 'NA'),
-            resolveField(f.na10            ?? 'NA'),
-            resolveField(f.na11            ?? 'NA'),
-            resolveField(f.na12            ?? 'NA'),
-            resolveField(f.na13           ?? 'NA'),
+            resolveField(f.na5 ?? 'NA'),
+            resolveField(f.na6 ?? 'NA'),
+            resolveField(f.paymentMode ?? 'F'),
+            resolveField(f.na7 ?? 'NA'),
+            resolveField(f.na8 ?? 'NA'),
+            resolveField(f.na9 ?? 'NA'),
+            resolveField(f.na10 ?? 'NA'),
+            resolveField(f.na11 ?? 'NA'),
+            resolveField(f.na12 ?? 'NA'),
+            resolveField(f.na13 ?? 'NA'),
 
           ];
 
@@ -987,15 +986,15 @@ export async function resolveBySourceType(
           // ── Persist full URL into contextData for downstream steps ────
           const contextKey = config.contextKey ?? 'cholaPaymentUrl';
           if (contextData) {
-            contextData[contextKey]  = fullUrl;
-            contextData['cholaPaymentMsg']      = msgParam;
+            contextData[contextKey] = fullUrl;
+            contextData['cholaPaymentMsg'] = msgParam;
             contextData['cholaPaymentChecksum'] = checksum;
           }
 
           // ── Return value based on returnType ──────────────────────────
           const returnType = config.returnType ?? 'fullUrl';
-          if (returnType === 'msgOnly')       { resolvedValue = msgParam;  break; }
-          if (returnType === 'checksumOnly')  { resolvedValue = checksum;  break; }
+          if (returnType === 'msgOnly') { resolvedValue = msgParam; break; }
+          if (returnType === 'checksumOnly') { resolvedValue = checksum; break; }
           resolvedValue = fullUrl; // default: "fullUrl"
           break;
         } catch (err: any) {
@@ -1010,6 +1009,33 @@ export async function resolveBySourceType(
         }
       }
 
+      if (formula === 'buildErrorMessage') {
+        const validationMessages =
+          resolvePath(contextData, 'error.validationMessages') ??
+          getNestedValue(contextData, 'error.validationMessages');
+
+        if (Array.isArray(validationMessages) && validationMessages.length > 0) {
+          resolvedValue = validationMessages
+            .filter((m: any) => typeof m === 'string' && m.trim() !== '')
+            .join('; ');
+          break;
+        }
+
+        const errorMsg =
+          resolvePath(contextData, 'error.message') ??
+          getNestedValue(contextData, 'error.message');
+
+        if (typeof errorMsg === 'string' && errorMsg.trim() !== '') {
+          resolvedValue = errorMsg;
+          break;
+        }
+
+        resolvedValue =
+          resolvePath(contextData, 'statusMessage') ??
+          getNestedValue(contextData, 'statusMessage') ??
+          null;
+        break;
+      }
       if (formula === 'buildGHIPremiumOptions') {
         const requestedFrequency = resolvePath(contextData, 'resolvedPremiumFrequency')
           ?? getNestedValue(contextData, 'resolvedPremiumFrequency');
@@ -1470,27 +1496,21 @@ export async function resolveBySourceType(
       // }
       if (formula === 'buildAddonsArray') {
         // ── 1. Merge all fields (addon + coverage) ──
+        const toSafeArray = (val: any): any[] => (Array.isArray(val) ? val : []);
+
         const fields = [
           ...(config.addonFields ?? []),
           ...(config.coverageFields ?? []),
           ...(config.discountFields ?? []),
         ];
 
-        // ── 2. Merge user selections ──
         const userSelectedIds = new Set(
           [
-            ...(resolvePath(contextData, 'addons') ??
-              getNestedValue(contextData, 'addons') ??
-              []),
-            ...(resolvePath(contextData, 'coverages') ??
-              getNestedValue(contextData, 'coverages') ??
-              []),
-            ...(resolvePath(contextData, 'discounts') ??
-              getNestedValue(contextData, 'discounts') ??
-              []),
-          ].map((i: any) => i.id)
+            ...toSafeArray(resolvePath(contextData, 'addons') ?? getNestedValue(contextData, 'addons')),
+            ...toSafeArray(resolvePath(contextData, 'coverages') ?? getNestedValue(contextData, 'coverages')),
+            ...toSafeArray(resolvePath(contextData, 'discounts') ?? getNestedValue(contextData, 'discounts')),
+          ].map((i: any) => i?.id)
         );
-
         // ── 3. Meta maps ──
         const gInsurerId =
           resolvePath(contextData, 'gInsurerId') ??
@@ -1685,11 +1705,18 @@ export async function resolveBySourceType(
           resolvePath(contextData, config.arrayPath) ??
           getNestedValue(contextData, config.arrayPath);
 
+        // if (!Array.isArray(arr)) {
+        //   const altPath = config.arrayPath.replace("GetQuoteResult.", "insurerResponse.");
+        //   arr = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
+        // }
         if (!Array.isArray(arr)) {
-          const altPath = config.arrayPath.replace("GetQuoteResult.", "insurerResponse.");
-          arr = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
+          const candidatePrefixes = ['insurerResponse.', 'quoteResponse.', 'GetQuoteResult.', ''];
+          for (const prefix of candidatePrefixes) {
+            const altPath = `${prefix}${config.arrayPath}`;
+            arr = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
+            if (Array.isArray(arr)) break;
+          }
         }
-
         if (!Array.isArray(arr)) {
           console.warn(`[ARRAY_FILTER] No array found at ${config.arrayPath}`);
           resolvedValue = null;
@@ -1940,36 +1967,73 @@ function resolveConditionalLogic(
 /* =========================
    EXCEL SERIAL DATE
 ========================== */
+// function toExcelSerial(value: any): number | null | string {
+//   if (!value) return "";
+//   let date: Date;
+
+//   if (value instanceof Date) {
+//     date = value;
+//   } else if (typeof value === "string") {
+//     const parts = value.split("/");
+//     if (parts.length === 3 && parts[2].length === 4) {
+//       date = new Date(
+//         parseInt(parts[2]),
+//         parseInt(parts[1]) - 1,
+//         parseInt(parts[0]),
+//       );
+//     } else {
+//       date = new Date(value);
+//     }
+//   } else {
+//     return null;
+//   }
+
+//   if (isNaN(date.getTime())) return null;
+
+//   const excelEpoch = new Date(1899, 11, 30);
+//   const msPerDay = 24 * 60 * 60 * 1000;
+//   const serial = Math.round((date.getTime() - excelEpoch.getTime()) / msPerDay);
+
+//   return serial;
+// }
 function toExcelSerial(value: any): number | null | string {
   if (!value) return "";
-  let date: Date;
+
+  let year: number, month: number, day: number;
 
   if (value instanceof Date) {
-    date = value;
+    year = value.getFullYear();
+    month = value.getMonth();
+    day = value.getDate();
   } else if (typeof value === "string") {
     const parts = value.split("/");
     if (parts.length === 3 && parts[2].length === 4) {
-      date = new Date(
-        parseInt(parts[2]),
-        parseInt(parts[1]) - 1,
-        parseInt(parts[0]),
-      );
+      // DD/MM/YYYY
+      day = parseInt(parts[0], 10);
+      month = parseInt(parts[1], 10) - 1;
+      year = parseInt(parts[2], 10);
     } else {
-      date = new Date(value);
+      // Fall back to native parsing (handles ISO YYYY-MM-DD, etc.)
+      const d = new Date(value);
+      if (isNaN(d.getTime())) return null;
+      // Date-only ISO strings parse as UTC — read back with UTC getters
+      // so we don't silently pick up a local-timezone shift.
+      year = d.getUTCFullYear();
+      month = d.getUTCMonth();
+      day = d.getUTCDate();
     }
   } else {
     return null;
   }
 
-  if (isNaN(date.getTime())) return null;
+  const serialDate = Date.UTC(year, month, day);
+  if (isNaN(serialDate)) return null;
 
-  const excelEpoch = new Date(1899, 11, 30);
+  const excelEpoch = Date.UTC(1899, 11, 30); // Excel's day 0
   const msPerDay = 24 * 60 * 60 * 1000;
-  const serial = Math.round((date.getTime() - excelEpoch.getTime()) / msPerDay);
 
-  return serial;
+  return Math.round((serialDate - excelEpoch) / msPerDay);
 }
-
 /* =========================
    TRANSFORM FUNCTION
 ========================== */

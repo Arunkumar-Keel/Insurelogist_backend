@@ -244,19 +244,9 @@ export class StepExecutorService {
               },
             },
           },
-        });
-
-        const insurerSteps = allSteps.filter(
-          s => s.step?.stepType?.code === 'API_CALL'
-        );
-
-        const hasActiveSteps = insurerSteps.some(s =>
-          ['pending', 'running'].includes(s.stepStatus)
-        );
-
+        }); const insurerSteps = allSteps.filter(s => s.step?.stepType?.code === 'API_CALL');
+        const hasActiveSteps = insurerSteps.some(s => ['pending', 'running'].includes(s.stepStatus));
         if (!hasActiveSteps) break;
-
-        this.logger.log('Waiting for insurer steps to complete...');
         await new Promise(res => setTimeout(res, 1000));
         retries--;
       }
