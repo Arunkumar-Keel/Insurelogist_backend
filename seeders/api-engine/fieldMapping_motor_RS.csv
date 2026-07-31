@@ -302,39 +302,26 @@ b3fdb8f0-c58b-4abc-8846-5262f52c0839,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
 2c021d50-474c-41c5-8bc7-11b41b767410,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.automobileAssociationMembership,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 426470bd-0574-45f7-9d73-0bad645646ae,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.isCarOwnershipChanged,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 52c8f5a2-44fb-4094-8c30-417419bdea5a,48794ca3-be0b-4ebf-a55e-3f203b76f943,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.previousPolicyType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""MASTER_TABLE_LOOKUP"",
-  ""resolver"": {
-    ""type"": ""GRPC"",
-    ""service"": ""motor_insurer"",
-    ""method"": ""GetInsurerKeyValueByPolicy"",
-    ""params"": [
-      ""prevPolicyTypeId"",
-      ""gInsurerId""
-    ],
-    ""payloadKeys"": {
-      ""clientId"": ""baseKvsId"",
-      ""gInsurerId"": ""gInsurerId""
-    },
-    ""responseKey"": ""code""
-  }
+  ""sourcePath"": ""cover"",
+  ""sourceType"": ""USER_INPUT""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 d8ff41fe-26f2-4beb-aa1e-976a72fd5354,b358c6e2-19cd-4518-95ae-8ff1abd49514,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.previuosPolicyNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 2b91b6f6-4454-4848-8957-552ff366615e,7a1c4f05-ce30-47ed-9f6b-3c78c9fdcd6c,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.previousInsurerName,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""MASTER_TABLE_LOOKUP"",
   ""resolver"": {
     ""type"": ""GRPC"",
-    ""service"": ""motor_insurer"",
     ""method"": ""GetInsurerPreviousInsurerByInsurerIds"",
     ""params"": [
-      ""gPrevInsId"",
+      ""prevInsurerId"",
       ""gInsurerId""
     ],
+    ""service"": ""motor_insurer"",
     ""payloadKeys"": {
-      ""gPrevInsId"": ""gPrevInsId"",
-      ""gInsurerId"": ""gInsurerId""
+      ""gInsurerId"": ""gInsurerId"",
+      ""prevInsurerId"": ""gPrevInsId""
     },
     ""responseKey"": ""code""
-  }
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 48d5ebec-6ee9-4c29-9230-d937316d25f2,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.previousinsurersCorrectAddress,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 90ea5701-64f5-4f92-8731-a83b84df79c1,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.claimsMadeInPreviousPolicy,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
