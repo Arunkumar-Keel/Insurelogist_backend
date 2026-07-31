@@ -134,17 +134,25 @@ export class WorkflowOrchestratorService {
       }
 
       // 2. Resolve entityTypeId dynamically if missing or if it's a generic string
-      if (!request.entityTypeId || ["quote", "proposal", "claim", "policy", "customer", "order"].includes(request.entityTypeId)) {
+      if (
+        !request.entityTypeId ||
+        ["quote", "proposal", "claim", "policy", "customer", "order"].includes(
+          request.entityTypeId,
+        )
+      ) {
         let entityTypeCode: string | null = null;
         if (request.workflowCode) {
           entityTypeCode = this.resolveEntityTypeCode(request.workflowCode);
         }
-      
+
         // Fallbacks for callback generic strings (assuming HEALTH for now)
         if (!entityTypeCode) {
-          if (request.entityTypeId === 'order') entityTypeCode = "HEALTH_PAYMENT";
-          if (request.entityTypeId === 'proposal') entityTypeCode = "HEALTH_SAVE_PROPOSAL";
-          if (request.entityTypeId === 'customer') entityTypeCode = "HEALTH_SAVE_PROPOSAL"; // or whatever represents customer
+          if (request.entityTypeId === "order")
+            entityTypeCode = "HEALTH_PAYMENT";
+          if (request.entityTypeId === "proposal")
+            entityTypeCode = "HEALTH_SAVE_PROPOSAL";
+          if (request.entityTypeId === "customer")
+            entityTypeCode = "HEALTH_SAVE_PROPOSAL"; // or whatever represents customer
         }
 
         if (entityTypeCode) {
@@ -603,15 +611,14 @@ export class WorkflowOrchestratorService {
     // If insurer has explicit step configs, filter to only those steps
     const insurerStepIds = new Set(
       insurerConfigs
-        .filter(c => c.workflowStepId)
-        .map(c => c.workflowStepId)
-        
+        .filter((c) => c.workflowStepId)
+        .map((c) => c.workflowStepId),
     );
 
     if (insurerStepIds.size > 0) {
       // Keep only steps that are in the insurer's config
       mergedWorkflow.steps = mergedWorkflow.steps.filter((step: any) =>
-        insurerStepIds.has(step.id)
+        insurerStepIds.has(step.id),
       );
     }
 
@@ -752,7 +759,7 @@ export class WorkflowOrchestratorService {
       data: {
         workflowDictionaryId,
         iRegistryId: insurerRegistryId,
-        workflowStatus: 'running',
+        workflowStatus: "running",
         contextData: { ...workFlowInPut, metadata },
         entityTypeId: entityTypeIdId,
         entityId,
@@ -794,7 +801,8 @@ export class WorkflowOrchestratorService {
     executionResult: any,
   ): Promise<void> {
     try {
-      const isFinalStatus = statusName === "completed" || statusName === "failed";
+      const isFinalStatus =
+        statusName === "completed" || statusName === "failed";
 
       // ✅ FIX: Don't overwrite if already in a final status
       await this.prisma.workflowInstance.updateMany({

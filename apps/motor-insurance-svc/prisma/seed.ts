@@ -34,7 +34,8 @@ async function main() {
         'insurerDiscount',
         'insurerAddonMap',
         'insurerCoverageMap',
-        'insurerDiscountMap'
+        'insurerDiscountMap',
+        'insurerFeature'
 
     ];
 

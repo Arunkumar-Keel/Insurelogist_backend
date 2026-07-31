@@ -8,6 +8,7 @@ service OrchestrationService  {
 
   rpc GetStepStatus(StepStatusRequest) returns (StepStatusResponse);
   rpc GetWorkflowStatus (GetWorkflowStatusRequest) returns (GetWorkflowStatusResponse);
+  rpc GetHealthQuoteComparison (GetHealthQuoteComparisonRequest) returns (GetHealthQuoteComparisonResponse);
   rpc ListWorkflows (ListWorkflowsRequest) returns (ListWorkflowsResponse);
   rpc ListWorkflowInstancesByEntity (ListWorkflowInstancesByEntityRequest) returns (ListWorkflowInstancesResponse);
   rpc CancelWorkflow (CancelWorkflowRequest) returns (CancelWorkflowResponse);
@@ -66,7 +67,6 @@ rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (W
   rpc WorkflowPause(WorkflowPauseRequest) returns (GetStatusResponse);
   rpc WorkflowResume(WorkflowResumeRequest) returns (GetStatusResponse);
   rpc WorkflowCancel(WorkflowCancelRequest) returns (GetStatusResponse);
-  rpc WorkflowComplete(WorkflowCompleteRequest) returns (GetStatusResponse);
   rpc GetWorkflowResult(GetWorkflowResultRequest) returns (GetWorkflowResultResponse);
   rpc GetWorkflowStepResult(GetWorkflowStepResultRequest) returns (GetWorkflowStepResultResponse);
 
@@ -1449,4 +1449,50 @@ message GetGhiDomainResponse {
   string message = 2;
   string data = 3; // Decrypted GHI domain details JSON string
   optional Error error = 4;
+}
+
+message GetHealthQuoteComparisonRequest {
+  optional string workflowInstanceId = 1;
+  optional string instanceKey = 2;
+  optional string entityId = 3;
+  repeated string gSubProductIds = 4;
+  repeated string stepCodes = 5;
+}
+
+message PlanComparisonHeader {
+  string stepCode = 1;
+  string gInsurerId = 2;
+  string insurerName = 3;
+  string gSubProductId = 4;
+  string planName = 5;
+  double sumInsured = 6;
+  double totalPremium = 7;
+  string tenure = 8;
+  string claimSettlementRatio = 9;
+  string logoUrl = 10;
+  repeated string planHighlights = 11;
+  string premiumBreakdownJson = 12;
+}
+
+message ComparisonFeatureItem {
+  string featureId = 1;
+  string featureName = 2;
+  string featureShortText = 3;
+  int32 featureScore = 4;
+  int32 featureOrder = 5;
+  bool isHighlight = 6;
+  map<string, string> valuesByStepCode = 7;
+}
+
+message ComparisonCategoryGroup {
+  string categoryId = 1;
+  string categoryName = 2;
+  repeated ComparisonFeatureItem features = 3;
+}
+
+message GetHealthQuoteComparisonResponse {
+  string workflowInstanceId = 1;
+  repeated PlanComparisonHeader plans = 2;
+  repeated ComparisonCategoryGroup categories = 3;
+  string compareDetailJson = 4;
 }

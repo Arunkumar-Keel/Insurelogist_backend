@@ -8,6 +8,7 @@ import { UpdateDomainRecordHandler } from '../handlers/update-domain-record-hand
 import { ProposalValidationHandler } from '../handlers/proposal-validation-handler/proposal-validation-handler.service';
 import { FormLoaderHandler } from '../handlers/form-loader-handler/form-loader-handler.service';
 import { FieldMappingService } from '../handlers/api-call-handler/field-mapping.service';
+import { QuoteComparisonHandler } from '../handlers/quote-comparison-handler/quote-comparison.handler';
 
 @Injectable()
 export class StepExecutorService {
@@ -23,6 +24,7 @@ export class StepExecutorService {
     private readonly proposalValidationHandler: ProposalValidationHandler,
     private readonly formLoaderHandler: FormLoaderHandler,
     private readonly fieldMappingService: FieldMappingService,
+    private readonly quoteComparisonHandler: QuoteComparisonHandler,
   ) { }
 
   private async markStepInstanceSkipped(stepInstanceId: string) {
@@ -151,8 +153,16 @@ export class StepExecutorService {
         case 'approval':
           return await this.executeApprovalStep(workFlowInPut, config);
 
-        case 'webhook':
-          return await this.executeWebhookStep(workFlowInPut, config);
+        case 'HEALTH_QUOTE_COMPARISON':
+        case 'LOAD_QUOTE_COMPARISON':
+        case 'QUOTE_COMPARISON':
+        case 'COMPARISON':
+          return await this.executeQuoteComparisonStep(
+            stepInstance,
+            step,
+            workFlowInPut,
+            executionContext
+          );
 
         default:
           throw new Error(`Unsupported step type: ${stepType}`);
@@ -742,5 +752,26 @@ export class StepExecutorService {
       });
       return false;
     }
+  }
+
+  /**
+   * Execute LOAD_QUOTE_COMPARISON step
+   */
+  private async executeQuoteComparisonStep(
+    stepInstance: any,
+    step: any,
+    workFlowInPut: Record<string, any>,
+    executionContext: Record<string, any>,
+  ): Promise<{
+    success: boolean;
+    outputData: any;
+    error?: any;
+  }> {
+    return await this.quoteComparisonHandler.execute(
+      stepInstance,
+      step,
+      workFlowInPut,
+      executionContext,
+    );
   }
 }

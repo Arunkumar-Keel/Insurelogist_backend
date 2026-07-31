@@ -20,6 +20,7 @@ import { StoreDomainRecordHandler } from "../handlers/store-domain-record-handle
 import { UpdateDomainRecordHandler } from "../handlers/update-domain-record-handler/update-domain-record-handler.service";
 import { ProposalValidationHandler } from "../handlers/proposal-validation-handler/proposal-validation-handler.service";
 import { FormLoaderHandler } from "../handlers/form-loader-handler/form-loader-handler.service";
+import { QuoteComparisonHandler } from "../handlers/quote-comparison-handler/quote-comparison.handler";
 
 @Module({
   imports: [
@@ -71,7 +72,14 @@ import { FormLoaderHandler } from "../handlers/form-loader-handler/form-loader-h
     UpdateDomainRecordHandler,
     ProposalValidationHandler,
     FormLoaderHandler,
+    QuoteComparisonHandler,
   ],
-  exports: [WorkflowOrchestratorService, WorkflowCompletionService, WorkflowExecutorService],
+  exports: [
+    WorkflowOrchestratorService,
+    WorkflowCompletionService,
+    WorkflowExecutorService,
+    QuoteComparisonHandler,
+    StepExecutorService,
+  ],
 })
 export class WorkflowOrchestratorModule { }

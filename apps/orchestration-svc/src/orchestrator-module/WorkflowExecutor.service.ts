@@ -772,7 +772,7 @@ export class WorkflowExecutorService {
       // Propagate instanceKey to the parent workflow instance if not already set
       if (instanceKey) {
         await this.prisma.workflowInstance.updateMany({
-          where: { 
+          where: {
             id: updated.workflowInstanceId,
             instanceKey: null,
           },
