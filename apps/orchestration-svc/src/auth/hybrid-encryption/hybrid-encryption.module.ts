@@ -9,6 +9,7 @@ import { TransformerModule } from '@app/shared/data-transformers/transforms.modu
 import { CryptoTransformService } from '@app/shared/data-transformers/crypto-transform.service';
 import { JwtModule } from '@nestjs/jwt';
 import { RedisModule } from '@app/shared/redis/redis.module';
+import { AuditModule } from '@app/shared/audit-log/audit.module';
 
 @Module({
   imports: [
@@ -17,7 +18,8 @@ import { RedisModule } from '@app/shared/redis/redis.module';
     GrpcValidationModule,
     forwardRef(() => TransformerModule),
     JwtModule.register({}),
-    RedisModule
+    RedisModule,
+    AuditModule
   ],
   providers: [
     CryptoKeyService,

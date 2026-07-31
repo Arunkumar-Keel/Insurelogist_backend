@@ -71,6 +71,37 @@ model InsurerBodyStyle {
   @@map("insurer_body_style")
 }
 
+model InsurerFeature {
+  id                String    @id @default(uuid())
+  iCategoryId       String?   @map("i_category_id")   // FK to InsurerKeyValueStore.id
+  gProductId        String?   @map("g_product_id")    // e.g. Health Product ID (286e0c4f-47b5-41e6-a841-d780cf7c1edd)
+  gInsurerId        String    @map("g_insurer_id")    // Global Insurer ID
+  gSubProductId     String    @map("g_sub_product_id")// Global Sub-Product / Plan ID
+  featureText       String    @map("feature_text")     // e.g. "Available as an optional cover", "Covered up to SI"
+  featureShortText  String?   @map("feature_short_text")// e.g. "Not available in this plan"
+  featureCrispValue String?   @map("feature_crisp_value")// e.g. "No Room Rent Limit"
+  featureScore      Int       @default(0) @map("feature_score") // 0-8 for ranking
+  featureOrder      Int       @default(0) @map("feature_order")
+  isHighlight       Boolean   @default(false) @map("is_highlight") // Top features for quick quote card
+  isCrmFeature      Boolean   @default(true) @map("is_crm_feature")
+  isActive          Boolean   @default(true) @map("is_active")
+  isDeleted         Boolean   @default(false) @map("is_deleted")
+  createdBy         String?   @map("created_by")
+  updatedBy         String?   @map("updated_by")
+  deletedBy         String?   @map("deleted_by")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+
+  category InsurerKeyValueStore? @relation("InsurerFeatureCategory", fields: [iCategoryId], references: [id])
+
+  @@index([gInsurerId, gSubProductId])
+  @@index([gProductId])
+  @@index([iCategoryId])
+  @@index([isActive, isDeleted])
+  @@map("insurer_feature")
+}
+
 model InsurerMake {
   id         String    @id @default(uuid())
   gInsurerId String    @map("g_insurer_id")
@@ -509,6 +540,7 @@ model InsurerKeyValueStore {
   fuelTypeMmvs InsurerVariant[]        @relation("FuelTypeRef")
   rtoZone      InsurerRto[]            @relation("RtoZone")
   rtoRegion    InsurerRto[]            @relation("RtoRegion")
+  features     InsurerFeature[]        @relation("InsurerFeatureCategory")
 
   //@@unique([gInsurerId, categoryId, code, parentKeyId, isDeleted])
   //@@unique([gInsurerId, categoryId, keyName, isDeleted])

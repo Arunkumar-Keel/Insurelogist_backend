@@ -164,8 +164,10 @@ service MotorInsuranceService {
    
   // Bulk upload
   rpc BulkUploadInsurer(BulkUploadRequest) returns (BulkUploadResponse);
-    rpc ValidateUploadInsurer (ValidateUploadRequest) returns (ValidateUploadResponse);
+  rpc ValidateUploadInsurer (ValidateUploadRequest) returns (ValidateUploadResponse);
 
+  // Insurer Feature Lookup
+  rpc ListInsurerFeatures(ListInsurerFeatureRequest) returns (ListInsurerFeatureResponse);
 }
 
 // Common
@@ -1572,4 +1574,34 @@ message ErrorDetail {
   int32 row = 1;
   string message = 2;
   string errorType = 3;
+}
+
+message ListInsurerFeatureRequest {
+  optional string gInsurerId = 1;
+  optional string gProductId = 2;
+  optional string gSubProductId = 3;
+  optional bool isHighlight = 4;
+  optional bool isCrmFeature = 5;
+  optional bool isActive = 6;
+}
+
+message InsurerFeatureItem {
+  string id = 1;
+  string gInsurerId = 2;
+  string gProductId = 3;
+  string gSubProductId = 4;
+  string featureText = 5;
+  string featureShortText = 6;
+  string featureCrispValue = 7;
+  int32 featureScore = 8;
+  int32 featureOrder = 9;
+  bool isHighlight = 10;
+  bool isCrmFeature = 11;
+  string iCategoryId = 12;
+  string categoryName = 13;
+}
+
+message ListInsurerFeatureResponse {
+  repeated InsurerFeatureItem items = 1;
+  int32 totalItems = 2;
 }

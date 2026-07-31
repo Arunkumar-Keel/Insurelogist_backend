@@ -844,13 +844,51 @@ export class InsuranceKeyValueStoreService {
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
         })
-        .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
-        );
       throw error;
     }
   }
 
+  async listInsurerFeatures(filters: {
+    gInsurerId?: string;
+    gProductId?: string;
+    gSubProductId?: string;
+    isHighlight?: boolean;
+    isCrmFeature?: boolean;
+    isActive?: boolean;
+  }) {
+    const where: any = {
+      isDeleted: false,
+      ...(filters.gInsurerId ? { gInsurerId: filters.gInsurerId } : {}),
+      ...(filters.gProductId ? { gProductId: filters.gProductId } : {}),
+      ...(filters.gSubProductId ? { gSubProductId: filters.gSubProductId } : {}),
+      ...(filters.isHighlight !== undefined ? { isHighlight: filters.isHighlight } : {}),
+      ...(filters.isCrmFeature !== undefined ? { isCrmFeature: filters.isCrmFeature } : {}),
+      ...(filters.isActive !== undefined ? { isActive: filters.isActive } : { isActive: true }),
+    };
 
+    const items = await this.repo.findAll<any>('insurerFeature', {
+      where,
+      include: { category: true },
+      orderBy: { featureOrder: 'asc' },
+    });
 
+    return {
+      items: items.map((f: any) => ({
+        id: f.id,
+        gInsurerId: f.gInsurerId,
+        gProductId: f.gProductId || '',
+        gSubProductId: f.gSubProductId || '',
+        featureText: f.featureText || '',
+        featureShortText: f.featureShortText || '',
+        featureCrispValue: f.featureCrispValue || '',
+        featureScore: f.featureScore ?? 0,
+        featureOrder: f.featureOrder ?? 0,
+        isHighlight: f.isHighlight ?? false,
+        isCrmFeature: f.isCrmFeature ?? true,
+        iCategoryId: f.iCategoryId || '',
+        categoryName: f.category?.keyName || f.category?.code || 'General',
+      })),
+      totalItems: items.length,
+    };
+  }
 }

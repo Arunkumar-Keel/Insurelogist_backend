@@ -49,3 +49,7 @@ f5c8d0e1-f55e-4623-c4d5-5t7f8a9b0455,Family Category,FCT_047,Type of family cove
 9f2c6a41-3b7e-4d8f-a9c2-6e1b5d7f8a78,General Coverage,GE_CO_06,General Coverage,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 9f2c6a41-3b7e-4d8f-a9c2-6e1b5d7f8a45,Client Type,CL_049,Client Type,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 e9860ebf-deaf-4c6f-bba5-58730f505f8050,Co-Pay Percentage,CO_PAY_PE_050,Co-pay percentage slabs,TRUE,FALSE,,,,"""2026-07-09 12:00:00.000""","""2026-07-09 12:00:00.000""",
+286e0c4f-47b5-41e6-a841-d780cf7c1c01,Plan Details,IN_FT_PLNDTL_001,Plan details feature category,TRUE,FALSE,system,,,2026-07-31 00:00:00.000,2026-07-31 00:00:00.000,
+286e0c4f-47b5-41e6-a841-d780cf7c1c02,Basic Features,IN_FT_BSC_002,Basic features category,TRUE,FALSE,system,,,2026-07-31 00:00:00.000,2026-07-31 00:00:00.000,
+286e0c4f-47b5-41e6-a841-d780cf7c1c03,Special Features,IN_FT_SPCL_003,Special features category,TRUE,FALSE,system,,,2026-07-31 00:00:00.000,2026-07-31 00:00:00.000,
+286e0c4f-47b5-41e6-a841-d780cf7c1c04,Waiting Period,IN_FT_WTPRD_004,Waiting period feature category,TRUE,FALSE,system,,,2026-07-31 00:00:00.000,2026-07-31 00:00:00.000,
