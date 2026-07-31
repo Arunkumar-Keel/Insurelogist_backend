@@ -1335,6 +1335,7 @@ export class StatusService {
         if (step.outputData === null || step.outputData === undefined) return false;
 
         const stepCode = step.step?.stepCode || step.stepCode;
+        const stepStatus = step.stepStatus || step.status;
         const output = step.outputData || {};
 
         // remove VAAHAN step
@@ -1356,7 +1357,9 @@ export class StatusService {
         //   output.ErrorMessage.trim() !== ""
         // ) return false;
 
-
+        if (stepStatus === "failed") {
+          return false;
+        }
 
         return true;
       });
@@ -1662,7 +1665,7 @@ export class StatusService {
       const completedStepOutputs = stepInstances
         .filter((si) =>
           terminalStepCodes.has(si.step?.stepCode) &&
-          (si.stepStatus === 'completed' || si.stepStatus === 'failed') && 
+          (si.stepStatus === 'completed' || si.stepStatus === 'failed') &&
           (si.outputData != null || si.stepStatus === 'failed')
         )
         .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))

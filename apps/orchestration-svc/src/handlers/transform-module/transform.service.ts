@@ -1373,9 +1373,8 @@ export class TransformService {
   // ── Main Entry Point ──────────────────────────────────────────────────────
 
   async transformData(internalData: any, mappings: any) {
-    console.log(JSON.stringify(internalData, null, 2), "internalData");
-    console.log(JSON.stringify(internalData, null, 2), "internalData");
 
+    console.log(JSON.stringify(internalData, null, 2), "internalData");
 
     // ── Step 1: Load workflow instance ────────────────────────────────────
     const workflowInstance = (await this.repo.findActiveById(
@@ -1433,42 +1432,44 @@ export class TransformService {
       ...internalData,
     };
     // ── Step 5: PRESERVE FIELDS — fresh DB always wins for these ──────────
-//    const PRESERVE_FIELDS = ["coverages", "addons", "discounts"];
-// for (const field of PRESERVE_FIELDS) {
-//   const dbVal = dbContext[field];
-//   if (Array.isArray(dbVal) && dbVal.length > 0) {
-//     contextData[field] = dbVal;
-//   } else if (!Array.isArray(contextData[field])) {
-//     // never let a non-array value survive into contextData
-//     contextData[field] = [];
-//   }
-// }
-const PRESERVE_FIELDS = ["coverages", "addons", "discounts"];
-// Only "discounts" has a genuine dual-shape collision with insurer responses
-// (GoDigit's discounts breakdown object vs. the user's selection array).
-const FOREIGN_SHAPE_EXEMPT_FIELDS = new Set(["discounts"]);
+    //    const PRESERVE_FIELDS = ["coverages", "addons", "discounts"];
+    // for (const field of PRESERVE_FIELDS) {
+    //   const dbVal = dbContext[field];
+    //   if (Array.isArray(dbVal) && dbVal.length > 0) {
+    //     contextData[field] = dbVal;
+    //   } else if (!Array.isArray(contextData[field])) {
+    //     // never let a non-array value survive into contextData
+    //     contextData[field] = [];
+    //   }
+    // }
+    const PRESERVE_FIELDS = ["coverages", "addons", "discounts"];
+    // Only "discounts" has a genuine dual-shape collision with insurer responses
+    // (GoDigit's discounts breakdown object vs. the user's selection array).
+    const FOREIGN_SHAPE_EXEMPT_FIELDS = new Set(["discounts"]);
 
-for (const field of PRESERVE_FIELDS) {
-  const dbVal = dbContext[field];
-  const internalVal = internalData?.[field];
+    for (const field of PRESERVE_FIELDS) {
+      const dbVal = dbContext[field];
+      const internalVal = internalData?.[field];
 
-  const internalIsForeignShape =
-    FOREIGN_SHAPE_EXEMPT_FIELDS.has(field) &&
-    internalVal !== undefined &&
-    internalVal !== null &&
-    typeof internalVal === "object" &&
-    !Array.isArray(internalVal);
+      const internalIsForeignShape =
+        FOREIGN_SHAPE_EXEMPT_FIELDS.has(field) &&
+        internalVal !== undefined &&
+        internalVal !== null &&
+        typeof internalVal === "object" &&
+        !Array.isArray(internalVal);
 
-  if (internalIsForeignShape) {
-    continue; // leave contextData.discounts = internalVal (GoDigit's object) untouched
-  }
+      if (internalIsForeignShape) {
+        contextData.insurerDiscountsRaw = internalVal; // GoDigit's {specialDiscountAmount, otherDiscounts}
+        contextData[field] = Array.isArray(dbVal) ? dbVal : (Array.isArray(contextData[field]) ? contextData[field] : []);
+        continue;
+      }
 
-  if (Array.isArray(dbVal) && dbVal.length > 0) {
-    contextData[field] = dbVal;
-  } else if (!Array.isArray(contextData[field])) {
-    contextData[field] = [];
-  }
-}
+      if (Array.isArray(dbVal) && dbVal.length > 0) {
+        contextData[field] = dbVal;
+      } else if (!Array.isArray(contextData[field])) {
+        contextData[field] = [];
+      }
+    }
     // Flatten workFlowInPut fields so paths like "proposer.mobileNumber"
     // are directly resolvable without the "workFlowInPut." prefix.
     if (internalData?.workFlowInPut && typeof internalData.workFlowInPut === "object") {
@@ -1660,8 +1661,45 @@ for (const field of PRESERVE_FIELDS) {
         output.quoteResponse.members = ghiData.members;
       }
     }
+    // ── Step 16: GHI final injector (response direction only) ─────────────
+    if (mappings.dataDirection === "response") {
+      const ghiData = Array.isArray(internalData) ? internalData[0] : internalData;
+
+      if (ghiData?.applicationNumber) {
+        if (!output.quoteResponse) output.quoteResponse = {};
+        output.quoteResponse.quoteId = String(ghiData.applicationNumber);
+      }
+
+      if (ghiData?.productCode && output.quoteResponse) {
+        output.quoteResponse.productCode = ghiData.productCode;
+      }
+
+      if (ghiData?.members && Array.isArray(ghiData.members) && output.quoteResponse) {
+        output.quoteResponse.members = ghiData.members;
+      }
+
+      // Fallback only for insurers with NO "discounts" field mapping at all.
+      // Where a mapping exists (e.g. COMPUTED_FIELD/buildAddonsArray reading
+      // Data.Voluntary_Deductible_Prem etc.), its result — even an empty
+      // array — is authoritative and must never be overwritten here.
+      const hasDiscountsMapping = mappingResTyped.items.some(
+        (m) => ((m as any).externalFieldPath ?? "") === "discounts",
+      );
+
+      if (!hasDiscountsMapping && !output.discounts) {
+        output.discounts = Array.isArray(contextData?.resolvedDiscountMeta)
+          ? contextData.resolvedDiscountMeta.filter(Boolean).map((d: any) => ({
+            id: d.id,
+            name: d.name,
+            premium: null,
+            isAvailable: d.isAvailable,
+          }))
+          : [];
+      }
+    }
     console.log(JSON.stringify(output, null, 2), "Final Output");
 
     return output;
+
   }
 }

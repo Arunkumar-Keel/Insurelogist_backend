@@ -225,14 +225,6 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
       ""from"": ""reg_street""
     },
     {
-      ""to"": ""address"",
-      ""from"": ""address""
-    },
-    {
-      ""to"": ""reg_pincode"",
-      ""from"": ""reg_pincode""
-    },
-    {
       ""to"": ""communi_area"",
       ""from"": ""communi_area""
     },
@@ -297,16 +289,16 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
       ""from"": ""od_red""
     },
     {
-      ""from"": ""vaahanData.mMakeId"",
-      ""to"": ""makeId""
+      ""to"": ""makeId"",
+      ""from"": ""vaahanData.mMakeId""
     },
     {
-      ""from"": ""vaahanData.mModelId"",
-      ""to"": ""modelId""
+      ""to"": ""modelId"",
+      ""from"": ""vaahanData.mModelId""
     },
     {
-      ""from"": ""vaahanData.mVariantId"",
-      ""to"": ""variantId""
+      ""to"": ""variantId"",
+      ""from"": ""vaahanData.mVariantId""
     },
     {
       ""to"": ""od_rsd"",
