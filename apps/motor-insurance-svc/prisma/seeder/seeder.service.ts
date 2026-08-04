@@ -21,6 +21,7 @@ export class MotorInsuranceSeederService extends BaseSeederService {
         const success = await this.genericInsert(moduleName, row);
         success ? inserted++ : skipped++;
       }  catch (err) {
+        console.error(`Seeder error for ${moduleName}:`, err.message || err);
         this.logger.error(`Seeder error → ${moduleName}`, err);
         skipped++;
       }
