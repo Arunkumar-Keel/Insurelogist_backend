@@ -89,4 +89,18 @@ export class InsuranceKeyValueStoreController {
   }) {
     return this.storeService.listInsurerFeatures(data);
   }
+
+  @GrpcMethod('MotorInsuranceService', 'ListInsurerSubProductVariants')
+  async listInsurerSubProductVariants(data: {
+    page?: number;
+    limit?: number;
+    gInsurerId?: string;
+    gSubProductId?: string;
+    isActive?: boolean;
+    isDeleted?: boolean;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+  }) {
+    return this.storeService.listInsurerSubProductVariants(data);
+  }
 }

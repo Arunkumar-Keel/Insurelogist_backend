@@ -168,6 +168,9 @@ service MotorInsuranceService {
 
   // Insurer Feature Lookup
   rpc ListInsurerFeatures(ListInsurerFeatureRequest) returns (ListInsurerFeatureResponse);
+  
+  // Insurer Sub Product Variants Lookup
+  rpc ListInsurerSubProductVariants(ListInsurerSubProductVariantRequest) returns (ListInsurerSubProductVariantResponse);
 }
 
 // Common
@@ -1585,6 +1588,58 @@ message ListInsurerFeatureRequest {
   optional bool isActive = 6;
 }
 
+message ListInsurerFeatureResponse {
+  repeated InsurerFeature items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+message InsurerFeature {
+  string id = 1;
+  string gInsurerId = 2;
+  string gProductId = 3;
+  string gSubProductId = 4;
+  string iPlanVariantId = 5;
+  bool isApplicable = 6;
+  string featureText = 7;
+  string featureCrispValue = 8;
+  int32 scoreOverride = 9;
+  int32 orderOverride = 10;
+  bool isHighlight = 11;
+  bool isCrmFeature = 12;
+  bool isActive = 13;
+  string gFeatureId = 14;
+}
+
+message ListInsurerSubProductVariantRequest {
+  optional int32 page = 1;
+  optional int32 limit = 2;
+  optional string gInsurerId = 3;
+  optional string gSubProductId = 4;
+  optional bool isActive = 5;
+  optional bool isDeleted = 6;
+  optional string sortBy = 7;
+  optional string sortOrder = 8;
+}
+
+message InsurerSubProductVariant {
+  string id = 1;
+  string gInsurerId = 2;
+  string gSubProductId = 3;
+  string variantCode = 4;
+  string variantName = 5;
+  int32 sortOrder = 6;
+  bool isActive = 7;
+}
+
+message ListInsurerSubProductVariantResponse {
+  repeated InsurerSubProductVariant items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
 message InsurerFeatureItem {
   string id = 1;
   string gInsurerId = 2;
@@ -1599,9 +1654,4 @@ message InsurerFeatureItem {
   bool isCrmFeature = 11;
   string iCategoryId = 12;
   string categoryName = 13;
-}
-
-message ListInsurerFeatureResponse {
-  repeated InsurerFeatureItem items = 1;
-  int32 totalItems = 2;
 }

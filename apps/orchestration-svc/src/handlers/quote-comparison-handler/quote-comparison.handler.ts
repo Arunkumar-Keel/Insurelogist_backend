@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { FileUploadService } from "@app/shared/uploads/file-upload/file-upload.service";
 
 @Injectable()
 export class QuoteComparisonHandler {
@@ -9,6 +10,7 @@ export class QuoteComparisonHandler {
   constructor(
     private readonly prisma: PrismaService,
     private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly fileUploadService: FileUploadService,
   ) {}
 
   /**
@@ -97,10 +99,7 @@ export class QuoteComparisonHandler {
     gSubProductIds?: string[];
     stepCodes?: string[];
   }) {
-    const {
-      workflowInstanceId,
-      gSubProductIds: filterGSubProductIds,
-    } = params;
+    const { workflowInstanceId, gSubProductIds: filterGSubProductIds } = params;
 
     console.log("health quote comparison", {
       workflowInstanceId,
@@ -153,7 +152,8 @@ export class QuoteComparisonHandler {
 
       // If premium > 0, consider quote as SUCCESS even if warnings/errors exist
       const isQuoteFailure =
-        (rawOutput.quoteStatus === "FAILURE" || qResp.quoteStatus === "FAILURE") &&
+        (rawOutput.quoteStatus === "FAILURE" ||
+          qResp.quoteStatus === "FAILURE") &&
         (!totalPremium || totalPremium <= 0);
 
       if (isQuoteFailure) {
@@ -170,13 +170,9 @@ export class QuoteComparisonHandler {
       const stepCode = si.step?.stepCode;
       const insurerId = qResp.insurerId || rawOutput.insurerId;
       const insurerName =
-        qResp.insurerName ||
-        rawOutput.insurerName ||
-        "Unknown Insurer";
-      const gSubProductId =
-        qResp.gSubProductId ||
-        rawOutput.gSubProductId
-        
+        qResp.insurerName || rawOutput.insurerName || "Unknown Insurer";
+      const gSubProductId = qResp.gSubProductId || rawOutput.gSubProductId;
+
       const gProductId = qResp.gProductId || rawOutput.gProductId;
       const planName =
         qResp.planName ||
@@ -219,6 +215,28 @@ export class QuoteComparisonHandler {
       );
     }
 
+    // Pre-fetch General Feature Masters for static product ID
+    const generalFeatureMap = new Map<string, any>();
+    const staticGProductId = "286e0c4f-47b5-41e6-a841-d780cf7c1edd";
+
+    try {
+      const masterRes: any = await this.grpcValidator.execute(
+        "masters",
+        "ListGeneralFeatureMaster",
+        { gProductId: staticGProductId, limit: 1000 },
+      );
+      for (const feat of masterRes?.items || []) {
+        generalFeatureMap.set(feat.id, feat);
+      }
+    } catch (err) {
+      this.logger.error(
+        `Failed to fetch GeneralFeatureMaster for gProductId ${staticGProductId}`,
+        err,
+      );
+    }
+
+    const insurerCache = new Map<string, any>();
+
     const plans: any[] = [];
     const compareDetail: any[] = [];
     const categoryMap = new Map<
@@ -246,30 +264,109 @@ export class QuoteComparisonHandler {
         qResp,
       } = item;
 
-      const res: any = await this.grpcValidator.execute(
-        "motor_insurer",
-        "ListInsurerFeatures",
-        {
-          gInsurerId: insurerId,
-          ...(gSubProductId ? { gSubProductId } : gProductId ? { gProductId } : {}),
-          isCrmFeature: true,
-          isActive: true,
-        },
-      );
-      const features = res?.items || [];
+      // 1. Fetch variants to match planName
+      let matchedVariantId: string | null = null;
+      if (gSubProductId) {
+        try {
+          const variantsRes: any = await this.grpcValidator.execute(
+            "motor_insurer",
+            "ListInsurerSubProductVariants",
+            { gInsurerId: insurerId, gSubProductId, limit: 100 },
+          );
+          const variants = variantsRes?.items || [];
+          // Simple name match (can be enhanced with fuzzy matching if needed)
+          const matched = variants.find(
+            (v: any) =>
+              v.variantName
+                ?.toLowerCase()
+                .includes(planName?.toLowerCase() || "") ||
+              planName
+                ?.toLowerCase()
+                .includes(v.variantName?.toLowerCase() || ""),
+          );
+          if (matched) {
+            matchedVariantId = matched.id;
+          }
+        } catch (err) {
+          this.logger.error("Failed to fetch variants", err);
+        }
+      }
 
-      const featureList = features.map((f: any) => ({
-        featureId: f.id,
-        categoryName: f.categoryName || "Basic features",
-        featureText: f.featureText,
-        featureShortText:
-          f.featureShortText || f.featureCrispValue || f.featureText,
-        featureCrispValue:
-          f.featureCrispValue || f.featureShortText || f.featureText,
-        featureScore: f.featureScore,
-        featureOrder: f.featureOrder,
-        isHighlight: f.isHighlight,
-      }));
+      // 2. Fetch Insurer Features (overrides)
+      let features: any[] = [];
+      try {
+        const res: any = await this.grpcValidator.execute(
+          "motor_insurer",
+          "ListInsurerFeatures",
+          {
+            gInsurerId: insurerId,
+            ...(gSubProductId
+              ? { gSubProductId }
+              : gProductId
+                ? { gProductId }
+                : {}),
+            isActive: true,
+          },
+        );
+        features = res?.items || [];
+      } catch (err) {
+        this.logger.error("Failed to fetch insurer features", err);
+      }
+
+      // Filter applicable features for this variant
+      const applicableFeatures = features.filter((f: any) => {
+        if (!f.isApplicable) return false;
+        if (!f.iPlanVariantId) return true; // Applies to all variants
+        return f.iPlanVariantId === matchedVariantId;
+      });
+      console.log("generalFeatureMapgeneralFeatureMap", generalFeatureMap);
+
+      // 3. Merge with GeneralFeatureMaster
+      const featureList = applicableFeatures.map((f: any) => {
+        const masterFeat = generalFeatureMap.get(f.gFeatureId) || {};
+        console.log("masterFeatmasterFeat", masterFeat);
+
+        const cat = masterFeat.category || {};
+        console.log("cattttttttttttttttttttttt", cat);
+
+        return {
+          featureId: f.gFeatureId || f.id,
+          categoryName: cat?.categoryName || "General",
+          featureText:
+            f.featureText || masterFeat.featureName || "Unknown Feature",
+          featureShortText:
+            masterFeat.featureName || f.featureText || "Unknown Feature",
+          featureCrispValue: f.featureCrispValue || f.featureText || "Covered",
+          featureScore: f.scoreOverride || masterFeat.defaultScore || 0,
+          featureOrder: f.orderOverride || masterFeat.defaultOrder || 0,
+          isHighlight: f.isHighlight,
+        };
+      });
+
+      let logoUrl = rawOutput.logoUrl || qResp.logoUrl || null;
+
+      if (!logoUrl && insurerId) {
+        try {
+          const insurerData: any = await this.grpcValidator.execute(
+            "masters",
+            "GetInsurer",
+            { id: insurerId },
+          );
+
+          if (insurerData?.logo) {
+            logoUrl =
+              this.fileUploadService.buildFileUrl(
+                "UPLOAD_PATH_GENERAL_INSURER",
+                insurerData.logo,
+              ) ?? null;
+          }
+        } catch (err) {
+          this.logger.error(
+            `Failed to fetch insurer logo for ${insurerId}`,
+            err,
+          );
+        }
+      }
 
       const planHeader = {
         stepCode,
@@ -281,10 +378,12 @@ export class QuoteComparisonHandler {
         totalPremium,
         tenure,
         claimSettlementRatio,
-        logoUrl: rawOutput.logoUrl || qResp.logoUrl || null,
+        logoUrl,
         planHighlights: featureList
           .filter((f: any) => f.isHighlight)
-          .sort((a: any, b: any) => (a.featureOrder || 0) - (b.featureOrder || 0))
+          .sort(
+            (a: any, b: any) => (a.featureOrder || 0) - (b.featureOrder || 0),
+          )
           .map((f: any) => f.featureCrispValue),
         premiumBreakdown: qResp.premiumBreakdown || null,
       };

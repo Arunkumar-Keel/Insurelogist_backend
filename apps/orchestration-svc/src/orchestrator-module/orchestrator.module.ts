@@ -21,9 +21,11 @@ import { UpdateDomainRecordHandler } from "../handlers/update-domain-record-hand
 import { ProposalValidationHandler } from "../handlers/proposal-validation-handler/proposal-validation-handler.service";
 import { FormLoaderHandler } from "../handlers/form-loader-handler/form-loader-handler.service";
 import { QuoteComparisonHandler } from "../handlers/quote-comparison-handler/quote-comparison.handler";
+import { FileUploadModule } from "@app/shared/uploads/file-upload/file-upload.module";
 
 @Module({
   imports: [
+    FileUploadModule,
     GrpcValidationModule,
     ApiCallHandlerModule,
     VaahanModule,

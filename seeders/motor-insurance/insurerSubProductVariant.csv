@@ -1,0 +1,8 @@
+id,gInsurerId,gSubProductId,variantCode,variantName,sortOrder,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+37f382d3-616c-4e37-a050-693fdc49508f,eba73a84-bfb1-4fee-9c00-8e67d14b35dc,6d2f9c4e-1b7a-4c90-8e53-2f6a1d9b7b99,NEO,Neo Plan,1,TRUE,FALSE,system,,,"2026-08-02 00:00:00.000","2026-08-02 00:00:00.000",
+df868d65-ac4c-4a20-b1ce-6b6604bdb029,eba73a84-bfb1-4fee-9c00-8e67d14b35dc,6d2f9c4e-1b7a-4c90-8e53-2f6a1d9b7b99,PRIME,Prime Plan,2,TRUE,FALSE,system,,,"2026-08-02 00:00:00.000","2026-08-02 00:00:00.000",
+68c798d9-fbee-4aac-9d55-ca7a127b2557,7e3f8a7b-2f9a-4d9b-9c8d-3a1e6f5c2b41,b4a62d1c-9f7e-4d3a-a5c1-6e8b2f7d0a33,PLUS,Plus,1,TRUE,FALSE,system,,,"2026-08-02 00:00:00.000","2026-08-02 00:00:00.000",
+fe944701-911f-4b7f-961c-6f11765e05fe,7e3f8a7b-2f9a-4d9b-9c8d-3a1e6f5c2b41,b4a62d1c-9f7e-4d3a-a5c1-6e8b2f7d0a33,POWER,Power,2,TRUE,FALSE,system,,,"2026-08-02 00:00:00.000","2026-08-02 00:00:00.000",
+c144ee5b-9fa7-4883-8977-ddc9695b114b,7e3f8a7b-2f9a-4d9b-9c8d-3a1e6f5c2b41,b4a62d1c-9f7e-4d3a-a5c1-6e8b2f7d0a33,PRIME,Prime,3,TRUE,FALSE,system,,,"2026-08-02 00:00:00.000","2026-08-02 00:00:00.000",
+254b13d8-f019-4134-b8ca-62ee6b81585a,7bd3c0a6-f9c4-4d3c-935c-6f8e3d9d6cdf,870a52a9-52fb-4660-9de0-d1acd2e7e197,PLUS,Plus,1,TRUE,FALSE,system,,,"2026-08-02 00:00:00.000","2026-08-02 00:00:00.000",
+8467b7ea-b7e9-414d-b31a-9f0942c4d68c,7bd3c0a6-f9c4-4d3c-935c-6f8e3d9d6cdf,870a52a9-52fb-4660-9de0-d1acd2e7e197,PREMIERE,Premiere,2,TRUE,FALSE,system,,,"2026-08-02 00:00:00.000","2026-08-02 00:00:00.000",

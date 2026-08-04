@@ -868,27 +868,77 @@ export class InsuranceKeyValueStoreService {
 
     const items = await this.repo.findAll<any>('insurerFeature', {
       where,
-      include: { category: true },
-      orderBy: { featureOrder: 'asc' },
+      orderBy: { orderOverride: 'asc' },
     });
 
     return {
       items: items.map((f: any) => ({
         id: f.id,
+        gFeatureId: f.gFeatureId || '',
         gInsurerId: f.gInsurerId,
         gProductId: f.gProductId || '',
         gSubProductId: f.gSubProductId || '',
+        iPlanVariantId: f.iPlanVariantId || '',
+        isApplicable: f.isApplicable ?? true,
         featureText: f.featureText || '',
-        featureShortText: f.featureShortText || '',
         featureCrispValue: f.featureCrispValue || '',
-        featureScore: f.featureScore ?? 0,
-        featureOrder: f.featureOrder ?? 0,
+        scoreOverride: f.scoreOverride ?? 0,
+        orderOverride: f.orderOverride ?? 0,
         isHighlight: f.isHighlight ?? false,
         isCrmFeature: f.isCrmFeature ?? true,
-        iCategoryId: f.iCategoryId || '',
-        categoryName: f.category?.keyName || f.category?.code || 'General',
+        isActive: f.isActive ?? true,
       })),
       totalItems: items.length,
+      currentPage: 1,
+      totalPages: 1
+    };
+  }
+
+  async listInsurerSubProductVariants(filters: {
+    page?: number;
+    limit?: number;
+    gInsurerId?: string;
+    gSubProductId?: string;
+    isActive?: boolean;
+    isDeleted?: boolean;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+  }) {
+    const page = filters.page && filters.page > 0 ? filters.page : 1;
+    const limit = filters.limit && filters.limit > 0 ? filters.limit : 100;
+    
+    const where: any = {
+      ...(filters.gInsurerId ? { gInsurerId: filters.gInsurerId } : {}),
+      ...(filters.gSubProductId ? { gSubProductId: filters.gSubProductId } : {}),
+      ...(filters.isActive !== undefined ? { isActive: filters.isActive } : { isActive: true }),
+      ...(filters.isDeleted !== undefined ? { isDeleted: filters.isDeleted } : { isDeleted: false }),
+    };
+
+    const sortBy = filters.sortBy || 'sortOrder';
+    const sortOrder = filters.sortOrder || 'asc';
+
+    const items = await this.repo.findAll<any>('insurerSubProductVariant', {
+      where,
+      orderBy: { [sortBy]: sortOrder },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+
+    const totalItems = await this.repo.count('insurerSubProductVariant', { where });
+
+    return {
+      items: items.map((f: any) => ({
+        id: f.id,
+        gInsurerId: f.gInsurerId,
+        gSubProductId: f.gSubProductId,
+        variantCode: f.variantCode,
+        variantName: f.variantName,
+        sortOrder: f.sortOrder,
+        isActive: f.isActive,
+      })),
+      totalItems,
+      currentPage: page,
+      totalPages: Math.ceil(totalItems / limit),
     };
   }
 }

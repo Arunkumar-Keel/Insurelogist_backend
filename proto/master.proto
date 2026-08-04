@@ -116,6 +116,8 @@ service MasterManagementService  {
   rpc UpdateGeneralKeyValueCategory (UpdateGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);
   rpc DeleteGeneralKeyValueCategory (DeleteGeneralKeyValueCategoryRequest) returns (Empty);
 
+  rpc ListGeneralFeatureMaster (ListGeneralFeatureMasterRequest) returns (ListGeneralFeatureMasterResponse);
+
 
   rpc CreateGeneralKeyValueStore(CreateGeneralKeyValueStoreRequest) returns (CreateGeneralKeyValueStoreResponse);
   rpc UpdateGeneralKeyValueStore(UpdateGeneralKeyValueStoreRequest) returns (CreateGeneralKeyValueStoreResponse);
@@ -1677,4 +1679,42 @@ message GetGeneralKeyValueCategoryProductResponse {
   string code = 2;
   string categoryName = 3;
   repeated KeyValueNode children = 4;
+}
+
+message ListGeneralFeatureMasterRequest {
+  optional int32 page = 1;
+  optional int32 limit = 2;
+  optional string gProductId = 3;
+  optional string categoryId = 4;
+  optional bool isActive = 5;
+  optional bool isDeleted = 6;
+  optional string sortBy = 7;
+  optional string sortOrder = 8;
+}
+
+message GeneralFeatureCategory {
+  string id = 1;
+  string gProductId = 2;
+  string categoryKey = 3;
+  string categoryName = 4;
+  int32 sortOrder = 5;
+}
+
+message GeneralFeatureMaster {
+  string id = 1;
+  string gProductId = 2;
+  string categoryId = 3;
+  string featureKey = 4;
+  string featureName = 5;
+  int32 defaultScore = 6;
+  int32 defaultOrder = 7;
+  bool isActive = 8;
+  GeneralFeatureCategory category = 9;
+}
+
+message ListGeneralFeatureMasterResponse {
+  repeated GeneralFeatureMaster items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
 }

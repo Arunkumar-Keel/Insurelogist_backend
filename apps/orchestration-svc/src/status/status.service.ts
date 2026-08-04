@@ -1423,9 +1423,8 @@ export class StatusService {
         typeof workflowInstance?.contextData === "string"
           ? JSON.parse(workflowInstance.contextData)
           : workflowInstance?.contextData || {};
-      console.log('contextDatacontextData', contextData);
-      
-      
+      console.log("contextDatacontextData", contextData);
+
       const isHealth = contextData?.productCategory === "health";
 
       // ── Enrich step outputs with Top Features (Health Only) ───────────────
