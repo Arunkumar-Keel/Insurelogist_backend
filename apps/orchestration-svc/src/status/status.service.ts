@@ -1318,7 +1318,51 @@ export class StatusService {
       throw error;
     }
   }
+/**
+ * Merges riskDetails across all terminal quote step outputs into a single
+ * "common" object. Different insurers can return partial/stubbed riskDetails
+ * (e.g. GoDigit returns model.name: null, cubicCapacity: null) while others
+ * return the fully resolved values — this coalesces field-by-field, preferring
+ * the first non-null/non-empty value found, so the most complete data wins
+ * regardless of which insurer step ran first.
+ */
+private extractCommonRiskDetails(stepInstances: any[]): Record<string, any> | null {
+  const riskDetailsList: any[] = stepInstances
+    .map((si) => {
+      const output =
+        typeof si.outputData === 'string'
+          ? this.safeJsonParse(si.outputData)
+          : si.outputData;
+      return output?.riskDetails;
+    })
+    .filter((rd) => rd !== null && rd !== undefined && typeof rd === 'object');
 
+  if (riskDetailsList.length === 0) return null;
+
+  const isEmpty = (val: any): boolean =>
+    val === null ||
+    val === undefined ||
+    val === '' ||
+    (typeof val === 'object' && !Array.isArray(val) &&
+      Object.values(val).every((v) => v === null || v === undefined || v === ''));
+
+  const merged: Record<string, any> = {};
+
+  for (const rd of riskDetailsList) {
+    for (const [key, value] of Object.entries(rd)) {
+      if (merged[key] === undefined || isEmpty(merged[key])) {
+        if (!isEmpty(value)) {
+          merged[key] = value;
+        } else if (merged[key] === undefined) {
+          // keep a placeholder so the key exists even if every source is empty
+          merged[key] = value;
+        }
+      }
+    }
+  }
+
+  return merged;
+}
   async getWorkflowResult(payload: {
     id: string;
     includeStepDetails?: boolean;
@@ -1858,6 +1902,52 @@ export class StatusService {
   //       return ResponseFactory.internalError('Failed to build workflow error details');
   //     }
   //   }
+
+  /**
+ * Extracts a single "common" NCB percent across all terminal quote step outputs.
+ * NCB is a property of the vehicle/proposer, not the insurer, so all quotes
+ * *should* agree — this picks the most frequently occurring non-zero value
+ * as a safety net against any single insurer returning a bad/default 0.
+ */
+private extractCommonNcbPercent(stepInstances: any[]): number | null {
+  const ncbValues: number[] = stepInstances
+    .map((si) => {
+      const output =
+        typeof si.outputData === 'string'
+          ? this.safeJsonParse(si.outputData)
+          : si.outputData;
+      return output?.policyDetails?.ncbPercent;
+    })
+    .filter((val: any) => val !== null && val !== undefined && typeof val === 'number');
+
+  if (ncbValues.length === 0) return null;
+
+  const nonZero = ncbValues.filter((v) => v !== 0);
+  const candidates = nonZero.length > 0 ? nonZero : ncbValues;
+
+  const counts = new Map<number, number>();
+  for (const val of candidates) {
+    counts.set(val, (counts.get(val) ?? 0) + 1);
+  }
+
+  let common = candidates[0];
+  let maxCount = 0;
+  for (const [val, count] of counts) {
+    if (count > maxCount) {
+      maxCount = count;
+      common = val;
+    }
+  }
+  return common;
+}
+
+private safeJsonParse(str: string): any {
+  try {
+    return JSON.parse(str);
+  } catch {
+    return null;
+  }
+}
   private buildSuccessResponse(
     workflowInstance: any,
     stepInstances: any[],
@@ -1903,6 +1993,8 @@ export class StatusService {
             ? businessData
             : this.sanitizeBusinessData(businessData),
           entityType: workflowInstance.entityType?.name,
+          ncbPercent: this.extractCommonNcbPercent(stepInstances), 
+          riskDetails: this.extractCommonRiskDetails(stepInstances),
           // entityId: workflowInstance.entityId,
         },
         entityId: workflowInstance.entityId,

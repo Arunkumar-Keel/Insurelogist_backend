@@ -100,6 +100,7 @@ export class StatusController {
       workflowStatus: result.workflowStatus,
       resultData: result.resultData ? JSON.stringify(result.resultData) : null,
       stepResults: result.stepResults ? JSON.stringify(result.stepResults) : null,
+      resultDataJson: JSON.stringify(result.resultData),
       error: result.error ? JSON.stringify(result.error) : null,
       metadata: JSON.stringify(result.metadata),
       completedStepOutputsJson: result.completedStepOutputs
