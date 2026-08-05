@@ -1581,13 +1581,12 @@ export async function resolveBySourceType(
 
             const premium = isAvailable ? await getPremium(entry) : null;
 
-            // if no id and premium is 0/null => unavailable
-            if (!hasId && (!premium || premium === 0)) {
+            if (!premium || premium === 0) {
               isAvailable = false;
             }
 
             if (!hasId && isAvailable === false) {
-              return null
+              return null;
             } else {
               return {
                 ...(hasId && { id: entry.id }),
