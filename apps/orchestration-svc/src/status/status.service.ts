@@ -36,7 +36,7 @@ export class StatusService {
     private readonly workflowExecutor: WorkflowExecutorService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly quoteComparisonHandler: QuoteComparisonHandler,
-  ) {}
+  ) { }
 
   // async getStatus(instanceId: string, meta: any) {
   //   try {
@@ -293,8 +293,8 @@ export class StatusService {
 
       const upcomingStep = currentStepDetail
         ? (steps.find(
-            (s: any) => s.stepOrder === currentStepDetail.stepOrder + 1,
-          ) ?? null)
+          (s: any) => s.stepOrder === currentStepDetail.stepOrder + 1,
+        ) ?? null)
         : null;
 
       // ── Progress & timing ─────────────────────────────────────────────────
@@ -492,7 +492,7 @@ export class StatusService {
       // Parse inputData if string
       const inputData =
         currentStepInstance?.inputData &&
-        typeof currentStepInstance.inputData === "string"
+          typeof currentStepInstance.inputData === "string"
           ? JSON.parse(currentStepInstance.inputData)
           : currentStepInstance?.inputData;
 
@@ -500,16 +500,16 @@ export class StatusService {
         workflowInstanceId: instanceId,
         Step: currentStep
           ? {
-              stepCode: currentStep.stepCode,
-              stepName: currentStep.stepName,
-              stepOrder: currentStep.stepOrder,
-              config: currentStep.config,
-              stepStatus: currentStepInstance?.stepStatus ?? null,
-              elapsedTime: elapsedMs,
-              estimatedTime: estimatedRemainingMs,
-              inputData,
-              retryCount: currentStepInstance?.retryCount ?? 0,
-            }
+            stepCode: currentStep.stepCode,
+            stepName: currentStep.stepName,
+            stepOrder: currentStep.stepOrder,
+            config: currentStep.config,
+            stepStatus: currentStepInstance?.stepStatus ?? null,
+            elapsedTime: elapsedMs,
+            estimatedTime: estimatedRemainingMs,
+            inputData,
+            retryCount: currentStepInstance?.retryCount ?? 0,
+          }
           : null,
         totalSteps,
         steps,
@@ -1318,51 +1318,51 @@ export class StatusService {
       throw error;
     }
   }
-/**
- * Merges riskDetails across all terminal quote step outputs into a single
- * "common" object. Different insurers can return partial/stubbed riskDetails
- * (e.g. GoDigit returns model.name: null, cubicCapacity: null) while others
- * return the fully resolved values — this coalesces field-by-field, preferring
- * the first non-null/non-empty value found, so the most complete data wins
- * regardless of which insurer step ran first.
- */
-private extractCommonRiskDetails(stepInstances: any[]): Record<string, any> | null {
-  const riskDetailsList: any[] = stepInstances
-    .map((si) => {
-      const output =
-        typeof si.outputData === 'string'
-          ? this.safeJsonParse(si.outputData)
-          : si.outputData;
-      return output?.riskDetails;
-    })
-    .filter((rd) => rd !== null && rd !== undefined && typeof rd === 'object');
+  /**
+   * Merges riskDetails across all terminal quote step outputs into a single
+   * "common" object. Different insurers can return partial/stubbed riskDetails
+   * (e.g. GoDigit returns model.name: null, cubicCapacity: null) while others
+   * return the fully resolved values — this coalesces field-by-field, preferring
+   * the first non-null/non-empty value found, so the most complete data wins
+   * regardless of which insurer step ran first.
+   */
+  private extractCommonRiskDetails(stepInstances: any[]): Record<string, any> | null {
+    const riskDetailsList: any[] = stepInstances
+      .map((si) => {
+        const output =
+          typeof si.outputData === 'string'
+            ? this.safeJsonParse(si.outputData)
+            : si.outputData;
+        return output?.riskDetails;
+      })
+      .filter((rd) => rd !== null && rd !== undefined && typeof rd === 'object');
 
-  if (riskDetailsList.length === 0) return null;
+    if (riskDetailsList.length === 0) return null;
 
-  const isEmpty = (val: any): boolean =>
-    val === null ||
-    val === undefined ||
-    val === '' ||
-    (typeof val === 'object' && !Array.isArray(val) &&
-      Object.values(val).every((v) => v === null || v === undefined || v === ''));
+    const isEmpty = (val: any): boolean =>
+      val === null ||
+      val === undefined ||
+      val === '' ||
+      (typeof val === 'object' && !Array.isArray(val) &&
+        Object.values(val).every((v) => v === null || v === undefined || v === ''));
 
-  const merged: Record<string, any> = {};
+    const merged: Record<string, any> = {};
 
-  for (const rd of riskDetailsList) {
-    for (const [key, value] of Object.entries(rd)) {
-      if (merged[key] === undefined || isEmpty(merged[key])) {
-        if (!isEmpty(value)) {
-          merged[key] = value;
-        } else if (merged[key] === undefined) {
-          // keep a placeholder so the key exists even if every source is empty
-          merged[key] = value;
+    for (const rd of riskDetailsList) {
+      for (const [key, value] of Object.entries(rd)) {
+        if (merged[key] === undefined || isEmpty(merged[key])) {
+          if (!isEmpty(value)) {
+            merged[key] = value;
+          } else if (merged[key] === undefined) {
+            // keep a placeholder so the key exists even if every source is empty
+            merged[key] = value;
+          }
         }
       }
     }
-  }
 
-  return merged;
-}
+    return merged;
+  }
   async getWorkflowResult(payload: {
     id: string;
     includeStepDetails?: boolean;
@@ -1902,52 +1902,93 @@ private extractCommonRiskDetails(stepInstances: any[]): Record<string, any> | nu
   //       return ResponseFactory.internalError('Failed to build workflow error details');
   //     }
   //   }
+  /**
+   * Merges policyDetails across all terminal quote step outputs into a single
+   * "common" object (ncbPercent, policyStartDate, policyEndDate, IDVs, etc).
+   * Same coalescing rule as riskDetails: some insurers return stubbed/null
+   * fields (e.g. GoDigit's policyStartDate/policyEndDate are null) while
+   * others return fully resolved values — first non-empty value per field wins.
+   */
+  private extractCommonPolicyDetails(stepInstances: any[]): Record<string, any> | null {
+    const policyDetailsList: any[] = stepInstances
+      .map((si) => {
+        const output =
+          typeof si.outputData === 'string'
+            ? this.safeJsonParse(si.outputData)
+            : si.outputData;
+        return output?.policyDetails;
+      })
+      .filter((pd) => pd !== null && pd !== undefined && typeof pd === 'object');
 
+    if (policyDetailsList.length === 0) return null;
+
+    const isEmpty = (val: any): boolean =>
+      val === null ||
+      val === undefined ||
+      val === '' ||
+      val === 0 || // treat 0 as "unset" for fields like ncbPercent/lowerIdv where 0 means no data yet
+      (typeof val === 'object' && !Array.isArray(val) &&
+        Object.values(val).every((v) => v === null || v === undefined || v === ''));
+
+    const merged: Record<string, any> = {};
+
+    for (const pd of policyDetailsList) {
+      for (const [key, value] of Object.entries(pd)) {
+        if (merged[key] === undefined || isEmpty(merged[key])) {
+          if (!isEmpty(value) || merged[key] === undefined) {
+            merged[key] = value;
+          }
+        }
+      }
+    }
+
+    return merged;
+  }
   /**
  * Extracts a single "common" NCB percent across all terminal quote step outputs.
  * NCB is a property of the vehicle/proposer, not the insurer, so all quotes
  * *should* agree — this picks the most frequently occurring non-zero value
  * as a safety net against any single insurer returning a bad/default 0.
  */
-private extractCommonNcbPercent(stepInstances: any[]): number | null {
-  const ncbValues: number[] = stepInstances
-    .map((si) => {
-      const output =
-        typeof si.outputData === 'string'
-          ? this.safeJsonParse(si.outputData)
-          : si.outputData;
-      return output?.policyDetails?.ncbPercent;
-    })
-    .filter((val: any) => val !== null && val !== undefined && typeof val === 'number');
+  private extractCommonNcbPercent(stepInstances: any[]): number | null {
+    const ncbValues: number[] = stepInstances
+      .map((si) => {
+        const output =
+          typeof si.outputData === 'string'
+            ? this.safeJsonParse(si.outputData)
+            : si.outputData;
+        return output?.policyDetails?.ncbPercent;
+      })
+      .filter((val: any) => val !== null && val !== undefined && typeof val === 'number');
 
-  if (ncbValues.length === 0) return null;
+    if (ncbValues.length === 0) return null;
 
-  const nonZero = ncbValues.filter((v) => v !== 0);
-  const candidates = nonZero.length > 0 ? nonZero : ncbValues;
+    const nonZero = ncbValues.filter((v) => v !== 0);
+    const candidates = nonZero.length > 0 ? nonZero : ncbValues;
 
-  const counts = new Map<number, number>();
-  for (const val of candidates) {
-    counts.set(val, (counts.get(val) ?? 0) + 1);
+    const counts = new Map<number, number>();
+    for (const val of candidates) {
+      counts.set(val, (counts.get(val) ?? 0) + 1);
+    }
+
+    let common = candidates[0];
+    let maxCount = 0;
+    for (const [val, count] of counts) {
+      if (count > maxCount) {
+        maxCount = count;
+        common = val;
+      }
+    }
+    return common;
   }
 
-  let common = candidates[0];
-  let maxCount = 0;
-  for (const [val, count] of counts) {
-    if (count > maxCount) {
-      maxCount = count;
-      common = val;
+  private safeJsonParse(str: string): any {
+    try {
+      return JSON.parse(str);
+    } catch {
+      return null;
     }
   }
-  return common;
-}
-
-private safeJsonParse(str: string): any {
-  try {
-    return JSON.parse(str);
-  } catch {
-    return null;
-  }
-}
   private buildSuccessResponse(
     workflowInstance: any,
     stepInstances: any[],
@@ -1982,7 +2023,7 @@ private safeJsonParse(str: string): any {
           completedAt: si.completedAt ?? null,
           stepStatus: si.stepStatus, // ✅ shows 'failed' or 'completed'
           outputData: si.outputData ?? null,
-          errorMessage: si.errorMessage ?? null, // ✅ shows failure reason
+          errorMessage: si.errorMessage ?? null, 
         }));
       const response: GetWorkflowResultResponse = {
         workflowInstanceId: workflowInstance.id,
@@ -1993,7 +2034,8 @@ private safeJsonParse(str: string): any {
             ? businessData
             : this.sanitizeBusinessData(businessData),
           entityType: workflowInstance.entityType?.name,
-          ncbPercent: this.extractCommonNcbPercent(stepInstances), 
+          ncbPercent: this.extractCommonNcbPercent(stepInstances),
+          policyDetails: this.extractCommonPolicyDetails(stepInstances),
           riskDetails: this.extractCommonRiskDetails(stepInstances),
           // entityId: workflowInstance.entityId,
         },
@@ -2368,14 +2410,14 @@ private safeJsonParse(str: string): any {
         },
         error: stepInstance.errorMessage
           ? {
-              errorMessage: stepInstance.errorMessage,
-              errorCode: this.errorMapper.extractErrorCode(
-                stepInstance.errorMessage,
-              ),
-              userFriendlyMessage: this.errorMapper.getUserFriendlyMessage(
-                this.errorMapper.extractErrorCode(stepInstance.errorMessage),
-              ),
-            }
+            errorMessage: stepInstance.errorMessage,
+            errorCode: this.errorMapper.extractErrorCode(
+              stepInstance.errorMessage,
+            ),
+            userFriendlyMessage: this.errorMapper.getUserFriendlyMessage(
+              this.errorMapper.extractErrorCode(stepInstance.errorMessage),
+            ),
+          }
           : null,
         metadata: {
           createdAt: stepInstance.createdAt?.toISOString() ?? null,
@@ -2462,9 +2504,9 @@ private safeJsonParse(str: string): any {
     params:
       | string
       | {
-          workflowInstanceId?: string;
-          gSubProductIds?: string[];
-        },
+        workflowInstanceId?: string;
+        gSubProductIds?: string[];
+      },
     filterGSubProductIdsPositional?: string[],
     filterStepCodesPositional?: string[],
   ) {

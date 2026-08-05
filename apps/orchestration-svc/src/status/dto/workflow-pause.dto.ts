@@ -221,6 +221,7 @@ export interface GetWorkflowResultResponse {
     entityType:   string | undefined;
     // entityId:     string;
     ncbPercent: number | null; 
+    policyDetails: Record<string, any> | null;
     riskDetails: Record<string, any> | null; 
   };
   metadata?:    WorkflowMetadata;
