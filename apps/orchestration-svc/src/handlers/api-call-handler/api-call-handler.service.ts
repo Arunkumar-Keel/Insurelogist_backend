@@ -144,8 +144,7 @@ const hasRequestSchema = !!(apiOperation.requestSchemaId?.trim());
       workflowInstanceId,
       skippedMapping: !hasRequestSchema,
     });
-    console.log('transformedRequest', JSON.stringify(transformedRequest, null, 2));
-        this.logger.debug(`TransformeddddddddddddddddReqqqqqqqqqqqqqqqq`,  transformedRequest );
+this.logger.debug(`TransformeddddddddddddddddReqqqqqqqqqqqqqqqq`,  transformedRequest );
 console.log('transformedRequesttransformedRequest', JSON.stringify(transformedRequest, null, 2));
 
       this.logger.debug(`Transformed request`, {
@@ -211,14 +210,14 @@ console.log('transformedRequesttransformedRequest', JSON.stringify(transformedRe
           apiOperation.responseSchemaId ?? "",
           workflowInstanceId,
           apiRegistryData?.gSubProductId,
+          apiRegistryData?.variantId,
           stepConfig?.persistFields ?? []
         );
-
-    
 
       this.logger.debug(`Transformed response`, {
         responseKeys: Object.keys(response.body),
         transformedKeys: Object.keys(transformedResponse),
+        variantId: apiRegistryData?.variantId,
       });
 
       await this.auditHelper

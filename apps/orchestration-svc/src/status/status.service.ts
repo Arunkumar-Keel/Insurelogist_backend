@@ -1520,6 +1520,11 @@ export class StatusService {
               );
 
               if (insurerId) {
+                // 1. Fetch variantId (check explicit variantId from ApiRegistry first)
+                const matchedVariantId: string | null =
+                  qResp.variantId || rawOutput.variantId || null;
+
+                // 2. Fetch Insurer Features (overrides)
                 const res: any = await this.grpcValidator.execute(
                   "motor_insurer",
                   "ListInsurerFeatures",
@@ -1535,27 +1540,50 @@ export class StatusService {
                   },
                 );
                 const features = res?.items || [];
-                console.log("featuresfeaturesfeatures", features);
 
-                if (features && features.length > 0) {
-                  const sortedFeatures = [...features].sort(
-                    (a: any, b: any) =>
-                      (a.featureOrder || 0) - (b.featureOrder || 0),
+                // Filter applicable features for this variant
+                const applicableFeatures = features.filter((f: any) => {
+                  if (!f.isApplicable) return false;
+                  if (!f.iPlanVariantId) return true; // Applies to all variants
+                  return f.iPlanVariantId === matchedVariantId;
+                });
+
+                if (applicableFeatures && applicableFeatures.length > 0) {
+                  // Fetch GeneralFeatureMaster for feature titles
+                  const staticGProductId = "286e0c4f-47b5-41e6-a841-d780cf7c1edd";
+                  const generalFeatureMap = new Map<string, any>();
+                  try {
+                    const masterRes: any = await this.grpcValidator.execute(
+                      "masters",
+                      "ListGeneralFeatureMaster",
+                      { gProductId: staticGProductId, limit: 1000 },
+                    );
+                    for (const feat of masterRes?.items || []) {
+                      generalFeatureMap.set(feat.id, feat);
+                    }
+                  } catch (err) {
+                    this.logger.error("Failed to fetch GeneralFeatureMaster", err);
+                  }
+
+                  const enrichedFeatures = applicableFeatures.map((f: any) => {
+                    const masterFeat = generalFeatureMap.get(f.gFeatureId) || {};
+                    return {
+                      featureId: f.gFeatureId || f.id,
+                      featureTitle: masterFeat.featureName || f.featureText || "Feature",
+                      featureShortText: masterFeat.featureName || f.featureText || "Feature",
+                      featureText: f.featureText || masterFeat.featureName || "Feature",
+                      featureCrispValue: f.featureCrispValue || f.featureText || "Covered",
+                      featureScore: f.scoreOverride || masterFeat.defaultScore || 0,
+                      featureOrder: f.orderOverride || masterFeat.defaultOrder || 0,
+                    };
+                  });
+
+                  const sortedFeatures = enrichedFeatures.sort(
+                    (a: any, b: any) => (a.featureOrder || 0) - (b.featureOrder || 0),
                   );
-                  const topFeatures = sortedFeatures
-                    .slice(0, 3)
-                    .map((f: any) => ({
-                      featureCrispValue:
-                        f.featureCrispValue ||
-                        f.featureShortText ||
-                        f.featureText,
-                      featureShortText:
-                        f.featureShortText ||
-                        f.featureCrispValue ||
-                        f.featureText,
-                      featureText: f.featureText,
-                      featureScore: f.featureScore,
-                    }));
+
+                  const topFeatures = sortedFeatures.slice(0, 3);
+
                   if (rawOutput.quoteResponse) {
                     rawOutput.quoteResponse.topFeatures = topFeatures;
                   } else {
@@ -2500,22 +2528,22 @@ export class StatusService {
   /**
    * Compare health quotes across multiple insurers/plans for a given workflow instance
    */
-  async getHealthQuoteComparison(
-    params:
-      | string
-      | {
-        workflowInstanceId?: string;
-        gSubProductIds?: string[];
-      },
-    filterGSubProductIdsPositional?: string[],
-    filterStepCodesPositional?: string[],
-  ) {
-    if (typeof params === "string") {
-      return this.quoteComparisonHandler.getHealthQuoteComparison({
-        workflowInstanceId: params,
-        gSubProductIds: filterGSubProductIdsPositional,
-      });
-    }
-    return this.quoteComparisonHandler.getHealthQuoteComparison(params || {});
-  }
+  // async getHealthQuoteComparison(
+  //   params:
+  //     | string
+  //     | {
+  //         workflowInstanceId?: string;
+  //         gSubProductIds?: string[];
+  //       },
+  //   filterGSubProductIdsPositional?: string[],
+  //   filterStepCodesPositional?: string[],
+  // ) {
+  //   if (typeof params === "string") {
+  //     return this.quoteComparisonHandler.getHealthQuoteComparison({
+  //       workflowInstanceId: params,
+  //       gSubProductIds: filterGSubProductIdsPositional,
+  //     });
+  //   }
+  //   return this.quoteComparisonHandler.getHealthQuoteComparison(params || {});
+  // }
 }

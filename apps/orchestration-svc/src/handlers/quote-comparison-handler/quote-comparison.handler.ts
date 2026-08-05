@@ -180,8 +180,8 @@ export class QuoteComparisonHandler {
         qResp.productName ||
         "Standard Plan";
       const sumInsured = qResp.sumInsured ?? rawOutput.sumInsured ?? 0;
-      const tenure = qResp.policyTenure || rawOutput.policyTenure || "1 Year";
-      const claimSettlementRatio = qResp.claimSettlementRatio || "98.5%";
+      const tenure = qResp.policyTenure || rawOutput.policyTenure || "";
+      const claimSettlementRatio = qResp.claimSettlementRatio || "";
 
       if (!insurerId || !stepCode) continue;
 
@@ -264,9 +264,11 @@ export class QuoteComparisonHandler {
         qResp,
       } = item;
 
-      // 1. Fetch variants to match planName
-      let matchedVariantId: string | null = null;
-      if (gSubProductId) {
+      // 1. Fetch variantId (check explicit variantId from ApiRegistry first, fallback to planName match)
+      let matchedVariantId: string | null =
+        qResp.variantId || rawOutput.variantId || null;
+
+      if (!matchedVariantId && gSubProductId) {
         try {
           const variantsRes: any = await this.grpcValidator.execute(
             "motor_insurer",
@@ -274,7 +276,7 @@ export class QuoteComparisonHandler {
             { gInsurerId: insurerId, gSubProductId, limit: 100 },
           );
           const variants = variantsRes?.items || [];
-          // Simple name match (can be enhanced with fuzzy matching if needed)
+          // Simple name match fallback
           const matched = variants.find(
             (v: any) =>
               v.variantName
@@ -327,7 +329,6 @@ export class QuoteComparisonHandler {
         console.log("masterFeatmasterFeat", masterFeat);
 
         const cat = masterFeat.category || {};
-        console.log("cattttttttttttttttttttttt", cat);
 
         return {
           featureId: f.gFeatureId || f.id,

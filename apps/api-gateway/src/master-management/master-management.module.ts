@@ -22,6 +22,7 @@ import { generalInsurerMasterModule } from './general-insurer/general-insurer.mo
 import { BulkUploadModule } from './bulk-upload/bulk-upload.module';
 import { HealthKeyValueCategoryModule } from './health-key-value-category/health-key-value-category.module';
 import { HealthKeyValueStoreModule } from './health-key-value-store/health-key-value-store.module';
+import { GeneralDocumentGatewayModule } from './general-document/general-document.module';
 
 @Module({
   imports: [
@@ -47,7 +48,8 @@ import { HealthKeyValueStoreModule } from './health-key-value-store/health-key-v
     generalInsurerMasterModule,
     BulkUploadModule,
     HealthKeyValueCategoryModule,
-    HealthKeyValueStoreModule
+    HealthKeyValueStoreModule,
+    GeneralDocumentGatewayModule
   ]
 })
 export class MasterManagementModule {}

@@ -28,6 +28,11 @@ export class CreateApiRegistryDto {
   @IsString()
   gSubProductId?: string;
 
+  @ApiProperty({ example: '37f382d3-616c-4e37-a050-693fdc49508f', required: false })
+  @IsOptional()
+  @IsString()
+  variantId?: string;
+
   @ApiProperty({ example: 'active-001', required: false })
   @IsString()
   apiStatusId: string;
@@ -68,6 +73,11 @@ export class UpdateApiRegistryDto {
   @IsString()
   gSubProductId?: string;
 
+  @ApiProperty({ example: '37f382d3-616c-4e37-a050-693fdc49508f', required: false })
+  @IsOptional()
+  @IsString()
+  variantId?: string;
+
   @ApiProperty({ example: 'active001', required: false })
   @IsOptional()
   apiStatusId?: string;
@@ -92,6 +102,10 @@ export class ListApiRegistryDto extends PaginationDto {
   @IsOptional()
   @IsString()
   gSubProductId?: string;
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  variantId?: string;
   @ApiProperty({  required: false })
   @IsOptional()
   apiStatusId?: string;

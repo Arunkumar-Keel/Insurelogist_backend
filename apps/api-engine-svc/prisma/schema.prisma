@@ -787,6 +787,7 @@ model ApiRegistry {
   code          String
   gProductId    String    @map("g_product_id")
   gSubProductId String?   @map("g_sub_product_id") // Sub-Product  - TW, FW..etc
+  variantId     String?   @map("variant_id")
   description   String? // optional description
   apiStatusId   String    @map("api_status_id")
   isActive      Boolean   @default(true) @map("is_active")

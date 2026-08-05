@@ -162,23 +162,23 @@ export class StatusController {
     }
   }
 
-  @GrpcMethod('OrchestrationService', 'GetHealthQuoteComparison')
-  async getHealthQuoteComparison(data: {
-    workflowInstanceId?: string;
-    instanceKey?: string;
-    entityId?: string;
-    gSubProductIds?: string[];
-    stepCodes?: string[];
-  }) {
-    const result = await this.statusService.getHealthQuoteComparison({
-      workflowInstanceId: data.workflowInstanceId,
-      gSubProductIds: data.gSubProductIds,
-    });
-    return {
-      workflowInstanceId: result.workflowInstanceId,
-      plans: result.plans || [],
-      categories: result.categories || [],
-      compareDetailJson: JSON.stringify(result.compareDetail),
-    };
-  }
+  // @GrpcMethod('OrchestrationService', 'GetHealthQuoteComparison')
+  // async getHealthQuoteComparison(data: {
+  //   workflowInstanceId?: string;
+  //   instanceKey?: string;
+  //   entityId?: string;
+  //   gSubProductIds?: string[];
+  //   stepCodes?: string[];
+  // }) {
+  //   const result = await this.statusService.getHealthQuoteComparison({
+  //     workflowInstanceId: data.workflowInstanceId,
+  //     gSubProductIds: data.gSubProductIds,
+  //   });
+  //   return {
+  //     workflowInstanceId: result.workflowInstanceId,
+  //     plans: result.plans || [],
+  //     categories: result.categories || [],
+  //     compareDetailJson: JSON.stringify(result.compareDetail),
+  //   };
+  // }
 }

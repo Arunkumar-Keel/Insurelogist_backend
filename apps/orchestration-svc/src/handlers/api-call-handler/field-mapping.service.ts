@@ -10,6 +10,7 @@ export interface TransformationConfig {
   responseSchemaId?: string;
   workflowInstanceId?: string;
   gSubProductId?: string;
+  variantId?: string;
   persistFields?: string[];
 }
 interface ValidationError {
@@ -70,6 +71,7 @@ export class FieldMappingService {
     responseSchemaId: string,
     workflowInstanceId:string,
     gSubProductId?:string,
+    variantId?:string,
     persistFields: string[] = [],
   ): Promise<Record<string, any>> {
     // Validate inputs
@@ -88,6 +90,7 @@ export class FieldMappingService {
       dataDirection: "response",
       workflowInstanceId,
       gSubProductId,
+      variantId,
       persistFields,
     });
   }
@@ -157,6 +160,7 @@ export class FieldMappingService {
         responseSchemaId: config.responseSchemaId,
         workflowInstanceId: config.workflowInstanceId,
         gSubProductId: config.gSubProductId,
+        variantId: config.variantId,
         persistFields: config.persistFields ?? [],
       };
 
