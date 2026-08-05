@@ -220,6 +220,8 @@ export interface GetWorkflowResultResponse {
     businessData: any;
     entityType:   string | undefined;
     // entityId:     string;
+    ncbPercent: number | null; 
+    riskDetails: Record<string, any> | null; 
   };
   metadata?:    WorkflowMetadata;
   stepResults?: WorkflowStepResult[];
