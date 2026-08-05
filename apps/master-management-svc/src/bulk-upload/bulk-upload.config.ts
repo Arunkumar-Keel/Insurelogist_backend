@@ -184,5 +184,13 @@ export const MASTER_BULK_UPLOAD_CONFIG: BulkUploadConfig = {
   uniqueFields: ['categoryName', 'code'],
   handler: 'createMotorKeyValueCategory',
 },
+'general-document': {
+  table: 'generalDocument',
+  requiredFields: ['entityTypeId', 'entityId', 'documentType', 'title', 'fileUrl'],
+  foreignKeys: {
+    entityTypeId: { table: 'generalEntityType', field: 'id' },
+  },
+  handler: 'createGeneralDocument',
+},
 
 };

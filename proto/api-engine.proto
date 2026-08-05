@@ -1401,9 +1401,7 @@ message createApiRegistryRequest {
   optional string createdBy=8;
   RequestMetadata meta=9;
   optional string gSubProductId=10;
-  
-
-
+  optional string variantId=11;
 }
 
 message updateApiRegistryRequest {
@@ -1418,13 +1416,12 @@ message updateApiRegistryRequest {
   optional string updatedBy=9;
   RequestMetadata meta=10;
   optional string gSubProductId=11;
-  
-
-
+  optional string variantId=12;
 }
+
 message ApiRegistryResponse {
   string id=1;
-   string iRegistryId=2;
+  string iRegistryId=2;
   string name=3;
   string code=4;
   string description=5;
@@ -1439,8 +1436,7 @@ message ApiRegistryResponse {
   ApiStatusDetails  apiStatus=14;
   string gSubProductId=15;
   ProductDetails subproductDetails = 16;
-
-  
+  optional string variantId=17;
 }
 message ApiStatusDetails {
   string id = 1;

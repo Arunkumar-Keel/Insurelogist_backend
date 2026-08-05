@@ -1808,6 +1808,9 @@ export class TransformService {
       output.quoteResponse.gProductId =
         mappings?.gProductId || insurer?.gProductId || productCategory;
       output.quoteResponse.gSubProductId = gSubProductId;
+      if (mappings?.variantId) {
+        output.quoteResponse.variantId = mappings.variantId;
+      }
 
       const ghiData = Array.isArray(internalData)
         ? internalData[0]
