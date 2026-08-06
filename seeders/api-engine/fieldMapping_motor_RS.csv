@@ -117,7 +117,7 @@ d7ac7f08-acc8-40ea-824d-94967f3f863c,0463d9d0-f46e-4607-9c4c-82717a0fe52d,fb2170
         {
           ""when"": ""EQUALS"",
           ""field"": ""businessKeyName"",
-          ""equals"": ""Rollover""
+          ""equals"": ""Roll Over""
         },
         {
           ""when"": ""EQUALS"",
@@ -138,7 +138,7 @@ d7ac7f08-acc8-40ea-824d-94967f3f863c,0463d9d0-f46e-4607-9c4c-82717a0fe52d,fb2170
         {
           ""when"": ""EQUALS"",
           ""field"": ""businessKeyName"",
-          ""equals"": ""Rollover""
+          ""equals"": ""Roll Over""
         },
         {
           ""when"": ""EQUALS"",
@@ -159,7 +159,7 @@ d7ac7f08-acc8-40ea-824d-94967f3f863c,0463d9d0-f46e-4607-9c4c-82717a0fe52d,fb2170
         {
           ""when"": ""EQUALS"",
           ""field"": ""businessKeyName"",
-          ""equals"": ""Rollover""
+          ""equals"": ""Roll Over""
         },
         {
           ""when"": ""EQUALS"",
@@ -180,7 +180,7 @@ d7ac7f08-acc8-40ea-824d-94967f3f863c,0463d9d0-f46e-4607-9c4c-82717a0fe52d,fb2170
         {
           ""when"": ""EQUALS"",
           ""field"": ""businessKeyName"",
-          ""equals"": ""Rollover""
+          ""equals"": ""Roll Over""
         }
       ]
     },
