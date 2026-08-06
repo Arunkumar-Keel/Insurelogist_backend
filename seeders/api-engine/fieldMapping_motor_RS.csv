@@ -85,18 +85,20 @@ af0c38e0-0256-4f70-a65f-bb7893bbd02e,5603e707-d567-4ff5-a4a6-0e736645c67c,fb2170
     ],
     ""service"": ""motor_insurer"",
     ""description"": ""Fetch vehicle make code from id"",
-    ""responseKey"": ""code""
+    ""responseKey"": ""mModelName""
   },
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 447d711c-d5d5-4df6-97a4-eedf58a6c2b4,0463d9d0-f46e-4607-9c4c-82717a0fe55d,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.vehicleModelCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""resolver"": {
-    ""method"": ""GetInsurerVariantByInsurer"",
+    ""type"": ""GRPC"",
+    ""method"": ""GetByInsurerAndModelId"",
     ""params"": [
-      ""variantId"",
-      ""gInsurerId""
+      ""gInsurerId"",
+      ""modelId""
     ],
     ""service"": ""motor_insurer"",
+    ""description"": ""Fetch vehicle make code from id"",
     ""responseKey"": ""code""
   },
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
