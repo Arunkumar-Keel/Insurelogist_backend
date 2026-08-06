@@ -22,9 +22,11 @@ import { ProposalValidationHandler } from "../handlers/proposal-validation-handl
 import { FormLoaderHandler } from "../handlers/form-loader-handler/form-loader-handler.service";
 import { QuoteComparisonHandler } from "../handlers/quote-comparison-handler/quote-comparison.handler";
 import { FileUploadModule } from "@app/shared/uploads/file-upload/file-upload.module";
+import { WorkflowJourneyModule } from "../workflow-journey/workflow-journey.module";
 
 @Module({
   imports: [
+    WorkflowJourneyModule,
     FileUploadModule,
     GrpcValidationModule,
     ApiCallHandlerModule,

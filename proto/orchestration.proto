@@ -76,9 +76,15 @@ rpc CreateWorkflowStepDependency(CreateWorkflowStepDependencyRequest) returns (W
  rpc GetVaahanByVehicleNo(getVaahan) returns (GetRcVehicleResponse);
  rpc TriggerKeyRotation (TriggerKeyRotationRequest) returns (TriggerKeyRotationResponse);
 
- rpc HandleWebhookAuthentication (WebhookAuthRequest) returns (WebhookAuthResponse);
+  rpc HandleWebhookAuthentication (WebhookAuthRequest) returns (WebhookAuthResponse);
   rpc HandleWebhookCallback (WebhookCallbackRequest) returns (WebhookCallbackResponse);
   rpc GetGhiDomain (GetGhiDomainRequest) returns (GetGhiDomainResponse);
+
+  rpc GetNextWorkflowInJourney (GetNextWorkflowInJourneyRequest) returns (GetNextWorkflowInJourneyResponse);
+  rpc ListWorkflowJourneys (ListWorkflowJourneysRequest) returns (ListWorkflowJourneysResponse);
+  rpc CreateWorkflowJourney (CreateWorkflowJourneyRequest) returns (WorkflowJourneyMessage);
+  rpc UpdateWorkflowJourney (UpdateWorkflowJourneyRequest) returns (WorkflowJourneyMessage);
+  rpc DeleteWorkflowJourney (DeleteWorkflowJourneyRequest) returns (DeleteWorkflowJourneyResponse);
 }
 
 message ExecuteApiCallRequest {
@@ -1495,4 +1501,89 @@ message GetHealthQuoteComparisonResponse {
   repeated PlanComparisonHeader plans = 2;
   repeated ComparisonCategoryGroup categories = 3;
   string compareDetailJson = 4;
+}
+
+// ============================================
+// Workflow Journey Messages
+// ============================================
+
+message GetNextWorkflowInJourneyRequest {
+  string gProductId = 1;
+  string currentWorkflowCode = 2;
+  optional string gInsurerId = 3;
+  optional string gSubProductId = 4;
+}
+
+message GetNextWorkflowInJourneyResponse {
+  bool success = 1;
+  string message = 2;
+  string currentWorkflowCode = 3;
+  string nextWorkflowCode = 4;
+  int32 stageSequence = 5;
+  optional string gInsurerId = 6;
+  optional string gSubProductId = 7;
+}
+
+message WorkflowJourneyMessage {
+  string id = 1;
+  string gProductId = 2;
+  optional string gSubProductId = 3;
+  optional string gInsurerId = 4;
+  string currentWorkflowCode = 5;
+  string nextWorkflowCode = 6;
+  int32 stageSequence = 7;
+  optional string transitionConditionJson = 8;
+  optional string description = 9;
+  bool isActive = 10;
+  string createdAt = 11;
+  string updatedAt = 12;
+}
+
+message ListWorkflowJourneysRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  optional string gProductId = 3;
+  optional string gInsurerId = 4;
+  optional string gSubProductId = 5;
+  optional string currentWorkflowCode = 6;
+}
+
+message ListWorkflowJourneysResponse {
+  repeated WorkflowJourneyMessage items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 totalPages = 4;
+}
+
+message CreateWorkflowJourneyRequest {
+  string gProductId = 1;
+  optional string gSubProductId = 2;
+  optional string gInsurerId = 3;
+  string currentWorkflowCode = 4;
+  string nextWorkflowCode = 5;
+  int32 stageSequence = 6;
+  optional string transitionConditionJson = 7;
+  optional string description = 8;
+}
+
+message UpdateWorkflowJourneyRequest {
+  string id = 1;
+  optional string gProductId = 2;
+  optional string gSubProductId = 3;
+  optional string gInsurerId = 4;
+  optional string currentWorkflowCode = 5;
+  optional string nextWorkflowCode = 6;
+  optional int32 stageSequence = 7;
+  optional string transitionConditionJson = 8;
+  optional string description = 9;
+  optional bool isActive = 10;
+}
+
+message DeleteWorkflowJourneyRequest {
+  string id = 1;
+}
+
+message DeleteWorkflowJourneyResponse {
+  bool success = 1;
+  string message = 2;
 }

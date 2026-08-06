@@ -4,6 +4,7 @@ import { WorkflowExecutorService } from "./WorkflowExecutor.service";
 import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { HttpClientService } from "../handlers/api-call-handler/http-client.service";
+import { WorkflowJourneyService } from "../workflow-journey/workflow-journey.service";
 import { v4 as uuidv4 } from "uuid";
 
 @Injectable()
@@ -15,6 +16,7 @@ export class WorkflowOrchestratorService {
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly workflowExecutor: WorkflowExecutorService,
     private readonly httpClient: HttpClientService,
+    private readonly workflowJourneyService: WorkflowJourneyService,
   ) {}
 
   /**
@@ -199,6 +201,12 @@ export class WorkflowOrchestratorService {
 
       // console.log('executionResultexecutionResult', executionResult);
 
+      const nextWorkflowCode = await this.resolveNextWorkflowCode(
+        request.workflowCode,
+        request.workFlowInPut,
+        request.insurerId,
+      );
+
       const hasAsyncSteps = executionResult.metadata?.mode === "async";
 
       if (hasAsyncSteps) {
@@ -219,6 +227,7 @@ export class WorkflowOrchestratorService {
             entityTypeId: workflowInstance.entityTypeId,
             instanceKey:
               executionResult.instanceKey || workflowInstance.instanceKey,
+            nextWorkflowCode,
             status: "processing",
             mode: "async",
             message:
@@ -253,6 +262,9 @@ export class WorkflowOrchestratorService {
             workflowInstanceId: workflowInstance.id,
             entityId: workflowInstance.entityId,
             entityTypeId: workflowInstance.entityTypeId,
+            instanceKey:
+              executionResult.instanceKey || workflowInstance.instanceKey,
+            nextWorkflowCode,
             status: "paused",
             mode: "sync",
             pausedStep: executionResult.metadata.pausedStep,
@@ -287,6 +299,7 @@ export class WorkflowOrchestratorService {
           entityTypeId: workflowInstance.entityTypeId,
           instanceKey:
             latestInstance?.instanceKey || workflowInstance.instanceKey,
+          nextWorkflowCode,
           status: "completed",
           mode: "sync",
           success: executionResult.success,
@@ -955,5 +968,68 @@ export class WorkflowOrchestratorService {
         `Failed to resolve configuration: ${error.message}`,
       );
     }
+  }
+
+  /**
+   * Resolve next workflow code using WorkflowJourney engine with fallback rules
+   */
+  public async resolveNextWorkflowCode(
+    workflowCode: string,
+    contextData?: any,
+    gInsurerId?: string,
+    gProductId?: string,
+  ): Promise<string | null> {
+    if (!workflowCode) return null;
+
+    if (contextData?.nextWorkflowCode) {
+      return contextData.nextWorkflowCode;
+    }
+
+    const productId =
+      gProductId ||
+      contextData?.gProductId ||
+      "286e0c4f-47b5-41e6-a841-d780cf7c1edd";
+    const insurerId =
+      gInsurerId || contextData?.gInsurerId || contextData?.insurerId || null;
+    const subProductId = contextData?.gSubProductId || null;
+
+    try {
+      const journey = await this.workflowJourneyService.getNextWorkflow({
+        gProductId: productId,
+        currentWorkflowCode: workflowCode,
+        gInsurerId: insurerId,
+        gSubProductId: subProductId,
+      });
+
+      if (journey?.nextWorkflowCode) {
+        return journey.nextWorkflowCode;
+      }
+    } catch (err) {
+      this.logger.error(
+        "Failed to resolve next workflow from WorkflowJourney engine",
+        err,
+      );
+    }
+
+    const codeUpper = workflowCode.toUpperCase();
+    if (
+      codeUpper.includes("HLTH") ||
+      codeUpper.includes("HEALTH") ||
+      codeUpper.includes("GHI")
+    ) {
+      if (codeUpper.includes("QUOTE")) return "HLTH_PROPOSAL_WF";
+      if (codeUpper.includes("PROPOSAL")) return "HLTH_PYMT_WF";
+      if (codeUpper.includes("PYMT") || codeUpper.includes("PAYMENT"))
+        return "HLTH_POLICY_DOWNLOAD_WF";
+    }
+
+    if (codeUpper.includes("MTOR") || codeUpper.includes("MOTOR")) {
+      if (codeUpper.includes("QUOTE")) return "MTOR_PROPOSAL_WF";
+      if (codeUpper.includes("PROPOSAL")) return "MTOR_PYMT_WF";
+      if (codeUpper.includes("PYMT") || codeUpper.includes("PAYMENT"))
+        return "MTOR_POLICY_DOWNLOAD_WF";
+    }
+
+    return null;
   }
 }
