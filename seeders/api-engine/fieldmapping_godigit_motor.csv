@@ -1554,10 +1554,7 @@ f1c3c573-5ec6-4647-8f42-aa9b0f61fc29,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,9ba28
 a2584fd9-7373-40c4-97ed-eaa0bae1ee97,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,contract.coverages.personalAccident.coverTerm,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 6724e424-706c-4e1d-9356-a4a195471336,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,contract.coverages.personalAccident.coverAvailability,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 0d41ca69-e860-4de9-8f75-973f1527413f,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,contract.coverages.personalAccident.netPremium,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-2ed4f646-cf9a-4464-a546-91df6cc70cba,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,contract.coverages.addons.partsDepreciation.claimsCovered,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""STATIC_VALUE"",
-  ""value"": null
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+2ed4f646-cf9a-4464-a546-91df6cc70cba,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,contract.coverages.addons.partsDepreciation.claimsCovered,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 11735ad4-523a-429b-83ba-8f3d7e895444,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,contract.coverages.addons.partsDepreciation.selection,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 02610ff7-1b05-418a-89cf-9f09b0e0bacd,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,contract.coverages.addons.partsDepreciation.coverAvailability,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 85a8a48a-43e3-4b92-85ce-310aba331ade,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,contract.coverages.addons.partsDepreciation.netPremium,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
@@ -2048,7 +2045,7 @@ f18613d5-7229-4430-8bc0-708177318aab,0463d9d0-f46e-4607-9c4c-82717a0fe677,45a8c1
     ""description"": ""Fetch vehicle variant code from id"",
     ""responseKey"": ""mVariantId""
   },
-  ""sourceType"": ""MASTER_TABLlE_LOOKUP""
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 8d24964b-53c8-4b17-af2b-6fb81c038870,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,riskDetails.make.name,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""resolver"": {
@@ -2061,34 +2058,6 @@ f18613d5-7229-4430-8bc0-708177318aab,0463d9d0-f46e-4607-9c4c-82717a0fe677,45a8c1
     ""service"": ""motor_insurer"",
     ""description"": ""Fetch vehicle make code from id"",
     ""responseKey"": ""gVehicleMake""
-  },
-  ""sourceType"": ""MASTER_TABLE_LOOKUP""
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-ed8be2fc-49c7-4381-bd31-65d7682313c0,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,riskDetails.variant.id,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
-  ""resolver"": {
-    ""type"": ""GRPC"",
-    ""method"": ""getInsurerVariant"",
-    ""params"": [
-      ""variantId"",
-      ""gInsurerId""
-    ],
-    ""service"": ""motor_insurer"",
-    ""description"": ""Fetch vehicle make code from id"",
-    ""responseKey"": ""mVariantId""
-  },
-  ""sourceType"": ""MASTER_TABLE_LOOKUP""
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-9f4b3653-ab57-4629-92df-e411bc7a8962,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,riskDetails.variant.name,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
-  ""resolver"": {
-    ""type"": ""GRPC"",
-    ""method"": ""getInsurerVariant"",
-    ""params"": [
-      ""variantId"",
-      ""gInsurerId""
-    ],
-    ""service"": ""motor_insurer"",
-    ""description"": ""Fetch vehicle make code from id"",
-    ""responseKey"": ""name""
   },
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
