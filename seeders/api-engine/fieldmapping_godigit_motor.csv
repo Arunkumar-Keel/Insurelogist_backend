@@ -2224,7 +2224,7 @@ ed8be2fc-49c7-4381-bd31-65d7682313c0,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
     ""responseKey"": ""mVariantId""
   },
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+}",1,TRUE,FALSE,,,,01:38.3,01:38.3,,FALSE,
 9f4b3653-ab57-4629-92df-e411bc7a8962,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,riskDetails.variant.name,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""resolver"": {
     ""type"": ""GRPC"",
