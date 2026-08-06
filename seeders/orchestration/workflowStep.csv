@@ -498,6 +498,46 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
     {
       ""to"": ""registrationDate"",
       ""from"": ""registrationDate""
+    },
+    {
+      ""to"": ""PAAddon"",
+      ""from"": ""PAAddon""
+    },
+    {
+      ""to"": ""usr_make"",
+      ""from"": ""usr_make""
+    },
+    {
+      ""to"": ""usr_model"",
+      ""from"": ""usr_model""
+    },
+    {
+      ""to"": ""B2B_NCB_App"",
+      ""from"": ""B2B_NCB_App""
+    },
+    {
+      ""to"": ""authorizeChk"",
+      ""from"": ""authorizeChk""
+    },
+    {
+      ""to"": ""return_to_invoice_cover_app"",
+      ""from"": ""return_to_invoice_cover_app""
+    },
+    {
+      ""to"": ""return_to_invoice_registration_cost"",
+      ""from"": ""return_to_invoice_registration_cost""
+    },
+    {
+      ""to"": ""return_to_invoice_roadtax_paid"",
+      ""from"": ""return_to_invoice_roadtax_paid""
+    },
+    {
+      ""to"": ""pa_paiddriver"",
+      ""from"": ""pa_paiddriver""
+    },
+    {
+      ""to"": ""pa_paiddriver_si"",
+      ""from"": ""pa_paiddriver_si""
     }
   ],
   ""mandatory"": true
