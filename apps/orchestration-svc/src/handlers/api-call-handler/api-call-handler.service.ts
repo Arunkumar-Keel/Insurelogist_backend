@@ -21,14 +21,12 @@ export class ApiCallHandler implements IApiCallHandler {
   private readonly logger = new Logger(ApiCallHandler.name);
 
   constructor(
-      private readonly repo: RepositoryService,
+    private readonly repo: RepositoryService,
     private readonly fieldMappingService: FieldMappingService,
     private readonly httpClient: HttpClientService,
     private readonly grpcValidation: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
-    
-  ) {
-  }
+  ) {}
 
   async execute(
     workflowStepInstance: WorkflowStepInstance,
@@ -45,15 +43,15 @@ export class ApiCallHandler implements IApiCallHandler {
     let retryCount = 0;
     let apiOperation: any = null;
     try {
-const workflowInstanceId =
-  workflowStepInstance.workflowInstanceId ||
-  workflowStep?.config?.executionContext?.workflowInstanceId;
+      const workflowInstanceId =
+        workflowStepInstance.workflowInstanceId ||
+        workflowStep?.config?.executionContext?.workflowInstanceId;
 
       // Validate inputs
       this.validateExecuteInputs(
         workflowStepInstance,
         workflowStep,
-        workFlowInPut
+        workFlowInPut,
       );
 
       this.logger.log(`Executing API call for step: ${workflowStep.stepCode}`, {
@@ -67,43 +65,45 @@ const workflowInstanceId =
 
       // Step 2: Load API Operation
       apiOperation = await this.loadApiOperationFromBinding(binding);
-        
+
       // Step 3: Load API Endpoint
       const apiEndpoint = await this.loadApiEndpoint(
         apiOperation.apiEndpointId,
       );
 
-      if(apiEndpoint.apiRegistryId !== apiOperation.apiRegistryId) {
-        this.logger.error("API registry ID mismatch between operation and endpoint", {
-          apiOperationId: apiOperation.id,  
-          apiEndpointId: apiEndpoint.id,
-          operationRegistryId: apiOperation.apiRegistryId,
-          endpointRegistryId: apiEndpoint.apiRegistryId,
-        });
+      if (apiEndpoint.apiRegistryId !== apiOperation.apiRegistryId) {
+        this.logger.error(
+          "API registry ID mismatch between operation and endpoint",
+          {
+            apiOperationId: apiOperation.id,
+            apiEndpointId: apiEndpoint.id,
+            operationRegistryId: apiOperation.apiRegistryId,
+            endpointRegistryId: apiEndpoint.apiRegistryId,
+          },
+        );
       }
 
-let apiRegistryData :  any;
+      let apiRegistryData: any;
 
-if (apiEndpoint.apiRegistryId) {
-  apiRegistryData = await this.grpcValidation.verify(
-    "api_engine",
-    "GetApiRegistry",
-    { id: apiEndpoint.apiRegistryId },
-    "API registry",
-    { returnData: true },
-  );
-}
-console.log('apiRegistryDataapiRegistryData',apiRegistryData);
+      if (apiEndpoint.apiRegistryId) {
+        apiRegistryData = await this.grpcValidation.verify(
+          "api_engine",
+          "GetApiRegistry",
+          { id: apiEndpoint.apiRegistryId },
+          "API registry",
+          { returnData: true },
+        );
+      }
+      console.log("apiRegistryDataapiRegistryData", apiRegistryData);
 
-    // Step 4: Resolve protocol and auth type
+      // Step 4: Resolve protocol and auth type
       const protocolName = await this.resolveKeyValueName(
         apiOperation.protocolId,
       );
-      
+
       const authTypeName = apiEndpoint.authTypeId
         ? await this.resolveKeyValueName(apiEndpoint.authTypeId)
         : undefined;
-
 
       // console.log("workFlowInPutworkFlowInPut", workFlowInPut);
 
@@ -115,42 +115,51 @@ console.log('apiRegistryDataapiRegistryData',apiRegistryData);
       //     apiOperation.apiCategoryId,
       //     apiOperation.requestSchemaId ?? "",
       //     workflowInstanceId,
-      //     apiRegistryData.gSubProductId 
+      //     apiRegistryData.gSubProductId
       //   );
-const hasRequestSchema = !!(apiOperation.requestSchemaId?.trim());
+      const hasRequestSchema = !!apiOperation.requestSchemaId?.trim();
 
-    let transformedRequest: Record<string, any>;
+      let transformedRequest: Record<string, any>;
 
-    if (!hasRequestSchema) {
-      this.logger.debug('Skipping request transformation — no requestSchemaId, passing raw input', {
-        operationCode: apiOperation.operationCode,
-        pathTemplate: apiOperation.pathTemplate,
-      });
-      transformedRequest = workFlowInPut;
-    } else {
-      transformedRequest = await this.fieldMappingService.transformRequest(
-        workFlowInPut,
-        apiOperation?.apiRegistry?.iRegistryId,
-        apiOperation.apiCategoryId,
-        apiOperation.requestSchemaId,
+      if (!hasRequestSchema) {
+        this.logger.debug(
+          "Skipping request transformation — no requestSchemaId, passing raw input",
+          {
+            operationCode: apiOperation.operationCode,
+            pathTemplate: apiOperation.pathTemplate,
+          },
+        );
+        transformedRequest = workFlowInPut;
+      } else {
+        transformedRequest = await this.fieldMappingService.transformRequest(
+          workFlowInPut,
+          apiOperation?.apiRegistry?.iRegistryId,
+          apiOperation.apiCategoryId,
+          apiOperation.requestSchemaId,
+          workflowInstanceId,
+          apiRegistryData?.gSubProductId,
+        );
+      }
+
+      this.logger.debug("Transformed request", {
+        inputKeys: Object.keys(workFlowInPut),
+        transformedKeys: Object.keys(transformedRequest),
         workflowInstanceId,
-        apiRegistryData?.gSubProductId,
+        skippedMapping: !hasRequestSchema,
+      });
+      this.logger.debug(
+        `TransformeddddddddddddddddReqqqqqqqqqqqqqqqq`,
+        transformedRequest,
       );
-    }
-
-    this.logger.debug('Transformed request', {
-      inputKeys: Object.keys(workFlowInPut),
-      transformedKeys: Object.keys(transformedRequest),
-      workflowInstanceId,
-      skippedMapping: !hasRequestSchema,
-    });
-this.logger.debug(`TransformeddddddddddddddddReqqqqqqqqqqqqqqqq`,  transformedRequest );
-console.log('transformedRequesttransformedRequest', JSON.stringify(transformedRequest, null, 2));
+      console.log(
+        "transformedRequesttransformedRequest",
+        JSON.stringify(transformedRequest, null, 2),
+      );
 
       this.logger.debug(`Transformed request`, {
         inputKeys: Object.keys(workFlowInPut),
         transformedKeys: Object.keys(transformedRequest),
-        workflowInstanceId
+        workflowInstanceId,
       });
 
       // // Step 6: Validate Request Schema (if defined)
@@ -171,8 +180,6 @@ console.log('transformedRequesttransformedRequest', JSON.stringify(transformedRe
         authTypeName,
       );
 
-      
-
       retryCount = response.retryCount || 0;
 
       this.logger.log(`API call completed`, {
@@ -188,20 +195,20 @@ console.log('transformedRequesttransformedRequest', JSON.stringify(transformedRe
           response.body,
         );
       }
-      const insurerRegistryId =
-        apiOperation?.apiRegistry?.iRegistryId;
+      const insurerRegistryId = apiOperation?.apiRegistry?.iRegistryId;
       if (!insurerRegistryId) {
         ResponseFactory.internalError(
           "Insurer registry ID missing in workflow execution context",
         );
-      } 
+      }
 
       // console.log('response.body response.body',  JSON.stringify(response.body, null, 2));
-      
-      const stepConfig = typeof workflowStep.config === "string"
-  ? JSON.parse(workflowStep.config || "{}")
-  : workflowStep.config || {};
-      // Step 9: Transform Response 
+
+      const stepConfig =
+        typeof workflowStep.config === "string"
+          ? JSON.parse(workflowStep.config || "{}")
+          : workflowStep.config || {};
+      // Step 9: Transform Response
       const transformedResponse =
         await this.fieldMappingService.transformResponse(
           response.body,
@@ -210,8 +217,9 @@ console.log('transformedRequesttransformedRequest', JSON.stringify(transformedRe
           apiOperation.responseSchemaId ?? "",
           workflowInstanceId,
           apiRegistryData?.gSubProductId,
+          apiRegistryData?.gProductId,
           apiRegistryData?.variantId,
-          stepConfig?.persistFields ?? []
+          stepConfig?.persistFields ?? [],
         );
 
       this.logger.debug(`Transformed response`, {
@@ -436,7 +444,7 @@ console.log('transformedRequesttransformedRequest', JSON.stringify(transformedRe
         ResponseFactory.internalError(
           `Environment ID is missing in workflow binding for step: ${workflowStepId}`,
         );
-      }      
+      }
       const environment = await this.grpcValidation.verify(
         "api_engine",
         "GetApiEngineKeyValueStore",
@@ -481,8 +489,8 @@ console.log('transformedRequesttransformedRequest', JSON.stringify(transformedRe
       if (error.name === "RpcException") {
         throw error;
       }
-      console.log('error.messageerror.message', error.message);
-      
+      console.log("error.messageerror.message", error.message);
+
       this.logger.error(`Failed to load workflow binding`, {
         workflowStepId,
         error: error.message,
@@ -512,7 +520,6 @@ console.log('transformedRequesttransformedRequest', JSON.stringify(transformedRe
         { returnData: true },
       );
       // console.log('resultresultresult', result);
-      
 
       if (!result) {
         ResponseFactory.notFound(
@@ -539,10 +546,8 @@ console.log('transformedRequesttransformedRequest', JSON.stringify(transformedRe
 
       return result;
     } catch (error) {
+      console.log("i came inside errorrrrrrrrrrrrrrrrrrrrrrr", error);
 
-
-      console.log('i came inside errorrrrrrrrrrrrrrrrrrrrrrr', error);
-      
       if (error.name === "RpcException") {
         throw error;
       }

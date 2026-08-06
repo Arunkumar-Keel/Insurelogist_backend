@@ -23,6 +23,7 @@ async function main() {
         'workflowInstance',
         'workflowStepInstance',
         'insurerWorkflowConfig',
+        'workflowJourney',
         'scheduledJob',
     ];
 

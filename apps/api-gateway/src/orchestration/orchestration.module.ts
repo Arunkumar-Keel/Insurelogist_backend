@@ -12,6 +12,7 @@ import { WorkFlowOrchestratorModule } from "./orchestrator/workFlowOrchestrator.
 import { VaahanModule } from "./vaahan/vaahan.module";
 import { SchedulerModule } from "./scheduler/scheduler.module";
 import { WebhookModule } from "./webhook/webhook.module";
+import { WorkflowJourneyGatewayModule } from "./workflow-journey/workflow-journey.module";
 
 @Module({
   imports: [    
@@ -27,7 +28,8 @@ import { WebhookModule } from "./webhook/webhook.module";
     WorkFlowOrchestratorModule,
     VaahanModule,
     SchedulerModule,
-    WebhookModule
+    WebhookModule,
+    WorkflowJourneyGatewayModule
   ],
 })
 export class OrchestrationModule {}

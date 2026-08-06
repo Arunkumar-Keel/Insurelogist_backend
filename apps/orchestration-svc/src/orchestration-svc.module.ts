@@ -20,6 +20,7 @@ import { ConfigService } from '@nestjs/config';
 import { ConfigModule } from '@nestjs/config';
 import { OrchestrationGrpcModule } from './orchestration-grpc/orchestration-grpc.module';
 import { SchedulerModule } from './scheduler/scheduler.module';
+import { WorkflowJourneyModule } from './workflow-journey/workflow-journey.module';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { SchedulerModule } from './scheduler/scheduler.module';
     PrismaModule,
     VaahanModule,
     SchedulerModule,
+    WorkflowJourneyModule,
     GrpcHealthModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({

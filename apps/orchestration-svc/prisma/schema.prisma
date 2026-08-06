@@ -493,4 +493,28 @@ model ApiSessionKey {
   @@map("api_session_keys")
 }
 
+model WorkflowJourney {
+  id                  String    @id @default(uuid())
+  gProductId          String    @map("g_product_id")          // Health, Motor...
+  gSubProductId       String?   @map("g_sub_product_id")      // Optional sub-product ID
+  gInsurerId          String?   @map("g_insurer_id")          // null = Generic default; String = Insurer override
+  currentWorkflowCode String    @map("current_workflow_code") // e.g. "HLTH_QUOTE_WF"
+  nextWorkflowCode    String    @map("next_workflow_code")    // e.g. "HLTH_PROPOSAL_WF" or "CHOLA_FHS_PROPOSAL"
+  stageSequence       Int       @map("stage_sequence")        // 1 = Quote, 2 = KYC/Proposal, 3 = Payment, 4 = Policy
+  transitionCondition Json?     @map("transition_condition")  // Optional condition rules (e.g. status == 'completed')
+  description         String?
+  isActive            Boolean   @default(true) @map("is_active")
+  isDeleted           Boolean   @default(false) @map("is_deleted")
+  createdBy           String?   @map("created_by")
+  updatedBy           String?   @map("updated_by")
+  deletedBy           String?   @map("deleted_by")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  deletedAt           DateTime? @map("deleted_at")
+
+  @@index([gProductId, gInsurerId, currentWorkflowCode])
+  @@index([isActive, isDeleted])
+  @@map("workflow_journey")
+}
+
 
