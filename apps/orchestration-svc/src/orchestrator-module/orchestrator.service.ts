@@ -726,22 +726,14 @@ export class WorkflowOrchestratorService {
     entityTypeIdId?: string,
     entityId?: string,
   ): Promise<any> {
-    // Guard: check for existing running instance to avoid duplicate running instances
-    const instanceKey =
-      workFlowInPut?.instanceKey ||
-      workFlowInPut?.quoteId ||
-      workFlowInPut?.proposalId ||
-      undefined;
-    const orConditions: any[] = [];
-
-    if (entityId) orConditions.push({ entityId });
-    if (instanceKey) orConditions.push({ instanceKey });
-
-    if (orConditions.length > 0) {
+    // Guard: check for existing running instance to avoid duplicate running instances.
+    // Only use entityId for workflow-level dedup. instanceKey (quoteId, proposalId, etc.)
+    // is a STEP-level concept — it identifies step instances, not workflow instances.
+    if (entityId) {
       const existing = await this.prisma.workflowInstance.findFirst({
         where: {
           workflowDictionaryId,
-          OR: orConditions,
+          entityId,
           isDeleted: false,
         },
       });
@@ -752,7 +744,6 @@ export class WorkflowOrchestratorService {
           {
             existingId: existing.id,
             entityId,
-            instanceKey,
           },
         );
 
@@ -767,6 +758,15 @@ export class WorkflowOrchestratorService {
         return existing;
       }
     }
+
+    // Resolve the incoming instanceKey reference (quoteId, proposalId, etc.)
+    // to store on the workflow instance for traceability.
+    // NOTE: this is NOT used for dedup — only entityId is.
+    const instanceKey =
+      workFlowInPut?.instanceKey ||
+      workFlowInPut?.quoteId ||
+      workFlowInPut?.proposalId ||
+      undefined;
 
     return await this.prisma.workflowInstance.create({
       data: {

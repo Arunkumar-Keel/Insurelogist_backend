@@ -1439,8 +1439,7 @@ export class TransformService {
         contextData?.basicDetails?.applicableSumInsured ??
         null;
 
-      if (contextData.quoteId) {
-        if (!output.quoteResponse) output.quoteResponse = {};
+      if (contextData.quoteId && output.quoteResponse) {
         output.quoteResponse.quoteId = String(contextData.quoteId);
         console.log(
           "TransformService - Final QuoteId Force Success:",
@@ -1448,8 +1447,7 @@ export class TransformService {
         );
       }
 
-      if (contextData.productCode) {
-        if (!output.quoteResponse) output.quoteResponse = {};
+      if (contextData.productCode && output.quoteResponse) {
         output.quoteResponse.productCode = contextData.productCode;
       }
     }
@@ -1804,54 +1802,39 @@ export class TransformService {
       if (isSafeError(output)) return output;
     }
 
-    // ── Step 16: Final Injector for ALL Insurers (response direction only) ─────────────
-    if (mappings.dataDirection === "response") {
-      if (!output.quoteResponse) output.quoteResponse = {};
-
-      output.quoteResponse.gInsurerId = gInsurerId;
-      output.quoteResponse.gProductId = mappings?.gProductId || productCategory;
-      output.quoteResponse.gSubProductId = gSubProductId;
-      if (mappings?.variantId) {
-        output.quoteResponse.variantId = mappings.variantId;
-      }
-
-      const ghiData = Array.isArray(internalData)
-        ? internalData[0]
-        : internalData;
-
-      if (ghiData?.applicationNumber) {
-        output.quoteResponse.quoteId = String(ghiData.applicationNumber);
-      }
-
-      if (ghiData?.productCode) {
-        output.quoteResponse.productCode = ghiData.productCode;
-      }
-
-      if (ghiData?.members && Array.isArray(ghiData.members)) {
-        output.quoteResponse.members = ghiData.members;
-      }
-    }
-    // ── Step 16: GHI final injector (response direction only) ─────────────
+    // ── Step 16: Final Injector (response direction only) ─────────────
+    // Only enriches output.quoteResponse if it was already produced by field
+    // mapping (i.e. the step IS a quote step). Non-quote steps (Order, Proposal,
+    // Payment, etc.) will never have quoteResponse injected.
     if (mappings.dataDirection === "response") {
       const ghiData = Array.isArray(internalData)
         ? internalData[0]
         : internalData;
 
-      if (ghiData?.applicationNumber) {
-        if (!output.quoteResponse) output.quoteResponse = {};
-        output.quoteResponse.quoteId = String(ghiData.applicationNumber);
-      }
+      if (output.quoteResponse && typeof output.quoteResponse === "object") {
+        // Quote step — enrich the existing quoteResponse object
+        output.quoteResponse.gInsurerId = gInsurerId;
+        output.quoteResponse.gProductId = mappings?.gProductId || productCategory;
+        output.quoteResponse.gSubProductId = gSubProductId;
+        if (mappings?.variantId) {
+          output.quoteResponse.variantId = mappings.variantId;
+        }
 
-      if (ghiData?.productCode && output.quoteResponse) {
-        output.quoteResponse.productCode = ghiData.productCode;
-      }
+        if (ghiData?.applicationNumber) {
+          output.quoteResponse.quoteId = String(ghiData.applicationNumber);
+        }
 
-      if (
-        ghiData?.members &&
-        Array.isArray(ghiData.members) &&
-        output.quoteResponse
-      ) {
-        output.quoteResponse.members = ghiData.members;
+        if (ghiData?.productCode) {
+          output.quoteResponse.productCode = ghiData.productCode;
+        }
+
+        if (ghiData?.members && Array.isArray(ghiData.members)) {
+          output.quoteResponse.members = ghiData.members;
+        }
+      } else {
+        // Non-quote step (Order, Proposal, Payment…) — attach ids at top level
+        output.gInsurerId = gInsurerId;
+        if (gSubProductId) output.gSubProductId = gSubProductId;
       }
 
       // Fallback only for insurers with NO "discounts" field mapping at all.

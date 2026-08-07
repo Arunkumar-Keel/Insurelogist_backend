@@ -159,6 +159,19 @@ export class WorkflowStepExecutionService {
         hasOutput: !!result.outputData,
       });
 
+      const instanceKey = this.extractInstanceKey(
+        result.outputData,
+        config || step?.config,
+      );
+
+      if (instanceKey) {
+        this.attachInstanceKeyToOutput(
+          result.outputData,
+          instanceKey,
+          config || step?.config,
+        );
+      }
+
       // 4. Update step instance with result
       await this.prisma.workflowStepInstance.update({
         where: { id: stepInstanceId },
@@ -166,6 +179,7 @@ export class WorkflowStepExecutionService {
           stepStatus: result.success ? "completed" : "failed",
           outputData: result.outputData || undefined,
           inputData: result.metadata?.transformedRequest || undefined,
+          instanceKey: instanceKey ?? undefined,
           errorMessage: result.error?.message || null,
           completedAt: new Date(),
         },
@@ -745,5 +759,65 @@ export class WorkflowStepExecutionService {
       (errType: string) =>
         error.message.includes(errType) || error.name === errType,
     );
+  }
+
+  /**
+   * Extract instanceKey from step outputData using custom path or default common keys
+   */
+  private extractInstanceKey(outputData: any, config?: any): string | null {
+    if (!outputData) return null;
+
+    const configObj = typeof config === "string" ? JSON.parse(config) : config;
+    const customPath = configObj?.instanceKeyPath;
+
+    if (customPath) {
+      const parts = customPath.split(".");
+      let current = outputData;
+      for (const part of parts) {
+        if (current == null) break;
+        current = current[part];
+      }
+      if (current) return String(current);
+    }
+
+    return (
+      outputData?.quoteResponse?.quoteId ||
+      outputData?.quoteNumber ||
+      outputData?.proposalNumber ||
+      outputData?.policyNumber ||
+      outputData?.paymentId ||
+      outputData?.orderId ||
+      outputData?.insurerQuoteId ||
+      outputData?.proposalId ||
+      outputData?.insurerProposalId ||
+      outputData?.transactionId ||
+      null
+    );
+  }
+
+  private attachInstanceKeyToOutput(
+    outputData: any,
+    instanceKey: string,
+    config?: any,
+  ): void {
+    if (!outputData || typeof outputData !== "object" || !instanceKey) return;
+
+    outputData.instanceKey = instanceKey;
+
+    const configObj = typeof config === "string" ? JSON.parse(config) : config;
+    const customPath = configObj?.instanceKeyPath;
+
+    if (customPath && typeof customPath === "string" && customPath.includes(".")) {
+      const parts = customPath.split(".");
+      parts.pop();
+      let current = outputData;
+      for (const part of parts) {
+        if (current == null || typeof current !== "object") break;
+        current = current[part];
+      }
+      if (current && typeof current === "object") {
+        current.instanceKey = instanceKey;
+      }
+    }
   }
 }
