@@ -299,6 +299,7 @@ export class WorkflowCompletionService {
         stepName: si.step.stepName,
         stepOrder: si.step.stepOrder,
         stepStatus: si.stepStatus,
+        instanceKey: (si as any).instanceKey ?? null,
         startedAt: si.startedAt,
         completedAt: si.completedAt,
         duration:

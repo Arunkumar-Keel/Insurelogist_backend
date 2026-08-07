@@ -1498,7 +1498,11 @@ export class StatusService {
             }
 
             try {
-              const insurerId = qResp.gInsurerId || rawOutput.insurerId;
+              const insurerId =
+                qResp.gInsurerId ||
+                qResp.insurerId ||
+                rawOutput.gInsurerId ||
+                rawOutput.insurerId;
               const gSubProductId =
                 qResp.gSubProductId ||
                 rawOutput.gSubProductId ||
@@ -2050,6 +2054,7 @@ export class StatusService {
           stepOrder: si.step?.stepOrder ?? null,
           completedAt: si.completedAt ?? null,
           stepStatus: si.stepStatus, // ✅ shows 'failed' or 'completed'
+          instanceKey: si.instanceKey ?? null,
           outputData: si.outputData ?? null,
           errorMessage: si.errorMessage ?? null, 
         }));
@@ -2118,6 +2123,7 @@ export class StatusService {
           stepOrder: si.step?.stepOrder ?? null,
           completedAt: si.completedAt ?? null,
           stepStatus: si.stepStatus, // ✅ shows 'failed' or 'completed'
+          instanceKey: si.instanceKey ?? null,
           outputData: si.outputData ?? null,
           errorMessage: si.errorMessage ?? null, // ✅ shows failure reason
         }));
@@ -2244,6 +2250,7 @@ export class StatusService {
       stepStatus: step.stepStatus,
       startedAt: step.startedAt?.toISOString(),
       completedAt: step.completedAt?.toISOString(),
+      instanceKey: step.instanceKey ?? null,
       inputData: step.inputData,
       outputData: step.outputData,
       errorMessage: step.errorMessage,

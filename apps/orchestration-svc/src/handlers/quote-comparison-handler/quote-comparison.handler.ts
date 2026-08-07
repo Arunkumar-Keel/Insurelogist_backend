@@ -168,7 +168,11 @@ export class QuoteComparisonHandler {
       }
 
       const stepCode = si.step?.stepCode;
-      const insurerId = qResp.insurerId || rawOutput.insurerId;
+      const insurerId =
+        qResp.gInsurerId ||
+        qResp.insurerId ||
+        rawOutput.gInsurerId ||
+        rawOutput.insurerId;
       const insurerName =
         qResp.insurerName || rawOutput.insurerName || "Unknown Insurer";
       const gSubProductId = qResp.gSubProductId || rawOutput.gSubProductId;
