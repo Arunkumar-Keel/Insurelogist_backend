@@ -24,7 +24,6 @@ export class InsurerVariantController {
   async getInsurerVariant(payload: { variantId: string, gInsurerId: string }) {
     const { variantId, gInsurerId } = payload;
     const findById = await this.variantService.getInsurerVariant(variantId, gInsurerId);
-    console.log(findById,"findByIdfindById")
     return findById ;
   }
 
