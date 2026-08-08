@@ -199,7 +199,11 @@ export class WebhookHandlerService {
         (i: any) => i.companyCode === normalizedInsurer,
       );
       this.logger.debug(`Resolved Insurer: ${JSON.stringify(insurer)}`);
-      const actualInsurerId = insurer ? insurer.id : normalizedInsurer;
+      const actualInsurerId = insurer ? insurer.id : undefined;
+
+      if (!actualInsurerId) {
+        this.logger.warn(`Could not resolve insurer UUID for code: ${normalizedInsurer}. Proceeding without insurer binding.`);
+      }
 
       const response = await this.orchestratorService.createExecuteWorkFlow({
         workflowCode,

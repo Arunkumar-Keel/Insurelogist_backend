@@ -1,9 +1,11 @@
-import { Controller, Post, Body, Param, Headers, UnauthorizedException, Logger, HttpCode, SetMetadata } from '@nestjs/common';
+import { Controller, Post, Body, Param, Headers, UnauthorizedException, Logger, HttpCode, SetMetadata, Res } from '@nestjs/common';
 import { ApiOperation, ApiTags, ApiParam, ApiResponse, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
 import { WebhookService } from './webhook.service';
 import { WebhookAuthDto } from './dto/webhook.dto';
 import { CryptoTransformService, ResponseFactory } from '@app/shared';
 import { ConfigService } from '@nestjs/config';
+import * as express from 'express';
+
 
 @ApiTags('Generic Webhook')
 @Controller('webhook')
@@ -32,7 +34,160 @@ export class GenericWebhookController {
     return ResponseFactory.success(result, 'Authentication successful');
   }
 
+  @Post(':insurerCode/payment/callback')
+  @SetMetadata('bypassResponseInterceptor', true)
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Provider payment redirect callback handler' })
+  async handlePaymentCallback(
+    @Param('insurerCode') insurerCode: string,
+    @Body() body: any,
+    @Res() res: express.Response,
+  ) {
+    try {
+      this.logger.log(`Received payment callback for provider: ${insurerCode}`);
+
+      const msg = body.msg;
+      if (msg) {
+        // ── Case A: Pipe-separated BillDesk redirect msg payload ──
+        this.logger.log(`Processing BillDesk redirect message for ${insurerCode}`);
+        const parts = msg.split('|');
+        if (parts.length < 2) {
+          throw new Error('Invalid payment message format');
+        }
+
+        const receivedChecksum = parts.pop();
+        const rawMessage = parts.join('|');
+
+        const checksumKey = process.env.CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY ?? '';
+        let isChecksumValid = false;
+        if (checksumKey) {
+          const crypto = require('crypto');
+          const calculatedChecksum = crypto
+            .createHmac('sha256', checksumKey)
+            .update(rawMessage, 'utf8')
+            .digest('hex')
+            .toUpperCase();
+          isChecksumValid = receivedChecksum === calculatedChecksum;
+        } else {
+          this.logger.warn('CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY is not configured. Skipping checksum validation.');
+          isChecksumValid = true; 
+        }
+
+        if (!isChecksumValid) {
+          throw new Error('Payment message checksum verification failed');
+        }
+
+        const merchantId = parts[0];
+        const transactionId = parts[1];
+        const billdeskTxnRef = parts[2];
+        const amount = parts[3];
+        const bankRefNo = parts[4];
+        const authStatus = parts[14];
+        const errorStatus = parts[23] || '';
+        const errorDescription = parts[24] || '';
+
+        this.logger.log(`Payment status parsed: transactionId=${transactionId}, authStatus=${authStatus}, amount=${amount}`);
+
+        const status = authStatus === '0300' ? 'SUCCESS' : 'FAILED';
+
+        // ── Normalize insurer code (CM or CHOLA maps to CM) ──
+        const normalizedInsurer = insurerCode.toUpperCase() === 'CM' || insurerCode.toUpperCase() === 'CHOLA' ? 'CM' : insurerCode.toUpperCase();
+
+        // ── Trigger Webhook service callback handler to update status in DB ──
+        try {
+          await this.webhookService.handleCallback(
+            normalizedInsurer,
+            {
+              orderId: transactionId,
+              status,
+              amount,
+              bankRefNo,
+              errorStatus,
+              errorDescription,
+              billdeskTxnRef,
+              merchantId,
+            },
+            'PAYMENT'
+          );
+          this.logger.log(`Successfully executed handleCallback for transactionId=${transactionId}`);
+        } catch (err: any) {
+          this.logger.error(`Failed to handle callback for transactionId=${transactionId}: ${err.message}`);
+        }
+
+        // ── Redirect user browser back to frontend (PAYMENT_RETURN_URL on success, PAYMENT_RETURN_FAILED_URL on failure) ──
+        const targetUrl = status === 'SUCCESS'
+          ? (process.env.PAYMENT_RETURN_URL || 'http://localhost:3000/en/insurelogist/payment-success')
+          : (process.env.PAYMENT_RETURN_FAILED_URL || 'http://localhost:3000/en/insurelogist/payment-failed');
+
+        const redirectUrl = new URL(targetUrl);
+        redirectUrl.searchParams.set('status', status.toLowerCase());
+        redirectUrl.searchParams.set('transactionId', transactionId);
+        if (status !== 'SUCCESS') {
+          redirectUrl.searchParams.set('reason', errorDescription || 'Payment failed');
+        }
+
+        this.logger.log(`Redirecting browser back to frontend: ${redirectUrl.toString()}`);
+        return res.redirect(302, redirectUrl.toString());
+      } else {
+        // ── Case B: Direct JSON payload (e.g. Server-to-server callback or test payload) ──
+        this.logger.log(`Processing JSON callback for ${insurerCode}`);
+        const transactionId = body.transactionId || body.orderId;
+        const status = body.status ? body.status.toUpperCase() : 'FAILED';
+        const amount = body.amount || '';
+        const errorDescription = body.reason || body.message || '';
+        const bankRefNo = body.bankRefNo || '';
+        const billdeskTxnRef = body.billdeskTxnRef || '';
+        const merchantId = body.merchantId || '';
+
+        if (!transactionId) {
+          throw new Error('No transactionId found in the callback payload');
+        }
+
+        const normalizedInsurer = insurerCode.toUpperCase() === 'CM' || insurerCode.toUpperCase() === 'CHOLA' ? 'CM' : insurerCode.toUpperCase();
+
+        await this.webhookService.handleCallback(
+          normalizedInsurer,
+          {
+            orderId: transactionId,
+            status,
+            amount,
+            bankRefNo,
+            errorStatus: status === 'SUCCESS' ? '' : 'ERROR',
+            errorDescription,
+            billdeskTxnRef,
+            merchantId,
+          },
+          'PAYMENT'
+        );
+
+        return res.json({
+          success: true,
+          message: 'Payment callback processed successfully',
+          data: {
+            transactionId,
+            status
+          }
+        });
+      }
+    } catch (error) {
+      this.logger.error(`Exception during handlePaymentCallback: ${error.message}`);
+      if (body.msg) {
+        const targetUrl = process.env.PAYMENT_RETURN_FAILED_URL || 'http://localhost:3000/en/insurelogist/payment-failed';
+        const redirectUrl = new URL(targetUrl);
+        redirectUrl.searchParams.set('status', 'failed');
+        redirectUrl.searchParams.set('reason', error.message || 'Payment processing error');
+        return res.redirect(302, redirectUrl.toString());
+      } else {
+        return res.status(400).json({
+          success: false,
+          message: error.message || 'Failed to process payment callback'
+        });
+      }
+    }
+  }
+
   @Post(':insurerCode/:eventType/callback')
+
   @ApiOperation({ summary: 'Generic consumer for webhook payload callbacks to orchestrator' })
   @ApiBearerAuth('webhook-auth')
   @ApiBody({

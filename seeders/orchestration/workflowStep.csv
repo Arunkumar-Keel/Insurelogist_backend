@@ -56,6 +56,12 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
       ""workflowCode"": ""MTOR_QUOTE_WF""
     },
     {
+      ""stepCode"": ""CHOLA_QUOTE_API_CALL"",
+      ""mandatory"": true,
+      ""sourceType"": ""context"",
+      ""workflowCode"": ""MTOR_QUOTE_WF""
+    },
+    {
       ""stepCode"": ""CHOLA_CKYC_VERIFY"",
       ""mandatory"": true,
       ""sourceType"": ""input"",
@@ -66,12 +72,6 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
       ""mandatory"": true,
       ""sourceType"": ""input"",
       ""workflowCode"": ""MTOR_KYC_WF""
-    },
-    {
-      ""stepCode"": ""CHOLA_QUOTE_API_CALL"",
-      ""mandatory"": true,
-      ""sourceType"": ""context"",
-      ""workflowCode"": ""MTOR_QUOTE_WF""
     }
   ],
   ""mappings"": [
@@ -388,12 +388,32 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
       ""from"": ""return_to_invoice_cover_app""
     },
     {
+      ""to"": ""return_to_invoice_registration_cost"",
+      ""from"": ""return_to_invoice_registration_cost""
+    },
+    {
+      ""to"": ""return_to_invoice_roadtax_paid"",
+      ""from"": ""return_to_invoice_roadtax_paid""
+    },
+    {
+      ""to"": ""pa_paiddriver"",
+      ""from"": ""pa_paiddriver""
+    },
+    {
+      ""to"": ""pa_paiddriver_si"",
+      ""from"": ""pa_paiddriver_si""
+    },
+    {
       ""to"": ""legal_liability_paid_driver_optional"",
       ""from"": ""legal_liability_paid_driver_optional""
     },
     {
       ""to"": ""plan_1"",
       ""from"": ""plan_1""
+    },
+    {
+      ""to"": ""PAAddon"",
+      ""from"": ""PAAddon""
     },
     {
       ""to"": ""pa_lt_dropdown"",
@@ -410,6 +430,26 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
     {
       ""to"": ""quoteNumber"",
       ""from"": ""quoteNumber""
+    },
+    {
+      ""to"": ""d2cmodel_master_availability"",
+      ""from"": ""d2cmodel_master_availability""
+    },
+    {
+      ""to"": ""usr_make"",
+      ""from"": ""usr_make""
+    },
+    {
+      ""to"": ""usr_model"",
+      ""from"": ""usr_model""
+    },
+    {
+      ""to"": ""externally_fitted_cng_lpg_idv"",
+      ""from"": ""externally_fitted_cng_lpg_idv""
+    },
+    {
+      ""to"": ""no_previous_insurer_chk"",
+      ""from"": ""no_previous_insurer_chk""
     },
     {
       ""to"": ""Transaction_ID"",
@@ -434,6 +474,10 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
     {
       ""to"": ""od_prev_insurer_name"",
       ""from"": ""od_prev_insurer_name""
+    },
+    {
+      ""to"": ""d2cdtd_masterfetched"",
+      ""from"": ""d2cdtd_masterfetched""
     },
     {
       ""to"": ""insurerAddonList"",
@@ -490,6 +534,14 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
     {
       ""to"": ""subProductId"",
       ""from"": ""subProductId""
+    },
+    {
+      ""to"": ""authorizeChk"",
+      ""from"": ""authorizeChk""
+    },
+    {
+      ""to"": ""B2B_NCB_App"",
+      ""from"": ""B2B_NCB_App""
     },
     {
       ""to"": ""businessTypeId"",
