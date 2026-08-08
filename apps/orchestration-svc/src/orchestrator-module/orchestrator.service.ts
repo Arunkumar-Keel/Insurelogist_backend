@@ -840,6 +840,10 @@ export class WorkflowOrchestratorService {
    * Resolve EntityType code based on workflowCode naming convention
    */
   private resolveEntityTypeCode(workflowCode: string): string | null {
+    if (workflowCode.includes("CALLBACK")) {
+      return "CALLBACK";
+    }
+
     const isHealth = workflowCode.startsWith("HLTH_");
     const isMotor = workflowCode.startsWith("MTOR_");
 
