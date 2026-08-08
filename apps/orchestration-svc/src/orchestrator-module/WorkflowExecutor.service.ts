@@ -741,12 +741,16 @@ export class WorkflowExecutorService {
         result.outputData,
         stepConfig,
       );
-      console.log('instanceKeyinstanceKeyinstanceKey', instanceKey);
+      console.log("instanceKeyinstanceKeyinstanceKey", instanceKey);
 
       if (instanceKey) {
-        this.attachInstanceKeyToOutput(result.outputData, instanceKey, stepConfig);
+        this.attachInstanceKeyToOutput(
+          result.outputData,
+          instanceKey,
+          stepConfig,
+        );
       }
-     
+
       const transformedRequest = result.metadata?.transformedRequest;
 
       const updated = await this.prisma.workflowStepInstance.update({
@@ -774,8 +778,6 @@ export class WorkflowExecutorService {
           updated.workflowStepId,
         );
       }
-
- 
 
       await this.workflowCompletionService
         .checkAndUpdateWorkflowCompletion(updated.workflowInstanceId)
@@ -944,7 +946,11 @@ export class WorkflowExecutorService {
     const configObj = typeof config === "string" ? JSON.parse(config) : config;
     const customPath = configObj?.instanceKeyPath;
 
-    if (customPath && typeof customPath === "string" && customPath.includes(".")) {
+    if (
+      customPath &&
+      typeof customPath === "string" &&
+      customPath.includes(".")
+    ) {
       const parts = customPath.split(".");
       parts.pop();
       let current = outputData;

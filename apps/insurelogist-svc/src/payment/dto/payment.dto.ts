@@ -49,5 +49,8 @@ export class UpdatePaymentTransactionStatusDto {
   @IsEnum(PaymentStatus) paymentStatus: PaymentStatus;
   @IsOptional() @IsString() bankRefNo?: string;
   @IsOptional() @IsString() transactionId?: string;
+  @IsOptional() @IsString() orderId?: string;
+  @IsOptional() @IsNumber() amount?: number;
+  @IsOptional() @IsDateString() paymentDate?: string;
   @IsOptional() @IsObject() metadata?: any;
 }

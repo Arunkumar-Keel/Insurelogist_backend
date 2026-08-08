@@ -31,6 +31,9 @@ export class PaymentController {
       paymentStatus: data.paymentStatus,
       bankRefNo: data.bankRefNo,
       transactionId: data.transactionId,
+      orderId: data.orderId,
+      amount: data.amount ? Number(data.amount) : undefined,
+      paymentDate: data.paymentDate,
       metadata: data.metadata ? JSON.parse(data.metadata) : undefined,
     };
     return this.paymentService.updateStatus(data.id, updateDto, meta);

@@ -52,6 +52,26 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
 
       // The webhook payload is usually inside webhookPayload
       let webhookPayload = workFlowInput.webhookPayload || workFlowInput;
+      
+      // If webhookPayload is a character-indexed map ({ '0': '{', '1': '"', ... })
+      if (
+        webhookPayload &&
+        typeof webhookPayload === 'object' &&
+        !webhookPayload.orderId &&
+        !webhookPayload.transactionId &&
+        '0' in webhookPayload
+      ) {
+        try {
+          const str = Object.keys(webhookPayload)
+            .sort((a, b) => Number(a) - Number(b))
+            .map((k) => webhookPayload[k])
+            .join('');
+          webhookPayload = JSON.parse(str);
+        } catch (e) {
+          // ignore
+        }
+      }
+
       if (typeof webhookPayload === 'string') {
         try {
           webhookPayload = JSON.parse(webhookPayload);
@@ -65,22 +85,28 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         webhookPayload
       });
 
-      // Determine the reference ID from the webhook
-      const orderId = workFlowInput.entityId || webhookPayload.orderId || webhookPayload.referenceId || webhookPayload.transactionId || workFlowInput.orderId || workFlowInput.transactionId;
+      // Determine the reference lookup ID from the webhook (refNo in GHI maps to instance_key/transactionId in DB)
+      const lookupId =
+        webhookPayload?.refNo ||
+        webhookPayload?.transactionId ||
+        workFlowInput.transactionId ||
+        webhookPayload?.orderId ||
+        workFlowInput.entityId ||
+        workFlowInput.orderId;
       
-      if (!orderId) {
-         throw new Error("Missing orderId/transactionId to identify the payment record");
+      if (!lookupId) {
+         throw new Error("Missing orderId/transactionId/refNo to identify the payment record");
       }
 
-      this.logger.debug("Fetching existing payment transaction by orderId/transactionId", { orderId });
+      this.logger.debug("Fetching existing payment transaction", { lookupId });
       
-      // 1. Fetch the transaction ID from insurelogist-svc using the orderId (which maps to transactionId in DB)
+      // 1. Fetch the transaction from insurelogist-svc using lookupId (searches transactionId/instanceKey/entityId)
       const existingTx = await firstValueFrom<PaymentTransactionResponse>(
-        this.insurelogistService.GetPaymentTransaction({ transactionId: orderId })
+        this.insurelogistService.GetPaymentTransaction({ transactionId: lookupId })
       );
 
       if (!existingTx || !existingTx.success || !existingTx.id) {
-        throw new Error(`Failed to find payment transaction with transactionId: ${orderId}`);
+        throw new Error(`Failed to find payment transaction with transactionId: ${lookupId}`);
       }
 
       // 2. Determine new status based on webhook payload
@@ -98,6 +124,10 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         id: existingTx.id,
         paymentStatus: newStatus,
         bankRefNo: webhookPayload.bankReferenceNo || webhookPayload.bankRefNo,
+        orderId: webhookPayload.orderId || workFlowInput.orderId || existingTx.orderId,
+        transactionId: webhookPayload.refNo || webhookPayload.transactionId || existingTx.transactionId,
+        amount: webhookPayload.amount ? Number(webhookPayload.amount) : undefined,
+        paymentDate: webhookPayload.paymentDate || webhookPayload.paymentDateTime || workFlowInput.paymentDate,
         metadata: JSON.stringify({
           ...JSON.parse(existingTx.metadata || '{}'),
           webhookCallbackAt: new Date().toISOString(),
