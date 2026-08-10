@@ -1508,6 +1508,9 @@ export class TransformService {
   // ── Main Entry Point ──────────────────────────────────────────────────────
 
   async transformData(internalData: any, mappings: any) {
+
+    console.log(JSON.stringify(internalData, null, 2), "internalData");
+
     // ── Step 1: Load workflow instance ────────────────────────────────────
     const workflowInstance = (await this.repo.findActiveById(
       "workflowInstance",
@@ -1594,11 +1597,7 @@ export class TransformService {
 
       if (internalIsForeignShape) {
         contextData.insurerDiscountsRaw = internalVal; // GoDigit's {specialDiscountAmount, otherDiscounts}
-        contextData[field] = Array.isArray(dbVal)
-          ? dbVal
-          : Array.isArray(contextData[field])
-            ? contextData[field]
-            : [];
+        contextData[field] = Array.isArray(dbVal) ? dbVal : (Array.isArray(contextData[field]) ? contextData[field] : []);
         continue;
       }
 
@@ -1858,8 +1857,45 @@ export class TransformService {
           : [];
       }
     }
+    // ── Step 16: GHI final injector (response direction only) ─────────────
+    if (mappings.dataDirection === "response") {
+      const ghiData = Array.isArray(internalData) ? internalData[0] : internalData;
+
+      if (ghiData?.applicationNumber) {
+        if (!output.quoteResponse) output.quoteResponse = {};
+        output.quoteResponse.quoteId = String(ghiData.applicationNumber);
+      }
+
+      if (ghiData?.productCode && output.quoteResponse) {
+        output.quoteResponse.productCode = ghiData.productCode;
+      }
+
+      if (ghiData?.members && Array.isArray(ghiData.members) && output.quoteResponse) {
+        output.quoteResponse.members = ghiData.members;
+      }
+
+      // Fallback only for insurers with NO "discounts" field mapping at all.
+      // Where a mapping exists (e.g. COMPUTED_FIELD/buildAddonsArray reading
+      // Data.Voluntary_Deductible_Prem etc.), its result — even an empty
+      // array — is authoritative and must never be overwritten here.
+      const hasDiscountsMapping = mappingResTyped.items.some(
+        (m) => ((m as any).externalFieldPath ?? "") === "discounts",
+      );
+
+      if (!hasDiscountsMapping && !output.discounts) {
+        output.discounts = Array.isArray(contextData?.resolvedDiscountMeta)
+          ? contextData.resolvedDiscountMeta.filter(Boolean).map((d: any) => ({
+            id: d.id,
+            name: d.name,
+            premium: null,
+            isAvailable: d.isAvailable,
+          }))
+          : [];
+      }
+    }
     console.log(JSON.stringify(output, null, 2), "Final Output");
 
     return output;
+
   }
 }
