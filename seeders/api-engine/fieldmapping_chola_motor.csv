@@ -4410,9 +4410,9 @@ d3e0115a-a8c3-4368-b103-117dd8b55ce6,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,f6d3f
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 7340fdc5-ceab-4a14-a8b9-d298ba0361a0,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,f6d3f66d-a74b-437e-9cca-f31e38a757ca,CIN,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 84ce6b8a-7c2a-43bd-b7be-f892c8be3e97,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,f6d3f66d-a74b-437e-9cca-f31e38a757ca,Redirection_URL,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""URL_TEMPLATE"",
-  ""template"": """",
-  ""envKey"": ""PROPOSAL_RETURN_URL""
+  ""envKey"": ""CALLBACK_BASE_URL"",
+  ""template"": ""/api/v1/webhook/CM/kyc/callback"",
+  ""sourceType"": ""URL_TEMPLATE""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 3fb26784-ae7a-44c5-a4a2-986dd848c850,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,f6d3f66d-a74b-437e-9cca-f31e38a757ca,Transaction_ID,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 97695bf8-e730-4675-96b4-865e3ecb856b,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,f6d3f66d-a74b-437e-9cca-f31e38a757ca,App_Ref_No,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
