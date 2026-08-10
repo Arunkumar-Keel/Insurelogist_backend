@@ -10,6 +10,7 @@ import { WorkFlowOrchestratorModule } from './orchestration/orchestrator/workFlo
 import { InsurelogistModule } from './insurelogist/insurelogist.module';
 import { AuthModule } from './auth/auth.module';
 import { MediaModule } from './common/media/media.module';
+import { PaymentsModule } from './payments/payments.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { MediaModule } from './common/media/media.module';
     InsurelogistModule,
     AuthModule,
     MediaModule,
+    PaymentsModule,
   ],
   controllers: [ApiGatewayController],  
 })
