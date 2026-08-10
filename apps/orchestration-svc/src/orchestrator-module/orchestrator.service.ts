@@ -18,6 +18,7 @@ export class WorkflowOrchestratorService {
     private readonly httpClient: HttpClientService,
     private readonly workflowJourneyService: WorkflowJourneyService,
   ) { }
+  ) { }
 
   /**
    * Main entry point - Create and execute workflow orchestration
@@ -148,7 +149,22 @@ export class WorkflowOrchestratorService {
         }
 
         // Fallbacks for callback generic strings — detect motor vs health from workflowCode
+        // Fallbacks for callback generic strings — detect motor vs health from workflowCode
         if (!entityTypeCode) {
+          const wfCode = (request.workflowCode || '').toUpperCase();
+          // workFlowInPut may arrive as a JSON string (e.g. from gRPC), so parse it safely
+          const parsedInput =
+            typeof request.workFlowInPut === 'string'
+              ? (() => { try { return JSON.parse(request.workFlowInPut); } catch { return {}; } })()
+              : (request.workFlowInPut || {});
+
+          const insurerCode = (parsedInput.insurerCode || '').toUpperCase();
+          const isMotorContext =
+            wfCode.includes('MOTOR') ||
+            wfCode.includes('MTOR') ||
+            // For PAYMENT_CALLBACK_WF: CHOLA = motor, GHI = health
+            (wfCode.startsWith('PAYMENT_CALLBACK') && insurerCode !== 'GHI');
+
           const wfCode = (request.workflowCode || '').toUpperCase();
           // workFlowInPut may arrive as a JSON string (e.g. from gRPC), so parse it safely
           const parsedInput =
@@ -165,11 +181,15 @@ export class WorkflowOrchestratorService {
 
           if (request.entityTypeId === "order")
             entityTypeCode = isMotorContext ? "MOTOR_PAYMENT" : "HEALTH_PAYMENT";
+            entityTypeCode = isMotorContext ? "MOTOR_PAYMENT" : "HEALTH_PAYMENT";
           if (request.entityTypeId === "proposal")
+            entityTypeCode = isMotorContext ? "MOTOR_SAVE_PROPOSAL" : "HEALTH_SAVE_PROPOSAL";
             entityTypeCode = isMotorContext ? "MOTOR_SAVE_PROPOSAL" : "HEALTH_SAVE_PROPOSAL";
           if (request.entityTypeId === "customer")
             entityTypeCode = isMotorContext ? "MOTOR_SAVE_PROPOSAL" : "HEALTH_SAVE_PROPOSAL";
+            entityTypeCode = isMotorContext ? "MOTOR_SAVE_PROPOSAL" : "HEALTH_SAVE_PROPOSAL";
         }
+
 
 
         if (entityTypeCode) {
@@ -865,7 +885,18 @@ export class WorkflowOrchestratorService {
         return prefix + "PAYMENT";
       if (workflowCode.includes("PROPOSAL")) return prefix + "SAVE_PROPOSAL";
     }
+    // Handle standard prefixed workflow codes
+    if (isHealth || isMotor) {
+      const prefix = isHealth ? "HEALTH_" : "MOTOR_";
+      if (workflowCode.includes("QUOTE")) return prefix + "QUICK_QUOTE";
+      if (workflowCode.includes("PYMT") || workflowCode.includes("PAYMENT"))
+        return prefix + "PAYMENT";
+      if (workflowCode.includes("PROPOSAL")) return prefix + "SAVE_PROPOSAL";
+    }
 
+    // Handle callback workflow codes (e.g. PAYMENT_CALLBACK_WF)
+    // These will fall through to the contextual fallback in createExecuteWorkFlow,
+    // so return null here to allow context-based detection.
     // Handle callback workflow codes (e.g. PAYMENT_CALLBACK_WF)
     // These will fall through to the contextual fallback in createExecuteWorkFlow,
     // so return null here to allow context-based detection.

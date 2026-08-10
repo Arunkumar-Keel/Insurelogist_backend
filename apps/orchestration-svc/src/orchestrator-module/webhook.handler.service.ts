@@ -192,12 +192,10 @@ export class WebhookHandlerService {
         "insurer search",
         { returnData: true },
       );
-      this.logger.debug(
-        `Found ${insurerList?.items?.length} insurers in total.`,
-      );
-      const insurer = insurerList?.items?.find(
-        (i: any) => i.companyCode === normalizedInsurer,
-      );
+      this.logger.debug(`Found ${insurerList?.items?.length} insurers in total.`);
+      // The generic webhook controller already normalizes 'CHOLA' → 'CM' before calling here.
+      // The master DB stores the Cholamandalam company code as 'CM'.
+      const insurer = insurerList?.items?.find((i: any) => i.companyCode === normalizedInsurer);
       this.logger.debug(`Resolved Insurer: ${JSON.stringify(insurer)}`);
       const actualInsurerId = insurer ? insurer.id : undefined;
 
@@ -219,7 +217,8 @@ export class WebhookHandlerService {
           transactionId: payload.refNo || orderId,
         },
       });
-      console.log("responseresponseresponse", response);
+      this.logger.log(`Webhook callback workflow response: ${JSON.stringify(response)}`);
+
 
       return {
         success: true,
