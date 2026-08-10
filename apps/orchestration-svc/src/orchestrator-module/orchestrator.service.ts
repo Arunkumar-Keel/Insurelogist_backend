@@ -745,36 +745,27 @@ export class WorkflowOrchestratorService {
     // Only use entityId for workflow-level dedup. instanceKey (quoteId, proposalId, etc.)
     // is a STEP-level concept — it identifies step instances, not workflow instances.
     if (entityId) {
-      const existing = await this.prisma.workflowInstance.findFirst({
+      const existingRunning = await this.prisma.workflowInstance.findFirst({
         where: {
           workflowDictionaryId,
           entityId,
           isDeleted: false,
+          workflowStatus: {
+            in: ["running", "paused", "processing"],
+          },
         },
       });
 
-      if (existing) {
+      if (existingRunning) {
         this.logger.warn(
-          "Duplicate or existing workflow instance detected, reusing existing",
+          "Duplicate running workflow instance detected, reusing existing",
           {
-            existingId: existing.id,
+            existingId: existingRunning.id,
             entityId,
           },
         );
 
-        // If reusing a failed, cancelled, or completed workflow, reset it and refresh contextData
-        if (["failed", "cancelled", "completed"].includes(existing.workflowStatus)) {
-          return await this.prisma.workflowInstance.update({
-            where: { id: existing.id },
-            data: {
-              workflowStatus: "running",
-              contextData: { ...workFlowInPut, metadata },
-              startedAt: new Date(),
-            },
-          });
-        }
-
-        return existing;
+        return existingRunning;
       }
     }
 
