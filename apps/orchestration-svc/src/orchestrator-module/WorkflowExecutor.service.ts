@@ -741,6 +741,12 @@ export class WorkflowExecutorService {
         result.outputData,
         stepConfig,
       );
+      console.log('instanceKeyinstanceKeyinstanceKey', instanceKey);
+
+      if (instanceKey) {
+        this.attachInstanceKeyToOutput(result.outputData, instanceKey, stepConfig);
+      }
+     
       const transformedRequest = result.metadata?.transformedRequest;
 
       const updated = await this.prisma.workflowStepInstance.update({
@@ -769,18 +775,7 @@ export class WorkflowExecutorService {
         );
       }
 
-      // Propagate instanceKey to the parent workflow instance if not already set
-      if (instanceKey) {
-        await this.prisma.workflowInstance.updateMany({
-          where: { 
-            id: updated.workflowInstanceId,
-            instanceKey: null,
-          },
-          data: {
-            instanceKey,
-          },
-        });
-      }
+ 
 
       await this.workflowCompletionService
         .checkAndUpdateWorkflowCompletion(updated.workflowInstanceId)
@@ -935,5 +930,31 @@ export class WorkflowExecutorService {
       outputData?.transactionId ||
       null
     );
+  }
+
+  private attachInstanceKeyToOutput(
+    outputData: any,
+    instanceKey: string,
+    config?: any,
+  ): void {
+    if (!outputData || typeof outputData !== "object" || !instanceKey) return;
+
+    outputData.instanceKey = instanceKey;
+
+    const configObj = typeof config === "string" ? JSON.parse(config) : config;
+    const customPath = configObj?.instanceKeyPath;
+
+    if (customPath && typeof customPath === "string" && customPath.includes(".")) {
+      const parts = customPath.split(".");
+      parts.pop();
+      let current = outputData;
+      for (const part of parts) {
+        if (current == null || typeof current !== "object") break;
+        current = current[part];
+      }
+      if (current && typeof current === "object") {
+        current.instanceKey = instanceKey;
+      }
+    }
   }
 }

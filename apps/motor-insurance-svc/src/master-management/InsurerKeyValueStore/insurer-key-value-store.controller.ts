@@ -77,4 +77,30 @@ export class InsuranceKeyValueStoreController {
   async bulkDelete(data: { ids: string[], meta?: any }) {
     return this.storeService.bulkDeleteStores(data.ids, data.meta);
   }
+
+  @GrpcMethod('MotorInsuranceService', 'ListInsurerFeatures')
+  async listInsurerFeatures(data: {
+    gInsurerId?: string;
+    gProductId?: string;
+    gSubProductId?: string;
+    isHighlight?: boolean;
+    isCrmFeature?: boolean;
+    isActive?: boolean;
+  }) {
+    return this.storeService.listInsurerFeatures(data);
+  }
+
+  @GrpcMethod('MotorInsuranceService', 'ListInsurerSubProductVariants')
+  async listInsurerSubProductVariants(data: {
+    page?: number;
+    limit?: number;
+    gInsurerId?: string;
+    gSubProductId?: string;
+    isActive?: boolean;
+    isDeleted?: boolean;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+  }) {
+    return this.storeService.listInsurerSubProductVariants(data);
+  }
 }

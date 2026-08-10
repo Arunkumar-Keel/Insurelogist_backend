@@ -116,6 +116,8 @@ service MasterManagementService  {
   rpc UpdateGeneralKeyValueCategory (UpdateGeneralKeyValueCategoryRequest) returns (CreateGeneralKeyValueCategoryResponse);
   rpc DeleteGeneralKeyValueCategory (DeleteGeneralKeyValueCategoryRequest) returns (Empty);
 
+  rpc ListGeneralFeatureMaster (ListGeneralFeatureMasterRequest) returns (ListGeneralFeatureMasterResponse);
+
 
   rpc CreateGeneralKeyValueStore(CreateGeneralKeyValueStoreRequest) returns (CreateGeneralKeyValueStoreResponse);
   rpc UpdateGeneralKeyValueStore(UpdateGeneralKeyValueStoreRequest) returns (CreateGeneralKeyValueStoreResponse);
@@ -185,7 +187,12 @@ service MasterManagementService  {
   rpc ListGeneralFinancerListMasterAll(Empty) returns (ListGeneralFinancerListMasterResponse);
   rpc DeleteGeneralFinancerListMaster(DeleteGeneralFinancerListMasterRequest) returns (Empty);
   rpc SearchGeneralFinancerListMaster(SearchGeneralFinancerListMasterRequest) returns (ListGeneralFinancerListMasterResponse);
-
+  
+  rpc CreateGeneralDocument(CreateGeneralDocumentRequest) returns (GeneralDocument);
+  rpc GetGeneralDocument(GetGeneralDocumentRequest) returns (GeneralDocument);
+  rpc ListGeneralDocuments(ListGeneralDocumentsRequest) returns (ListGeneralDocumentsResponse);
+  rpc UpdateGeneralDocument(UpdateGeneralDocumentRequest) returns (GeneralDocument);
+  rpc DeleteGeneralDocument(DeleteGeneralDocumentRequest) returns (Empty);
 }
 
 message Empty {}
@@ -1677,4 +1684,133 @@ message GetGeneralKeyValueCategoryProductResponse {
   string code = 2;
   string categoryName = 3;
   repeated KeyValueNode children = 4;
+}
+
+message ListGeneralFeatureMasterRequest {
+  optional int32 page = 1;
+  optional int32 limit = 2;
+  optional string gProductId = 3;
+  optional string categoryId = 4;
+  optional bool isActive = 5;
+  optional bool isDeleted = 6;
+  optional string sortBy = 7;
+  optional string sortOrder = 8;
+}
+
+message GeneralFeatureCategory {
+  string id = 1;
+  string gProductId = 2;
+  string categoryKey = 3;
+  string categoryName = 4;
+  int32 sortOrder = 5;
+}
+
+message GeneralFeatureMaster {
+  string id = 1;
+  string gProductId = 2;
+  string categoryId = 3;
+  string featureKey = 4;
+  string featureName = 5;
+  int32 defaultScore = 6;
+  int32 defaultOrder = 7;
+  bool isActive = 8;
+  GeneralFeatureCategory category = 9;
+}
+
+message ListGeneralFeatureMasterResponse {
+  repeated GeneralFeatureMaster items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+// ---------------- General Document Messages ----------------
+message GeneralDocument {
+  string id = 1;
+  string entityTypeId = 2;
+  string entityId = 3;
+  string documentType = 4;
+  string title = 5;
+  optional string uin = 6;
+  optional string version = 7;
+  optional string language = 8;
+  string fileUrl = 9;
+  optional int32 fileSizeBytes = 10;
+  optional string effectiveFrom = 11;
+  optional string effectiveTo = 12;
+  int32 sortOrder = 13;
+  bool isActive = 14;
+  bool isDeleted = 15;
+  optional string createdBy = 16;
+  optional string updatedBy = 17;
+  string createdAt = 18;
+  string updatedAt = 19;
+  optional string entityTypeName = 20;
+}
+
+message CreateGeneralDocumentRequest {
+  string entityTypeId = 1;
+  string entityId = 2;
+  string documentType = 3;
+  string title = 4;
+  optional string uin = 5;
+  optional string version = 6;
+  optional string language = 7;
+  string fileUrl = 8;
+  optional int32 fileSizeBytes = 9;
+  optional string effectiveFrom = 10;
+  optional string effectiveTo = 11;
+  optional int32 sortOrder = 12;
+  optional bool isActive = 13;
+  optional RequestMetadata meta = 14;
+}
+
+message GetGeneralDocumentRequest {
+  string id = 1;
+  optional RequestMetadata meta = 2;
+}
+
+message UpdateGeneralDocumentRequest {
+  string id = 1;
+  optional string entityTypeId = 2;
+  optional string entityId = 3;
+  optional string documentType = 4;
+  optional string title = 5;
+  optional string uin = 6;
+  optional string version = 7;
+  optional string language = 8;
+  optional string fileUrl = 9;
+  optional int32 fileSizeBytes = 10;
+  optional string effectiveFrom = 11;
+  optional string effectiveTo = 12;
+  optional int32 sortOrder = 13;
+  optional bool isActive = 14;
+  optional RequestMetadata meta = 15;
+}
+
+message ListGeneralDocumentsRequest {
+  optional int32 page = 1;
+  optional int32 limit = 2;
+  optional string entityTypeId = 3;
+  optional string entityId = 4;
+  optional string documentType = 5;
+  optional string title = 6;
+  optional string uin = 7;
+  optional bool isActive = 8;
+  optional bool isDeleted = 9;
+  optional string sortBy = 10;
+  optional string sortOrder = 11;
+  optional string searchTerm = 12;
+}
+
+message ListGeneralDocumentsResponse {
+  repeated GeneralDocument items = 1;
+  int32 totalItems = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+message DeleteGeneralDocumentRequest {
+  repeated string ids = 1;
+  optional RequestMetadata meta = 2;
 }

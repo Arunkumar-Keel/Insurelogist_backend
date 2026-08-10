@@ -19,7 +19,7 @@ import { HybridAuthService } from '../../auth/hybrid-encryption/services/hybrid-
 @Injectable()
 export class KeyRotationJob {
   private readonly logger = new Logger(KeyRotationJob.name);
-  private readonly maxRetries: number = 3;
+  private readonly maxRetries: number = 1;
   private readonly retryBackoffMs: number = 60000; // 1 minute
 
   constructor(
@@ -54,7 +54,7 @@ export class KeyRotationJob {
     let retryCount = 0;
     let lastError: string = 'Unknown error';
     let insurerName: string = 'Unknown';
-    const maxRetries = job ? (job.maxRetries ?? 2) : 1;
+    const maxRetries = 1;
 
     for (let attempt = 0; attempt < maxRetries; attempt++) {
       retryCount = attempt;

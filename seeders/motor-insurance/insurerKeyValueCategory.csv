@@ -126,3 +126,7 @@ e9860ebf-deaf-4c6f-bba5-58730f505f8048,,Family category,IN_FC_048,Type of family
 e9860ebf-deaf-4c6f-bba5-58730f505f8050,,Co-Pay Percentage,IN_CO_PAY_PE_050,Insurer Co-pay percentage slabs,TRUE,FALSE,,,,"""2026-07-09 12:00:00.000""","""2026-07-09 12:00:00.000""",
 b4d7a2c9-5e61-4f3a-8b9d-7c2e1f6a8b87,,Deductible Options,IN_DDCTBLPTNS_008,Deductible options available,TRUE,FALSE,,,,"""2026-07-09 12:00:00.000""","""2026-07-09 12:00:00.000""",
 e9860ebf-deaf-4c6f-bba5-58730f505f9001,,Member Status,IN_MMBRSTS_001,Member Status,TRUE,FALSE,system,,,2026-07-13 12:00:00.000,2026-07-13 12:00:00.000,
+286e0c4f-47b5-41e6-a841-d780cf7c1c01,,Plan Details,IN_FT_PLNDTL_001,Plan details feature category,TRUE,FALSE,system,,,2026-07-31 00:00:00.000,2026-07-31 00:00:00.000,
+286e0c4f-47b5-41e6-a841-d780cf7c1c02,,Basic Features,IN_FT_BSC_002,Basic features category,TRUE,FALSE,system,,,2026-07-31 00:00:00.000,2026-07-31 00:00:00.000,
+286e0c4f-47b5-41e6-a841-d780cf7c1c03,,Special Features,IN_FT_SPCL_003,Special features category,TRUE,FALSE,system,,,2026-07-31 00:00:00.000,2026-07-31 00:00:00.000,
+286e0c4f-47b5-41e6-a841-d780cf7c1c04,,Waiting Period,IN_FT_WTPRD_004,Waiting period feature category,TRUE,FALSE,system,,,2026-07-31 00:00:00.000,2026-07-31 00:00:00.000,

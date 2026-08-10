@@ -218,6 +218,9 @@ export abstract class BaseSeederService {
         "stateCode",
         "rtoCode",
         "createdBy",
+        "featureCrispValue",
+        "featureText",
+        "crispValue",
       ];
 
       if (forceStringFields.includes(key)) {

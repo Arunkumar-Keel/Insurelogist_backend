@@ -179,11 +179,54 @@ model GeneralEntityType {
 
   addressMappings GeneralAddressMapping[]
   contacts        GeneralContact[]
+  documents       GeneralDocument[]
 
   //@@unique([name, isDeleted])
   @@index([isActive])
   @@index([isDeleted])
   @@map("general_entity_type")
+}
+
+enum DocumentType {
+  brochure
+  policy_wording
+  prospectus
+  claim_form
+  proposal_form
+  other
+}
+
+model GeneralDocument {
+  id            String       @id @default(uuid())
+  entityTypeId  String       @map("entity_type_id")   // reuse GeneralEntityType — add rows: insurer, product, sub_product, plan_variant
+  entityId      String       @map("entity_id")
+  documentType  DocumentType @map("document_type")
+  title         String
+  uin           String?      @map("uin")               // IRDAI UIN, e.g. INIHLIP26040V042526
+  version       String?      @map("version")           // e.g. "2.0/250226" from footer
+  language      String?      @default("en") @map("language")
+  fileUrl       String       @map("file_url")           // S3/blob path
+  fileSizeBytes Int?         @map("file_size_bytes")
+  effectiveFrom DateTime?    @map("effective_from")
+  effectiveTo   DateTime?    @map("effective_to")
+  sortOrder     Int          @default(0) @map("sort_order")
+  isActive      Boolean      @default(true) @map("is_active")
+  isDeleted     Boolean      @default(false) @map("is_deleted")
+  createdBy     String?      @map("created_by")
+  updatedBy     String?      @map("updated_by")
+  deletedBy     String?      @map("deleted_by")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+  deletedAt     DateTime?    @map("deleted_at")
+
+  entityType GeneralEntityType @relation(fields: [entityTypeId], references: [id])
+
+  @@index([entityTypeId, entityId])
+  @@index([documentType])
+  @@index([uin])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@map("general_document")
 }
 
 model GeneralAddressMapping {
@@ -580,6 +623,55 @@ model GeneralProductDiscountMap {
   @@index([isActive])
   @@index([isDeleted])
   @@map("general_product_discount_map")
+}
+
+model GeneralFeatureCategory {
+  id            String    @id @default(uuid())
+  gProductId    String    @map("g_product_id")     // scopes category set per product line (health, motor, etc.)
+  categoryKey   String    @map("category_key")      // "basic_features", "special_features"
+  categoryName  String    @map("category_name")
+  sortOrder     Int       @default(0) @map("sort_order")
+  isActive      Boolean   @default(true) @map("is_active")
+  isDeleted     Boolean   @default(false) @map("is_deleted")
+  createdBy     String?   @map("created_by")
+  updatedBy     String?   @map("updated_by")
+  deletedBy     String?   @map("deleted_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  features GeneralFeatureMaster[]
+
+  @@index([gProductId])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@map("general_feature_category")
+}
+
+model GeneralFeatureMaster {
+  id            String    @id @default(uuid())
+  gProductId    String    @map("g_product_id")     // e.g. Health Product ID — features differ entirely by LOB
+  categoryId    String    @map("category_id")       // FK -> GeneralFeatureCategory
+  featureKey    String    @map("feature_key")       // stable slug: "sum_insured_restoration_unrelated"
+  featureName   String    @map("feature_name")      // canonical display name
+  defaultScore  Int       @default(0) @map("default_score")
+  defaultOrder  Int       @default(0) @map("default_order")
+  isActive      Boolean   @default(true) @map("is_active")
+  isDeleted     Boolean   @default(false) @map("is_deleted")
+  createdBy     String?   @map("created_by")
+  updatedBy     String?   @map("updated_by")
+  deletedBy     String?   @map("deleted_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  category GeneralFeatureCategory @relation(fields: [categoryId], references: [id])
+
+  @@index([gProductId])
+  @@index([categoryId])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@map("general_feature_master")
 }
 
 model MotorMake {

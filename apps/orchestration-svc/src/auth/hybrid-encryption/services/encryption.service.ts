@@ -1,8 +1,7 @@
-
-import { CryptoTransformService } from '@app/shared/data-transformers/crypto-transform.service';
-import { Injectable, Logger } from '@nestjs/common';
-import * as crypto from 'crypto';
-import * as forge from 'node-forge';
+import { CryptoTransformService } from "@app/shared/data-transformers/crypto-transform.service";
+import { Injectable, Logger } from "@nestjs/common";
+import * as crypto from "crypto";
+import * as forge from "node-forge";
 
 /**
  * EncryptionService for GHI API
@@ -33,13 +32,13 @@ export class EncryptionService {
   rsaEncrypt(plainText: string, publicKeyPem: string): string {
     try {
       const publicKey = forge.pki.publicKeyFromPem(publicKeyPem);
-      const encrypted = publicKey.encrypt(plainText, 'RSA-OAEP', {
+      const encrypted = publicKey.encrypt(plainText, "RSA-OAEP", {
         md: forge.md.sha256.create(),
         mgf1: { md: forge.md.sha256.create() },
       });
       return forge.util.encode64(encrypted);
     } catch (error) {
-      this.logger.error('RSA encryption failed', {
+      this.logger.error("RSA encryption failed", {
         error: error.message,
         keyPreview: publicKeyPem.substring(0, 50),
       });
@@ -55,13 +54,13 @@ export class EncryptionService {
     try {
       const privateKey = forge.pki.privateKeyFromPem(privateKeyPem);
       const encrypted = forge.util.decode64(encryptedBase64);
-      const decrypted = privateKey.decrypt(encrypted, 'RSA-OAEP', {
+      const decrypted = privateKey.decrypt(encrypted, "RSA-OAEP", {
         md: forge.md.sha256.create(),
         mgf1: { md: forge.md.sha256.create() },
       });
       return decrypted;
     } catch (error) {
-      this.logger.error('RSA decryption failed', { error: error.message });
+      this.logger.error("RSA decryption failed", { error: error.message });
       throw new Error(`RSA decryption failed: ${error.message}`);
     }
   }
@@ -80,21 +79,23 @@ export class EncryptionService {
    */
   aesEncrypt(plainText: string, key: string): string {
     try {
-    const keyBuffer = Buffer.from(key, 'utf-8');
+      const keyBuffer = Buffer.from(key, "utf-8");
       const iv = crypto.randomBytes(32);
 
-      const cipher = crypto.createCipheriv('aes-256-gcm', keyBuffer, iv);
+      const cipher = crypto.createCipheriv("aes-256-gcm", keyBuffer, iv);
       const encrypted = Buffer.concat([
-        cipher.update(plainText, 'utf8'),
+        cipher.update(plainText, "utf8"),
         cipher.final(),
       ]);
       const authTag = cipher.getAuthTag();
 
-        // GHI's structure: [ivLength(1 byte)][IV(32)][Ciphertext][AuthTag(16)]
-    const ivLengthByte = Buffer.from([iv.length]); // Add length byte!
-    return Buffer.concat([ivLengthByte, iv, encrypted, authTag]).toString('base64');
+      // GHI's structure: [ivLength(1 byte)][IV(32)][Ciphertext][AuthTag(16)]
+      const ivLengthByte = Buffer.from([iv.length]); // Add length byte!
+      return Buffer.concat([ivLengthByte, iv, encrypted, authTag]).toString(
+        "base64",
+      );
     } catch (error) {
-      this.logger.error('AES encryption failed', { error: error.message });
+      this.logger.error("AES encryption failed", { error: error.message });
       throw new Error(`AES encryption failed: ${error.message}`);
     }
   }
@@ -105,36 +106,36 @@ export class EncryptionService {
    * @param encryptedBase64 - Base64-encoded: IV(12) + ciphertext + authTag(16)
    * @param key             - 32-character key (plain apiKey)
    */
- aesDecrypt(encryptedBase64: string, key: string): string {
-  try {
-    // Use key directly (no padding)
-    const keyBuffer = Buffer.from(key, 'utf-8');
-    const combined = Buffer.from(encryptedBase64, 'base64');
+  aesDecrypt(encryptedBase64: string, key: string): string {
+    try {
+      // Use key directly (no padding)
+      const keyBuffer = Buffer.from(key, "utf-8");
+      const combined = Buffer.from(encryptedBase64, "base64");
 
-    // Read IV length from first byte (GHI's approach!)
-    const ivLength = combined[0];
-    
-    // Extract IV based on the length byte
-    const iv = combined.slice(1, 1 + ivLength);
-    
-    // Remaining bytes = Ciphertext + AuthTag
-    const encryptedData = combined.slice(1 + ivLength);
-    const authTag = encryptedData.slice(-16);
-    const encrypted = encryptedData.slice(0, -16);
+      // Read IV length from first byte (GHI's approach!)
+      const ivLength = combined[0];
 
-    const decipher = crypto.createDecipheriv('aes-256-gcm', keyBuffer, iv);
-    decipher.setAuthTag(authTag);
+      // Extract IV based on the length byte
+      const iv = combined.slice(1, 1 + ivLength);
 
-    const decrypted = Buffer.concat([
-      decipher.update(encrypted),
-      decipher.final(),
-    ]);
-    return decrypted.toString('utf8');
-  } catch (error) {
-    this.logger.error('AES decryption failed', { error: error.message });
-    throw new Error(`AES decryption failed: ${error.message}`);
+      // Remaining bytes = Ciphertext + AuthTag
+      const encryptedData = combined.slice(1 + ivLength);
+      const authTag = encryptedData.slice(-16);
+      const encrypted = encryptedData.slice(0, -16);
+
+      const decipher = crypto.createDecipheriv("aes-256-gcm", keyBuffer, iv);
+      decipher.setAuthTag(authTag);
+
+      const decrypted = Buffer.concat([
+        decipher.update(encrypted),
+        decipher.final(),
+      ]);
+      return decrypted.toString("utf8");
+    } catch (error) {
+      this.logger.error("AES decryption failed", { error: error.message });
+      throw new Error(`AES decryption failed: ${error.message}`);
+    }
   }
-}
 
   // ─────────────────────────────────────────────────────────────────────
   // CHECKSUM
@@ -144,8 +145,13 @@ export class EncryptionService {
    * Generate SHA256 checkSum for GHI API.
    * Formula: SHA256(plainApiKey + encryptedPayloadBase64)
    */
-  generateCheckSum(plainApiKey: string, encryptedPayloadBase64: string): string {
-    return this.cryptoTransform.hashSHA256(plainApiKey + encryptedPayloadBase64);
+  generateCheckSum(
+    plainApiKey: string,
+    encryptedPayloadBase64: string,
+  ): string {
+    return this.cryptoTransform.hashSHA256(
+      plainApiKey + encryptedPayloadBase64,
+    );
   }
 
   // ─────────────────────────────────────────────────────────────────────
@@ -169,10 +175,10 @@ export class EncryptionService {
       requestUID: context.requestUID,
       country: context.country,
       channelID: context.channelID,
-      clientIp: context.clientIp ?? '',
-      lang: context.lang ?? 'EN',
+      clientIp: context.clientIp ?? "",
+      lang: context.lang ?? "EN",
       srcSystemName: context.srcSystemName,
-      srcClientId: context.srcClientId ?? 'API',
+      srcClientId: context.srcClientId ?? "API",
     });
 
     const base64Step1 = this.cryptoTransform.base64Encode(json);
@@ -197,39 +203,40 @@ export class EncryptionService {
    */
   private rot47(input: string): string {
     return input
-      .split('')
+      .split("")
       .map((char) => {
         const code = char.charCodeAt(0);
         return code >= 33 && code <= 126
           ? String.fromCharCode(33 + ((code + 14) % 94))
           : char;
       })
-      .join('');
+      .join("");
   }
 
   // ─────────────────────────────────────────────────────────────────────
   // API KEY HELPERS
   // ─────────────────────────────────────────────────────────────────────
-generateRandomApiKey(): string {
-  // 1. Timestamp component (Base36) - Guaranteed unique per millisecond
-  // Typically 8-9 characters: "lnl3a4bd"
-  const timestamp = Date.now().toString(36); 
+  generateRandomApiKey(): string {
+    // 1. Timestamp component (Base36) - Guaranteed unique per millisecond
+    // Typically 8-9 characters: "lnl3a4bd"
+    const timestamp = Date.now().toString(36);
 
-  // 2. High-entropy random component
-  const randomLength = 32 - timestamp.length;
-  const randomBytes = crypto.randomBytes(randomLength);
-  
-  // Use a clean but high-entropy character set
-  const PICKER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  
-  let randomPart = '';
-  for (let i = 0; i < randomLength; i++) {
-    randomPart += PICKER[randomBytes[i] % PICKER.length];
+    // 2. High-entropy random component
+    const randomLength = 32 - timestamp.length;
+    const randomBytes = crypto.randomBytes(randomLength);
+
+    // Use a clean but high-entropy character set
+    const PICKER =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+
+    let randomPart = "";
+    for (let i = 0; i < randomLength; i++) {
+      randomPart += PICKER[randomBytes[i] % PICKER.length];
+    }
+
+    // Result is exactly 32 characters, unique and efficient
+    return timestamp + randomPart;
   }
-
-  // Result is exactly 32 characters, unique and efficient
-  return timestamp + randomPart;
-}
 
   /** SHA256 hash of an API key (for storage). */
   hashApiKey(apiKey: string): string {

@@ -109,14 +109,15 @@ export class StatusService {
     //   error: response.error ? JSON.parse(response.error) : undefined,
     //   metadata: JSON.parse(response.metadata),
     // };
+console.log(response,"jnnjnjnjnj")
 
    return {
   workflowInstanceId: response.workflowInstanceId,
   workflowStatus: response.workflowStatus,
 
   resultData: response.resultDataJson
-    ? JSON.parse(response.resultDataJson)
-    : {},
+      ? JSON.parse(response.resultDataJson)   
+      : {},
 
   stepResults: response.stepResultsJson
     ? JSON.parse(response.stepResultsJson)
@@ -127,11 +128,11 @@ completeResults: response.completedStepOutputsJson
   error: response.errorJson
     ? JSON.parse(response.errorJson)
     : null,
-
   metadata: response.metadataJson
     ? JSON.parse(response.metadataJson)
     : {},
     entityId: response.entityId ?? null,
+    
 };
   }
 

@@ -79,27 +79,56 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         this.insurelogistService.GetPaymentTransaction({ transactionId: orderId })
       );
 
+      let txId: string;
+
       if (!existingTx || !existingTx.success || !existingTx.id) {
-        throw new Error(`Failed to find payment transaction with transactionId: ${orderId}`);
+        // No existing record found — create one from the webhook callback data
+        this.logger.warn(`No payment transaction found for ${orderId}. Creating a new record from webhook callback.`);
+
+        const amount = parseFloat(webhookPayload.amount || webhookPayload.bankRefNo || '0');
+        const createResult = await firstValueFrom<PaymentTransactionResponse>(
+          this.insurelogistService.CreatePaymentTransaction({
+            entityId: workFlowInput.entityId || workflowStepInstance.workflowInstance?.entityId,
+            transactionId: orderId,
+            orderId: orderId,
+            workflowInstanceId: workflowStepInstance.workflowInstanceId,
+            paymentGateway: workFlowInput.paymentGateway || 'EXTERNAL',
+            amount: isNaN(amount) ? 0 : amount,
+            currency: 'INR',
+            paymentStatus: 'INITIATED',
+            metadata: JSON.stringify({ createdFromCallback: true, webhookPayload }),
+            meta: { createdBy: 'system_webhook' }
+          })
+        );
+
+        if (!createResult || !createResult.success || !createResult.id) {
+          throw new Error(`Failed to create payment transaction for orderId: ${orderId}`);
+        }
+        txId = createResult.id;
+        this.logger.log(`Created payment transaction ${txId} from webhook callback`);
+      } else {
+        txId = existingTx.id;
       }
 
       // 2. Determine new status based on webhook payload
       let newStatus = "SUCCESS"; // default fallback
-      if (webhookPayload.status) {
-         const statusStr = String(webhookPayload.status).toUpperCase();
+      const rawStatus = webhookPayload.status || workFlowInput.paymentStatus;
+      if (rawStatus) {
+         const statusStr = String(rawStatus).toUpperCase();
          if (statusStr === "SUCCESS" || statusStr === "COMPLETED") newStatus = "SUCCESS";
-         else if (statusStr === "FAILED" || statusStr === "FAILURE") newStatus = "FAILED";
+         else if (statusStr === "FAILED" || statusStr === "FAILURE") newStatus = "FAILURE";
+         else if (statusStr === "CANCELLED" || statusStr === "CANCELED") newStatus = "CANCELLED";
+         else if (statusStr === "PENDING") newStatus = "PENDING";
          else newStatus = statusStr;
-      } else if (workFlowInput.paymentStatus) {
-         newStatus = workFlowInput.paymentStatus;
       }
 
+
       const updatePayload = {
-        id: existingTx.id,
+        id: txId,
         paymentStatus: newStatus,
         bankRefNo: webhookPayload.bankReferenceNo || webhookPayload.bankRefNo,
         metadata: JSON.stringify({
-          ...JSON.parse(existingTx.metadata || '{}'),
+          ...(existingTx?.metadata ? JSON.parse(existingTx.metadata) : {}),
           webhookCallbackAt: new Date().toISOString(),
           webhookPayload: webhookPayload
         }),

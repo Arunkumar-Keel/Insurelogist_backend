@@ -34,8 +34,9 @@ async function main() {
         'insurerDiscount',
         'insurerAddonMap',
         'insurerCoverageMap',
-        'insurerDiscountMap'
-
+        'insurerDiscountMap',
+        'insurerSubProductVariant',
+        'insurerFeature'
     ];
 
     const excelDir = path.join(__dirname, "..", "..", "..", "seeders", "motor-insurance");

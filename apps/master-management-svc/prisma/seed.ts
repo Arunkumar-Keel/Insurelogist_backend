@@ -43,7 +43,7 @@ async function main() {
     'generalInsurer','generalContact', 'generalKeyValueStore', 'generalAddon', 'generalCoverage',
     'generalDiscount','generalProductCoverageMap','generalProductAddonMap','generalProductDiscountMap', 'motorBodyType', 'motorBodyStyle', 'motorMake',
     'motorModel','motorCategoryRelation', 'motorKeyValueCategory', 'motorKeyValueStore', 'motorVariant',
-     'motorRto', 'healthKeyValueCategory', 'healthKeyValueStore'
+     'motorRto', 'healthKeyValueCategory', 'healthKeyValueStore', 'GeneralFeatureCategory', 'GeneralFeatureMaster'
   ];
 
 const excelDir = path.join(__dirname, "..", "..", "..", "seeders", "master-management");  

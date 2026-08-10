@@ -1016,5 +1016,34 @@ export async function createMotorKeyValueCategory(prisma: any, row: any) {
   return newCategory;
 }
 
+export async function createGeneralDocument(prisma: PrismaService, row: any) {
+  const entityType = await prisma.generalEntityType.findUnique({
+    where: { id: row.entityTypeId },
+  });
+
+  if (!entityType) {
+    return ResponseFactory.notFound(`GeneralEntityType not found for entityTypeId=${row.entityTypeId}`);
+  }
+
+  return prisma.generalDocument.create({
+    data: {
+      entityTypeId: row.entityTypeId,
+      entityId: row.entityId,
+      documentType: row.documentType,
+      title: row.title,
+      uin: row.uin ?? null,
+      version: row.version ?? null,
+      language: row.language ?? "en",
+      fileUrl: row.fileUrl,
+      fileSizeBytes: row.fileSizeBytes ? parseInt(row.fileSizeBytes, 10) : null,
+      effectiveFrom: row.effectiveFrom ? new Date(row.effectiveFrom) : null,
+      effectiveTo: row.effectiveTo ? new Date(row.effectiveTo) : null,
+      sortOrder: row.sortOrder ? parseInt(row.sortOrder, 10) : 0,
+      isActive: row.isActive ?? true,
+      createdBy: row.createdBy ?? "system",
+    },
+  });
+}
+
 
 

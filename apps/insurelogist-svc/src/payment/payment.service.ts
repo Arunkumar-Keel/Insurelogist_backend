@@ -82,7 +82,16 @@ export class PaymentService {
         where.transactionId = transactionId;
       }
 
-      const transaction = await this.repo.findFirst<any>('paymentTransaction', where);
+      let transaction = await this.repo.findFirst<any>('paymentTransaction', where);
+
+      // Fallback: if not found by transactionId, try looking up by orderId
+      // (BillDesk callback uses the PY reference number which may be stored as orderId)
+      if (!transaction && !id && transactionId) {
+        transaction = await this.repo.findFirst<any>('paymentTransaction', {
+          isDeleted: false,
+          orderId: transactionId,
+        });
+      }
 
       if (!transaction) {
         return { success: false, message: 'Transaction not found' };
@@ -94,6 +103,7 @@ export class PaymentService {
       throw error;
     }
   }
+
 
   async updateStatus(id: string, dto: UpdatePaymentTransactionStatusDto, meta?: any) {
     try {

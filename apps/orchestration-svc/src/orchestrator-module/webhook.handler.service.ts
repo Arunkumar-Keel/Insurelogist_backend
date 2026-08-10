@@ -158,25 +158,32 @@ export class WebhookHandlerService {
         { returnData: true }
       );
       this.logger.debug(`Found ${insurerList?.items?.length} insurers in total.`);
+      // The generic webhook controller already normalizes 'CHOLA' → 'CM' before calling here.
+      // The master DB stores the Cholamandalam company code as 'CM'.
       const insurer = insurerList?.items?.find((i: any) => i.companyCode === normalizedInsurer);
       this.logger.debug(`Resolved Insurer: ${JSON.stringify(insurer)}`);
-      const actualInsurerId = insurer ? insurer.id : normalizedInsurer;
+      const actualInsurerId = insurer ? insurer.id : undefined;
+
+      if (!actualInsurerId) {
+        this.logger.warn(`Could not resolve insurer UUID for code: ${normalizedInsurer}. Proceeding without insurer binding.`);
+      }
 
       const response = await this.orchestratorService.createExecuteWorkFlow({
         workflowCode,
         entityId: orderId,
         entityTypeId,
         insurerId: actualInsurerId,
-        workFlowInPut: JSON.stringify({
+        workFlowInPut: {
           insurerCode: normalizedInsurer,
           eventType: normalizedEvent,
           webhookPayload: payload,
           triggeredAt: new Date().toISOString(),
           orderId: orderId,
           transactionId: orderId
-        })
+        }
       });
-console.log('responseresponseresponse', response);
+      this.logger.log(`Webhook callback workflow response: ${JSON.stringify(response)}`);
+
 
       return {
         success: true,

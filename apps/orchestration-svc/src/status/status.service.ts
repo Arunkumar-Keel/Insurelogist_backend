@@ -1,24 +1,42 @@
-import { ResponseFactory } from '@app/shared';
-import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import type { Logger } from 'pino';
-import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
-import { resolveNextAction } from '@app/shared/utils/resolve-next-action';
-import { GetWorkflowResultResponse, WorkflowCancel, WorkflowComplete, WorkflowError, WorkflowMetadata, WorkflowPause, WorkflowResume, WorkflowStepResult } from './dto/workflow-pause.dto';
-import { WorkflowErrorMapper } from './mappers/workflow-error.mapper';
-import { WorkflowExecutorService } from '../orchestrator-module/WorkflowExecutor.service';
+import { ResponseFactory } from "@app/shared";
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
+import type { Logger } from "pino";
+import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
+import { resolveNextAction } from "@app/shared/utils/resolve-next-action";
+import {
+  GetWorkflowResultResponse,
+  WorkflowCancel,
+  WorkflowComplete,
+  WorkflowError,
+  WorkflowMetadata,
+  WorkflowPause,
+  WorkflowResume,
+  WorkflowStepResult,
+} from "./dto/workflow-pause.dto";
+import { WorkflowErrorMapper } from "./mappers/workflow-error.mapper";
+import { WorkflowExecutorService } from "../orchestrator-module/WorkflowExecutor.service";
+
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { QuoteComparisonHandler } from "../handlers/quote-comparison-handler/quote-comparison.handler";
 
 @Injectable()
 export class StatusService {
   constructor(
     private readonly auditHelper: AuditPublisher,
     private readonly repo: RepositoryService,
-    @Inject('LOGGER') private readonly logger: Logger,
+    @Inject("LOGGER") private readonly logger: Logger,
     private readonly errorMapper: WorkflowErrorMapper,
-    private readonly workflowExecutor: WorkflowExecutorService
-  ) {
-  }
+    private readonly workflowExecutor: WorkflowExecutorService,
+    private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly quoteComparisonHandler: QuoteComparisonHandler,
+  ) { }
 
   // async getStatus(instanceId: string, meta: any) {
   //   try {
@@ -29,7 +47,6 @@ export class StatusService {
 
   //     if (!instance) {
   //       this.logger.warn({ instanceId, meta }, 'Workflow instance not found');
-
 
   //       return ResponseFactory.notFound('Workflow instance not found');
   //     }
@@ -184,32 +201,50 @@ export class StatusService {
   // }
   async getStatus(instanceId: string, meta: any) {
     try {
-      const instance = await this.repo.findActiveById<any>('workflowInstance', instanceId);
+      const instance = await this.repo.findActiveById<any>(
+        "workflowInstance",
+        instanceId,
+      );
       if (!instance) {
-        this.logger.warn({ instanceId, meta }, 'Workflow instance not found');
-        return ResponseFactory.notFound('Workflow instance not found');
+        this.logger.warn({ instanceId, meta }, "Workflow instance not found");
+        return ResponseFactory.notFound("Workflow instance not found");
       }
 
       const workflowDictionary = await this.repo.findActiveById<any>(
-        'workflowDictionary', instance.workflowDictionaryId, { code: true }
+        "workflowDictionary",
+        instance.workflowDictionaryId,
+        { code: true },
       );
       const workflowStatus = instance?.workflowStatus;
 
       // ── All defined steps (ordered) ──────────────────────────────────────
-      const steps = await this.repo.findAll<any>('workflowStep', {
-        where: { workflowDictionaryId: instance.workflowDictionaryId, isDeleted: false },
+      const steps = await this.repo.findAll<any>("workflowStep", {
+        where: {
+          workflowDictionaryId: instance.workflowDictionaryId,
+          isDeleted: false,
+        },
         select: { id: true, stepCode: true, stepName: true, stepOrder: true },
-        orderBy: { stepOrder: 'asc' },
+        orderBy: { stepOrder: "asc" },
       });
 
       // ── All step INSTANCES for this workflow run ──────────────────────────
-      const stepInstances = await this.repo.findAll<any>('workflowStepInstance', {
-        where: { workflowInstanceId: instanceId, isDeleted: false },
-        include: {
-          step: { select: { id: true, stepCode: true, stepName: true, stepOrder: true } },
+      const stepInstances = await this.repo.findAll<any>(
+        "workflowStepInstance",
+        {
+          where: { workflowInstanceId: instanceId, isDeleted: false },
+          include: {
+            step: {
+              select: {
+                id: true,
+                stepCode: true,
+                stepName: true,
+                stepOrder: true,
+              },
+            },
+          },
+          orderBy: { step: { stepOrder: "asc" } },
         },
-        orderBy: { step: { stepOrder: 'asc' } },
-      });
+      );
 
       // ── Build step status map keyed by stepCode ───────────────────────────
       const stepStatusMap = new Map<string, any>();
@@ -228,31 +263,38 @@ export class StatusService {
           stepCode: step.stepCode,
           stepName: step.stepName,
           stepOrder: step.stepOrder,
-          status: si?.stepStatus ?? 'pending',
+          status: si?.stepStatus ?? "pending",
           startedAt: si?.startedAt ?? null,
           completedAt: si?.completedAt ?? null,
-          outputData: rawOutput !== null ? JSON.stringify(rawOutput) : null,
+          outputData:
+            rawOutput !== null
+              ? typeof rawOutput === "string"
+                ? rawOutput
+                : JSON.stringify(rawOutput)
+              : null,
           errorMessage: si?.errorMessage ?? null,
         };
       });
 
       // ── Aggregate counts ──────────────────────────────────────────────────
-      const completedSteps = allStepsDetail.filter((s) => s.status === 'completed');
-      const failedSteps = allStepsDetail.filter((s) => s.status === 'failed');
-      const runningSteps = allStepsDetail.filter((s) => s.status === 'running');
-      const pendingSteps = allStepsDetail.filter((s) => s.status === 'pending');
+      const completedSteps = allStepsDetail.filter(
+        (s) => s.status === "completed",
+      );
+      const failedSteps = allStepsDetail.filter((s) => s.status === "failed");
+      const runningSteps = allStepsDetail.filter((s) => s.status === "running");
+      const pendingSteps = allStepsDetail.filter((s) => s.status === "pending");
 
       const completedCount = completedSteps.length;
       const totalSteps = steps.length;
 
       // ── Current step ──────────────────────────────────────────────────────
       const currentStepDetail =
-        runningSteps[0] ??
-        completedSteps[completedSteps.length - 1] ??
-        null;
+        runningSteps[0] ?? completedSteps[completedSteps.length - 1] ?? null;
 
       const upcomingStep = currentStepDetail
-        ? steps.find((s: any) => s.stepOrder === currentStepDetail.stepOrder + 1) ?? null
+        ? (steps.find(
+          (s: any) => s.stepOrder === currentStepDetail.stepOrder + 1,
+        ) ?? null)
         : null;
 
       // ── Progress & timing ─────────────────────────────────────────────────
@@ -261,10 +303,12 @@ export class StatusService {
 
       const now = new Date();
       const elapsedMs = instance.startedAt
-        ? now.getTime() - new Date(instance.startedAt).getTime() : 0;
+        ? now.getTime() - new Date(instance.startedAt).getTime()
+        : 0;
       const avgStepTimeMs = completedCount > 0 ? elapsedMs / completedCount : 0;
       const remainingSteps = Math.max(totalSteps - completedCount, 0);
-      const estimatedRemainingMs = completedCount > 0 ? avgStepTimeMs * remainingSteps : 0;
+      const estimatedRemainingMs =
+        completedCount > 0 ? avgStepTimeMs * remainingSteps : 0;
 
       // ── Quote / streaming fields ──────────────────────────────────────────
       const stepsWithOutput = completedSteps
@@ -276,16 +320,21 @@ export class StatusService {
       const totalExpectedQuotes = totalSteps;
 
       // ── Overall status ────────────────────────────────────────────────────
-      let overallStatus: 'running' | 'processing' | 'completed' | 'failed' =
-        workflowStatus?.code ?? workflowStatus ?? 'running';
-      if (!overallStatus || overallStatus === 'running') {
-        if (failedSteps.length > 0) overallStatus = 'failed';
-        else if (completedCount === totalSteps && totalSteps > 0) overallStatus = 'completed';
-        else if (runningSteps.length > 0) overallStatus = 'running';
-        else overallStatus = (workflowStatus as any) || 'running';
+      let overallStatus: "running" | "processing" | "completed" | "failed" =
+        workflowStatus?.code ?? workflowStatus ?? "running";
+      if (!overallStatus || overallStatus === "running") {
+        if (failedSteps.length > 0) overallStatus = "failed";
+        else if (completedCount === totalSteps && totalSteps > 0)
+          overallStatus = "completed";
+        else if (runningSteps.length > 0) overallStatus = "running";
+        else overallStatus = (workflowStatus as any) || "running";
       }
 
-      const nextAction = resolveNextAction(workflowStatus ?? null, currentStepDetail, upcomingStep);
+      const nextAction = resolveNextAction(
+        workflowStatus ?? null,
+        currentStepDetail,
+        upcomingStep,
+      );
 
       const result = {
         // ── Backward-compat flat fields (existing gRPC consumer reads these) ─
@@ -293,59 +342,83 @@ export class StatusService {
         workflowStatus: workflowStatus ?? null,
         workflowStatusCode: workflowStatus?.code ?? overallStatus,
         currentStepCode: currentStepDetail?.stepCode ?? null,
-        currentStepName: currentStepDetail?.stepName ?? null,  // proto field 14
+        currentStepName: currentStepDetail?.stepName ?? null, // proto field 14
         currentStepOrder: currentStepDetail?.stepOrder ?? null,
         currentStepStatus: currentStepDetail?.status ?? null,
 
         // ── New enriched / streaming fields ──────────────────────────────────
         instanceId,
         workflowCode: workflowDictionary?.code ?? null,
-        overallStatus,                   // proto field 16
-        totalExpectedQuotes,             // proto field 17
-        readyQuoteCount,                 // proto field 18
-        lastResultSequence,              // proto field 19
+        overallStatus, // proto field 16
+        totalExpectedQuotes, // proto field 17
+        readyQuoteCount, // proto field 18
+        lastResultSequence, // proto field 19
         completionPercentage,
         elapsedTime: elapsedMs,
         estimatedTime: estimatedRemainingMs,
         totalSteps,
 
-        stepSummary: {                   // proto field 21
+        stepSummary: {
+          // proto field 21
           completed: completedCount,
           running: runningSteps.length,
           failed: failedSteps.length,
           pending: pendingSteps.length,
         },
 
-        currentStep: currentStepDetail ?? null,   // proto field 15 — outputData already string
+        currentStep: currentStepDetail ?? null, // proto field 15 — outputData already string
         nextAction,
-        steps: allStepsDetail,          // proto field 8
+        steps: allStepsDetail, // proto field 8
         errors: instance.errorMessage ?? null,
       };
 
-      this.logger.info({ instanceId, result }, 'Workflow status retrieved successfully');
+      this.logger.info(
+        { instanceId, result },
+        "Workflow status retrieved successfully",
+      );
 
-      await this.auditHelper.log({
-        entityId: instanceId, entityTypeId: 'getStatus', actionDesc: 'VIEW',
-        sourceService: 'orchestration-svc', severity: 'INFO', deltaData: result,
-        requestId: meta?.requestId, correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress, userAgent: meta?.userAgent,
-        performedByName: meta?.username, performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch((err) => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      await this.auditHelper
+        .log({
+          entityId: instanceId,
+          entityTypeId: "getStatus",
+          actionDesc: "VIEW",
+          sourceService: "orchestration-svc",
+          severity: "INFO",
+          deltaData: result,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: "DOMAIN",
+        })
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
+        );
       return result;
-
     } catch (error) {
-      this.logger.error({ instanceId, err: error }, 'getStatus failed');
+      this.logger.error({ instanceId, err: error }, "getStatus failed");
 
-      await this.auditHelper.log({
-        entityTypeId: 'getStatus', entityId: instanceId, actionDesc: 'VIEW',
-        sourceService: 'orchestration-svc', severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack, instanceId },
-        requestId: meta?.requestId, correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress, userAgent: meta?.userAgent,
-        performedByName: meta?.username, performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch((err) => this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }));
+      await this.auditHelper
+        .log({
+          entityTypeId: "getStatus",
+          entityId: instanceId,
+          actionDesc: "VIEW",
+          sourceService: "orchestration-svc",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack, instanceId },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: "DOMAIN",
+        })
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
+        );
 
       throw error;
     }
@@ -353,30 +426,36 @@ export class StatusService {
   async getCurrentStep(instanceId: string, meta: any) {
     try {
       const instance = await this.repo.findActiveById<any>(
-        'workflowInstance',
-        instanceId
+        "workflowInstance",
+        instanceId,
       );
 
       if (!instance) {
-        this.logger.warn({ instanceId, meta }, 'Workflow instance not found');
-        return ResponseFactory.notFound('Workflow instance not found');
+        this.logger.warn({ instanceId, meta }, "Workflow instance not found");
+        return ResponseFactory.notFound("Workflow instance not found");
       }
 
-      const steps = await this.repo.findAll<any>(
-        'workflowStep',
-        {
-          where: { workflowDictionaryId: instance.workflowDictionaryId, isDeleted: false },
-          select: { id: true, stepCode: true, stepName: true, stepOrder: true, config: true },
-          orderBy: { stepOrder: 'asc' },
-        }
-      );
+      const steps = await this.repo.findAll<any>("workflowStep", {
+        where: {
+          workflowDictionaryId: instance.workflowDictionaryId,
+          isDeleted: false,
+        },
+        select: {
+          id: true,
+          stepCode: true,
+          stepName: true,
+          stepOrder: true,
+          config: true,
+        },
+        orderBy: { stepOrder: "asc" },
+      });
 
       // Get the step instance that is currently running
       let currentStepInstance = await this.repo.findFirst<any>(
-        'workflowStepInstance',
+        "workflowStepInstance",
         {
           workflowInstanceId: instanceId,
-          stepStatus: 'running',
+          stepStatus: "running",
           isDeleted: false,
         },
         {
@@ -388,14 +467,13 @@ export class StatusService {
               config: true,
             },
           },
-        }
+        },
       );
 
       if (!currentStepInstance) {
-        this.logger.info({ instanceId }, 'No running or completed steps found');
+        this.logger.info({ instanceId }, "No running or completed steps found");
         return null;
       }
-
 
       const currentStep = currentStepInstance?.step ?? null;
 
@@ -408,11 +486,13 @@ export class StatusService {
         : 0;
       const avgStepTimeMs = completedSteps > 0 ? elapsedMs / completedSteps : 0;
       const remainingSteps = Math.max(totalSteps - completedSteps, 0);
-      const estimatedRemainingMs = completedSteps > 0 ? avgStepTimeMs * remainingSteps : 0;
+      const estimatedRemainingMs =
+        completedSteps > 0 ? avgStepTimeMs * remainingSteps : 0;
 
       // Parse inputData if string
       const inputData =
-        currentStepInstance?.inputData && typeof currentStepInstance.inputData === 'string'
+        currentStepInstance?.inputData &&
+          typeof currentStepInstance.inputData === "string"
           ? JSON.parse(currentStepInstance.inputData)
           : currentStepInstance?.inputData;
 
@@ -436,11 +516,11 @@ export class StatusService {
       };
       await this.auditHelper
         .log({
-          entityTypeId: 'getCurrentstep',
+          entityTypeId: "getCurrentstep",
           entityId: instanceId,
-          actionDesc: 'VIEW',
-          sourceService: 'orchestration-svc',
-          severity: 'INFO',
+          actionDesc: "VIEW",
+          sourceService: "orchestration-svc",
+          severity: "INFO",
           deltaData: result,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
@@ -448,22 +528,25 @@ export class StatusService {
           userAgent: meta?.userAgent,
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
+          eventCategory: "DOMAIN",
         })
         .catch((err) =>
-          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
 
-      this.logger.info({ instanceId, result }, 'Current running step retrieved successfully');
+      this.logger.info(
+        { instanceId, result },
+        "Current running step retrieved successfully",
+      );
       return result;
     } catch (error) {
       await this.auditHelper
         .log({
-          entityTypeId: 'getCurrentstep',
+          entityTypeId: "getCurrentstep",
           entityId: instanceId,
-          actionDesc: 'VIEW',
-          sourceService: 'orchestration-svc',
-          severity: 'ERROR',
+          actionDesc: "VIEW",
+          sourceService: "orchestration-svc",
+          severity: "ERROR",
           metadata: { error: error.message, stack: error.stack, instanceId },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
@@ -471,13 +554,13 @@ export class StatusService {
           userAgent: meta?.userAgent,
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
+          eventCategory: "DOMAIN",
         })
         .catch((err) =>
-          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
 
-      this.logger.error({ instanceId, err: error }, 'getCurrentStep failed');
+      this.logger.error({ instanceId, err: error }, "getCurrentStep failed");
       throw error;
     }
   }
@@ -486,17 +569,17 @@ export class StatusService {
     const { meta, ...dto } = payload;
     try {
       const instance = await this.repo.findActiveById<any>(
-        'workflowInstance',
+        "workflowInstance",
         dto.id,
       );
 
       if (!instance) {
-        return ResponseFactory.notFound('Workflow instance not found');
+        return ResponseFactory.notFound("Workflow instance not found");
       }
 
       const currentStatus = instance?.workflowStatus;
 
-      if (['cancelled', 'paused'].includes(currentStatus)) {
+      if (["cancelled", "paused"].includes(currentStatus)) {
         return ResponseFactory.badRequest(
           `Workflow cannot be paused in '${currentStatus}' state`,
         );
@@ -504,7 +587,7 @@ export class StatusService {
 
       // Fetch ALL step instances
       const allStepInstances = await this.repo.findAll<any>(
-        'workflowStepInstance',
+        "workflowStepInstance",
         {
           where: {
             workflowInstanceId: dto.id,
@@ -521,7 +604,7 @@ export class StatusService {
           },
           orderBy: {
             step: {
-              stepOrder: 'asc',
+              stepOrder: "asc",
             },
           },
         },
@@ -532,10 +615,10 @@ export class StatusService {
         await Promise.all(
           allStepInstances.map((si: any) =>
             this.repo.update(
-              'workflowStepInstance',
+              "workflowStepInstance",
               { id: si.id },
               {
-                stepStatus: 'pending',
+                stepStatus: "pending",
                 outputData: null,
                 errorMessage: null,
                 startedAt: null,
@@ -595,15 +678,13 @@ export class StatusService {
        * Update workflow instance
        */
       await this.repo.update(
-        'workflowInstance',
+        "workflowInstance",
         { id: instance.id },
         {
-          workflowStatus: 'paused',
+          workflowStatus: "paused",
           contextData: {
             ...existingContextData,
-            ...(Object.keys(contextPatch).length > 0
-              ? contextPatch
-              : {}),
+            ...(Object.keys(contextPatch).length > 0 ? contextPatch : {}),
           },
         },
       );
@@ -612,35 +693,26 @@ export class StatusService {
        * Audit log
        */
       await this.auditHelper.log({
-        entityTypeId: 'workflowPause',
+        entityTypeId: "workflowPause",
         entityId: dto.id,
-        actionDesc: 'PAUSE',
-        sourceService: 'orchestration-svc',
-        severity: 'INFO',
+        actionDesc: "PAUSE",
+        sourceService: "orchestration-svc",
+        severity: "INFO",
         deltaData: {
           previousStatus: currentStatus,
-          newStatus: 'paused',
+          newStatus: "paused",
           allStepsReset: true,
           totalStepsReset: allStepInstances.length,
 
           idvUpdated: !!contextPatch?.IDV,
           idv: contextPatch?.IDV ?? null,
-          idv_2:
-            contextPatch?.idv_2 ??
-            existingContextData?.idv_2 ??
-            null,
+          idv_2: contextPatch?.idv_2 ?? existingContextData?.idv_2 ?? null,
 
-          addonsUpdated: Array.isArray(
-            contextPatch?.addons,
-          ),
-          addonsCount:
-            contextPatch?.addons?.length ?? 0,
+          addonsUpdated: Array.isArray(contextPatch?.addons),
+          addonsCount: contextPatch?.addons?.length ?? 0,
 
-          coveragesUpdated: Array.isArray(
-            contextPatch?.coverages,
-          ),
-          coveragesCount:
-            contextPatch?.coverages?.length ?? 0,
+          coveragesUpdated: Array.isArray(contextPatch?.coverages),
+          coveragesCount: contextPatch?.coverages?.length ?? 0,
         },
 
         requestId: meta?.requestId,
@@ -649,7 +721,7 @@ export class StatusService {
         userAgent: meta?.userAgent,
         performedByName: meta?.username,
         performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
+        eventCategory: "DOMAIN",
       });
 
       const totalSteps = allStepInstances.length;
@@ -657,37 +729,26 @@ export class StatusService {
       return {
         workflowInstanceId: dto.id,
         workflowCode: instance.workflowDictionaryId,
-        workflowStatus: 'paused',
+        workflowStatus: "paused",
 
-        currentStepCode:
-          currentStepInstance?.step?.stepCode ?? null,
+        currentStepCode: currentStepInstance?.step?.stepCode ?? null,
 
-        currentStepName:
-          currentStepInstance?.step?.stepName ?? null,
+        currentStepName: currentStepInstance?.step?.stepName ?? null,
 
-        currentStepOrder:
-          currentStepInstance?.step?.stepOrder ?? null,
+        currentStepOrder: currentStepInstance?.step?.stepOrder ?? null,
 
-        currentStepStatus: 'pending',
+        currentStepStatus: "pending",
 
         totalSteps,
 
         pausedStepsCount: allStepInstances.length,
 
-        idv:
-          contextPatch?.IDV ??
-          existingContextData?.IDV ??
-          null,
+        idv: contextPatch?.IDV ?? existingContextData?.IDV ?? null,
 
-        addons:
-          contextPatch?.addons ??
-          existingContextData?.addons ??
-          [],
+        addons: contextPatch?.addons ?? existingContextData?.addons ?? [],
 
         coverages:
-          contextPatch?.coverages ??
-          existingContextData?.coverages ??
-          [],
+          contextPatch?.coverages ?? existingContextData?.coverages ?? [],
 
         completionPercentage: 0,
 
@@ -696,25 +757,25 @@ export class StatusService {
           stepCode: si.step?.stepCode,
           stepName: si.step?.stepName,
           stepOrder: si.step?.stepOrder,
-          status: 'pending',
+          status: "pending",
           startedAt: null,
           completedAt: null,
         })),
 
         nextAction: {
-          type: 'resume',
+          type: "resume",
           message:
-            'Workflow is paused and all steps reset to pending. Call resume to continue execution.',
+            "Workflow is paused and all steps reset to pending. Call resume to continue execution.",
         },
       };
     } catch (error) {
       await this.auditHelper
         .log({
-          entityTypeId: 'workflowPause',
+          entityTypeId: "workflowPause",
           entityId: dto.id,
-          actionDesc: 'PAUSE',
-          sourceService: 'orchestration-svc',
-          severity: 'ERROR',
+          actionDesc: "PAUSE",
+          sourceService: "orchestration-svc",
+          severity: "ERROR",
           metadata: {
             error: error.message,
             stack: error.stack,
@@ -725,11 +786,11 @@ export class StatusService {
           userAgent: meta?.userAgent,
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
+          eventCategory: "DOMAIN",
         })
         .catch((err) =>
           this.logger.error({
-            action: 'AUDIT_LOG_FAILED',
+            action: "AUDIT_LOG_FAILED",
             error: err.message,
           }),
         );
@@ -739,7 +800,7 @@ export class StatusService {
           error: error.message,
           stack: error.stack,
         },
-        'Workflow pause failed',
+        "Workflow pause failed",
       );
 
       throw error;
@@ -751,7 +812,7 @@ export class StatusService {
 
     try {
       const instance = await this.repo.findActiveById<any>(
-        'workflowInstance',
+        "workflowInstance",
         dto.id,
         undefined,
         {
@@ -760,7 +821,7 @@ export class StatusService {
               steps: {
                 where: { isActive: true, isDeleted: false },
                 include: { stepType: true, dependencies: true },
-                orderBy: { stepOrder: 'asc' },
+                orderBy: { stepOrder: "asc" },
               },
             },
           },
@@ -768,12 +829,12 @@ export class StatusService {
       );
 
       if (!instance) {
-        return ResponseFactory.notFound('Workflow instance not found');
+        return ResponseFactory.notFound("Workflow instance not found");
       }
 
       const currentStatus = instance?.workflowStatus;
 
-      const allowedStatuses = ['paused', 'failed'];
+      const allowedStatuses = ["paused", "failed"];
       if (!allowedStatuses.includes(currentStatus)) {
         return ResponseFactory.badRequest(
           `Workflow cannot be resumed from '${currentStatus}' state`,
@@ -781,28 +842,33 @@ export class StatusService {
       }
 
       // Fetch ALL step instances
-      const allStepInstances = await this.repo.findAll<any>('workflowStepInstance', {
-        where: { workflowInstanceId: dto.id, isDeleted: false },
-        include: {
-          step: {
-            select: {
-              stepCode: true,
-              stepName: true,
-              stepOrder: true,
-              isOptional: true,
-              config: true,
+      const allStepInstances = await this.repo.findAll<any>(
+        "workflowStepInstance",
+        {
+          where: { workflowInstanceId: dto.id, isDeleted: false },
+          include: {
+            step: {
+              select: {
+                stepCode: true,
+                stepName: true,
+                stepOrder: true,
+                isOptional: true,
+                config: true,
+              },
             },
           },
+          orderBy: { step: { stepOrder: "asc" } },
         },
-        orderBy: { step: { stepOrder: 'asc' } },
-      });
+      );
 
-
-      const firstStep = allStepInstances
-        .sort((a: any, b: any) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))[0] ?? null;
+      const firstStep =
+        allStepInstances.sort(
+          (a: any, b: any) =>
+            (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0),
+        )[0] ?? null;
 
       if (!firstStep) {
-        return ResponseFactory.badRequest('No steps found for this workflow');
+        return ResponseFactory.badRequest("No steps found for this workflow");
       }
 
       const totalSteps = allStepInstances.length;
@@ -822,13 +888,16 @@ export class StatusService {
       // a raw string causes JS to enumerate characters: { "0": "{", "1": "\"", ... }
       let parsedWorkFlowInPut: Record<string, any> = {};
       if (dto.workFlowInPut) {
-        if (typeof dto.workFlowInPut === 'string') {
+        if (typeof dto.workFlowInPut === "string") {
           try {
             parsedWorkFlowInPut = JSON.parse(dto.workFlowInPut);
           } catch (e) {
-            this.logger.error({ error: e.message }, 'Failed to parse workFlowInPut JSON string during resume');
+            this.logger.error(
+              { error: e.message },
+              "Failed to parse workFlowInPut JSON string during resume",
+            );
           }
-        } else if (typeof dto.workFlowInPut === 'object') {
+        } else if (typeof dto.workFlowInPut === "object") {
           parsedWorkFlowInPut = dto.workFlowInPut;
         }
       }
@@ -843,24 +912,24 @@ export class StatusService {
 
       // Update workflow status → running
       await this.repo.update(
-        'workflowInstance',
+        "workflowInstance",
         { id: dto.id },
         {
-          workflowStatus: 'processing',
+          workflowStatus: "processing",
           updatedBy: meta?.createdBy,
           contextData: mergedContext,
         },
       );
 
       await this.auditHelper.log({
-        entityTypeId: 'workflowResume',
+        entityTypeId: "workflowResume",
         entityId: dto.id,
-        actionDesc: 'RESUME',
-        sourceService: 'orchestration-svc',
-        severity: 'INFO',
+        actionDesc: "RESUME",
+        sourceService: "orchestration-svc",
+        severity: "INFO",
         deltaData: {
           previousStatus: currentStatus,
-          newStatus: 'running',
+          newStatus: "running",
           resumedBy: meta?.createdBy ?? null,
           resumeReason: dto?.resumeReason ?? null,
           totalSteps,
@@ -872,7 +941,7 @@ export class StatusService {
         userAgent: meta?.userAgent,
         performedByName: meta?.username,
         performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
+        eventCategory: "DOMAIN",
       });
 
       const workflowDefinition = instance?.workflowDefinition;
@@ -883,7 +952,7 @@ export class StatusService {
           workflowInstanceId: dto.id,
           totalSteps,
         },
-        'Resuming workflow - skipping completed steps and continuing from first pending step',
+        "Resuming workflow - skipping completed steps and continuing from first pending step",
       );
 
       const executionResult: any = await this.workflowExecutor.executeWorkflow(
@@ -892,19 +961,20 @@ export class StatusService {
         mergedContext,
       );
 
-      const hasAsyncSteps = executionResult?.metadata?.mode === 'async';
+      const hasAsyncSteps = executionResult?.metadata?.mode === "async";
 
       if (hasAsyncSteps) {
         return {
           workflowInstanceId: dto.id,
           workflowCode: instance.workflowDictionaryId,
-          workflowStatus: 'processing',
-          mode: 'async',
-          message: 'Workflow resumed — all steps re-executing from scratch in background',
+          workflowStatus: "processing",
+          mode: "async",
+          message:
+            "Workflow resumed — all steps re-executing from scratch in background",
           currentStepCode: firstStep?.step?.stepCode ?? null,
           currentStepName: firstStep?.step?.stepName ?? null,
           currentStepOrder: firstStep?.step?.stepOrder ?? null,
-          currentStepStatus: 'pending',
+          currentStepStatus: "pending",
           totalSteps,
           queuedSteps: executionResult.metadata?.queuedSteps ?? 0,
           stepCodes: executionResult.metadata?.stepCodes ?? [],
@@ -912,7 +982,7 @@ export class StatusService {
           outputData: executionResult.outputData ?? {},
           idv: remainingContext?.IDV ?? null,
           nextAction: {
-            type: 'poll',
+            type: "poll",
             message: `Poll /orchestration/workflows/${dto.id}/completion for completion.`,
           },
         };
@@ -921,32 +991,45 @@ export class StatusService {
       // Sync execution — update final status
       const isPaused = executionResult.metadata?.paused;
       await this.repo.update(
-        'workflowInstance',
+        "workflowInstance",
         { id: dto.id },
         {
-          workflowStatus: isPaused ? 'paused' : (executionResult.success ? 'completed' : 'failed'),
+          workflowStatus: isPaused
+            ? "paused"
+            : executionResult.success
+              ? "completed"
+              : "failed",
           completedAt: isPaused ? null : new Date(),
         },
       );
 
       // Fetch fresh step instances to reflect actual execution result
-      const freshStepInstances = await this.repo.findAll<any>('workflowStepInstance', {
-        where: { workflowInstanceId: dto.id, isDeleted: false },
-        include: {
-          step: { select: { stepCode: true, stepName: true, stepOrder: true } },
+      const freshStepInstances = await this.repo.findAll<any>(
+        "workflowStepInstance",
+        {
+          where: { workflowInstanceId: dto.id, isDeleted: false },
+          include: {
+            step: {
+              select: { stepCode: true, stepName: true, stepOrder: true },
+            },
+          },
+          orderBy: { step: { stepOrder: "asc" } },
         },
-        orderBy: { step: { stepOrder: 'asc' } },
-      });
+      );
 
       const completedCount = freshStepInstances.filter(
-        (si: any) => si.stepStatus === 'completed',
+        (si: any) => si.stepStatus === "completed",
       ).length;
 
       return {
         workflowInstanceId: dto.id,
         workflowCode: instance.workflowDictionaryId,
-        workflowStatus: isPaused ? 'paused' : (executionResult.success ? 'completed' : 'failed'),
-        mode: 'sync',
+        workflowStatus: isPaused
+          ? "paused"
+          : executionResult.success
+            ? "completed"
+            : "failed",
+        mode: "sync",
         currentStepCode: firstStep?.step?.stepCode ?? null,
         currentStepName: firstStep?.step?.stepName ?? null,
         currentStepOrder: firstStep?.step?.stepOrder ?? null,
@@ -954,9 +1037,8 @@ export class StatusService {
         totalSteps,
         completedSteps: completedCount,
         remainingSteps: totalSteps - completedCount,
-        completionPercentage: totalSteps > 0
-          ? Math.round((completedCount / totalSteps) * 100)
-          : 0,
+        completionPercentage:
+          totalSteps > 0 ? Math.round((completedCount / totalSteps) * 100) : 0,
         idv: remainingContext?.IDV ?? null,
         steps: freshStepInstances.map((si: any) => ({
           stepId: si.id,
@@ -970,20 +1052,20 @@ export class StatusService {
         outputData: executionResult.outputData ?? {},
         error: executionResult.error ?? null,
         nextAction: {
-          type: executionResult.success ? 'completed' : 'failed',
+          type: executionResult.success ? "completed" : "failed",
           message: executionResult.success
-            ? 'Workflow resumed and completed successfully.'
-            : 'Workflow resumed but failed during execution.',
+            ? "Workflow resumed and completed successfully."
+            : "Workflow resumed but failed during execution.",
         },
       };
     } catch (error) {
       await this.auditHelper
         .log({
-          entityTypeId: 'workflowResume',
+          entityTypeId: "workflowResume",
           entityId: dto.id,
-          actionDesc: 'RESUME',
-          sourceService: 'orchestration-svc',
-          severity: 'ERROR',
+          actionDesc: "RESUME",
+          sourceService: "orchestration-svc",
+          severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
@@ -991,13 +1073,16 @@ export class StatusService {
           userAgent: meta?.userAgent,
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
+          eventCategory: "DOMAIN",
         })
         .catch((err) =>
-          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
 
-      this.logger.error({ error: error.message, stack: error.stack }, 'Workflow resume failed');
+      this.logger.error(
+        { error: error.message, stack: error.stack },
+        "Workflow resume failed",
+      );
       throw error;
     }
   }
@@ -1006,31 +1091,28 @@ export class StatusService {
     const { meta, ...dto } = payload;
     try {
       const instance = await this.repo.findActiveById<any>(
-        'workflowInstance',
-        dto.id
+        "workflowInstance",
+        dto.id,
       );
 
       if (!instance) {
-        return ResponseFactory.notFound('Workflow instance not found');
+        return ResponseFactory.notFound("Workflow instance not found");
       }
 
-      const statusKv = instance?.workflowStatus
+      const statusKv = instance?.workflowStatus;
 
       if (!statusKv) {
-        return ResponseFactory.badRequest('Workflow status not found');
+        return ResponseFactory.badRequest("Workflow status not found");
       }
 
       const currentStatus = statusKv;
-      if (['completed', 'cancelled'].includes(currentStatus)) {
-        ResponseFactory.badRequest(
-          `Workflow already ${currentStatus}`,
-        );
+      if (["completed", "cancelled"].includes(currentStatus)) {
+        ResponseFactory.badRequest(`Workflow already ${currentStatus}`);
       }
-
 
       // Get current step
       const currentStepInstance = await this.repo.findFirst<any>(
-        'workflowStepInstance',
+        "workflowStepInstance",
         { workflowInstanceId: dto.id, isDeleted: false },
 
         {
@@ -1046,26 +1128,24 @@ export class StatusService {
 
       // Update workflow to CANCELLED
       await this.repo.update(
-        'workflowInstance',
+        "workflowInstance",
         { id: dto.id },
         {
           workflowStatus: "cancelled",
-          updatedBy: meta?.createdBy
-
+          updatedBy: meta?.createdBy,
         },
       );
 
-
       // Audit log
       await this.auditHelper.log({
-        entityTypeId: 'workflowCancel',
+        entityTypeId: "workflowCancel",
         entityId: dto.id,
-        actionDesc: 'CANCEL',
-        sourceService: 'orchestration-svc',
-        severity: 'INFO',
+        actionDesc: "CANCEL",
+        sourceService: "orchestration-svc",
+        severity: "INFO",
         deltaData: {
           previousStatus: currentStatus,
-          newStatus: 'CANCELLED',
+          newStatus: "CANCELLED",
           cancelledBy: dto.cancelledBy,
           cancelReason: dto.cancelReason ?? null,
         },
@@ -1075,23 +1155,23 @@ export class StatusService {
         userAgent: meta?.userAgent,
         performedByName: meta?.username,
         performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
+        eventCategory: "DOMAIN",
       });
 
       let result = {
         workflowInstanceId: dto.id,
-        workflowStatus: 'cancelled',
+        workflowStatus: "cancelled",
         currentStepCode: currentStepInstance?.step?.stepCode ?? null,
       };
-      return result
+      return result;
     } catch (error) {
       await this.auditHelper
         .log({
-          entityTypeId: 'workflowCancel',
+          entityTypeId: "workflowCancel",
           entityId: dto.id,
-          actionDesc: 'VIEW',
-          sourceService: 'orchestration-svc',
-          severity: 'ERROR',
+          actionDesc: "VIEW",
+          sourceService: "orchestration-svc",
+          severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
@@ -1099,44 +1179,44 @@ export class StatusService {
           userAgent: meta?.userAgent,
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
+          eventCategory: "DOMAIN",
         })
         .catch((err) =>
-          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
       this.logger.error(
         { error: error.message, stack: error.stack },
-        'Workflow cancel failed',
+        "Workflow cancel failed",
       );
 
-      throw error
+      throw error;
     }
   }
 
   async workflowComplete(payload: { meta?: any } & WorkflowComplete) {
     const { meta, ...dto } = payload;
     try {
-      const instance = await this.repo.findFirst<any>(
-        'workflowInstance',
-        { id: dto.id, isDeleted: false },
-      );
+      const instance = await this.repo.findFirst<any>("workflowInstance", {
+        id: dto.id,
+        isDeleted: false,
+      });
 
       if (!instance) {
-        return ResponseFactory.notFound('Workflow instance not found');
+        return ResponseFactory.notFound("Workflow instance not found");
       }
 
-      const allowedWorkflowStatuses = ['running', 'paused', 'pending'];
+      const allowedWorkflowStatuses = ["running", "paused", "pending"];
       if (!allowedWorkflowStatuses.includes(instance.workflowStatus)) {
         return ResponseFactory.badRequest(
-          `Workflow cannot proceed in ${instance.workflowStatus} state`
+          `Workflow cannot proceed in ${instance.workflowStatus} state`,
         );
       }
 
       const stepInstance = await this.repo.findFirst<any>(
-        'workflowStepInstance',
+        "workflowStepInstance",
         {
           workflowInstanceId: dto.id,
-          stepStatus: { in: ['pending', 'running'] },
+          stepStatus: { in: ["pending", "running"] },
           isActive: true,
           isDeleted: false,
         },
@@ -1154,46 +1234,45 @@ export class StatusService {
       );
 
       if (!stepInstance) {
-        return ResponseFactory.notFound('Workflow step instance not found');
+        return ResponseFactory.notFound("Workflow step instance not found");
       }
-      // if (stepInstance.step.stepType.keyName !== 'user-task') { 
+      // if (stepInstance.step.stepType.keyName !== 'user-task') {
       //  return ResponseFactory.badRequest( 'Only USER-TASK steps can be manually completed', ); }
       await this.repo.update(
-        'workflowStepInstance',
+        "workflowStepInstance",
         { id: stepInstance.id },
         {
           outputData: dto.workflowInput,
-          stepStatus: 'completed',
-          updatedBy: meta?.createdBy
-
+          stepStatus: "completed",
+          updatedBy: meta?.createdBy,
         },
       );
 
       const incompleteSteps = await this.repo.findFirst<any>(
-        'workflowStepInstance',
+        "workflowStepInstance",
         {
           workflowInstanceId: dto.id,
-          stepStatus: { in: ['pending', 'running'] },
+          stepStatus: { in: ["pending", "running"] },
           isDeleted: false,
-        }
+        },
       );
 
       let newWorkflowStatus = instance.workflowStatus;
       if (!incompleteSteps) {
         await this.repo.update(
-          'workflowInstance',
+          "workflowInstance",
           { id: dto.id },
-          { workflowStatus: 'completed' }
+          { workflowStatus: "completed" },
         );
-        newWorkflowStatus = 'completed';
+        newWorkflowStatus = "completed";
       }
 
       await this.auditHelper.log({
-        entityTypeId: 'workflowComplete',
+        entityTypeId: "workflowComplete",
         entityId: stepInstance.id,
-        actionDesc: 'STEP_COMPLETE',
-        sourceService: 'orchestration-svc',
-        severity: 'INFO',
+        actionDesc: "STEP_COMPLETE",
+        sourceService: "orchestration-svc",
+        severity: "INFO",
         deltaData: {
           workflowInstanceId: dto.id,
           stepCode: stepInstance.step.stepCode,
@@ -1210,17 +1289,16 @@ export class StatusService {
         currentStepCode: stepInstance.step.stepCode,
         currentStepName: stepInstance.step.stepName,
         currentStepOrder: stepInstance.step.stepOrder,
-        currentStepStatus: 'completed',
+        currentStepStatus: "completed",
       };
-
     } catch (error) {
       await this.auditHelper
         .log({
-          entityTypeId: 'workflowComplete',
+          entityTypeId: "workflowComplete",
           entityId: dto.id,
-          actionDesc: 'VIEW',
-          sourceService: 'orchestration-svc',
-          severity: 'ERROR',
+          actionDesc: "VIEW",
+          sourceService: "orchestration-svc",
+          severity: "ERROR",
           metadata: { error: error.message, stack: error.stack },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
@@ -1228,20 +1306,63 @@ export class StatusService {
           userAgent: meta?.userAgent,
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
+          eventCategory: "DOMAIN",
         })
         .catch((err) =>
-          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
       this.logger.error(
         { error: error.message, stack: error.stack },
-        'Workflow complete failed',
+        "Workflow complete failed",
       );
       throw error;
     }
   }
+  /**
+   * Merges riskDetails across all terminal quote step outputs into a single
+   * "common" object. Different insurers can return partial/stubbed riskDetails
+   * (e.g. GoDigit returns model.name: null, cubicCapacity: null) while others
+   * return the fully resolved values — this coalesces field-by-field, preferring
+   * the first non-null/non-empty value found, so the most complete data wins
+   * regardless of which insurer step ran first.
+   */
+  private extractCommonRiskDetails(stepInstances: any[]): Record<string, any> | null {
+    const riskDetailsList: any[] = stepInstances
+      .map((si) => {
+        const output =
+          typeof si.outputData === 'string'
+            ? this.safeJsonParse(si.outputData)
+            : si.outputData;
+        return output?.riskDetails;
+      })
+      .filter((rd) => rd !== null && rd !== undefined && typeof rd === 'object');
 
+    if (riskDetailsList.length === 0) return null;
 
+    const isEmpty = (val: any): boolean =>
+      val === null ||
+      val === undefined ||
+      val === '' ||
+      (typeof val === 'object' && !Array.isArray(val) &&
+        Object.values(val).every((v) => v === null || v === undefined || v === ''));
+
+    const merged: Record<string, any> = {};
+
+    for (const rd of riskDetailsList) {
+      for (const [key, value] of Object.entries(rd)) {
+        if (merged[key] === undefined || isEmpty(merged[key])) {
+          if (!isEmpty(value)) {
+            merged[key] = value;
+          } else if (merged[key] === undefined) {
+            // keep a placeholder so the key exists even if every source is empty
+            merged[key] = value;
+          }
+        }
+      }
+    }
+
+    return merged;
+  }
   async getWorkflowResult(payload: {
     id: string;
     includeStepDetails?: boolean;
@@ -1252,7 +1373,7 @@ export class StatusService {
     try {
       // Step 1: Fetch workflow instance
       const workflowInstance = await this.repo.findFirst<any>(
-        'workflowInstance',
+        "workflowInstance",
         { id, isDeleted: false },
         undefined,
         {
@@ -1272,41 +1393,49 @@ export class StatusService {
         },
       );
       if (!workflowInstance) {
-        this.logger.warn({ instanceId: id, meta }, 'Workflow instance not found');
+        this.logger.warn(
+          { instanceId: id, meta },
+          "Workflow instance not found",
+        );
 
         await this.auditHelper
           .log({
-            entityTypeId: 'workflowResult',
+            entityTypeId: "workflowResult",
             entityId: id,
-            actionDesc: 'VIEW',
-            sourceService: 'orchestration-svc',
-            severity: 'ERROR',
-            metadata: { error: 'Workflow instance not found', instanceId: id },
+            actionDesc: "VIEW",
+            sourceService: "orchestration-svc",
+            severity: "ERROR",
+            metadata: { error: "Workflow instance not found", instanceId: id },
             requestId: meta?.requestId,
             correlationId: meta?.correlationId,
             ipAddress: meta?.ipAddress,
             userAgent: meta?.userAgent,
           })
           .catch((err) =>
-            this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+            this.logger.error({
+              action: "AUDIT_LOG_FAILED",
+              error: err.message,
+            }),
           );
 
         return ResponseFactory.notFound(`Workflow instance ${id} not found`);
       }
 
       // Step 2: Validate workflow status
-      const statusValidation = this.validateWorkflowStatus(workflowInstance.workflowStatus);
+      const statusValidation = this.validateWorkflowStatus(
+        workflowInstance.workflowStatus,
+      );
       if (statusValidation) {
         await this.auditHelper
           .log({
-            entityTypeId: 'workflowResult',
-            actionDesc: 'VIEW',
-            sourceService: 'orchestration-svc',
-            severity: 'WARN',
+            entityTypeId: "workflowResult",
+            actionDesc: "VIEW",
+            sourceService: "orchestration-svc",
+            severity: "WARN",
             metadata: {
-              error: 'Workflow is still in progress',
+              error: "Workflow is still in progress",
               instanceId: id,
-              currentStatus: workflowInstance.workflowStatus
+              currentStatus: workflowInstance.workflowStatus,
             },
             requestId: meta?.requestId,
             correlationId: meta?.correlationId,
@@ -1314,10 +1443,13 @@ export class StatusService {
             userAgent: meta?.userAgent,
             performedByName: meta?.username,
             performedBy: meta?.createdBy,
-            eventCategory: 'DOMAIN',
+            eventCategory: "DOMAIN",
           })
           .catch((err) =>
-            this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+            this.logger.error({
+              action: "AUDIT_LOG_FAILED",
+              error: err.message,
+            }),
           );
 
         return ResponseFactory.badRequest(
@@ -1331,8 +1463,152 @@ export class StatusService {
         includeStepDetails || false,
       );
 
+      const contextData =
+        typeof workflowInstance?.contextData === "string"
+          ? JSON.parse(workflowInstance.contextData)
+          : workflowInstance?.contextData || {};
+      console.log("contextDatacontextData", contextData);
+
+      const isHealth = contextData?.productCategory === "health";
+
+      // ── Enrich step outputs with Top Features (Health Only) ───────────────
+      if (isHealth) {
+        for (const si of stepInstances) {
+          if (
+            si?.outputData &&
+            (si?.stepStatus === "completed" || si?.stepStatus === "running")
+          ) {
+            const rawOutput =
+              typeof si.outputData === "string"
+                ? JSON.parse(si.outputData)
+                : { ...si.outputData };
+            const qResp = rawOutput.quoteResponse || rawOutput;
+            const totalPremium =
+              qResp.premiumBreakdown?.totalPremium ??
+              qResp.premium ??
+              rawOutput.premium ??
+              0;
+
+            if (totalPremium > 0) {
+              rawOutput.quoteStatus = "SUCCESS";
+              if (rawOutput.quoteResponse) {
+                rawOutput.quoteResponse.quoteStatus = "SUCCESS";
+              }
+              si.outputData = rawOutput;
+            }
+
+            try {
+              const insurerId =
+                qResp.gInsurerId ||
+                qResp.insurerId ||
+                rawOutput.gInsurerId ||
+                rawOutput.insurerId;
+              const gSubProductId =
+                qResp.gSubProductId ||
+                rawOutput.gSubProductId ||
+                qResp.productCode ||
+                rawOutput.productCode;
+              const gProductId = qResp.gProductId || rawOutput.gProductId;
+
+              this.logger.info(
+                {
+                  stepCode: si.step?.stepCode,
+                  insurerId,
+                  gSubProductId,
+                  gProductId,
+                  rawOutput,
+                  qResp,
+                  totalPremium,
+                },
+                "[getWorkflowResult] Step Output Feature Resolution Data",
+              );
+
+              if (insurerId) {
+                // 1. Fetch variantId (check explicit variantId from ApiRegistry first)
+                const matchedVariantId: string | null =
+                  qResp.variantId || rawOutput.variantId || null;
+
+                // 2. Fetch Insurer Features (overrides)
+                const res: any = await this.grpcValidator.execute(
+                  "motor_insurer",
+                  "ListInsurerFeatures",
+                  {
+                    gInsurerId: insurerId,
+                    ...(gSubProductId
+                      ? { gSubProductId }
+                      : gProductId
+                        ? { gProductId }
+                        : {}),
+                    isHighlight: true,
+                    isActive: true,
+                  },
+                );
+                const features = res?.items || [];
+
+                // Filter applicable features for this variant
+                const applicableFeatures = features.filter((f: any) => {
+                  if (!f.isApplicable) return false;
+                  if (!f.iPlanVariantId) return true; // Applies to all variants
+                  return f.iPlanVariantId === matchedVariantId;
+                });
+
+                if (applicableFeatures && applicableFeatures.length > 0) {
+                  // Fetch GeneralFeatureMaster for feature titles
+                  const staticGProductId = "286e0c4f-47b5-41e6-a841-d780cf7c1edd";
+                  const generalFeatureMap = new Map<string, any>();
+                  try {
+                    const masterRes: any = await this.grpcValidator.execute(
+                      "masters",
+                      "ListGeneralFeatureMaster",
+                      { gProductId: staticGProductId, limit: 1000 },
+                    );
+                    for (const feat of masterRes?.items || []) {
+                      generalFeatureMap.set(feat.id, feat);
+                    }
+                  } catch (err) {
+                    this.logger.error("Failed to fetch GeneralFeatureMaster", err);
+                  }
+
+                  const enrichedFeatures = applicableFeatures.map((f: any) => {
+                    const masterFeat = generalFeatureMap.get(f.gFeatureId) || {};
+                    return {
+                      featureId: f.gFeatureId || f.id,
+                      featureTitle: masterFeat.featureName || f.featureText || "Feature",
+                      featureShortText: masterFeat.featureName || f.featureText || "Feature",
+                      featureText: f.featureText || masterFeat.featureName || "Feature",
+                      featureCrispValue: f.featureCrispValue || f.featureText || "Covered",
+                      featureScore: f.scoreOverride || masterFeat.defaultScore || 0,
+                      featureOrder: f.orderOverride || masterFeat.defaultOrder || 0,
+                    };
+                  });
+
+                  const sortedFeatures = enrichedFeatures.sort(
+                    (a: any, b: any) => (a.featureOrder || 0) - (b.featureOrder || 0),
+                  );
+
+                  const topFeatures = sortedFeatures.slice(0, 3);
+
+                  if (rawOutput.quoteResponse) {
+                    rawOutput.quoteResponse.topFeatures = topFeatures;
+                  } else {
+                    rawOutput.topFeatures = topFeatures;
+                  }
+                  si.outputData = rawOutput;
+                }
+              }
+            } catch (e) {
+              this.logger.warn(
+                { error: (e as any)?.message },
+                "Feature enrichment skipped for step",
+              );
+            }
+          }
+        }
+      }
+
       stepInstances = stepInstances.filter((step: any) => {
-        if (step.outputData === null || step.outputData === undefined) return false;
+        if (step.outputData === null || step.outputData === undefined)
+          return false;
 
         const stepCode = step.step?.stepCode || step.stepCode;
         const stepStatus = step.stepStatus || step.status;
@@ -1381,14 +1657,17 @@ export class StatusService {
         );
       }
 
-      this.logger.info({ instanceId: id, result }, 'Workflow result retrieved successfully');
+      this.logger.info(
+        { instanceId: id, result },
+        "Workflow result retrieved successfully",
+      );
 
       await this.auditHelper
         .log({
           entityId: id,
-          actionDesc: 'VIEW_RESULT',
-          sourceService: 'orchestration-svc',
-          severity: 'INFO',
+          actionDesc: "VIEW_RESULT",
+          sourceService: "orchestration-svc",
+          severity: "INFO",
           fullAfterData: result,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
@@ -1396,31 +1675,38 @@ export class StatusService {
           userAgent: meta?.userAgent,
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
+          eventCategory: "DOMAIN",
         })
         .catch((err) =>
-          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
       return result;
     } catch (error) {
-      this.logger.error({ instanceId: id, err: error }, 'getWorkflowResult failed');
+      this.logger.error(
+        { instanceId: id, err: error },
+        "getWorkflowResult failed",
+      );
 
       await this.auditHelper
         .log({
-          actionDesc: 'VIEW',
-          sourceService: 'orchestration-svc',
-          severity: 'ERROR',
-          metadata: { error: error.message, stack: error.stack, instanceId: id },
+          actionDesc: "VIEW",
+          sourceService: "orchestration-svc",
+          severity: "ERROR",
+          metadata: {
+            error: error.message,
+            stack: error.stack,
+            instanceId: id,
+          },
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
           userAgent: meta?.userAgent,
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
+          eventCategory: "DOMAIN",
         })
         .catch((err) =>
-          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
 
       // Re-throw if it's already a ResponseFactory error
@@ -1429,7 +1715,9 @@ export class StatusService {
       }
 
       // Otherwise, wrap in internal error
-      return ResponseFactory.internalError('Failed to retrieve workflow result');
+      return ResponseFactory.internalError(
+        "Failed to retrieve workflow result",
+      );
     }
   }
 
@@ -1450,7 +1738,7 @@ export class StatusService {
   ) {
     try {
       if (includeDetails) {
-        return await this.repo.findAll<any>('workflowStepInstance', {
+        return await this.repo.findAll<any>("workflowStepInstance", {
           where: { workflowInstanceId, isDeleted: false },
           include: {
             step: {
@@ -1462,23 +1750,25 @@ export class StatusService {
               },
             },
           },
-          orderBy: { step: { stepOrder: 'asc' } },
+          orderBy: { step: { stepOrder: "asc" } },
         });
       }
 
-      return await this.repo.findAll<any>('workflowStepInstance', {
+      return await this.repo.findAll<any>("workflowStepInstance", {
         where: { workflowInstanceId, isDeleted: false },
         include: {
           step: { select: { stepCode: true, stepName: true, stepOrder: true } },
         },
-        orderBy: { step: { stepOrder: 'asc' } },
+        orderBy: { step: { stepOrder: "asc" } },
       });
     } catch (error) {
       this.logger.error(
         { workflowInstanceId, error: error.message },
-        'Failed to fetch step instances',
+        "Failed to fetch step instances",
       );
-      return ResponseFactory.internalError('Failed to fetch workflow step instances');
+      return ResponseFactory.internalError(
+        "Failed to fetch workflow step instances",
+      );
     }
   }
 
@@ -1644,6 +1934,93 @@ export class StatusService {
   //       return ResponseFactory.internalError('Failed to build workflow error details');
   //     }
   //   }
+  /**
+   * Merges policyDetails across all terminal quote step outputs into a single
+   * "common" object (ncbPercent, policyStartDate, policyEndDate, IDVs, etc).
+   * Same coalescing rule as riskDetails: some insurers return stubbed/null
+   * fields (e.g. GoDigit's policyStartDate/policyEndDate are null) while
+   * others return fully resolved values — first non-empty value per field wins.
+   */
+  private extractCommonPolicyDetails(stepInstances: any[]): Record<string, any> | null {
+    const policyDetailsList: any[] = stepInstances
+      .map((si) => {
+        const output =
+          typeof si.outputData === 'string'
+            ? this.safeJsonParse(si.outputData)
+            : si.outputData;
+        return output?.policyDetails;
+      })
+      .filter((pd) => pd !== null && pd !== undefined && typeof pd === 'object');
+
+    if (policyDetailsList.length === 0) return null;
+
+    const isEmpty = (val: any): boolean =>
+      val === null ||
+      val === undefined ||
+      val === '' ||
+      val === 0 || // treat 0 as "unset" for fields like ncbPercent/lowerIdv where 0 means no data yet
+      (typeof val === 'object' && !Array.isArray(val) &&
+        Object.values(val).every((v) => v === null || v === undefined || v === ''));
+
+    const merged: Record<string, any> = {};
+
+    for (const pd of policyDetailsList) {
+      for (const [key, value] of Object.entries(pd)) {
+        if (merged[key] === undefined || isEmpty(merged[key])) {
+          if (!isEmpty(value) || merged[key] === undefined) {
+            merged[key] = value;
+          }
+        }
+      }
+    }
+
+    return merged;
+  }
+  /**
+ * Extracts a single "common" NCB percent across all terminal quote step outputs.
+ * NCB is a property of the vehicle/proposer, not the insurer, so all quotes
+ * *should* agree — this picks the most frequently occurring non-zero value
+ * as a safety net against any single insurer returning a bad/default 0.
+ */
+  private extractCommonNcbPercent(stepInstances: any[]): number | null {
+    const ncbValues: number[] = stepInstances
+      .map((si) => {
+        const output =
+          typeof si.outputData === 'string'
+            ? this.safeJsonParse(si.outputData)
+            : si.outputData;
+        return output?.policyDetails?.ncbPercent;
+      })
+      .filter((val: any) => val !== null && val !== undefined && typeof val === 'number');
+
+    if (ncbValues.length === 0) return null;
+
+    const nonZero = ncbValues.filter((v) => v !== 0);
+    const candidates = nonZero.length > 0 ? nonZero : ncbValues;
+
+    const counts = new Map<number, number>();
+    for (const val of candidates) {
+      counts.set(val, (counts.get(val) ?? 0) + 1);
+    }
+
+    let common = candidates[0];
+    let maxCount = 0;
+    for (const [val, count] of counts) {
+      if (count > maxCount) {
+        maxCount = count;
+        common = val;
+      }
+    }
+    return common;
+  }
+
+  private safeJsonParse(str: string): any {
+    try {
+      return JSON.parse(str);
+    } catch {
+      return null;
+    }
+  }
   private buildSuccessResponse(
     workflowInstance: any,
     stepInstances: any[],
@@ -1651,14 +2028,16 @@ export class StatusService {
     includeContextData: boolean,
   ): GetWorkflowResultResponse {
     try {
-      const businessData = this.extractBusinessData(workflowInstance.contextData);
+      const businessData = this.extractBusinessData(
+        workflowInstance.contextData,
+      );
 
       // ── Terminal steps = steps that no other step depends on ──
       const allSteps = workflowInstance.workflowDefinition?.steps ?? [];
       const terminalStepCodes = new Set(
         allSteps
           .filter((s: any) => (s.dependents ?? []).length === 0)
-          .map((s: any) => s.stepCode)
+          .map((s: any) => s.stepCode),
       );
 
       // ── Only include terminal step outputs ──
@@ -1674,9 +2053,10 @@ export class StatusService {
           stepName: si.step?.stepName ?? null,
           stepOrder: si.step?.stepOrder ?? null,
           completedAt: si.completedAt ?? null,
-          stepStatus: si.stepStatus,              // ✅ shows 'failed' or 'completed'
+          stepStatus: si.stepStatus, // ✅ shows 'failed' or 'completed'
+          instanceKey: si.instanceKey ?? null,
           outputData: si.outputData ?? null,
-          errorMessage: si.errorMessage ?? null,  // ✅ shows failure reason
+          errorMessage: si.errorMessage ?? null, 
         }));
       const response: GetWorkflowResultResponse = {
         workflowInstanceId: workflowInstance.id,
@@ -1687,6 +2067,9 @@ export class StatusService {
             ? businessData
             : this.sanitizeBusinessData(businessData),
           entityType: workflowInstance.entityType?.name,
+          ncbPercent: this.extractCommonNcbPercent(stepInstances),
+          policyDetails: this.extractCommonPolicyDetails(stepInstances),
+          riskDetails: this.extractCommonRiskDetails(stepInstances),
           // entityId: workflowInstance.entityId,
         },
         entityId: workflowInstance.entityId,
@@ -1701,9 +2084,9 @@ export class StatusService {
     } catch (error) {
       this.logger.error(
         { workflowInstanceId: workflowInstance.id, error: error.message },
-        'Failed to build success response',
+        "Failed to build success response",
       );
-      return ResponseFactory.internalError('Failed to build workflow result');
+      return ResponseFactory.internalError("Failed to build workflow result");
     }
   }
 
@@ -1713,7 +2096,9 @@ export class StatusService {
     includeStepDetails: boolean,
   ): GetWorkflowResultResponse {
     try {
-      const failedStep = stepInstances.find((step) => step.stepStatus === 'failed');
+      const failedStep = stepInstances.find(
+        (step) => step.stepStatus === "failed",
+      );
       const errorDetails = this.buildErrorDetails(workflowInstance, failedStep);
 
       // ── Terminal steps only ──
@@ -1721,14 +2106,15 @@ export class StatusService {
       const terminalStepCodes = new Set(
         allSteps
           .filter((s: any) => (s.dependents ?? []).length === 0)
-          .map((s: any) => s.stepCode)
+          .map((s: any) => s.stepCode),
       );
 
       const completedStepOutputs = stepInstances
-        .filter((si) =>
-          terminalStepCodes.has(si.step?.stepCode) &&
-          (si.stepStatus === 'completed' || si.stepStatus === 'failed') && // ✅ include failed
-          (si.outputData != null || si.stepStatus === 'failed')
+        .filter(
+          (si) =>
+            terminalStepCodes.has(si.step?.stepCode) &&
+            (si.stepStatus === "completed" || si.stepStatus === "failed") && // ✅ include failed
+            (si.outputData != null || si.stepStatus === "failed"),
         )
         .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
         .map((si) => ({
@@ -1736,9 +2122,10 @@ export class StatusService {
           stepName: si.step?.stepName ?? null,
           stepOrder: si.step?.stepOrder ?? null,
           completedAt: si.completedAt ?? null,
-          stepStatus: si.stepStatus,              // ✅ shows 'failed' or 'completed'
+          stepStatus: si.stepStatus, // ✅ shows 'failed' or 'completed'
+          instanceKey: si.instanceKey ?? null,
           outputData: si.outputData ?? null,
-          errorMessage: si.errorMessage ?? null,  // ✅ shows failure reason
+          errorMessage: si.errorMessage ?? null, // ✅ shows failure reason
         }));
 
       const response: GetWorkflowResultResponse = {
@@ -1757,9 +2144,11 @@ export class StatusService {
     } catch (error) {
       this.logger.error(
         { workflowInstanceId: workflowInstance.id, error: error.message },
-        'Failed to build error response',
+        "Failed to build error response",
       );
-      return ResponseFactory.internalError('Failed to build workflow error details');
+      return ResponseFactory.internalError(
+        "Failed to build workflow error details",
+      );
     }
   }
   /**
@@ -1769,18 +2158,18 @@ export class StatusService {
     if (!contextData) return {};
 
     const businessFields = [
-      'quoteId',
-      'proposalId',
-      'policyId',
-      'policyNumber',
-      'premiumAmount',
-      'coverageDetails',
-      'customerId',
-      'customerName',
-      'vehicleDetails',
-      'insurerResponse',
-      'effectiveDate',
-      'expiryDate',
+      "quoteId",
+      "proposalId",
+      "policyId",
+      "policyNumber",
+      "premiumAmount",
+      "coverageDetails",
+      "customerId",
+      "customerName",
+      "vehicleDetails",
+      "insurerResponse",
+      "effectiveDate",
+      "expiryDate",
     ];
 
     const extracted: Record<string, any> = {};
@@ -1802,14 +2191,16 @@ export class StatusService {
   /**
    * Sanitizes business data for response (removes sensitive info)
    */
-  private sanitizeBusinessData(businessData: Record<string, any>): Record<string, any> {
+  private sanitizeBusinessData(
+    businessData: Record<string, any>,
+  ): Record<string, any> {
     const sanitized = { ...businessData };
     const sensitiveFields = [
-      'apiKey',
-      'authToken',
-      'password',
-      'internalNotes',
-      'debugInfo',
+      "apiKey",
+      "authToken",
+      "password",
+      "internalNotes",
+      "debugInfo",
     ];
 
     for (const field of sensitiveFields) {
@@ -1822,11 +2213,17 @@ export class StatusService {
   /**
    * Builds error details with user-friendly messages
    */
-  private buildErrorDetails(workflowInstance: any, failedStep: any): WorkflowError {
+  private buildErrorDetails(
+    workflowInstance: any,
+    failedStep: any,
+  ): WorkflowError {
     const errorMessage =
-      failedStep?.errorMessage || workflowInstance.errorMessage || 'Unknown error';
+      failedStep?.errorMessage ||
+      workflowInstance.errorMessage ||
+      "Unknown error";
     const errorCode = this.errorMapper.extractErrorCode(errorMessage);
-    const userFriendlyMessage = this.errorMapper.getUserFriendlyMessage(errorCode);
+    const userFriendlyMessage =
+      this.errorMapper.getUserFriendlyMessage(errorCode);
 
     return {
       errorCode,
@@ -1853,6 +2250,7 @@ export class StatusService {
       stepStatus: step.stepStatus,
       startedAt: step.startedAt?.toISOString(),
       completedAt: step.completedAt?.toISOString(),
+      instanceKey: step.instanceKey ?? null,
       inputData: step.inputData,
       outputData: step.outputData,
       errorMessage: step.errorMessage,
@@ -1876,8 +2274,6 @@ export class StatusService {
     };
   }
 
-
-
   /**
    * Get detailed result for a specific workflow step
    */
@@ -1891,24 +2287,23 @@ export class StatusService {
     try {
       // Step 1: Verify workflow instance exists
       const workflowInstance = await this.repo.findFirst<any>(
-        'workflowInstance',
+        "workflowInstance",
         { id: workflowInstanceId, isDeleted: false },
       );
-
 
       if (!workflowInstance) {
         this.logger.warn(
           { workflowInstanceId, stepCode, meta },
-          'Workflow instance not found',
+          "Workflow instance not found",
         );
 
         await this.auditHelper
           .log({
-            actionDesc: 'VIEW_STEP_RESULT',
-            sourceService: 'orchestration-svc',
-            severity: 'ERROR',
+            actionDesc: "VIEW_STEP_RESULT",
+            sourceService: "orchestration-svc",
+            severity: "ERROR",
             metadata: {
-              error: 'Workflow instance not found',
+              error: "Workflow instance not found",
               workflowInstanceId,
               stepCode,
             },
@@ -1918,35 +2313,35 @@ export class StatusService {
             userAgent: meta?.userAgent,
           })
           .catch((err) =>
-            this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+            this.logger.error({
+              action: "AUDIT_LOG_FAILED",
+              error: err.message,
+            }),
           );
 
-        throw new NotFoundException('Workflow instance not found');
+        throw new NotFoundException("Workflow instance not found");
       }
 
       // Step 2: Find the specific step definition
-      const stepDefinition = await this.repo.findFirst<any>(
-        'workflowStep',
-        {
-          workflowDictionaryId: workflowInstance.workflowDictionaryId,
-          stepCode: stepCode,
-          isDeleted: false,
-        },
-      );
+      const stepDefinition = await this.repo.findFirst<any>("workflowStep", {
+        workflowDictionaryId: workflowInstance.workflowDictionaryId,
+        stepCode: stepCode,
+        isDeleted: false,
+      });
 
       if (!stepDefinition) {
         this.logger.warn(
           { workflowInstanceId, stepCode },
-          'Step definition not found',
+          "Step definition not found",
         );
 
         await this.auditHelper
           .log({
-            actionDesc: 'VIEW_STEP_RESULT',
-            sourceService: 'orchestration-svc',
-            severity: 'ERROR',
+            actionDesc: "VIEW_STEP_RESULT",
+            sourceService: "orchestration-svc",
+            severity: "ERROR",
             metadata: {
-              error: 'Step not found in workflow definition',
+              error: "Step not found in workflow definition",
               workflowInstanceId,
               stepCode,
             },
@@ -1956,7 +2351,10 @@ export class StatusService {
             userAgent: meta?.userAgent,
           })
           .catch((err) =>
-            this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+            this.logger.error({
+              action: "AUDIT_LOG_FAILED",
+              error: err.message,
+            }),
           );
 
         throw new NotFoundException(
@@ -1964,9 +2362,8 @@ export class StatusService {
         );
       }
 
-
       const stepInstance = await this.repo.findFirst<any>(
-        'workflowStepInstance',
+        "workflowStepInstance",
         {
           workflowInstanceId: workflowInstanceId,
           workflowStepId: stepDefinition.id,
@@ -1976,26 +2373,25 @@ export class StatusService {
         {
           step: {
             include: {
-              stepType: true,  // Include the full stepType relation
+              stepType: true, // Include the full stepType relation
             },
           },
         },
       );
 
-
       if (!stepInstance) {
         this.logger.warn(
           { workflowInstanceId, stepCode },
-          'Step instance not found - step may not have been executed yet',
+          "Step instance not found - step may not have been executed yet",
         );
 
         await this.auditHelper
           .log({
-            actionDesc: 'VIEW_STEP_RESULT',
-            sourceService: 'orchestration-svc',
-            severity: 'WARN',
+            actionDesc: "VIEW_STEP_RESULT",
+            sourceService: "orchestration-svc",
+            severity: "WARN",
             metadata: {
-              error: 'Step not yet executed',
+              error: "Step not yet executed",
               workflowInstanceId,
               stepCode,
             },
@@ -2005,7 +2401,10 @@ export class StatusService {
             userAgent: meta?.userAgent,
           })
           .catch((err) =>
-            this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+            this.logger.error({
+              action: "AUDIT_LOG_FAILED",
+              error: err.message,
+            }),
           );
 
         throw new NotFoundException(
@@ -2063,15 +2462,15 @@ export class StatusService {
 
       this.logger.info(
         { workflowInstanceId, stepCode, result },
-        'Step result retrieved successfully',
+        "Step result retrieved successfully",
       );
 
       await this.auditHelper
         .log({
           entityId: stepInstance.id,
-          actionDesc: 'VIEW_STEP_RESULT',
-          sourceService: 'orchestration-svc',
-          severity: 'INFO',
+          actionDesc: "VIEW_STEP_RESULT",
+          sourceService: "orchestration-svc",
+          severity: "INFO",
           fullAfterData: result,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
@@ -2079,21 +2478,21 @@ export class StatusService {
           userAgent: meta?.userAgent,
         })
         .catch((err) =>
-          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
 
       return result;
     } catch (error) {
       this.logger.error(
         { workflowInstanceId, stepCode, err: error },
-        'getWorkflowStepResult failed',
+        "getWorkflowStepResult failed",
       );
 
       await this.auditHelper
         .log({
-          actionDesc: 'VIEW_STEP_RESULT',
-          sourceService: 'orchestration-svc',
-          severity: 'ERROR',
+          actionDesc: "VIEW_STEP_RESULT",
+          sourceService: "orchestration-svc",
+          severity: "ERROR",
           metadata: {
             error: error.message,
             stack: error.stack,
@@ -2106,16 +2505,15 @@ export class StatusService {
           userAgent: meta?.userAgent,
         })
         .catch((err) =>
-          this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message }),
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
-
 
       if (error instanceof NotFoundException) {
         throw error;
       }
 
       throw new InternalServerErrorException(
-        'Failed to retrieve workflow step result',
+        "Failed to retrieve workflow step result",
       );
     }
   }
@@ -2134,8 +2532,25 @@ export class StatusService {
 
     return endTime.getTime() - startTime.getTime();
   }
-
+  /**
+   * Compare health quotes across multiple insurers/plans for a given workflow instance
+   */
+  // async getHealthQuoteComparison(
+  //   params:
+  //     | string
+  //     | {
+  //         workflowInstanceId?: string;
+  //         gSubProductIds?: string[];
+  //       },
+  //   filterGSubProductIdsPositional?: string[],
+  //   filterStepCodesPositional?: string[],
+  // ) {
+  //   if (typeof params === "string") {
+  //     return this.quoteComparisonHandler.getHealthQuoteComparison({
+  //       workflowInstanceId: params,
+  //       gSubProductIds: filterGSubProductIdsPositional,
+  //     });
+  //   }
+  //   return this.quoteComparisonHandler.getHealthQuoteComparison(params || {});
+  // }
 }
-
-
-
