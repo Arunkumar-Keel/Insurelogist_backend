@@ -2124,6 +2124,18 @@ function applyTransformFn(
       const index = transformFn.index ?? 0;
       return parts[index]?.trim() ?? "";
     }
+    case "prefix": {
+      if (value === undefined || value === null || value === "") return value;
+      const valStr = String(value);
+      const prefixStr = (transformFn as any).prefix ?? "";
+      return valStr.startsWith(prefixStr) ? valStr : `${prefixStr}${valStr}`;
+    }
+    case "suffix": {
+      if (value === undefined || value === null || value === "") return value;
+      const valStr = String(value);
+      const suffixStr = (transformFn as any).suffix ?? "";
+      return valStr.endsWith(suffixStr) ? valStr : `${valStr}${suffixStr}`;
+    }
     case "to_array":
       return [value];
     default:
