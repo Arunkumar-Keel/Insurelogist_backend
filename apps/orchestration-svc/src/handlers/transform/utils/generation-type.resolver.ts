@@ -941,12 +941,24 @@ export async function resolveBySourceType(
 
           ];
 
-          // ── Redirect URL (prioritize backend webhook callback) ────────
-          const callbackBase = process.env.ORCHESTRATION_BASE_URL || 'http://localhost:3001';
-          const redirectUrl =
-            process.env.CHOLA_BACKEND_PAYMENT_CALLBACK_URL ||
-            `${callbackBase.replace(/\/$/, '')}/api/v1/webhook/CM/payment/callback`;
+          // ── Redirect URL (constructed dynamically from CALLBACK_BASE_URL) ────────
+          const callbackBase = process.env.CALLBACK_BASE_URL || process.env.ORCHESTRATION_BASE_URL || process.env.CALLBACK_URL;
+          const resolvedCode = (contextData.insurerCode || contextData.companyCode || contextData.insurer || 'CM').toUpperCase();
+
+          if (!callbackBase) {
+            throw new Error(`Backend payment callback URL is not configured. Please set CALLBACK_BASE_URL in environment.`);
+          }
+
+          const cleanBase = callbackBase.replace(/\/$/, '');
+          const redirectUrl = cleanBase.includes('/api/v1/webhook')
+            ? `${cleanBase}/${resolvedCode}/payment/callback`
+            : `${cleanBase}/api/v1/webhook/${resolvedCode}/payment/callback`;
+
           segments.push(redirectUrl);
+
+
+
+
 
           // ── Build raw pipe-delimited message ─────────────────────────
           const rawMessage = segments.join('|');
@@ -1496,95 +1508,95 @@ export async function resolveBySourceType(
       //   break;
       // }
       if (formula === 'resolvePolicyStartDate') {
-  const fmt = config.format ?? 'DD/MM/YYYY';
-  const businessKeyName = resolvePath(contextData, 'businessKeyName')
-    ?? getNestedValue(contextData, 'businessKeyName');
+        const fmt = config.format ?? 'DD/MM/YYYY';
+        const businessKeyName = resolvePath(contextData, 'businessKeyName')
+          ?? getNestedValue(contextData, 'businessKeyName');
 
-  if (businessKeyName === 'New Business') {
-    const reg = resolvePath(contextData, 'registrationDate')
-      ?? getNestedValue(contextData, 'registrationDate');
-    const m = reg && moment(reg, ['DD/MM/YYYY', 'YYYY-MM-DD', 'YYYY-MM-DDTHH:mm:ss']);
-    resolvedValue = m && m.isValid() ? m.format(fmt) : null;
-    break;
-  }
+        if (businessKeyName === 'New Business') {
+          const reg = resolvePath(contextData, 'registrationDate')
+            ?? getNestedValue(contextData, 'registrationDate');
+          const m = reg && moment(reg, ['DD/MM/YYYY', 'YYYY-MM-DD', 'YYYY-MM-DDTHH:mm:ss']);
+          resolvedValue = m && m.isValid() ? m.format(fmt) : null;
+          break;
+        }
 
-  const candidatePaths: string[] = config.sourcePaths ?? ['odExpiryDate', 'tpExpiryDate'];
-  let expiryRaw: any = null;
-  for (const p of candidatePaths) {
-    const v = resolvePath(contextData, p) ?? getNestedValue(contextData, p);
-    if (v) { expiryRaw = v; break; }
-  }
+        const candidatePaths: string[] = config.sourcePaths ?? ['odExpiryDate', 'tpExpiryDate'];
+        let expiryRaw: any = null;
+        for (const p of candidatePaths) {
+          const v = resolvePath(contextData, p) ?? getNestedValue(contextData, p);
+          if (v) { expiryRaw = v; break; }
+        }
 
-  if (!expiryRaw) {
-    resolvedValue = moment().format(fmt);
-    break;
-  }
+        if (!expiryRaw) {
+          resolvedValue = moment().format(fmt);
+          break;
+        }
 
-  const expiryMoment = moment(expiryRaw, ['DD/MM/YYYY', 'YYYY-MM-DD', 'YYYY-MM-DDTHH:mm:ss']);
-  if (!expiryMoment.isValid()) {
-    resolvedValue = null;
-    break;
-  }
+        const expiryMoment = moment(expiryRaw, ['DD/MM/YYYY', 'YYYY-MM-DD', 'YYYY-MM-DDTHH:mm:ss']);
+        if (!expiryMoment.isValid()) {
+          resolvedValue = null;
+          break;
+        }
 
-  const isPastOrToday = expiryMoment.clone().startOf('day').isSameOrBefore(moment().startOf('day'));
-  resolvedValue = isPastOrToday
-    ? moment().format(fmt)
-    : expiryMoment.add(1, 'days').format(fmt);
-  break;
-}
+        const isPastOrToday = expiryMoment.clone().startOf('day').isSameOrBefore(moment().startOf('day'));
+        resolvedValue = isPastOrToday
+          ? moment().format(fmt)
+          : expiryMoment.add(1, 'days').format(fmt);
+        break;
+      }
 
-if (formula === 'resolvePolicyEndDate') {
-  const fmt = config.format ?? 'DD/MM/YYYY';
-  const businessKeyName = resolvePath(contextData, 'businessKeyName')
-    ?? getNestedValue(contextData, 'businessKeyName');
-  const vehicleTypeCode = resolvePath(contextData, 'vehicleTypeCode')
-    ?? getNestedValue(contextData, 'vehicleTypeCode');
-  const coverCode = resolvePath(contextData, 'coverCode') 
-    ?? resolvePath(contextData, 'cover')
-    ?? getNestedValue(contextData, 'coverCode')
-    ?? getNestedValue(contextData, 'cover');
+      if (formula === 'resolvePolicyEndDate') {
+        const fmt = config.format ?? 'DD/MM/YYYY';
+        const businessKeyName = resolvePath(contextData, 'businessKeyName')
+          ?? getNestedValue(contextData, 'businessKeyName');
+        const vehicleTypeCode = resolvePath(contextData, 'vehicleTypeCode')
+          ?? getNestedValue(contextData, 'vehicleTypeCode');
+        const coverCode = resolvePath(contextData, 'coverCode')
+          ?? resolvePath(contextData, 'cover')
+          ?? getNestedValue(contextData, 'coverCode')
+          ?? getNestedValue(contextData, 'cover');
 
-  if (businessKeyName === 'New Business') {
-    const reg = resolvePath(contextData, 'registrationDate')
-      ?? getNestedValue(contextData, 'registrationDate');
-    const m = reg && moment(reg, ['DD/MM/YYYY', 'YYYY-MM-DD', 'YYYY-MM-DDTHH:mm:ss']);
-    if (!m || !m.isValid()) { resolvedValue = null; break; }
-    const years = vehicleTypeCode === 'T' ? 5 : 3;
-    resolvedValue = m.add(years, 'years').subtract(1, 'days').format(fmt);
-    break;
-  }
+        if (businessKeyName === 'New Business') {
+          const reg = resolvePath(contextData, 'registrationDate')
+            ?? getNestedValue(contextData, 'registrationDate');
+          const m = reg && moment(reg, ['DD/MM/YYYY', 'YYYY-MM-DD', 'YYYY-MM-DDTHH:mm:ss']);
+          if (!m || !m.isValid()) { resolvedValue = null; break; }
+          const years = vehicleTypeCode === 'T' ? 5 : 3;
+          resolvedValue = m.add(years, 'years').subtract(1, 'days').format(fmt);
+          break;
+        }
 
-  let sourcePath;
-  if (coverCode === 'SAOD') {
-    sourcePath = 'odExpiryDate';
-  } else {
-    sourcePath = 'tpExpiryDate';
-  }
-  
-  const expiryRaw = resolvePath(contextData, sourcePath) ?? getNestedValue(contextData, sourcePath);
+        let sourcePath;
+        if (coverCode === 'SAOD') {
+          sourcePath = 'odExpiryDate';
+        } else {
+          sourcePath = 'tpExpiryDate';
+        }
 
-  if (!expiryRaw) {
-    resolvedValue = moment().add(1, 'years').subtract(1, 'days').format(fmt);
-    break;
-  }
+        const expiryRaw = resolvePath(contextData, sourcePath) ?? getNestedValue(contextData, sourcePath);
 
-  const expiryMoment = moment(expiryRaw, ['DD/MM/YYYY', 'YYYY-MM-DD', 'YYYY-MM-DDTHH:mm:ss']);
-  if (!expiryMoment.isValid()) {
-    resolvedValue = null;
-    break;
-  }
+        if (!expiryRaw) {
+          resolvedValue = moment().add(1, 'years').subtract(1, 'days').format(fmt);
+          break;
+        }
 
-  const isPastOrToday = expiryMoment.clone().startOf('day').isSameOrBefore(moment().startOf('day'));
-  
-  if (isPastOrToday) {
-    // If expiry is past/today: current date + 1 year - 1 day
-    resolvedValue = moment().add(1, 'years').subtract(1, 'days').format(fmt);
-  } else {
-    // If expiry is in future: expiry date + 1 year (since +1 day and -1 day cancel out)
-    resolvedValue = expiryMoment.add(1, 'years').format(fmt);
-  }
-  break;
-}
+        const expiryMoment = moment(expiryRaw, ['DD/MM/YYYY', 'YYYY-MM-DD', 'YYYY-MM-DDTHH:mm:ss']);
+        if (!expiryMoment.isValid()) {
+          resolvedValue = null;
+          break;
+        }
+
+        const isPastOrToday = expiryMoment.clone().startOf('day').isSameOrBefore(moment().startOf('day'));
+
+        if (isPastOrToday) {
+          // If expiry is past/today: current date + 1 year - 1 day
+          resolvedValue = moment().add(1, 'years').subtract(1, 'days').format(fmt);
+        } else {
+          // If expiry is in future: expiry date + 1 year (since +1 day and -1 day cancel out)
+          resolvedValue = expiryMoment.add(1, 'years').format(fmt);
+        }
+        break;
+      }
       // if (formula === 'buildAddonsArray') {
       //   // ── 1. Merge all fields (addon + coverage) ──
       //   const toSafeArray = (val: any): any[] => (Array.isArray(val) ? val : []);
@@ -1693,382 +1705,382 @@ if (formula === 'resolvePolicyEndDate') {
       //   resolvedValue = results.filter(Boolean);
       //   break;
       // }
-//       if (formula === 'buildAddonsArray') {
-//   // ── 1. Merge all fields (addon + coverage) ──
-//   const toSafeArray = (val: any): any[] => (Array.isArray(val) ? val : []);
+      //       if (formula === 'buildAddonsArray') {
+      //   // ── 1. Merge all fields (addon + coverage) ──
+      //   const toSafeArray = (val: any): any[] => (Array.isArray(val) ? val : []);
 
-//   const fields = [
-//     ...(config.addonFields ?? []),
-//     ...(config.coverageFields ?? []),
-//     ...(config.discountFields ?? []),
-//   ];
+      //   const fields = [
+      //     ...(config.addonFields ?? []),
+      //     ...(config.coverageFields ?? []),
+      //     ...(config.discountFields ?? []),
+      //   ];
 
-//   const userSelectedIds = new Set(
-//     [
-//       ...toSafeArray(resolvePath(contextData, 'addons') ?? getNestedValue(contextData, 'addons')),
-//       ...toSafeArray(resolvePath(contextData, 'coverages') ?? getNestedValue(contextData, 'coverages')),
-//       ...toSafeArray(resolvePath(contextData, 'discounts') ?? getNestedValue(contextData, 'discounts')),
-//     ].map((i: any) => i?.id).filter(Boolean)
-//   );
+      //   const userSelectedIds = new Set(
+      //     [
+      //       ...toSafeArray(resolvePath(contextData, 'addons') ?? getNestedValue(contextData, 'addons')),
+      //       ...toSafeArray(resolvePath(contextData, 'coverages') ?? getNestedValue(contextData, 'coverages')),
+      //       ...toSafeArray(resolvePath(contextData, 'discounts') ?? getNestedValue(contextData, 'discounts')),
+      //     ].map((i: any) => i?.id).filter(Boolean)
+      //   );
 
-//   // ── 3. Meta maps ──
-//   const gInsurerId =
-//     resolvePath(contextData, 'gInsurerId') ??
-//     getNestedValue(contextData, 'gInsurerId');
+      //   // ── 3. Meta maps ──
+      //   const gInsurerId =
+      //     resolvePath(contextData, 'gInsurerId') ??
+      //     getNestedValue(contextData, 'gInsurerId');
 
-//   const getMetaMap = (byInsurerKey: string, fallbackKey: string) => {
-//     const byInsurer =
-//       resolvePath(contextData, byInsurerKey) ??
-//       getNestedValue(contextData, byInsurerKey) ??
-//       {};
-//     const list =
-//       (gInsurerId && byInsurer[gInsurerId]) ||
-//       resolvePath(contextData, fallbackKey) ||
-//       getNestedValue(contextData, fallbackKey) ||
-//       [];
-//     return new Map(list.map((x: any) => [x.id, x.isAvailable]));
-//   };
+      //   const getMetaMap = (byInsurerKey: string, fallbackKey: string) => {
+      //     const byInsurer =
+      //       resolvePath(contextData, byInsurerKey) ??
+      //       getNestedValue(contextData, byInsurerKey) ??
+      //       {};
+      //     const list =
+      //       (gInsurerId && byInsurer[gInsurerId]) ||
+      //       resolvePath(contextData, fallbackKey) ||
+      //       getNestedValue(contextData, fallbackKey) ||
+      //       [];
+      //     return new Map(list.map((x: any) => [x.id, x.isAvailable]));
+      //   };
 
-//   const coverageMetaMap = getMetaMap('coverageMetaByInsurer', 'resolvedCoverageMeta');
-//   const addonMetaMap = getMetaMap('addonMetaByInsurer', 'resolvedAddonMeta');
-//   const discountMetaMap = getMetaMap('discountMetaByInsurer', 'resolvedDiscountMeta');
-  
-//   const getAvailability = (id: string) => {
-//     if (coverageMetaMap.has(id)) return coverageMetaMap.get(id)!;
-//     if (addonMetaMap.has(id)) return addonMetaMap.get(id)!;
-//     if (discountMetaMap.has(id)) return discountMetaMap.get(id)!;
-//     return true;
-//   };
+      //   const coverageMetaMap = getMetaMap('coverageMetaByInsurer', 'resolvedCoverageMeta');
+      //   const addonMetaMap = getMetaMap('addonMetaByInsurer', 'resolvedAddonMeta');
+      //   const discountMetaMap = getMetaMap('discountMetaByInsurer', 'resolvedDiscountMeta');
 
-//   // ── 4. Premium extractor ──
-//   const getPremium = async (entry: any) => {
-//     try {
-//       let raw: any = null;
-//       if (entry.resolver) {
-//         raw = await resolveBySourceType(
-//           null,
-//           entry.resolver,
-//           grpc,
-//           validator,
-//           `${fieldPath}.${entry.name}`,
-//           contextData,
-//           fileUploadService,
-//         );
-//       } else {
-//         raw =
-//           resolvePath(contextData, entry.premiumField || entry.sourcePath) ??
-//           getNestedValue(contextData, entry.premiumField || entry.sourcePath);
-//       }
-//       if (!raw && raw !== 0) return null;
-//       const num =
-//         typeof raw === 'string'
-//           ? Number(raw.replace(/[^0-9.-]+/g, ''))
-//           : Number(raw);
-//       return isNaN(num) ? null : num;
-//     } catch {
-//       return null;
-//     }
-//   };
+      //   const getAvailability = (id: string) => {
+      //     if (coverageMetaMap.has(id)) return coverageMetaMap.get(id)!;
+      //     if (addonMetaMap.has(id)) return addonMetaMap.get(id)!;
+      //     if (discountMetaMap.has(id)) return discountMetaMap.get(id)!;
+      //     return true;
+      //   };
 
-//   // ── 5. Map fields and resolve ──
-//   const results = await Promise.all(
-//     fields.map(async (entry: any) => {
-//       // ── HANDLE CONDITIONAL_LOGIC ──
-//       if (entry.sourceType === 'CONDITIONAL_LOGIC' && entry.conditions) {
-//         let result: any = null;
-        
-//         for (const condition of entry.conditions) {
-//           let conditionMet = false;
-          
-//           if (condition.when === 'EQUALS') {
-//             // Try multiple ways to resolve the field value
-//             let fieldValue = resolvePath(contextData, condition.field);
-//             if (fieldValue === undefined) {
-//               fieldValue = getNestedValue(contextData, condition.field);
-//             }
-//             // Try without "contract." prefix
-//             if (fieldValue === undefined) {
-//               const altPath = condition.field.replace(/^contract\./, '');
-//               fieldValue = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
-//             }
-//             // Try with "insurerResponse." prefix
-//             if (fieldValue === undefined) {
-//               const altPath = `insurerResponse.${condition.field}`;
-//               fieldValue = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
-//             }
-            
-//             // Compare values
-//             if (typeof fieldValue === 'boolean' && typeof condition.equals === 'boolean') {
-//               conditionMet = fieldValue === condition.equals;
-//             } else if (typeof fieldValue === 'string' && typeof condition.equals === 'string') {
-//               conditionMet = fieldValue.trim() === condition.equals.trim();
-//             } else {
-//               conditionMet = fieldValue === condition.equals;
-//             }
-//           } else if (condition.when === 'DEFAULT') {
-//             conditionMet = true;
-//           }
-          
-//           if (conditionMet && condition.then) {
-//             const thenConfig = condition.then;
-            
-//             if (thenConfig.sourcePath) {
-//               // Get premium from sourcePath
-//               const premium = await getPremium({ sourcePath: thenConfig.sourcePath });
-//               const isAvailable = thenConfig.isAvailable !== undefined ? thenConfig.isAvailable : true;
-              
-//               if (premium !== null && premium > 0 && isAvailable) {
-//                 result = {
-//                   name: entry.name,
-//                   premium: premium,
-//                   isAvailable: true,
-//                 };
-//               } else {
-//                 result = null;
-//               }
-//             } else if (thenConfig.value !== undefined) {
-//               // Direct value provided
-//               result = {
-//                 name: entry.name,
-//                 premium: thenConfig.value,
-//                 isAvailable: thenConfig.isAvailable !== undefined ? thenConfig.isAvailable : false,
-//               };
-//             }
-//             break;
-//           }
-//         }
-        
-//         // Return the result if it has a premium > 0 and is available
-//         if (result && result.isAvailable && result.premium !== null && result.premium !== undefined && result.premium > 0) {
-//           return result;
-//         }
-//         return null;
-//       }
+      //   // ── 4. Premium extractor ──
+      //   const getPremium = async (entry: any) => {
+      //     try {
+      //       let raw: any = null;
+      //       if (entry.resolver) {
+      //         raw = await resolveBySourceType(
+      //           null,
+      //           entry.resolver,
+      //           grpc,
+      //           validator,
+      //           `${fieldPath}.${entry.name}`,
+      //           contextData,
+      //           fileUploadService,
+      //         );
+      //       } else {
+      //         raw =
+      //           resolvePath(contextData, entry.premiumField || entry.sourcePath) ??
+      //           getNestedValue(contextData, entry.premiumField || entry.sourcePath);
+      //       }
+      //       if (!raw && raw !== 0) return null;
+      //       const num =
+      //         typeof raw === 'string'
+      //           ? Number(raw.replace(/[^0-9.-]+/g, ''))
+      //           : Number(raw);
+      //       return isNaN(num) ? null : num;
+      //     } catch {
+      //       return null;
+      //     }
+      //   };
 
-//       // ── HANDLE REGULAR ENTRIES ──
-//       const hasId = entry.id !== undefined && entry.id !== null;
+      //   // ── 5. Map fields and resolve ──
+      //   const results = await Promise.all(
+      //     fields.map(async (entry: any) => {
+      //       // ── HANDLE CONDITIONAL_LOGIC ──
+      //       if (entry.sourceType === 'CONDITIONAL_LOGIC' && entry.conditions) {
+      //         let result: any = null;
 
-//       // Skip if has ID and not selected by user
-//       if (hasId && !userSelectedIds.has(entry.id)) return null;
+      //         for (const condition of entry.conditions) {
+      //           let conditionMet = false;
 
-//       let isAvailable = hasId ? getAvailability(entry.id) : true;
+      //           if (condition.when === 'EQUALS') {
+      //             // Try multiple ways to resolve the field value
+      //             let fieldValue = resolvePath(contextData, condition.field);
+      //             if (fieldValue === undefined) {
+      //               fieldValue = getNestedValue(contextData, condition.field);
+      //             }
+      //             // Try without "contract." prefix
+      //             if (fieldValue === undefined) {
+      //               const altPath = condition.field.replace(/^contract\./, '');
+      //               fieldValue = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
+      //             }
+      //             // Try with "insurerResponse." prefix
+      //             if (fieldValue === undefined) {
+      //               const altPath = `insurerResponse.${condition.field}`;
+      //               fieldValue = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
+      //             }
 
-//       const premium = isAvailable ? await getPremium(entry) : null;
+      //             // Compare values
+      //             if (typeof fieldValue === 'boolean' && typeof condition.equals === 'boolean') {
+      //               conditionMet = fieldValue === condition.equals;
+      //             } else if (typeof fieldValue === 'string' && typeof condition.equals === 'string') {
+      //               conditionMet = fieldValue.trim() === condition.equals.trim();
+      //             } else {
+      //               conditionMet = fieldValue === condition.equals;
+      //             }
+      //           } else if (condition.when === 'DEFAULT') {
+      //             conditionMet = true;
+      //           }
 
-//       if (!premium || premium === 0) {
-//         isAvailable = false;
-//       }
+      //           if (conditionMet && condition.then) {
+      //             const thenConfig = condition.then;
 
-//       if (!hasId && isAvailable === false) {
-//         return null;
-//       } else {
-//         return {
-//           ...(hasId && { id: entry.id }),
-//           name: entry.name,
-//           premium,
-//           isAvailable,
-//           ...(entry.status !== undefined && { status: entry.status }),
-//         };
-//       }
-//     })
-//   );
+      //             if (thenConfig.sourcePath) {
+      //               // Get premium from sourcePath
+      //               const premium = await getPremium({ sourcePath: thenConfig.sourcePath });
+      //               const isAvailable = thenConfig.isAvailable !== undefined ? thenConfig.isAvailable : true;
 
-//   // Filter out null/undefined and entries with no valid premium
-//   resolvedValue = results.filter((item): item is any => 
-//     item !== null && 
-//     item !== undefined && 
-//     item.premium !== null && 
-//     item.premium !== undefined &&
-//     item.premium > 0
-//   );
-//   break;
-// }
-if (formula === 'buildAddonsArray') {
-  // ── 1. Merge all fields (addon + coverage) ──
-  const toSafeArray = (val: any): any[] => (Array.isArray(val) ? val : []);
+      //               if (premium !== null && premium > 0 && isAvailable) {
+      //                 result = {
+      //                   name: entry.name,
+      //                   premium: premium,
+      //                   isAvailable: true,
+      //                 };
+      //               } else {
+      //                 result = null;
+      //               }
+      //             } else if (thenConfig.value !== undefined) {
+      //               // Direct value provided
+      //               result = {
+      //                 name: entry.name,
+      //                 premium: thenConfig.value,
+      //                 isAvailable: thenConfig.isAvailable !== undefined ? thenConfig.isAvailable : false,
+      //               };
+      //             }
+      //             break;
+      //           }
+      //         }
 
-  const fields = [
-    ...(config.addonFields ?? []),
-    ...(config.coverageFields ?? []),
-    ...(config.discountFields ?? []),
-  ];
+      //         // Return the result if it has a premium > 0 and is available
+      //         if (result && result.isAvailable && result.premium !== null && result.premium !== undefined && result.premium > 0) {
+      //           return result;
+      //         }
+      //         return null;
+      //       }
 
-  const userSelectedIds = new Set(
-    [
-      ...toSafeArray(resolvePath(contextData, 'addons') ?? getNestedValue(contextData, 'addons')),
-      ...toSafeArray(resolvePath(contextData, 'coverages') ?? getNestedValue(contextData, 'coverages')),
-      ...toSafeArray(resolvePath(contextData, 'discounts') ?? getNestedValue(contextData, 'discounts')),
-    ].map((i: any) => i?.id).filter(Boolean)
-  );
+      //       // ── HANDLE REGULAR ENTRIES ──
+      //       const hasId = entry.id !== undefined && entry.id !== null;
 
-  // ── 3. Meta maps ──
-  const gInsurerId =
-    resolvePath(contextData, 'gInsurerId') ??
-    getNestedValue(contextData, 'gInsurerId');
+      //       // Skip if has ID and not selected by user
+      //       if (hasId && !userSelectedIds.has(entry.id)) return null;
 
-  const getMetaMap = (byInsurerKey: string, fallbackKey: string) => {
-    const byInsurer =
-      resolvePath(contextData, byInsurerKey) ??
-      getNestedValue(contextData, byInsurerKey) ??
-      {};
-    const list =
-      (gInsurerId && byInsurer[gInsurerId]) ||
-      resolvePath(contextData, fallbackKey) ||
-      getNestedValue(contextData, fallbackKey) ||
-      [];
-    return new Map(list.map((x: any) => [x.id, x.isAvailable]));
-  };
+      //       let isAvailable = hasId ? getAvailability(entry.id) : true;
 
-  const coverageMetaMap = getMetaMap('coverageMetaByInsurer', 'resolvedCoverageMeta');
-  const addonMetaMap = getMetaMap('addonMetaByInsurer', 'resolvedAddonMeta');
-  const discountMetaMap = getMetaMap('discountMetaByInsurer', 'resolvedDiscountMeta');
-  
-  const getAvailability = (id: string) => {
-    if (coverageMetaMap.has(id)) return coverageMetaMap.get(id)!;
-    if (addonMetaMap.has(id)) return addonMetaMap.get(id)!;
-    if (discountMetaMap.has(id)) return discountMetaMap.get(id)!;
-    return true;
-  };
+      //       const premium = isAvailable ? await getPremium(entry) : null;
 
-  // ── 4. Premium extractor ──
-  const getPremium = async (entry: any) => {
-    try {
-      let raw: any = null;
-      if (entry.resolver) {
-        raw = await resolveBySourceType(
-          null,
-          entry.resolver,
-          grpc,
-          validator,
-          `${fieldPath}.${entry.name}`,
-          contextData,
-          fileUploadService,
+      //       if (!premium || premium === 0) {
+      //         isAvailable = false;
+      //       }
+
+      //       if (!hasId && isAvailable === false) {
+      //         return null;
+      //       } else {
+      //         return {
+      //           ...(hasId && { id: entry.id }),
+      //           name: entry.name,
+      //           premium,
+      //           isAvailable,
+      //           ...(entry.status !== undefined && { status: entry.status }),
+      //         };
+      //       }
+      //     })
+      //   );
+
+      //   // Filter out null/undefined and entries with no valid premium
+      //   resolvedValue = results.filter((item): item is any => 
+      //     item !== null && 
+      //     item !== undefined && 
+      //     item.premium !== null && 
+      //     item.premium !== undefined &&
+      //     item.premium > 0
+      //   );
+      //   break;
+      // }
+      if (formula === 'buildAddonsArray') {
+        // ── 1. Merge all fields (addon + coverage) ──
+        const toSafeArray = (val: any): any[] => (Array.isArray(val) ? val : []);
+
+        const fields = [
+          ...(config.addonFields ?? []),
+          ...(config.coverageFields ?? []),
+          ...(config.discountFields ?? []),
+        ];
+
+        const userSelectedIds = new Set(
+          [
+            ...toSafeArray(resolvePath(contextData, 'addons') ?? getNestedValue(contextData, 'addons')),
+            ...toSafeArray(resolvePath(contextData, 'coverages') ?? getNestedValue(contextData, 'coverages')),
+            ...toSafeArray(resolvePath(contextData, 'discounts') ?? getNestedValue(contextData, 'discounts')),
+          ].map((i: any) => i?.id).filter(Boolean)
         );
-      } else {
-        raw =
-          resolvePath(contextData, entry.premiumField || entry.sourcePath) ??
-          getNestedValue(contextData, entry.premiumField || entry.sourcePath);
-      }
-      if (!raw && raw !== 0) return null;
-      const num =
-        typeof raw === 'string'
-          ? Number(raw.replace(/[^0-9.-]+/g, ''))
-          : Number(raw);
-      return isNaN(num) ? null : num;
-    } catch {
-      return null;
-    }
-  };
 
-  // ── 5. Map fields and resolve ──
-  const results = await Promise.all(
-    fields.map(async (entry: any) => {
-      // ── HANDLE CONDITIONAL_LOGIC ──
-      if (entry.sourceType === 'CONDITIONAL_LOGIC' && entry.conditions) {
-        let result: any = null;
-        
-        for (const condition of entry.conditions) {
-          let conditionMet = false;
-          
-          if (condition.when === 'EQUALS') {
-            // Try multiple ways to resolve the field value
-            let fieldValue = resolvePath(contextData, condition.field);
-            if (fieldValue === undefined) {
-              fieldValue = getNestedValue(contextData, condition.field);
-            }
-            // Try without "contract." prefix
-            if (fieldValue === undefined) {
-              const altPath = condition.field.replace(/^contract\./, '');
-              fieldValue = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
-            }
-            // Try with "insurerResponse." prefix
-            if (fieldValue === undefined) {
-              const altPath = `insurerResponse.${condition.field}`;
-              fieldValue = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
-            }
-            
-            // Compare values
-            if (typeof fieldValue === 'boolean' && typeof condition.equals === 'boolean') {
-              conditionMet = fieldValue === condition.equals;
-            } else if (typeof fieldValue === 'string' && typeof condition.equals === 'string') {
-              conditionMet = fieldValue.trim() === condition.equals.trim();
+        // ── 3. Meta maps ──
+        const gInsurerId =
+          resolvePath(contextData, 'gInsurerId') ??
+          getNestedValue(contextData, 'gInsurerId');
+
+        const getMetaMap = (byInsurerKey: string, fallbackKey: string) => {
+          const byInsurer =
+            resolvePath(contextData, byInsurerKey) ??
+            getNestedValue(contextData, byInsurerKey) ??
+            {};
+          const list =
+            (gInsurerId && byInsurer[gInsurerId]) ||
+            resolvePath(contextData, fallbackKey) ||
+            getNestedValue(contextData, fallbackKey) ||
+            [];
+          return new Map(list.map((x: any) => [x.id, x.isAvailable]));
+        };
+
+        const coverageMetaMap = getMetaMap('coverageMetaByInsurer', 'resolvedCoverageMeta');
+        const addonMetaMap = getMetaMap('addonMetaByInsurer', 'resolvedAddonMeta');
+        const discountMetaMap = getMetaMap('discountMetaByInsurer', 'resolvedDiscountMeta');
+
+        const getAvailability = (id: string) => {
+          if (coverageMetaMap.has(id)) return coverageMetaMap.get(id)!;
+          if (addonMetaMap.has(id)) return addonMetaMap.get(id)!;
+          if (discountMetaMap.has(id)) return discountMetaMap.get(id)!;
+          return true;
+        };
+
+        // ── 4. Premium extractor ──
+        const getPremium = async (entry: any) => {
+          try {
+            let raw: any = null;
+            if (entry.resolver) {
+              raw = await resolveBySourceType(
+                null,
+                entry.resolver,
+                grpc,
+                validator,
+                `${fieldPath}.${entry.name}`,
+                contextData,
+                fileUploadService,
+              );
             } else {
-              conditionMet = fieldValue === condition.equals;
+              raw =
+                resolvePath(contextData, entry.premiumField || entry.sourcePath) ??
+                getNestedValue(contextData, entry.premiumField || entry.sourcePath);
             }
-          } else if (condition.when === 'DEFAULT') {
-            conditionMet = true;
+            if (!raw && raw !== 0) return null;
+            const num =
+              typeof raw === 'string'
+                ? Number(raw.replace(/[^0-9.-]+/g, ''))
+                : Number(raw);
+            return isNaN(num) ? null : num;
+          } catch {
+            return null;
           }
-          
-          if (conditionMet && condition.then) {
-            const thenConfig = condition.then;
-            
-            if (thenConfig.sourcePath) {
-              // Get premium from sourcePath
-              const premium = await getPremium({ sourcePath: thenConfig.sourcePath });
-              const isAvailable = thenConfig.isAvailable !== undefined ? thenConfig.isAvailable : true;
-              
-              // Always include the result, even if premium is 0 or isAvailable is false
-              result = {
-                name: entry.name,
-                premium: premium !== null ? premium : 0,
-                isAvailable: isAvailable,
-              };
-            } else if (thenConfig.value !== undefined) {
-              // Direct value provided
-              result = {
-                name: entry.name,
-                premium: thenConfig.value,
-                isAvailable: thenConfig.isAvailable !== undefined ? thenConfig.isAvailable : false,
-              };
+        };
+
+        // ── 5. Map fields and resolve ──
+        const results = await Promise.all(
+          fields.map(async (entry: any) => {
+            // ── HANDLE CONDITIONAL_LOGIC ──
+            if (entry.sourceType === 'CONDITIONAL_LOGIC' && entry.conditions) {
+              let result: any = null;
+
+              for (const condition of entry.conditions) {
+                let conditionMet = false;
+
+                if (condition.when === 'EQUALS') {
+                  // Try multiple ways to resolve the field value
+                  let fieldValue = resolvePath(contextData, condition.field);
+                  if (fieldValue === undefined) {
+                    fieldValue = getNestedValue(contextData, condition.field);
+                  }
+                  // Try without "contract." prefix
+                  if (fieldValue === undefined) {
+                    const altPath = condition.field.replace(/^contract\./, '');
+                    fieldValue = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
+                  }
+                  // Try with "insurerResponse." prefix
+                  if (fieldValue === undefined) {
+                    const altPath = `insurerResponse.${condition.field}`;
+                    fieldValue = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
+                  }
+
+                  // Compare values
+                  if (typeof fieldValue === 'boolean' && typeof condition.equals === 'boolean') {
+                    conditionMet = fieldValue === condition.equals;
+                  } else if (typeof fieldValue === 'string' && typeof condition.equals === 'string') {
+                    conditionMet = fieldValue.trim() === condition.equals.trim();
+                  } else {
+                    conditionMet = fieldValue === condition.equals;
+                  }
+                } else if (condition.when === 'DEFAULT') {
+                  conditionMet = true;
+                }
+
+                if (conditionMet && condition.then) {
+                  const thenConfig = condition.then;
+
+                  if (thenConfig.sourcePath) {
+                    // Get premium from sourcePath
+                    const premium = await getPremium({ sourcePath: thenConfig.sourcePath });
+                    const isAvailable = thenConfig.isAvailable !== undefined ? thenConfig.isAvailable : true;
+
+                    // Always include the result, even if premium is 0 or isAvailable is false
+                    result = {
+                      name: entry.name,
+                      premium: premium !== null ? premium : 0,
+                      isAvailable: isAvailable,
+                    };
+                  } else if (thenConfig.value !== undefined) {
+                    // Direct value provided
+                    result = {
+                      name: entry.name,
+                      premium: thenConfig.value,
+                      isAvailable: thenConfig.isAvailable !== undefined ? thenConfig.isAvailable : false,
+                    };
+                  }
+                  break;
+                }
+              }
+
+              // Return the result (even if premium is 0 or isAvailable is false)
+              // This ensures the addon shows up in the array with its status
+              if (result) {
+                return result;
+              }
+              return null;
             }
-            break;
-          }
-        }
-        
-        // Return the result (even if premium is 0 or isAvailable is false)
-        // This ensures the addon shows up in the array with its status
-        if (result) {
-          return result;
-        }
-        return null;
+
+            // ── HANDLE REGULAR ENTRIES ──
+            const hasId = entry.id !== undefined && entry.id !== null;
+
+            // Skip if has ID and not selected by user
+            if (hasId && !userSelectedIds.has(entry.id)) return null;
+
+            let isAvailable = hasId ? getAvailability(entry.id) : true;
+
+            const premium = isAvailable ? await getPremium(entry) : null;
+
+            // Always include the entry, even if isAvailable is false or premium is 0
+            // But only if it has an ID or is a conditional logic entry
+            if (!hasId) {
+              // For entries without ID, only include if they are available
+              if (isAvailable === false) return null;
+              if (premium === null || premium === 0) return null;
+            }
+
+            return {
+              ...(hasId && { id: entry.id }),
+              name: entry.name,
+              premium: premium !== null ? premium : 0,
+              isAvailable: isAvailable,
+              ...(entry.status !== undefined && { status: entry.status }),
+            };
+          })
+        );
+
+        // Filter out null/undefined, but keep entries with isAvailable: false
+        // Only filter out entries that are null or undefined
+        resolvedValue = results.filter((item): item is any =>
+          item !== null &&
+          item !== undefined
+        );
+        break;
       }
-
-      // ── HANDLE REGULAR ENTRIES ──
-      const hasId = entry.id !== undefined && entry.id !== null;
-
-      // Skip if has ID and not selected by user
-      if (hasId && !userSelectedIds.has(entry.id)) return null;
-
-      let isAvailable = hasId ? getAvailability(entry.id) : true;
-
-      const premium = isAvailable ? await getPremium(entry) : null;
-
-      // Always include the entry, even if isAvailable is false or premium is 0
-      // But only if it has an ID or is a conditional logic entry
-      if (!hasId) {
-        // For entries without ID, only include if they are available
-        if (isAvailable === false) return null;
-        if (premium === null || premium === 0) return null;
-      }
-
-      return {
-        ...(hasId && { id: entry.id }),
-        name: entry.name,
-        premium: premium !== null ? premium : 0,
-        isAvailable: isAvailable,
-        ...(entry.status !== undefined && { status: entry.status }),
-      };
-    })
-  );
-
-  // Filter out null/undefined, but keep entries with isAvailable: false
-  // Only filter out entries that are null or undefined
-  resolvedValue = results.filter((item): item is any => 
-    item !== null && 
-    item !== undefined
-  );
-  break;
-}
       try {
         const values: Record<string, any> = {};
         if (Array.isArray(dependsOn)) {
