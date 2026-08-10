@@ -52,6 +52,8 @@ export class GeneralInsurerController {
       isActive: filterMap.isActive !== undefined ? filterMap.isActive === 'true' : undefined,
       isDeleted: filterMap.isDeleted ? filterMap.isDeleted === 'true' : false,
       dropdown: filterMap.dropdown ? filterMap.dropdown === 'true' : false,
+      isMotor: filterMap.isMotor !== undefined ? filterMap.isMotor === 'true' : undefined,
+      isHealth: filterMap.isHealth !== undefined ? filterMap.isHealth === 'true' : undefined,
       createdBy: filterMap.createdBy,
       updatedBy: filterMap.updatedBy,
     };

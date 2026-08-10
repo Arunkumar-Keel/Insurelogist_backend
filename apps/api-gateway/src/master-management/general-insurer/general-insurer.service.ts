@@ -89,6 +89,8 @@ export class InsurerMasterService implements OnModuleInit {
           ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_INSURER', generalInsurer.logo) ?? undefined
           : undefined,
         websiteUrl: generalInsurer.websiteUrl,
+        isMotor: generalInsurer.isMotor as boolean,
+        isHealth: generalInsurer.isHealth as boolean,
         sortOrder: generalInsurer.sortOrder,
         isActive: generalInsurer.isActive as boolean,
         createdAt: generalInsurer.createdAt as string,
@@ -125,6 +127,8 @@ export class InsurerMasterService implements OnModuleInit {
         ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_INSURER', generalInsurer.logo) ?? undefined
         : undefined,
       websiteUrl: generalInsurer.websiteUrl,
+      isMotor: generalInsurer.isMotor as boolean,
+      isHealth: generalInsurer.isHealth as boolean,
       sortOrder: generalInsurer.sortOrder,
       isActive: generalInsurer.isActive as boolean,
       createdAt: generalInsurer.createdAt as string,
@@ -195,6 +199,8 @@ export class InsurerMasterService implements OnModuleInit {
           ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_INSURER', updatedInsurer.logo) ?? undefined
           : undefined,
         websiteUrl: updatedInsurer.websiteUrl,
+        isMotor: updatedInsurer.isMotor as boolean,
+        isHealth: updatedInsurer.isHealth as boolean,
         sortOrder: updatedInsurer.sortOrder,
         isActive: updatedInsurer.isActive as boolean,
         createdAt: updatedInsurer.createdAt as string,
@@ -229,6 +235,8 @@ export class InsurerMasterService implements OnModuleInit {
     if (sortBy) filtersMap.sortBy = sortBy;
     if (sortOrder) filtersMap.sortOrder = sortOrder;
     if (filters.isActive !== undefined) filtersMap.isActive = String(filters.isActive);
+    if (filters.isMotor !== undefined) filtersMap.isMotor = String(filters.isMotor);
+    if (filters.isHealth !== undefined) filtersMap.isHealth = String(filters.isHealth);
     if (filters.isDeleted !== undefined) filtersMap.isDeleted = String(filters.isDeleted);
     if (dropdown !== undefined) filtersMap.dropdown = String(dropdown);
     if (filters.createdBy) filtersMap.createdBy = filters.createdBy;
@@ -255,6 +263,8 @@ export class InsurerMasterService implements OnModuleInit {
         ? this.fileUploadService.buildFileUrl('UPLOAD_PATH_GENERAL_INSURER', item.logo) ?? undefined
         : undefined,
       websiteUrl: item.websiteUrl,
+      isMotor: item.isMotor,
+      isHealth: item.isHealth,
       sortOrder: item.sortOrder,
       isActive: item.isActive,
       createdAt: item.createdAt,
