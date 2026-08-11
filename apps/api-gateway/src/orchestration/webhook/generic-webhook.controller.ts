@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Query, Body, Param, Logger, HttpCode, SetMetadata, Res } from '@nestjs/common';
+import { Controller, Post, Get, All, Query, Body, Param, Logger, HttpCode, SetMetadata, Res } from '@nestjs/common';
 import { ApiOperation, ApiTags, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { WebhookService } from './webhook.service';
 import { WebhookAuthDto } from './dto/webhook.dto';
@@ -38,8 +38,7 @@ export class GenericWebhookController {
    * Handles ALL eventTypes (payment, kyc, document, etc.) and ALL providers dynamically
    * Supports both GET and POST requests, form redirects, and JSON server-to-server callbacks
    */
-  @Get(':insurerCode/:eventType/callback')
-  @Post(':insurerCode/:eventType/callback')
+  @All(':insurerCode/:eventType/callback')
   @SetMetadata('bypassResponseInterceptor', true)
   @HttpCode(200)
   @ApiOperation({ summary: 'Unified provider webhook & redirect callback handler for all event types' })
