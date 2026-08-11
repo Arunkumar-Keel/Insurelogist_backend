@@ -29,7 +29,10 @@ b5a1eacd-9dff-41e8-8909-2ede4ea27e7c,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
     ""service"": ""motor_insurer"",
     ""responseKey"": ""launchYear""
   },
-  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+  ""sourceType"": ""MASTER_TABLE_LOOKUP"",
+  ""transformFn"": {
+    ""type"": ""string""
+  }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 9555b766-8f24-487a-9a01-eba1ccc83d6e,fac48184-b0df-47c1-b9b1-62b05029b4df,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.carRegisteredCity,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""resolver"": {
@@ -391,17 +394,45 @@ d55c56fe-8069-4d37-b40f-733a889c1f0c,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
       ""when"": ""IN_ARRAY"",
       ""arrayField"": ""addonCodes"",
       ""equals"": ""Key Replacement"",
-      ""then"": true""
+      ""then"": true
     },
     {
       ""when"": ""DEFAULT"",
-      ""then"": """"
+      ""then"": false
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-d0a4a4a6-7cb3-4d0c-a4ff-ffbfd2e63e7f,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.hdnDepreciation,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+d0a4a4a6-7cb3-4d0c-a4ff-ffbfd2e63e7f,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.hdnDepreciation,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""NilDep"",
+      ""then"": true
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": false
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 b8ab975a-9dee-423e-a248-55b0fcc73ddb,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.hdnWindShield,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-41dcfe56-b72b-4083-b444-8d56863e42a4,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.hdnProtector,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+41dcfe56-b72b-4083-b444-8d56863e42a4,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.hdnProtector,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""Engine Protector"",
+      ""then"": true
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": false
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 b8de9cbc-644b-4867-96ce-f79ade5b9634,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.ncbprotector,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
@@ -413,7 +444,7 @@ b8de9cbc-644b-4867-96ce-f79ade5b9634,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
     },
     {
       ""when"": ""DEFAULT"",
-      ""then"": """"
+      ""then"": ""off""
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
@@ -424,17 +455,17 @@ b8de9cbc-644b-4867-96ce-f79ade5b9634,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
       ""when"": ""IN_ARRAY"",
       ""arrayField"": ""addonCodes"",
       ""equals"": ""NCB Protector"",
-      ""then"": ""true""
+      ""then"": true
     },
     {
       ""when"": ""DEFAULT"",
-      ""then"": """"
+      ""then"": false
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 e5c94bef-2460-4e30-9e60-8b35c6121286,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.hdnRoadTax,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 8491b9bc-c23c-46ea-8de4-55d228f40401,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.hdnSpareCar,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-e153b00c-88b6-4af0-a925-d7a2e489c127,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.spareCarLimit,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+e153b00c-88b6-4af0-a925-d7a2e489c127,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.spareCar,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 54b4260a-8033-4b84-a16c-bcca2a1efe7a,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.invoicePrice,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
@@ -446,7 +477,7 @@ e153b00c-88b6-4af0-a925-d7a2e489c127,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
     },
     {
       ""when"": ""DEFAULT"",
-      ""then"": """"
+      ""then"": ""off""
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
@@ -457,11 +488,11 @@ e153b00c-88b6-4af0-a925-d7a2e489c127,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
       ""when"": ""IN_ARRAY"",
       ""arrayField"": ""addonCodes"",
       ""equals"": ""Return To Invoice"",
-      ""then"": ""true""
+      ""then"": true
     },
     {
       ""when"": ""DEFAULT"",
-      ""then"": """"
+      ""then"": false
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
@@ -487,23 +518,51 @@ b2b55438-e5bb-4792-9c41-f27ef750cf68,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
       ""when"": ""IN_ARRAY"",
       ""arrayField"": ""addonCodes"",
       ""equals"": ""Loss of Personal Belongings"",
-      ""then"": ""true""
+      ""then"": true
     },
     {
       ""when"": ""DEFAULT"",
-      ""then"": """"
+      ""then"": false
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-5fb0e92d-0e8f-4c7e-a3e5-7a6e5100adc1,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.valueOfLossOfBaggage,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC"", ""value"": 0}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+5fb0e92d-0e8f-4c7e-a3e5-7a6e5100adc1,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.valueOfLossOfBaggage,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUES"", ""value"": ""0""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 3135199a-6ad8-467d-95f9-c87bcc3d6a63,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.personalaccidentcoverforunnamedpassengers,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 7b6176f5-0a72-4e42-86ce-5c6806ffd4cf,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.accidentcoverforpaiddriver,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 4c4d1d64-87b9-4767-b872-dc38ef3c4ca0,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.legalliabilitytopaiddriver,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 8d563a39-a6a4-48f8-b3ab-7ab1d5549754,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.legalliabilitytoemployees,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 4a894f5c-a9aa-4497-8514-2470195ed2e7,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.fibreglass,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-ccac68b4-d879-4c35-b5e6-24b5e06f3497,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cover_elec_acc,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+ccac68b4-d879-4c35-b5e6-24b5e06f3497,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cover_elec_acc,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""coverageCodes"",
+      ""equals"": ""Electrical Accessories"",
+      ""then"": ""Yes""
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": ""No""
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 f0705091-bc73-4f73-8eec-740162a90ac0,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.valueofelectricalaccessories,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-fe99fb55-dfa1-45ce-a5db-0f6aed336bd8,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cover_non_elec_acc,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+fe99fb55-dfa1-45ce-a5db-0f6aed336bd8,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cover_non_elec_acc,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""coverageCodes"",
+      ""equals"": ""Non Electrical Accessories"",
+      ""then"": ""Yes""
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": ""No""
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 9bba0e69-d436-4183-80a3-c9682d7d812e,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.valueofnonelectricalaccessories,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 d3c933c1-ad4e-49a2-b4af-6235c54cc9c8,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.registrationNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""registrationNo""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 a6174039-1dc9-4854-9277-8a81f195c706,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.engineNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""engineNumber""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
@@ -520,11 +579,11 @@ af466111-1138-4c4c-b6e8-799357dcc66e,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
       ""when"": ""IN_ARRAY"",
       ""arrayField"": ""addonCodes"",
       ""equals"": ""Towing cover"",
-      ""then"": ""true""
+      ""then"": ""yes""
     },
     {
       ""when"": ""DEFAULT"",
-      ""then"": """"
+      ""then"": ""no""
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
@@ -536,11 +595,11 @@ b0a707c3-7d3b-43db-beac-18ef5a8cfe7e,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
       ""when"": ""IN_ARRAY"",
       ""arrayField"": ""addonCodes"",
       ""equals"": ""Tyre"",
-      ""then"": on
+      ""then"": ""on""
     },
     {
       ""when"": ""DEFAULT"",
-      ""then"": false
+      ""then"": ""off""
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,,,,,
@@ -551,17 +610,37 @@ b0a707c3-7d3b-43db-beac-18ef5a8cfe7e,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
       ""when"": ""IN_ARRAY"",
       ""arrayField"": ""addonCodes"",
       ""equals"": ""Tyre"",
-      ""then"": true
+      ""then"": ""true""
     },
     {
       ""when"": ""DEFAULT"",
-      ""then"": false
+      ""then"": ""false""
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,2025-12-16T12:01:38.294Z,2025-12-16T12:01:38.294Z,,FALSE,
 50fc502c-1311-400f-b9a7-3ade294e9e61,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cpaPolicyTerm,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 b6fdb406-edf3-4dd7-a6ba-7b3025a44e26,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cpaCoverDetails.noEffectiveDrivingLicense,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-6c8fc976-6b29-4bc3-904b-d2340fddfb6c,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cpaCoverDetails.cpaCoverWithInternalAgent,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+6c8fc976-6b29-4bc3-904b-d2340fddfb6c,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cpaCoverDetails.cpaCoverWithInternalAgent,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""conditions"": [
+    {
+      ""then"": false,
+      ""when"": ""EQUALS"",
+      ""field"": ""CPACover"",
+      ""equals"": false
+    },
+    {
+      ""then"": true,
+      ""when"": ""EQUALS"",
+      ""field"": ""CPACover"",
+      ""equals"": true
+    },
+    {
+      ""then"": false,
+      ""when"": ""DEFAULT""
+    }
+  ],
+  ""sourceType"": ""CONDITIONAL_LOGIC""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 32a366f0-eeea-4b8a-b411-2b1daa57f59b,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cpaCoverDetails.standalonePAPolicy,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 9fe8e513-5a03-4667-b590-5fa7af8a7a80,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cpaSumInsured,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 2efa7d19-da76-4665-acc4-66a026c1303c,fac48184-b0df-47c1-b9b1-62b05029b4df,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.rtoName,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
@@ -586,11 +665,11 @@ fd08ac3b-b9c4-4850-b95f-efb09cd2263b,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
       ""when"": ""IN_ARRAY"",
       ""arrayField"": ""addonCodes"",
       ""equals"": ""RSA"",
-      ""then"": ""true""
+      ""then"": true
     },
     {
       ""when"": ""DEFAULT"",
-      ""then"": """"
+      ""then"": false
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
@@ -605,7 +684,7 @@ ae9a181b-8194-4a0a-9391-77a72f9503ea,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
     },
     {
       ""when"": ""DEFAULT"",
-      ""then"": """"
+      ""then"": ""off""
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
@@ -666,7 +745,7 @@ fb2f49e7-22f4-4ba4-83da-4005acc6110b,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
     },
     {
       ""when"": ""DEFAULT"",
-      ""then"": """"
+      ""then"": ""off""
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
@@ -681,7 +760,7 @@ eb2d244d-3aad-42c9-be27-b65db83f0a52,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
     },
     {
       ""when"": ""DEFAULT"",
-      ""then"": """"
+      ""then"": ""off""
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,,,,,
