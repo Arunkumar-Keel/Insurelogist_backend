@@ -95,7 +95,7 @@ c1b335e1-a6d0-4e72-87f2-8333aaf8caf2,f94cd392-37df-4c69-bce0-d04e85bb36c8,1f6160
     ""Content-Type"": ""application/x-www-form-urlencoded""
   },
   ""authMode"": ""BODY"",
-  ""tokenUrl"": ""https://routeone.royalsundaram.net/oauth2/token"",
+  ""tokenUrl"": ""https://routetwo.royalsundaram.net/oauth2/token"",
   ""tokenPath"": ""access_token"",
   ""headerName"": ""Authorization"",
   ""tokenSource"": ""OAUTH2"",
