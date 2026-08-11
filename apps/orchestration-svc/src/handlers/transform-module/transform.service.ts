@@ -393,8 +393,8 @@ async function processGenericArrayMappings(
 
     console.log(
       `[ARRAY] Building "${group.arrayKey}" (${group.iterationType}) ` +
-        `from "${group.genericArrayPath}" — ` +
-        `${sourceArray.length} items, ${group.fieldMappings.length} fields`,
+      `from "${group.genericArrayPath}" — ` +
+      `${sourceArray.length} items, ${group.fieldMappings.length} fields`,
     );
 
     const useNested =
@@ -402,19 +402,19 @@ async function processGenericArrayMappings(
 
     const processedResult = useNested
       ? await processNestedLoopGroup(
-          group,
-          sourceArray,
-          mappingContext,
-          fieldDicts,
-          mappingHandler,
-        )
+        group,
+        sourceArray,
+        mappingContext,
+        fieldDicts,
+        mappingHandler,
+      )
       : await processFlatGroup(
-          group,
-          sourceArray,
-          mappingContext,
-          fieldDicts,
-          mappingHandler,
-        );
+        group,
+        sourceArray,
+        mappingContext,
+        fieldDicts,
+        mappingHandler,
+      );
     if (useNested) {
       if (!output[group.arrayKey]) {
         output[group.arrayKey] = processedResult;
@@ -657,19 +657,19 @@ async function processMotorArrayMappings(
 
     const processedResult = useNested
       ? await processMotorNestedLoopGroup(
-          group,
-          sourceArray,
-          mappingContext,
-          fieldDicts,
-          mappingHandler,
-        )
+        group,
+        sourceArray,
+        mappingContext,
+        fieldDicts,
+        mappingHandler,
+      )
       : await processMotorFlatGroup(
-          group,
-          sourceArray,
-          mappingContext,
-          fieldDicts,
-          mappingHandler,
-        );
+        group,
+        sourceArray,
+        mappingContext,
+        fieldDicts,
+        mappingHandler,
+      );
 
     if (useNested) {
       if (!output[group.arrayKey]) {
@@ -1058,7 +1058,7 @@ export class TransformService {
               isAvailable: true,
             };
           }
-        } catch {}
+        } catch { }
 
         return {
           id: a.id,
@@ -1096,7 +1096,7 @@ export class TransformService {
               isAvailable: true,
             };
           }
-        } catch {}
+        } catch { }
 
         return {
           id: c.id,
@@ -1134,7 +1134,7 @@ export class TransformService {
               isAvailable: true,
             };
           }
-        } catch {}
+        } catch { }
 
         return {
           id: d.id,
@@ -1203,9 +1203,9 @@ export class TransformService {
       );
       contextData.insurerLogoPath = motorInsurerRes?.logo
         ? (this.fileUploadService.buildFileUrl(
-            "UPLOAD_PATH_GENERAL_INSURER",
-            motorInsurerRes.logo,
-          ) ?? null)
+          "UPLOAD_PATH_GENERAL_INSURER",
+          motorInsurerRes.logo,
+        ) ?? null)
         : null;
     }
   }
@@ -1335,9 +1335,9 @@ export class TransformService {
       subProductRes?.keyName ?? subProductRes?.name ?? null;
     contextData.insurerLogoPath = insurerRes?.logo
       ? (this.fileUploadService.buildFileUrl(
-          "UPLOAD_PATH_GENERAL_INSURER",
-          insurerRes.logo,
-        ) ?? null)
+        "UPLOAD_PATH_GENERAL_INSURER",
+        insurerRes.logo,
+      ) ?? null)
       : null;
     contextData.sumInsuredValue =
       sumInsuredRes?.keyName ?? sumInsuredRes?.code ?? null;
@@ -1376,7 +1376,7 @@ export class TransformService {
                 const relRes = await getKvs(member.memberDetails.relationship);
                 if (relRes?.code)
                   member.memberDetails.relationship = relRes.code;
-              } catch {}
+              } catch { }
             }
           }),
         );
@@ -1399,10 +1399,10 @@ export class TransformService {
     ) {
       const members = Array.isArray(contextData?.InsuredDetailsList)
         ? contextData.InsuredDetailsList.map((m: any) => ({
-            memberId: m.RelationshipWithProposerID,
-            relationship: m.RelationshipWithProposer,
-            premium: { basePremium: null, totalPremium: null },
-          }))
+          memberId: m.RelationshipWithProposerID,
+          relationship: m.RelationshipWithProposer,
+          premium: { basePremium: null, totalPremium: null },
+        }))
         : [];
 
       output.premiumOptions = [
@@ -1415,18 +1415,18 @@ export class TransformService {
             totalLoading: Number(contextData.Premium.TotalLoadingAmount ?? 0),
             tax: Array.isArray(contextData.Premium.LstTaxComponentDetails)
               ? contextData.Premium.LstTaxComponentDetails.reduce(
-                  (sum: number, t: any) => sum + Number(t?.Amount ?? 0),
-                  0,
-                )
+                (sum: number, t: any) => sum + Number(t?.Amount ?? 0),
+                0,
+              )
               : 0,
             totalPremium: Number(contextData.Premium.NetPremium ?? 0),
           },
           discounts: Array.isArray(contextData.LstDiscount)
             ? contextData.LstDiscount.map((d: any) => ({
-                discountName: d.CoverName,
-                rate: Number(d.Rate ?? 0),
-                amount: Number(d.Premium ?? 0),
-              }))
+              discountName: d.CoverName,
+              rate: Number(d.Rate ?? 0),
+              amount: Number(d.Premium ?? 0),
+            }))
             : [],
           members,
         },
@@ -1508,6 +1508,9 @@ export class TransformService {
   // ── Main Entry Point ──────────────────────────────────────────────────────
 
   async transformData(internalData: any, mappings: any) {
+
+    console.log(JSON.stringify(internalData, null, 2), "internalData");
+
     // ── Step 1: Load workflow instance ────────────────────────────────────
     const workflowInstance = (await this.repo.findActiveById(
       "workflowInstance",
@@ -1594,11 +1597,7 @@ export class TransformService {
 
       if (internalIsForeignShape) {
         contextData.insurerDiscountsRaw = internalVal; // GoDigit's {specialDiscountAmount, otherDiscounts}
-        contextData[field] = Array.isArray(dbVal)
-          ? dbVal
-          : Array.isArray(contextData[field])
-            ? contextData[field]
-            : [];
+        contextData[field] = Array.isArray(dbVal) ? dbVal : (Array.isArray(contextData[field]) ? contextData[field] : []);
         continue;
       }
 
@@ -1678,16 +1677,16 @@ export class TransformService {
       () =>
         isValidGSubProductId
           ? this.getFieldMapping(
-              mappings.iRegistryId,
-              mappings.apiCategoryId,
-              directionItem.id,
-              gSubProductId,
-            )
+            mappings.iRegistryId,
+            mappings.apiCategoryId,
+            directionItem.id,
+            gSubProductId,
+          )
           : this.getFieldMapping(
-              mappings.iRegistryId,
-              mappings.apiCategoryId,
-              directionItem.id,
-            ),
+            mappings.iRegistryId,
+            mappings.apiCategoryId,
+            directionItem.id,
+          ),
       "MAPPING",
       directionItem.id,
     );
@@ -1744,8 +1743,8 @@ export class TransformService {
 
     console.log(
       `[TRANSFORM] scalar=${scalarMappings.length}, ` +
-        `motorArray=${motorArrayMappings.length}, ` +
-        `healthArray=${healthArrayMappings.length}`,
+      `motorArray=${motorArrayMappings.length}, ` +
+      `healthArray=${healthArrayMappings.length}`,
     );
 
     // ── Step 13: Apply mappings ────────────────────────────────────────────
@@ -1760,7 +1759,9 @@ export class TransformService {
       scalarMappings,
       fieldDicts,
     );
-
+    if (contextData?.cover === 'SAOD') {
+      delete mappedOutput.PAAddon;
+    }
     if (motorArrayMappings.length > 0) {
       const motorArrayOutput = await processMotorArrayMappings(
         motorArrayMappings,
@@ -1848,16 +1849,53 @@ export class TransformService {
       if (!hasDiscountsMapping && !output.discounts) {
         output.discounts = Array.isArray(contextData?.resolvedDiscountMeta)
           ? contextData.resolvedDiscountMeta.filter(Boolean).map((d: any) => ({
-              id: d.id,
-              name: d.name,
-              premium: null,
-              isAvailable: d.isAvailable,
-            }))
+            id: d.id,
+            name: d.name,
+            premium: null,
+            isAvailable: d.isAvailable,
+          }))
+          : [];
+      }
+    }
+    // ── Step 16: GHI final injector (response direction only) ─────────────
+    if (mappings.dataDirection === "response") {
+      const ghiData = Array.isArray(internalData) ? internalData[0] : internalData;
+
+      if (ghiData?.applicationNumber) {
+        if (!output.quoteResponse) output.quoteResponse = {};
+        output.quoteResponse.quoteId = String(ghiData.applicationNumber);
+      }
+
+      if (ghiData?.productCode && output.quoteResponse) {
+        output.quoteResponse.productCode = ghiData.productCode;
+      }
+
+      if (ghiData?.members && Array.isArray(ghiData.members) && output.quoteResponse) {
+        output.quoteResponse.members = ghiData.members;
+      }
+
+      // Fallback only for insurers with NO "discounts" field mapping at all.
+      // Where a mapping exists (e.g. COMPUTED_FIELD/buildAddonsArray reading
+      // Data.Voluntary_Deductible_Prem etc.), its result — even an empty
+      // array — is authoritative and must never be overwritten here.
+      const hasDiscountsMapping = mappingResTyped.items.some(
+        (m) => ((m as any).externalFieldPath ?? "") === "discounts",
+      );
+
+      if (!hasDiscountsMapping && !output.discounts) {
+        output.discounts = Array.isArray(contextData?.resolvedDiscountMeta)
+          ? contextData.resolvedDiscountMeta.filter(Boolean).map((d: any) => ({
+            id: d.id,
+            name: d.name,
+            premium: null,
+            isAvailable: d.isAvailable,
+          }))
           : [];
       }
     }
     console.log(JSON.stringify(output, null, 2), "Final Output");
 
     return output;
+
   }
 }

@@ -218,7 +218,7 @@ export class StatusService {
       const workflowStatus = instance?.workflowStatus;
 
       // ── All defined steps (ordered) ──────────────────────────────────────
-      const steps = await this.repo.findAll<any>("workflowStep", {
+      let steps = await this.repo.findAll<any>("workflowStep", {
         where: {
           workflowDictionaryId: instance.workflowDictionaryId,
           isDeleted: false,
@@ -226,6 +226,9 @@ export class StatusService {
         select: { id: true, stepCode: true, stepName: true, stepOrder: true },
         orderBy: { stepOrder: "asc" },
       });
+
+      // Filter out internal steps that shouldn't be shown to the frontend
+      steps = steps.filter((s: any) => s.stepCode !== "VAAHAN_FETCH");
 
       // ── All step INSTANCES for this workflow run ──────────────────────────
       const stepInstances = await this.repo.findAll<any>(
@@ -435,7 +438,7 @@ export class StatusService {
         return ResponseFactory.notFound("Workflow instance not found");
       }
 
-      const steps = await this.repo.findAll<any>("workflowStep", {
+      let steps = await this.repo.findAll<any>("workflowStep", {
         where: {
           workflowDictionaryId: instance.workflowDictionaryId,
           isDeleted: false,
@@ -449,6 +452,9 @@ export class StatusService {
         },
         orderBy: { stepOrder: "asc" },
       });
+      
+      // Filter out internal steps that shouldn't be shown to the frontend
+      steps = steps.filter((s: any) => s.stepCode !== "VAAHAN_FETCH");
 
       // Get the step instance that is currently running
       let currentStepInstance = await this.repo.findFirst<any>(
