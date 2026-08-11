@@ -772,11 +772,17 @@ export class WorkflowOrchestratorService {
     // Resolve the incoming instanceKey reference (quoteId, proposalId, etc.)
     // to store on the workflow instance for traceability.
     // NOTE: this is NOT used for dedup — only entityId is.
-    const instanceKey =
+    let instanceKey =
       workFlowInPut?.instanceKey ||
       workFlowInPut?.quoteId ||
       workFlowInPut?.proposalId ||
       undefined;
+
+    // To prevent unique constraint violations on (workflowDictionaryId, instanceKey) 
+    // when creating a new workflow instance for the same proposal/quote, we append a timestamp.
+    if (instanceKey) {
+      instanceKey = `${instanceKey}_${Date.now()}`;
+    }
 
     return await this.prisma.workflowInstance.create({
       data: {
