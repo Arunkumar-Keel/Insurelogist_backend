@@ -1233,6 +1233,10 @@ export class HttpClientService {
           (typeof response.data === "string" && response.data.length > 30
             ? response.data
             : null);
+        console.log(`[REST Response] URL: ${url} Status: ${response.status}`);
+        console.log('[REST Response Body]:', response.data);
+
+        console.log('=======>>>>>>', response.data.results)
 
         const encryptedApiKey =
           response.headers?.["apikey"] ?? response.headers?.["apiKey"];
