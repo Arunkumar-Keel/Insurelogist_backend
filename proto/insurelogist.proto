@@ -664,6 +664,9 @@ message UpdatePaymentTransactionStatusRequest {
   optional string transactionId = 4;
   optional string metadata = 5;
   RequestMetadata meta = 6;
+  optional string orderId = 7;
+  optional double amount = 8;
+  optional string paymentDate = 9;
 }
 
 

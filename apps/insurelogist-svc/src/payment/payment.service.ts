@@ -79,7 +79,12 @@ export class PaymentService {
       if (id) {
         where.id = id;
       } else if (transactionId) {
-        where.transactionId = transactionId;
+        where.OR = [
+          { transactionId },
+          { instanceKey: transactionId },
+          { entityId: transactionId },
+          { orderId: transactionId }
+        ];
       }
 
       let transaction = await this.repo.findFirst<any>('paymentTransaction', where);
@@ -122,7 +127,10 @@ export class PaymentService {
         {
           paymentStatus: dto.paymentStatus,
           bankRefNo: dto.bankRefNo || existing.bankRefNo,
+          orderId: dto.orderId || existing.orderId,
           transactionId: dto.transactionId || existing.transactionId,
+          amount: dto.amount !== undefined && dto.amount !== null ? dto.amount : existing.amount,
+          paymentDate: dto.paymentDate ? new Date(dto.paymentDate) : existing.paymentDate,
           metadata: dto.metadata ? { ...existing.metadata, ...dto.metadata } : existing.metadata,
           updatedBy: meta?.createdBy
         }

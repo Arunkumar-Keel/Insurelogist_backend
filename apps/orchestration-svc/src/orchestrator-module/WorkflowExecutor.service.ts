@@ -741,12 +741,16 @@ export class WorkflowExecutorService {
         result.outputData,
         stepConfig,
       );
-      console.log('instanceKeyinstanceKeyinstanceKey', instanceKey);
+      console.log("instanceKeyinstanceKeyinstanceKey", instanceKey);
 
       if (instanceKey) {
-        this.attachInstanceKeyToOutput(result.outputData, instanceKey, stepConfig);
+        this.attachInstanceKeyToOutput(
+          result.outputData,
+          instanceKey,
+          stepConfig,
+        );
       }
-     
+
       const transformedRequest = result.metadata?.transformedRequest;
 
       const updated = await this.prisma.workflowStepInstance.update({
@@ -774,8 +778,6 @@ export class WorkflowExecutorService {
           updated.workflowStepId,
         );
       }
-
- 
 
       await this.workflowCompletionService
         .checkAndUpdateWorkflowCompletion(updated.workflowInstanceId)
@@ -819,37 +821,64 @@ export class WorkflowExecutorService {
         if (depType === "optional") continue;
 
         // Find the pending instance of this dependent step in this workflow
-        const dependentInstance =
+        let dependentInstance =
           await this.prisma.workflowStepInstance.findFirst({
             where: {
               workflowInstanceId,
               workflowStepId: dep.stepId,
-              stepStatus: "pending", // only cascade to pending steps
               isDeleted: false,
             },
             select: {
               id: true,
               workflowStepId: true,
+              stepStatus: true,
             },
           });
 
-        if (!dependentInstance) continue;
+        if (dependentInstance) {
+          // If it exists but is already completed/failed/skipped, don't touch it
+          if (dependentInstance.stepStatus !== "pending") continue;
 
-        this.logger.warn("Cascading failure to dependent step", {
-          workflowInstanceId,
-          failedStepId,
-          dependentStepId: dep.stepId,
-          dependencyType: depType,
-        });
+          this.logger.warn("Cascading failure to existing dependent step", {
+            workflowInstanceId,
+            failedStepId,
+            dependentStepId: dep.stepId,
+            dependencyType: depType,
+          });
 
-        await this.prisma.workflowStepInstance.update({
-          where: { id: dependentInstance.id },
-          data: {
-            stepStatus: "failed",
-            errorMessage: `Skipped - dependency step failed`,
-            completedAt: new Date(),
-          },
-        });
+          await this.prisma.workflowStepInstance.update({
+            where: { id: dependentInstance.id },
+            data: {
+              stepStatus: "failed",
+              errorMessage: `Skipped - dependency step failed`,
+              completedAt: new Date(),
+            },
+          });
+        } else {
+          // Create the step instance since it doesn't exist yet
+          this.logger.warn("Cascading failure to new dependent step", {
+            workflowInstanceId,
+            failedStepId,
+            dependentStepId: dep.stepId,
+            dependencyType: depType,
+          });
+
+          dependentInstance = await this.prisma.workflowStepInstance.create({
+            data: {
+              workflowInstanceId,
+              workflowStepId: dep.stepId,
+              stepStatus: "failed",
+              errorMessage: `Skipped - dependency step failed`,
+              startedAt: new Date(),
+              completedAt: new Date(),
+            },
+            select: {
+              id: true,
+              workflowStepId: true,
+              stepStatus: true,
+            },
+          });
+        }
 
         // Recurse: this step also may have its own dependents
         await this.cascadeFailureToDependentSteps(
@@ -944,7 +973,11 @@ export class WorkflowExecutorService {
     const configObj = typeof config === "string" ? JSON.parse(config) : config;
     const customPath = configObj?.instanceKeyPath;
 
-    if (customPath && typeof customPath === "string" && customPath.includes(".")) {
+    if (
+      customPath &&
+      typeof customPath === "string" &&
+      customPath.includes(".")
+    ) {
       const parts = customPath.split(".");
       parts.pop();
       let current = outputData;

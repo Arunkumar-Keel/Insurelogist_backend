@@ -1,8 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { CryptoTransformService } from '@app/shared';
-import { DynamicGrpcValidationService } from '@app/shared/grpc/validation/dynamic-grpc-validation.service';
-import { ResponseFactory } from '@app/shared';
-import { WorkflowOrchestratorService } from './orchestrator.service';
+import { Injectable, Logger } from "@nestjs/common";
+import { CryptoTransformService } from "@app/shared";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
+import { ResponseFactory } from "@app/shared";
+import { WorkflowOrchestratorService } from "./orchestrator.service";
 
 @Injectable()
 export class WebhookHandlerService {
@@ -12,7 +12,7 @@ export class WebhookHandlerService {
     private readonly cryptoTransform: CryptoTransformService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly orchestratorService: WorkflowOrchestratorService,
-  ) { }
+  ) {}
 
   /**
    * Handle Webhook Authentication - 100% Dynamic Version
@@ -20,90 +20,113 @@ export class WebhookHandlerService {
   async authenticateWebhook(insurerCode: string, payload: any): Promise<any> {
     this.logger.log(`Dynamic Auth Request for: ${insurerCode}`);
 
-    if (!payload.email && !payload.username && !payload.pwd && !payload.password) {
-      return { success: false, message: 'Missing credentials in payload' };
+    if (
+      !payload.email &&
+      !payload.username &&
+      !payload.pwd &&
+      !payload.password
+    ) {
+      return { success: false, message: "Missing credentials in payload" };
     }
 
     try {
       // 1. Find the Security Registry for this insurer by Code convention
       const authCode = `${insurerCode.toUpperCase()}_WEBHOOK_AUTH`;
       const registryResponse = await this.grpcValidator.verify(
-        'api_engine',
-        'ListApiRegistry',
+        "api_engine",
+        "ListApiRegistry",
         { searchTerm: authCode, isActive: true },
-        'security registry',
-        { returnData: true }
+        "security registry",
+        { returnData: true },
       );
-      console.log('authCodeauthCode', authCode);
-      
-    console.log('registryResponseregistryResponse', registryResponse);
+      console.log("authCodeauthCode", authCode);
 
-    
-      const registry = registryResponse?.items?.find((item: any) => item.code === authCode);
+      console.log("registryResponseregistryResponse", registryResponse);
+
+      const registry = registryResponse?.items?.find(
+        (item: any) => item.code === authCode,
+      );
       if (!registry) {
         this.logger.error(`No security registry found with code: ${authCode}`);
-        return { success: false, message: `Inbound auth not configured for ${insurerCode}` };
+        return {
+          success: false,
+          message: `Inbound auth not configured for ${insurerCode}`,
+        };
       }
 
       // 2. Fetch Auth Config for this registry
       const authConfigs = await this.grpcValidator.verify(
-        'api_engine',
-        'ListApiAuthenticationConfigs',
+        "api_engine",
+        "ListApiAuthenticationConfigs",
         { apiRegistryId: registry.id, isActive: true },
-        'auth configs',
-        { returnData: true }
+        "auth configs",
+        { returnData: true },
       );
 
       const config = authConfigs?.items?.[0];
       if (!config) {
-        return { success: false, message: 'Auth credentials not found in registry' };
+        return {
+          success: false,
+          message: "Auth credentials not found in registry",
+        };
       }
 
       // 3. Parse credentials and transformation rules
-      const staticCreds = JSON.parse(config.staticCredentials || '{}');
-      const encryptionConfig = JSON.parse(config.encryptionConfig || '{}');
+      const staticCreds = JSON.parse(config.staticCredentials || "{}");
+      const encryptionConfig = JSON.parse(config.encryptionConfig || "{}");
 
       // 4. Apply dynamic transformations to incoming payload
       const incomingEmail = payload.email || payload.username;
       const incomingPwd = payload.pwd || payload.password;
 
-      const transformedEmail = this.applyDynamicTransform(incomingEmail, encryptionConfig.usernameTransform);
-      const transformedPwd = this.applyDynamicTransform(incomingPwd, encryptionConfig.passwordTransform);
+      const transformedEmail = this.applyDynamicTransform(
+        incomingEmail,
+        encryptionConfig.usernameTransform,
+      );
+      const transformedPwd = this.applyDynamicTransform(
+        incomingPwd,
+        encryptionConfig.passwordTransform,
+      );
 
       // 5. Verify
       const expectedEmail = staticCreds.email || staticCreds.username;
       const expectedPwd = staticCreds.pwd || staticCreds.password;
 
-      if (transformedEmail === expectedEmail && transformedPwd === expectedPwd) {
+      if (
+        transformedEmail === expectedEmail &&
+        transformedPwd === expectedPwd
+      ) {
         this.logger.log(`Inbound auth successful for ${insurerCode}`);
 
-        const jwtSecret = process.env.WEBHOOK_JWT_SECRET || 'your-secret-key';
+        const jwtSecret = process.env.WEBHOOK_JWT_SECRET || "your-secret-key";
         const token = this.cryptoTransform.jwtSign(
           {
             insurerCode,
-            type: 'webhook_session',
-            registryId: registry.id
+            type: "webhook_session",
+            registryId: registry.id,
           },
-          { secret: jwtSecret, expiresIn: '1h' } as any
+          { secret: jwtSecret, expiresIn: "1h" } as any,
         );
 
         return {
           success: true,
-          message: 'Authentication successful',
+          message: "Authentication successful",
           data: JSON.stringify({
             access_token: token,
-            token_type: 'Bearer',
-            expires_in: 3600
-          })
+            token_type: "Bearer",
+            expires_in: 3600,
+          }),
         };
       }
 
       this.logger.warn(`Auth failed for ${insurerCode}: Credential mismatch`);
-      return { success: false, message: 'Invalid credentials' };
-
+      return { success: false, message: "Invalid credentials" };
     } catch (error) {
       this.logger.error(`Auth Error: ${error.message}`);
-      return { success: false, message: `Authentication process failed: ${error.message}` };
+      return {
+        success: false,
+        message: `Authentication process failed: ${error.message}`,
+      };
     }
   }
 
@@ -111,15 +134,16 @@ export class WebhookHandlerService {
    * Applies transformation rules stored in the DB (e.g. "BASE64_ROT47_BASE64")
    */
   private applyDynamicTransform(value: string, transformRule: string): string {
-    if (!value || !transformRule || transformRule === 'NONE') return value;
+    if (!value || !transformRule || transformRule === "NONE") return value;
 
     let result = value;
-    const steps = transformRule.split('_');
+    const steps = transformRule.split("_");
 
     for (const step of steps) {
       try {
-        if (step === 'BASE64') result = this.cryptoTransform.base64Decode(result);
-        if (step === 'ROT47') result = this.cryptoTransform.rot47(result);
+        if (step === "BASE64")
+          result = this.cryptoTransform.base64Decode(result);
+        if (step === "ROT47") result = this.cryptoTransform.rot47(result);
       } catch (err) {
         this.logger.error(`Transform failed at step ${step}: ${err.message}`);
         return value;
@@ -131,31 +155,42 @@ export class WebhookHandlerService {
   /**
    * Handle Webhook Callback
    */
-  async handleWebhookCallback(insurerCode: string, payload: any, eventType?: string): Promise<any> {
+  async handleWebhookCallback(
+    insurerCode: string,
+    payload: any,
+    eventType?: string,
+  ): Promise<any> {
     const normalizedInsurer = insurerCode.toUpperCase();
-    const normalizedEvent = eventType ? eventType.toUpperCase() : 'GENERIC';
+    const normalizedEvent = eventType ? eventType.toUpperCase() : "GENERIC";
 
-    this.logger.log(`Handling webhook callback for: ${normalizedInsurer} [${normalizedEvent}]`);
+    this.logger.log(
+      `Handling webhook callback for: ${normalizedInsurer} [${normalizedEvent}]`,
+    );
 
     try {
       // 1. Resolve dynamic workflow code based on event type
       const workflowCode = `${normalizedEvent}_CALLBACK_WF`;
 
       // 2. Map Entity Type based on Event Type convention
-      let entityTypeId = 'order'; // fallback
-      if (normalizedEvent === 'KYC') entityTypeId = 'proposal';
-      if (normalizedEvent === 'DOCUMENT') entityTypeId = 'customer';
-      if (normalizedEvent.includes('PAYMENT')) entityTypeId = 'order';
+      let entityTypeId = "order"; // fallback
+      if (normalizedEvent === "KYC") entityTypeId = "proposal";
+      if (normalizedEvent === "DOCUMENT") entityTypeId = "customer";
+      if (normalizedEvent.includes("PAYMENT")) entityTypeId = "order";
 
-      const orderId = payload.orderId || payload.referenceId || payload.transactionId || 'UNKNOWN_ORDER';
+      const orderId =
+        payload.refNo ||
+        payload.transactionId ||
+        payload.orderId ||
+        payload.referenceId ||
+        "UNKNOWN_ORDER";
 
       // 3. Resolve actual Insurer UUID from company code
       const insurerList = await this.grpcValidator.verify(
-        'masters',
-        'ListInsurers',
+        "masters",
+        "ListInsurers",
         { limit: 100, page: 1 },
-        'insurer search',
-        { returnData: true }
+        "insurer search",
+        { returnData: true },
       );
       this.logger.debug(`Found ${insurerList?.items?.length} insurers in total.`);
       // The generic webhook controller already normalizes 'CHOLA' → 'CM' before calling here.
@@ -178,28 +213,28 @@ export class WebhookHandlerService {
           eventType: normalizedEvent,
           webhookPayload: payload,
           triggeredAt: new Date().toISOString(),
-          orderId: orderId,
-          transactionId: orderId
-        }
+          orderId: payload.orderId || orderId,
+          transactionId: payload.refNo || orderId,
+        },
       });
       this.logger.log(`Webhook callback workflow response: ${JSON.stringify(response)}`);
 
 
       return {
         success: true,
-        message: 'Webhook callback processed',
+        message: "Webhook callback processed",
         data: JSON.stringify({
           responseCode: "200",
           status: "SUCCESS",
-          workflowInstanceId: response?.workflowInstanceId || null
-        })
+          workflowInstanceId: response?.workflowInstanceId || null,
+        }),
       };
     } catch (error) {
       this.logger.error(`Webhook callback handling failed: ${error.message}`);
       return {
         success: false,
-        message: 'Failed to process webhook callback',
-        error: { code: 'CALLBACK_ERROR', message: error.message }
+        message: "Failed to process webhook callback",
+        error: { code: "CALLBACK_ERROR", message: error.message },
       };
     }
   }
