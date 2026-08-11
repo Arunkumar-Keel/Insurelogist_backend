@@ -46,26 +46,6 @@ export class CreateInsurerDto {
     return value;
   })
   isActive?: boolean;
-
-  @ApiPropertyOptional({ example: true, description: 'Whether the insurer supports motor insurance' })
-  @IsOptional()
-  @IsBoolean()
-  @Transform(({ value }) => {
-    if (value === 'true' || value === true) return true;
-    if (value === 'false' || value === false) return false;
-    return value;
-  })
-  isMotor?: boolean;
-
-  @ApiPropertyOptional({ example: true, description: 'Whether the insurer supports health insurance' })
-  @IsOptional()
-  @IsBoolean()
-  @Transform(({ value }) => {
-    if (value === 'true' || value === true) return true;
-    if (value === 'false' || value === false) return false;
-    return value;
-  })
-  isHealth?: boolean;
 }
 
 export class UpdateInsurerDto {
@@ -113,39 +93,13 @@ export class UpdateInsurerDto {
     return value;
   })
   isActive?: boolean;
-
-  @ApiPropertyOptional({ example: true, description: 'Whether the insurer supports motor insurance' })
-  @IsOptional()
-  @IsBoolean()
-  @Transform(({ value }) => {
-    if (value === 'true' || value === true) return true;
-    if (value === 'false' || value === false) return false;
-    return value;
-  })
-  isMotor?: boolean;
-
-  @ApiPropertyOptional({ example: true, description: 'Whether the insurer supports health insurance' })
-  @IsOptional()
-  @IsBoolean()
-  @Transform(({ value }) => {
-    if (value === 'true' || value === true) return true;
-    if (value === 'false' || value === false) return false;
-    return value;
-  })
-  isHealth?: boolean;
 }
 
 export class InsurerMasterList extends PaginationDto {
-  @ApiPropertyOptional({ example: true, description: 'isMotor filter', default: undefined })
-  @IsOptional()
-  @IsBoolean({ message: 'isMotor must be a boolean value' })
-  @Transform(({ value }) => value === 'true' || value === true)
-  isMotor?: boolean;
-
-  @ApiPropertyOptional({ example: true, description: 'isHealth filter', default: undefined })
-  @IsOptional()
-  @IsBoolean({ message: 'isHealth must be a boolean value' })
-  @Transform(({ value }) => value === 'true' || value === true)
-  isHealth?: boolean;
+  // @ApiPropertyOptional({ example: true, description: 'is iplIntegrated? filter',   default: undefined })
+  // @IsOptional()
+  // @IsBoolean({ message: 'dropdown must be a boolean value' })
+  // @Transform(({ value }) => value === 'true' || value === true)
+  // iplIntegrated?: boolean;
 }
 

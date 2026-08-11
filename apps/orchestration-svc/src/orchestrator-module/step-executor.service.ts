@@ -238,7 +238,7 @@ export class StepExecutorService {
         workflowInstanceId,
       });
 
-      let retries = 30;
+      let retries = 10;
 
       while (retries > 0) {
         const allSteps = await this.prisma.workflowStepInstance.findMany({

@@ -187,15 +187,7 @@ export class WorkflowOrchestratorService {
             this.logger.warn("Dynamic entity type code not found in database", {
               typeCode: entityTypeCode,
             });
-            // CRITICAL FIX: If we didn't find the UUID, we must clear the string (e.g. "order")
-            // so Prisma doesn't try to insert a raw string into a UUID foreign key column.
-            request.entityTypeId = undefined;
           }
-        } else {
-           // If we couldn't even resolve a code, we must also clear it if it's a generic string
-           if (request.entityTypeId && ["order", "proposal", "customer", "quote", "policy"].includes(request.entityTypeId)) {
-              request.entityTypeId = undefined;
-           }
         }
       }
       // console.log('insurerRegistryIdinsurerRegistryId', request.insurerRegistryId);
@@ -753,36 +745,27 @@ export class WorkflowOrchestratorService {
     // Only use entityId for workflow-level dedup. instanceKey (quoteId, proposalId, etc.)
     // is a STEP-level concept — it identifies step instances, not workflow instances.
     if (entityId) {
-      const existing = await this.prisma.workflowInstance.findFirst({
+      const existingRunning = await this.prisma.workflowInstance.findFirst({
         where: {
           workflowDictionaryId,
           entityId,
           isDeleted: false,
+          workflowStatus: {
+            in: ["running", "paused", "processing"],
+          },
         },
       });
 
-      if (existing) {
+      if (existingRunning) {
         this.logger.warn(
-          "Duplicate or existing workflow instance detected, reusing existing",
+          "Duplicate running workflow instance detected, reusing existing",
           {
-            existingId: existing.id,
+            existingId: existingRunning.id,
             entityId,
           },
         );
 
-        // If reusing a failed, cancelled, or completed workflow, reset it and refresh contextData
-        if (["failed", "cancelled", "completed"].includes(existing.workflowStatus)) {
-          return await this.prisma.workflowInstance.update({
-            where: { id: existing.id },
-            data: {
-              workflowStatus: "running",
-              contextData: { ...workFlowInPut, metadata },
-              startedAt: new Date(),
-            },
-          });
-        }
-
-        return existing;
+        return existingRunning;
       }
     }
 

@@ -389,8 +389,6 @@ model GeneralInsurer {
   companyType String?   @map("company_type")
   logo        String?
   websiteUrl  String?   @map("website_url")
-  isMotor     Boolean   @default(false) @map("is_motor")
-  isHealth    Boolean   @default(false) @map("is_health")
   sortOrder   Int       @default(0) @map("sort_order")
   isActive    Boolean   @default(true) @map("is_active")
   isDeleted   Boolean   @default(false) @map("is_deleted")

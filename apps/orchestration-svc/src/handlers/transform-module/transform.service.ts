@@ -948,22 +948,14 @@ export class TransformService {
     if (rtoId) contextData.rtoId = rtoId;
     if (variantId) contextData.variantId = variantId;
 
-    const getKvs = async (baseKvsId: string) => {
-      try {
-        return await this.grpc.verify(
-          "motor_insurer",
-          "GetInsurerKeyValueByPolicy",
-          { baseKvsId, gInsurerId },
-          "kvs",
-          { returnData: true },
-        );
-      } catch (err) {
-        console.warn(
-          `[enrichMotorContext] Missing kvs for baseKvsId ${baseKvsId} and insurer ${gInsurerId}. Passing null.`,
-        );
-        return null;
-      }
-    };
+    const getKvs = (baseKvsId: string) =>
+      this.grpc.verify(
+        "motor_insurer",
+        "GetInsurerKeyValueByPolicy",
+        { baseKvsId, gInsurerId },
+        "kvs",
+        { returnData: true },
+      );
 
     const getGeneralAddon = (gAddonId: string) =>
       this.grpc
@@ -1193,26 +1185,13 @@ export class TransformService {
       contextData.subProductId ? getKvs(contextData.subProductId) : null,
     ]);
 
-   contextData.businessKeyName = businessRes?.keyName ?? null;
-console.log(contextData.businessKeyName, "BusinessKeyName");
-
-contextData.businesscode = businessRes?.code ?? null;
-console.log(contextData.businesscode, "BusinessCode");
-
-contextData.cover = (policyTypeRes as any)?.code ?? null;
-console.log(contextData.cover, "Cover");
-
-contextData.vehicleTypeCode = subProductRes?.code ?? null;
-console.log(contextData.vehicleTypeCode, "VehicleTypeCode");
-
-contextData.policyTypeKeyName = (policyTypeRes as any)?.keyName ?? null;
-console.log(contextData.policyTypeKeyName, "PolicyTypeKeyName");
-
-contextData.subProductKeyName = (subProductRes as any)?.keyName ?? null;
-console.log(contextData.subProductKeyName, "SubProductKeyName");
-
-contextData.subProductCode = (subProductRes as any)?.code ?? null;
-console.log(contextData.subProductCode, "SubProductCode");
+    contextData.businessKeyName = businessRes?.keyName ?? null;
+    contextData.businesscode = businessRes?.code ?? null;
+    contextData.cover = (policyTypeRes as any)?.code ?? null;
+    contextData.vehicleTypeCode = subProductRes?.code ?? null;
+    contextData.policyTypeKeyName = (policyTypeRes as any)?.keyName ?? null;
+    contextData.subProductKeyName = (subProductRes as any)?.keyName ?? null;
+    contextData.subProductCode = (subProductRes as any)?.code ?? null;
 
     if (gInsurerId) {
       const motorInsurerRes = await this.grpc.verify(

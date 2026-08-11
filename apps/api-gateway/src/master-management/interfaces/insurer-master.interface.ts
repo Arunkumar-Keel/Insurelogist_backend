@@ -8,8 +8,6 @@ export interface insurerMaster {
   sortOrder?: number;
   active?: boolean;
   isActive?: boolean;
-  isMotor?: boolean;
-  isHealth?: boolean;
-  createdAt?: string;
+    createdAt?: string;
   updatedAt?: string;
 }

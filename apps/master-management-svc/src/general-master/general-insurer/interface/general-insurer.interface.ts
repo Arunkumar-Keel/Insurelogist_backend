@@ -5,8 +5,6 @@ export interface GeneralInsurer {
   companyType?: string;
   logo? : string;
   websiteUrl?: string;
-  isHealth?: boolean;
-  isMotor?: boolean;
   sortOrder?: number;
   isActive: boolean;
   isDeleted: boolean;

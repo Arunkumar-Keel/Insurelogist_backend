@@ -23,7 +23,6 @@ export class InsurerMakeController {
   @GrpcMethod('MotorInsuranceService', 'GetInsurerMakeByInsurerAndMakeId')
   async getByInsurerAndMakeId(payload: { gInsurerId: string ,makeId: string}) {
     const { gInsurerId, makeId } = payload;
-    console.log
     const insurerMake = await this.insurerMakeService.getByInsurerAndMakeId(gInsurerId,makeId);
     return insurerMake ;
   }

@@ -5,8 +5,6 @@ export class CreateInsurerDto {
   companyType: string;
   logo?: string;
   websiteUrl?: string;
-  isHealth?: boolean;
-  isMotor?: boolean;
   sortOrder?: number;
   isActive?: boolean;
   deleted?: boolean;
@@ -20,8 +18,6 @@ export class UpdateInsurerDto {
   companyType?: string;
   logo?: string;
   websiteUrl?: string;
-  isHealth?: boolean;
-  isMotor?: boolean;
   sortOrder?: number;
   isActive?: boolean;
   deleted?: boolean;

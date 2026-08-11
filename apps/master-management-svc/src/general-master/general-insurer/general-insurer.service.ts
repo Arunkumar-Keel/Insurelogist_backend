@@ -23,8 +23,6 @@ export class GeneralInsurerService {
       companyCode: item?.companyCode,
       companyType: item?.companyType,
       websiteUrl: item?.websiteUrl,
-      isMotor: item?.isMotor,
-      isHealth: item?.isHealth,
       sortOrder: item?.sortOrder,
       isActive: item?.isActive,
       createdBy: item?.createdBy,
@@ -67,8 +65,6 @@ export class GeneralInsurerService {
         companyType: dto.companyType,
         logo: dto.logo,
         websiteUrl: dto.websiteUrl,
-        isHealth: dto.isHealth,
-        isMotor: dto.isMotor,
         sortOrder: dto.sortOrder ?? 0,
         isActive: dto.isActive ?? true,
         isDeleted: dto.deleted ?? false,
@@ -211,8 +207,6 @@ export class GeneralInsurerService {
           companyType: dto.companyType ?? existing.companyType,
           logo: dto.logo ?? existing.logo,
           websiteUrl: dto.websiteUrl ?? existing.websiteUrl,
-          isHealth: dto.isHealth ?? existing.isHealth,
-          isMotor: dto.isMotor ?? existing.isMotor,
           sortOrder: dto.sortOrder ?? existing.sortOrder,
           isActive: dto.isActive ?? existing.isActive,
           isDeleted: dto.deleted ?? existing.isDeleted,
@@ -276,8 +270,6 @@ export class GeneralInsurerService {
     limit: number;
     searchTerm?: string;
     sortBy?: string;
-    isHealth?: boolean;
-    isMotor?: boolean;
     sortOrder?: 'asc' | 'desc';
     isActive?: boolean;
     isDeleted: boolean;
@@ -291,8 +283,6 @@ export class GeneralInsurerService {
         searchTerm,
         sortBy = 'createdAt',
         sortOrder = 'desc',
-        isHealth,
-        isMotor,
         isActive,
         isDeleted = false,
         dropdown = false,
@@ -301,8 +291,6 @@ export class GeneralInsurerService {
       const enforcedFilters = {
         isDeleted,
         ...(isActive !== undefined && { isActive }),
-        ...(isHealth !== undefined && { isHealth: isHealth === true || isHealth === 'true' as any }),
-        ...(isMotor !== undefined && { isMotor: isMotor === true || isMotor === 'true' as any }),
       };
 
       const { where, orderBy, take, skip, select } = buildQueryOptions({
