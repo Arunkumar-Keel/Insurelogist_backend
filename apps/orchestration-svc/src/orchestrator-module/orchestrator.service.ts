@@ -215,7 +215,75 @@ export class WorkflowOrchestratorService {
         workflowInstanceId: workflowInstance.id,
       });
 
-      // Step 3: Execute workflow
+      // Check if workflow has any parallel steps for this insurer config
+      const filteredStepsForCheck = (workflowDefinition.steps || []).filter(
+        (step: any) => {
+          if (!step.iRegistryId) return true;
+          return step.iRegistryId === request.insurerRegistryId;
+        },
+      );
+      const hasParallelSteps = filteredStepsForCheck.some((step: any) => step.isParallel);
+
+      if (hasParallelSteps) {
+        // Step 3: Run execution in background
+        await this.updateWorkflowInstance(
+          workflowInstance.id,
+          "processing",
+          { error: null },
+        );
+
+        this.logger.log("Executing workflow in background (contains parallel steps)", {
+          workflowInstanceId: workflowInstance.id,
+        });
+
+        this.workflowExecutor.executeWorkflow(
+          workflowInstance,
+          workflowDefinition,
+          workflowInstance.contextData,
+        ).then(async (executionResult: any) => {
+          if (executionResult?.metadata?.mode !== "async") {
+            const isPaused = executionResult?.metadata?.paused;
+            await this.updateWorkflowInstance(
+              workflowInstance.id,
+              isPaused ? "paused" : (executionResult.success ? "completed" : "failed"),
+              executionResult
+            );
+          }
+        }).catch(err => {
+          this.logger.error(
+            `Background workflow execution failed for instance ${workflowInstance.id}: ${err.message}`,
+            err.stack,
+          );
+        });
+
+        const nextWorkflowCode = await this.resolveNextWorkflowCode(
+          request.workflowCode,
+          request.workFlowInPut,
+          request.insurerId,
+        );
+
+        return ResponseFactory.success(
+          {
+            workflowInstanceId: workflowInstance.id,
+            entityId: workflowInstance.entityId,
+            entityTypeId: workflowInstance.entityTypeId,
+            instanceKey: workflowInstance.instanceKey,
+            nextWorkflowCode,
+            status: "processing",
+            mode: "async",
+            message: "Workflow running in background",
+            queuedSteps: filteredStepsForCheck.length,
+            totalSteps: filteredStepsForCheck.length,
+            stepCodes: filteredStepsForCheck.map((s: any) => s.stepCode),
+            pollUrl: `/orchestration/workflows/${workflowInstance.id}/completion`,
+            outputData: {},
+          },
+          "Workflow execution initiated - poll for completion status",
+          201,
+        );
+      }
+
+      // Step 3: Execute workflow synchronously
       const executionResult: any = await this.workflowExecutor.executeWorkflow(
         workflowInstance,
         workflowDefinition,
