@@ -187,6 +187,14 @@ export class WorkflowOrchestratorService {
             this.logger.warn("Dynamic entity type code not found in database", {
               typeCode: entityTypeCode,
             });
+            // CRITICAL FIX: If we didn't find the UUID, we must clear the string (e.g. "order")
+            // so Prisma doesn't try to insert a raw string into a UUID foreign key column.
+            request.entityTypeId = undefined;
+          }
+        } else {
+          // If we couldn't even resolve a code, we must also clear it if it's a generic string
+          if (request.entityTypeId && ["order", "proposal", "customer", "quote", "policy"].includes(request.entityTypeId)) {
+            request.entityTypeId = undefined;
           }
         }
       }
@@ -207,7 +215,75 @@ export class WorkflowOrchestratorService {
         workflowInstanceId: workflowInstance.id,
       });
 
-      // Step 3: Execute workflow
+      // Check if workflow has any parallel steps for this insurer config
+      const filteredStepsForCheck = (workflowDefinition.steps || []).filter(
+        (step: any) => {
+          if (!step.iRegistryId) return true;
+          return step.iRegistryId === request.insurerRegistryId;
+        },
+      );
+      const hasParallelSteps = filteredStepsForCheck.some((step: any) => step.isParallel);
+
+      if (hasParallelSteps) {
+        // Step 3: Run execution in background
+        await this.updateWorkflowInstance(
+          workflowInstance.id,
+          "processing",
+          { error: null },
+        );
+
+        this.logger.log("Executing workflow in background (contains parallel steps)", {
+          workflowInstanceId: workflowInstance.id,
+        });
+
+        this.workflowExecutor.executeWorkflow(
+          workflowInstance,
+          workflowDefinition,
+          workflowInstance.contextData,
+        ).then(async (executionResult: any) => {
+          if (executionResult?.metadata?.mode !== "async") {
+            const isPaused = executionResult?.metadata?.paused;
+            await this.updateWorkflowInstance(
+              workflowInstance.id,
+              isPaused ? "paused" : (executionResult.success ? "completed" : "failed"),
+              executionResult
+            );
+          }
+        }).catch(err => {
+          this.logger.error(
+            `Background workflow execution failed for instance ${workflowInstance.id}: ${err.message}`,
+            err.stack,
+          );
+        });
+
+        const nextWorkflowCode = await this.resolveNextWorkflowCode(
+          request.workflowCode,
+          request.workFlowInPut,
+          request.insurerId,
+        );
+
+        return ResponseFactory.success(
+          {
+            workflowInstanceId: workflowInstance.id,
+            entityId: workflowInstance.entityId,
+            entityTypeId: workflowInstance.entityTypeId,
+            instanceKey: workflowInstance.instanceKey,
+            nextWorkflowCode,
+            status: "processing",
+            mode: "async",
+            message: "Workflow running in background",
+            queuedSteps: filteredStepsForCheck.length,
+            totalSteps: filteredStepsForCheck.length,
+            stepCodes: filteredStepsForCheck.map((s: any) => s.stepCode),
+            pollUrl: `/orchestration/workflows/${workflowInstance.id}/completion`,
+            outputData: {},
+          },
+          "Workflow execution initiated - poll for completion status",
+          201,
+        );
+      }
+
+      // Step 3: Execute workflow synchronously
       const executionResult: any = await this.workflowExecutor.executeWorkflow(
         workflowInstance,
         workflowDefinition,
@@ -741,37 +817,8 @@ export class WorkflowOrchestratorService {
     entityTypeIdId?: string,
     entityId?: string,
   ): Promise<any> {
-    // Guard: check for existing running instance to avoid duplicate running instances.
-    // Only use entityId for workflow-level dedup. instanceKey (quoteId, proposalId, etc.)
-    // is a STEP-level concept — it identifies step instances, not workflow instances.
-    if (entityId) {
-      const existingRunning = await this.prisma.workflowInstance.findFirst({
-        where: {
-          workflowDictionaryId,
-          entityId,
-          isDeleted: false,
-          workflowStatus: {
-            in: ["running", "paused", "processing"],
-          },
-        },
-      });
-
-      if (existingRunning) {
-        this.logger.warn(
-          "Duplicate running workflow instance detected, reusing existing",
-          {
-            existingId: existingRunning.id,
-            entityId,
-          },
-        );
-
-        return existingRunning;
-      }
-    }
-
     // Resolve the incoming instanceKey reference (quoteId, proposalId, etc.)
     // to store on the workflow instance for traceability.
-    // NOTE: this is NOT used for dedup — only entityId is.
     const instanceKey =
       workFlowInPut?.instanceKey ||
       workFlowInPut?.quoteId ||

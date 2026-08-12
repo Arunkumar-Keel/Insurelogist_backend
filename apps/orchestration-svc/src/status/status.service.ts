@@ -961,6 +961,72 @@ export class StatusService {
         "Resuming workflow - skipping completed steps and continuing from first pending step",
       );
 
+      const hasParallelSteps = allStepsToExecute.some((step: any) => step.isParallel);
+
+      if (hasParallelSteps) {
+        await this.repo.update(
+          "workflowInstance",
+          { id: dto.id },
+          {
+            workflowStatus: "processing",
+          },
+        );
+
+        this.workflowExecutor.executeWorkflow(
+          instance,
+          { ...workflowDefinition, steps: allStepsToExecute },
+          mergedContext,
+        ).then(async (executionResult: any) => {
+          if (executionResult?.metadata?.mode !== "async") {
+            const isPaused = executionResult?.metadata?.paused;
+            await this.repo.update(
+              "workflowInstance",
+              { id: dto.id },
+              {
+                workflowStatus: isPaused
+                  ? "paused"
+                  : executionResult.success
+                    ? "completed"
+                    : "failed",
+              },
+            );
+          }
+        }).catch(err => {
+          this.logger.error(
+            {
+              workflowInstanceId: dto.id,
+              error: err.message,
+              stack: err.stack,
+            },
+            "Background workflow resume execution failed"
+          );
+        });
+
+        const stepCodes = allStepsToExecute.map((s: any) => s.stepCode);
+
+        return {
+          workflowInstanceId: dto.id,
+          workflowCode: instance.workflowDictionaryId,
+          workflowStatus: "processing",
+          mode: "async",
+          message: "Workflow resumed - executing in background",
+          currentStepCode: firstStep?.step?.stepCode ?? null,
+          currentStepName: firstStep?.step?.stepName ?? null,
+          currentStepOrder: firstStep?.step?.stepOrder ?? null,
+          currentStepStatus: "pending",
+          totalSteps,
+          queuedSteps: allStepsToExecute.length,
+          stepCodes,
+          pollUrl: `/orchestration/workflows/${dto.id}/completion`,
+          outputData: {},
+          idv: remainingContext?.IDV ?? null,
+          nextAction: {
+            type: "poll",
+            message: `Poll /orchestration/workflows/${dto.id}/completion for completion.`,
+          },
+        };
+      }
+
       const executionResult: any = await this.workflowExecutor.executeWorkflow(
         instance,
         { ...workflowDefinition, steps: allStepsToExecute },
@@ -1732,7 +1798,9 @@ export class StatusService {
    * Returns true if invalid (still in progress), false if valid
    */
   private validateWorkflowStatus(status: any): boolean {
-    return status === "running" || status === "paused";
+    // Return false to allow fetching partial results when the workflow is still executing
+    // in the background (status running, processing, or paused).
+    return false;
   }
 
   /**

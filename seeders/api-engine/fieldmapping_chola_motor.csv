@@ -869,10 +869,10 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d411,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
   ""conditions"": [
     {
       ""then"": {
-        ""unit"": ""days"",
+        ""unit"": ""years"",
         ""amount"": 1,
         ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
+        ""operation"": ""subtract"",
         ""sourcePath"": ""tpExpiryDate"",
         ""sourceType"": ""DATE_ARITHMETIC""
       },
@@ -892,10 +892,10 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d411,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
     },
     {
       ""then"": {
-        ""unit"": ""days"",
+        ""unit"": ""years"",
         ""amount"": 1,
         ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
+        ""operation"": ""subtract"",
         ""sourcePath"": ""tpExpiryDate"",
         ""sourceType"": ""DATE_ARITHMETIC""
       },
@@ -915,10 +915,10 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d411,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
     },
     {
       ""then"": {
-        ""unit"": ""days"",
+        ""unit"": ""years"",
         ""amount"": 1,
         ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
+        ""operation"": ""subtract"",
         ""sourcePath"": ""tpExpiryDate"",
         ""sourceType"": ""DATE_ARITHMETIC""
       },
@@ -994,7 +994,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d413,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
         ""unit"": ""years"",
         ""amount"": 1,
         ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
+        ""operation"": ""subtract"",
         ""sourcePath"": ""odExpiryDate"",
         ""sourceType"": ""DATE_ARITHMETIC""
       },
@@ -1017,7 +1017,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d413,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
         ""unit"": ""years"",
         ""amount"": 1,
         ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
+        ""operation"": ""subtract"",
         ""sourcePath"": ""odExpiryDate"",
         ""sourceType"": ""DATE_ARITHMETIC""
       },
@@ -2327,10 +2327,10 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d572,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
   ""conditions"": [
     {
       ""then"": {
-        ""unit"": ""days"",
+        ""unit"": ""years"",
         ""amount"": 1,
         ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
+        ""operation"": ""subtract"",
         ""sourcePath"": ""tpExpiryDate"",
         ""sourceType"": ""DATE_ARITHMETIC""
       },
@@ -2350,10 +2350,10 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d572,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
     },
     {
       ""then"": {
-        ""unit"": ""days"",
+        ""unit"": ""years"",
         ""amount"": 1,
         ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
+        ""operation"": ""subtract"",
         ""sourcePath"": ""tpExpiryDate"",
         ""sourceType"": ""DATE_ARITHMETIC""
       },
@@ -2373,10 +2373,10 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d572,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
     },
     {
       ""then"": {
-        ""unit"": ""days"",
+        ""unit"": ""years"",
         ""amount"": 1,
         ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
+        ""operation"": ""subtract"",
         ""sourcePath"": ""tpExpiryDate"",
         ""sourceType"": ""DATE_ARITHMETIC""
       },
@@ -2445,26 +2445,63 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d573,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
   ""transformFn"": { ""type"": ""excel_date"" }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d574,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,od_rsd,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""default"": """",
   ""conditions"": [
-       {
-      ""when"": ""AND"",
-      ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Standalone Own Damage"" }
-      ],
+    {
       ""then"": {
-        ""sourceType"": ""DATE_ARITHMETIC"",
-        ""unit"": ""days"",
+        ""unit"": ""years"",
         ""amount"": 1,
         ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
-        ""sourcePath"": ""odExpiryDate""
-      }
+        ""operation"": ""subtract"",
+        ""sourcePath"": ""odExpiryDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      },
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Standalone Own Damage""
+        }
+      ]
+    },
+    {
+      ""then"": {
+        ""unit"": ""years"",
+        ""amount"": 1,
+        ""format"": ""DD/MM/YYYY"",
+        ""operation"": ""subtract"",
+        ""sourcePath"": ""odExpiryDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      },
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Comprehensive""
+        }
+      ]
+    },
+    {
+      ""then"": """",
+      ""when"": ""DEFAULT""
     }
   ],
-  ""transformFn"": { ""type"": ""excel_date"" }
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""transformFn"": {
+    ""type"": ""excel_date""
+  }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d575,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,od_red,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
@@ -3847,7 +3884,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1076,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d2
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d1077,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,riskDetails.previousInsurerName,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
  ""sourceType"":""USER_INPUT""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-dc4a22e5-bef0-4bcf-ba0a-95128c1546d1078,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,riskDetails.previousPolicyNumber,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+dc4a22e5-bef0-4bcf-ba0a-95128c1546d1078,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,riskDetails.previousPolicNumber,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
  ""sourceType"":""USER_INPUT""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d1202,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,premium.basicTPPremium,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
@@ -5033,10 +5070,10 @@ b1d3349b-34bf-492b-b77b-1b36f5141b91,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,18bce
   ""conditions"": [
     {
       ""then"": {
-        ""unit"": ""days"",
+        ""unit"": ""years"",
         ""amount"": 1,
         ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
+        ""operation"": ""subtract"",
         ""sourcePath"": ""tpExpiryDate"",
         ""sourceType"": ""DATE_ARITHMETIC""
       },
@@ -5056,10 +5093,10 @@ b1d3349b-34bf-492b-b77b-1b36f5141b91,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,18bce
     },
     {
       ""then"": {
-        ""unit"": ""days"",
+        ""unit"": ""years"",
         ""amount"": 1,
         ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
+        ""operation"": ""subtract"",
         ""sourcePath"": ""tpExpiryDate"",
         ""sourceType"": ""DATE_ARITHMETIC""
       },
@@ -5079,10 +5116,10 @@ b1d3349b-34bf-492b-b77b-1b36f5141b91,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,18bce
     },
     {
       ""then"": {
-        ""unit"": ""days"",
+        ""unit"": ""years"",
         ""amount"": 1,
         ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
+        ""operation"": ""subtract"",
         ""sourcePath"": ""tpExpiryDate"",
         ""sourceType"": ""DATE_ARITHMETIC""
       },
@@ -5158,7 +5195,7 @@ b1d3349b-34bf-492b-b77b-1b36f5141b91,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,18bce
         ""unit"": ""years"",
         ""amount"": 1,
         ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
+        ""operation"": ""subtract"",
         ""sourcePath"": ""odExpiryDate"",
         ""sourceType"": ""DATE_ARITHMETIC""
       },
@@ -5181,7 +5218,7 @@ b1d3349b-34bf-492b-b77b-1b36f5141b91,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,18bce
         ""unit"": ""years"",
         ""amount"": 1,
         ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
+        ""operation"": ""subtract"",
         ""sourcePath"": ""odExpiryDate"",
         ""sourceType"": ""DATE_ARITHMETIC""
       },
