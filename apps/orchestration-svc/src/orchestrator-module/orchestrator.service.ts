@@ -192,10 +192,10 @@ export class WorkflowOrchestratorService {
             request.entityTypeId = undefined;
           }
         } else {
-           // If we couldn't even resolve a code, we must also clear it if it's a generic string
-           if (request.entityTypeId && ["order", "proposal", "customer", "quote", "policy"].includes(request.entityTypeId)) {
-              request.entityTypeId = undefined;
-           }
+          // If we couldn't even resolve a code, we must also clear it if it's a generic string
+          if (request.entityTypeId && ["order", "proposal", "customer", "quote", "policy"].includes(request.entityTypeId)) {
+            request.entityTypeId = undefined;
+          }
         }
       }
       // console.log('insurerRegistryIdinsurerRegistryId', request.insurerRegistryId);
@@ -817,46 +817,8 @@ export class WorkflowOrchestratorService {
     entityTypeIdId?: string,
     entityId?: string,
   ): Promise<any> {
-    // Guard: check for existing running instance to avoid duplicate running instances.
-    // Only use entityId for workflow-level dedup. instanceKey (quoteId, proposalId, etc.)
-    // is a STEP-level concept — it identifies step instances, not workflow instances.
-    if (entityId) {
-      const existing = await this.prisma.workflowInstance.findFirst({
-        where: {
-          workflowDictionaryId,
-          entityId,
-          isDeleted: false,
-        },
-      });
-
-      if (existing) {
-        this.logger.warn(
-          "Duplicate or existing workflow instance detected, reusing existing",
-          {
-            existingId: existing.id,
-            entityId,
-          },
-        );
-
-        // If reusing a failed, cancelled, or completed workflow, reset it and refresh contextData
-        if (["failed", "cancelled", "completed"].includes(existing.workflowStatus)) {
-          return await this.prisma.workflowInstance.update({
-            where: { id: existing.id },
-            data: {
-              workflowStatus: "running",
-              contextData: { ...workFlowInPut, metadata },
-              startedAt: new Date(),
-            },
-          });
-        }
-
-        return existing;
-      }
-    }
-
     // Resolve the incoming instanceKey reference (quoteId, proposalId, etc.)
     // to store on the workflow instance for traceability.
-    // NOTE: this is NOT used for dedup — only entityId is.
     const instanceKey =
       workFlowInPut?.instanceKey ||
       workFlowInPut?.quoteId ||
