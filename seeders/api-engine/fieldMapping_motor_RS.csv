@@ -254,7 +254,11 @@ ca12ab25-72ef-46f8-b1d1-b1b830f1bb80,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
   ""sourceType"": ""USER_INPUT"",
   ""sourcePath"": ""vehicle.vehicleIDV.idv""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-8c00e902-0fee-4088-ac00-b251d5a3eafe,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.modified_idv_value,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+8c00e902-0fee-4088-ac00-b251d5a3eafe,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.modified_idv_value,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""USER_INPUT"",
+  ""sourcePath"": ""IDV"",
+  ""default"": 0
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 39374414-f497-43b8-8539-4d4076acd0a6,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.vehicleRegisteredInTheNameOf,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
@@ -342,11 +346,61 @@ d8ff41fe-26f2-4beb-aa1e-976a72fd5354,b358c6e2-19cd-4518-95ae-8ff1abd49514,fb2170
   }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 e3e35e28-0cb8-4b65-ba76-f513f4b549c5,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.noClaimBonusPercent,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-1baadc39-28d6-4aa0-bf4c-e4d5b07990e1,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.ncbcurrent,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+1baadc39-28d6-4aa0-bf4c-e4d5b07990e1,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.ncbcurrent,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""ncbprevious"",
+      ""equals"": 0,
+      ""then"": 20
+    },
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""ncbprevious"",
+      ""equals"": 20,
+      ""then"": 25
+    },
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""ncbprevious"",
+      ""equals"": 25,
+      ""then"": 35
+    },
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""ncbprevious"",
+      ""equals"": 35,
+      ""then"": 45
+    },
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""ncbprevious"",
+      ""equals"": 45,
+      ""then"": 50
+    },
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""ncbprevious"",
+      ""equals"": 50,
+      ""then"": 50
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": 0
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 cfd50f80-0c89-4537-9fa4-21206d8083c1,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.claimsReported,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 94108fc4-072f-4ae7-986a-4167dcf6011b,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.ncbprevious,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""isPreviousNcbClaimed"",
+      ""equals"": ""Yes"",
+      ""then"": ""0""
+    },
     {
       ""when"": ""NOT_EXISTS"",
       ""field"": ""ncbId"",
@@ -360,7 +414,10 @@ cfd50f80-0c89-4537-9fa4-21206d8083c1,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
           ""type"": ""GRPC"",
           ""service"": ""motor_insurer"",
           ""method"": ""GetInsurerKeyValueByPolicy"",
-          ""params"": [""ncbId"", ""gInsurerId""],
+          ""params"": [
+            ""ncbId"",
+            ""gInsurerId""
+          ],
           ""payloadKeys"": {
             ""ncbId"": ""baseKvsId"",
             ""gInsurerId"": ""gInsurerId""
