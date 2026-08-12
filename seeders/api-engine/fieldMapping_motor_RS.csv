@@ -1077,15 +1077,9 @@ d4c41e12-1c2a-4803-aac9-c3a23a69cb17,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
   ""conditions"": [
     {
       ""then"": """",
-      ""when"": ""CONTAINS"",
-      ""field"": ""PREMIUMDETAILS.Status.Message"",
-      ""equals"": ""IDV""
-    },
-    {
-      ""then"": """",
       ""when"": ""EQUALS"",
       ""field"": ""PREMIUMDETAILS.Status.Message"",
-      ""equals"": ""Success""
+      ""equals"": ""Premium Calculated and Quote Saved Successfully""
     },
     {
       ""then"": {
