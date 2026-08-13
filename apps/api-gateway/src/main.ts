@@ -27,7 +27,7 @@ async function bootstrap() {
   });
   const configService = app.get(ConfigService);
 
-  const rawOrigins = configService.get<string>("ALLOWED_ORIGINS");
+const rawOrigins = configService.get<string>("ALLOWED_ORIGINS");
   const origins =
     rawOrigins && rawOrigins.trim().length > 0
       ? rawOrigins.split(",").map((o) => o.trim())
