@@ -1087,6 +1087,9 @@ export class HttpClientService {
 
         const response = await axios(config);
 
+        console.log(`[REST Response] URL: ${url} Status: ${response.status}`);
+        console.log('[REST Response Body]:', response.data);
+
         console.log('=======>>>>>>', response.data.results)
 
         if (isHybridAuth && response.data?.results?.[0]?.encryptedData) {
