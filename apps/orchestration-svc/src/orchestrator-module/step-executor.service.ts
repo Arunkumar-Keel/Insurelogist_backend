@@ -345,12 +345,25 @@ export class StepExecutorService {
         idvEntries.reduce((sum, e) => sum + (e.recommendedIdv || 0), 0) /
         idvEntries.length
       );
+      const workflowInstance = await this.prisma.workflowInstance.findUnique({
+        where: { id: workflowInstanceId },
+        select: { contextData: true },
+      });
 
+
+     const wfContext = (workflowInstance?.contextData &&
+        typeof workflowInstance.contextData === 'object' &&
+        !Array.isArray(workflowInstance.contextData))
+        ? workflowInstance.contextData as Record<string, any>
+        : {};
+
+      const selectedIdv = wfContext?.IDV ?? null;
       const outputData = {
         overallLowerIdv,
         overallHigherIdv,
         idvRange: overallHigherIdv - overallLowerIdv,
         avgRecommendedIdv,
+        selectedIdv,
         totalInsurerCount: idvEntries.length,
         idvBreakdown: idvEntries,
       };
