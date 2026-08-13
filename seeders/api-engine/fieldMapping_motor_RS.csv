@@ -676,7 +676,7 @@ b0a707c3-7d3b-43db-beac-18ef5a8cfe7e,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
   ]
 }","""1.0""",TRUE,FALSE,,,,2025-12-16T12:01:38.294Z,2025-12-16T12:01:38.294Z,,FALSE,
 50fc502c-1311-400f-b9a7-3ade294e9e61,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cpaPolicyTerm,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-b6fdb406-edf3-4dd7-a6ba-7b3025a44e26,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cpaCoverDetails.noEffectiveDrivingLicense,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+b6fdb406-edf3-4dd7-a6ba-7b3025a44e26,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cpaCoverDetails.noEffectiveDrivingLicense,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourcePath"": ""noEffectiveDrivingLicense"",""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 6c8fc976-6b29-4bc3-904b-d2340fddfb6c,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cpaCoverDetails.cpaCoverWithInternalAgent,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""conditions"": [
     {
@@ -698,8 +698,8 @@ b6fdb406-edf3-4dd7-a6ba-7b3025a44e26,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
   ],
   ""sourceType"": ""CONDITIONAL_LOGIC""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-32a366f0-eeea-4b8a-b411-2b1daa57f59b,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cpaCoverDetails.standalonePAPolicy,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-9fe8e513-5a03-4667-b590-5fa7af8a7a80,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cpaSumInsured,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+32a366f0-eeea-4b8a-b411-2b1daa57f59b,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cpaCoverDetails.standalonePAPolicy,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""standalonePAPolicy""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+9fe8e513-5a03-4667-b590-5fa7af8a7a80,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cpaSumInsured,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":1500000}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 2efa7d19-da76-4665-acc4-66a026c1303c,fac48184-b0df-47c1-b9b1-62b05029b4df,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.rtoName,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""resolver"": {
     ""type"": ""GRPC"",
@@ -775,7 +775,45 @@ d1d0cc52-9c7a-49b9-89e6-2d3467f933b9,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
 48b78117-a455-46f9-95f1-12022254760f,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.ownerSerialNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 5ce60b55-cced-4663-9044-109b174a3199,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.smartUse,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 78cdea68-ec89-4cd9-bc40-9baee4baa610,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.odometerSlab,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-28852dce-8297-4f4d-a0b1-392f14b3de12,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cpaCoverisRequired,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""No""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+28852dce-8297-4f4d-a0b1-392f14b3de12,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.cpaCoverisRequired,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""policyTypeKeyName"",
+      ""equals"": ""Comprehensive"",
+      ""then"": ""Yes""
+    },
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""policyTypeKeyName"",
+      ""equals"": ""Third Party Liability"",
+      ""then"": ""Yes""
+    },
+    {
+      ""when"": ""AND"",
+      ""conditions"": [
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""cpaCoverWithInternalAgent"",
+          ""equals"": false
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""noEffectiveDrivingLicense"",
+          ""equals"": false
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""standalonePAPolicy"",
+          ""equals"": false
+        }
+      ],
+      ""then"": ""Yes""
+    }
+  ],
+  ""default"": ""No""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 fb2f49e7-22f4-4ba4-83da-4005acc6110b,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8288,vehicleDetails.ProductName,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""conditions"": [
     {
