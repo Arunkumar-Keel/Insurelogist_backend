@@ -1506,8 +1506,8 @@ b5f148b8-481c-42d3-93eb-86a0adad46e5,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,2a51b
   ""transformFn"": { ""type"": ""to_array"" }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 7ac1cab7-3d53-410c-9d4f-3c7557497b05,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,2a51ba57-0a91-4b08-a4b1-6baeac70605f,gender,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-ab3b3e3b-47ef-485d-9a57-43a566ca7fd8,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,2a51ba57-0a91-4b08-a4b1-6baeac70605f,successReturnURL,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-b309e6be-40c7-44ab-80d7-497462ded6c0,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,2a51ba57-0a91-4b08-a4b1-6baeac70605f,failureReturnURL,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+ab3b3e3b-47ef-485d-9a57-43a566ca7fd8,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,2a51ba57-0a91-4b08-a4b1-6baeac70605f,successReturnURL,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""URL_TEMPLATE"", ""template"": """", ""envKey"": ""PROPOSAL_RETURN_URL""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+b309e6be-40c7-44ab-80d7-497462ded6c0,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,2a51ba57-0a91-4b08-a4b1-6baeac70605f,failureReturnURL,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""URL_TEMPLATE"", ""template"": """", ""envKey"": ""KYC_URL""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 "4688b25f-afa4-4193-bb3d-2a16f8270202
 
 ",,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,2a51ba57-0a91-4b08-a4b1-6baeac70605f,Transaction_ID,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
