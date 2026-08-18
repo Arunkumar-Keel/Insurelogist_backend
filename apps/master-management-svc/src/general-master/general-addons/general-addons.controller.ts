@@ -49,7 +49,8 @@ export class GeneralAddonsController {
       sortOrder = 'desc',
       searchTerm,
       dropdown = false,
-      motorCategoryId
+      motorCategoryId,
+      isGeneral,
     } = data;
     const filters = {
       isActive,
@@ -63,7 +64,8 @@ export class GeneralAddonsController {
       mandatory,
       policyTypeId,
       categoryId,
-      motorCategoryId
+      motorCategoryId,
+      isGeneral,
     };
     const result = await this.generalAddonsService.listGeneralAddons(
       page,

@@ -45,13 +45,22 @@ export class InsurerAddonService {
       this.client.getService<IMotorInsuranceServiceGrpc>('MotorInsuranceService');
   }
 
-  async createInsurerAddon(dto: CreateInsurerAddonsDto,meta?: Record<string, any>) {
-     const payload = { ...dto, meta };  
+  async createInsurerAddon(dto: CreateInsurerAddonsDto, meta?: Record<string, any>) {
+    const payload : any = {
+      ...dto,
+      config: dto.config ? JSON.stringify(dto.config) : undefined,
+      meta,
+    };
     return await firstValueFrom(this.grpcService.CreateInsurerAddon(payload));
   }
 
-  async updateInsurerAddons(dto: UpdateInsurerAddonsDto & { id: string },meta?: any) {
-    return await firstValueFrom(this.grpcService.UpdateInsurerAddon({ ...dto, meta }));
+  async updateInsurerAddons(dto: UpdateInsurerAddonsDto & { id: string }, meta?: any) {
+    const payload: any = {
+      ...dto,
+      config: dto.config ? JSON.stringify(dto.config) : undefined,
+      meta,
+    };
+    return await firstValueFrom(this.grpcService.UpdateInsurerAddon(payload));
   }
 
   async getInsurerAddons(id: string,meta?: Record<string, any>) {
@@ -63,13 +72,15 @@ export class InsurerAddonService {
   const grpcPayload = {
     page: pagination.page || 1,
     limit: pagination.limit || 0,
-    searchTerm: pagination.searchTerm ,
-    gInsurerId: pagination.gInsurerId ,
-    gAddonId:pagination.gAddonId,
-    isActive: pagination.isActive ?? true, 
+    searchTerm: pagination.searchTerm,
+    gInsurerId: pagination.gInsurerId,
+    gAddonId: pagination.gAddonId,
+    gProductId: pagination.gProductId,
+    gSubProductId: pagination.gSubProductId,
+    gPolicyTypeId: pagination.gPolicyTypeId,
+    isActive: pagination.isActive ?? true,
     dropdown: pagination.dropdown ?? false,
   };
-
 
   const res: any = await firstValueFrom(
     this.grpcService.ListInsurerAddons(grpcPayload),

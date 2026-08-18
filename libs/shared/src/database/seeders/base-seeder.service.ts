@@ -264,6 +264,27 @@ export abstract class BaseSeederService {
         }
       }
 
+      // DD-MM-YYYY HH:mm(:ss)(.SSS) format
+      const ddMmYyyyRegex =
+        /^(\d{2})-(\d{2})-(\d{4})\s+(\d{2}):(\d{2})(?::(\d{2}))?(?:\.(\d{1,3}))?$/;
+      const ddMmMatch = val.match(ddMmYyyyRegex);
+      if (ddMmMatch) {
+        const [, dd, mm, yyyy, hh, min, ss = "0", ms = "0"] = ddMmMatch;
+        const date = new Date(
+          Number(yyyy),
+          Number(mm) - 1,
+          Number(dd),
+          Number(hh),
+          Number(min),
+          Number(ss),
+          Number(ms.padEnd(3, "0")),
+        );
+        if (!isNaN(date.getTime())) {
+          newRow[key] = date;
+          continue;
+        }
+      }
+
       // SQL datetime format: "2025-12-04 15:03:05.709"
       const sqlDateRegex =
         /^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?$/;
@@ -345,7 +366,7 @@ export abstract class BaseSeederService {
     // Apply defaults
     data.isActive ??= true;
     data.isDeleted ??= false;
-    data.createdBy ??= 'system';
+    data.createdBy ??= "system";
 
     // If the row has an explicit id, use upsert so that re-seeding after a
     // reset updates existing records (e.g. workflowStepId changes) instead of
@@ -357,7 +378,10 @@ export abstract class BaseSeederService {
       delete updateData.createdAt;
       delete updateData.createdBy;
 
-      const existing = await this.repo.findFirst(table, { id, isDeleted: false });
+      const existing = await this.repo.findFirst(table, {
+        id,
+        isDeleted: false,
+      });
 
       if (existing) {
         // Record exists → update it with the latest CSV values

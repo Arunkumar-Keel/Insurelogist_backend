@@ -610,10 +610,11 @@ model InsurerPreviousInsurer {
 
 model InsurerAddon {
   id         String    @id @default(uuid())
-  gInsurerId String    @map("g_insurer_id")
-  gAddonId   String    @map("g_addon_id")
-  name       String
-  code       String
+  gInsurerId String    @map("g_insurer_id")  
+  gAddonId   String    @map("g_addon_id")    
+  name       String                          
+  code       String                           
+  config     Json?     @map("config")
   isActive   Boolean   @default(true) @map("is_active")
   isDeleted  Boolean   @default(false) @map("is_deleted")
   createdBy  String?   @map("created_by")
@@ -623,14 +624,12 @@ model InsurerAddon {
   updatedAt  DateTime  @updatedAt @map("updated_at")
   deletedAt  DateTime? @map("deleted_at")
 
-  mappings InsurerAddonMap[] @relation("AddonMap")
+  mappings     InsurerAddonMap[] @relation("AddonMap")
 
   //@@unique([gInsurerId, gAddonId, isDeleted])
-  
   @@index([gInsurerId])
   @@index([gAddonId])
   @@index([code])
-  @@index([name])
   @@index([isActive])
   @@index([isDeleted])
   @@map("insurer_addon")
@@ -698,8 +697,9 @@ model InsurerDiscount {
 
 model InsurerAddonMap {
   id            String    @id @default(uuid())
-  gProductId    String    @map("g_product_id")
-  gPolicyTypeId String    @map("g_policy_type_id")
+  gProductId    String    @map("g_product_id")     
+  gSubProductId String?   @map("g_sub_product_id")
+  gPolicyTypeId String    @map("g_policy_type_id") 
   iAddonId      String    @map("i_addon_id")
   isActive      Boolean   @default(true) @map("is_active")
   isDeleted     Boolean   @default(false) @map("is_deleted")
@@ -714,6 +714,7 @@ model InsurerAddonMap {
 
   //@@unique([gProductId, gPolicyTypeId, iAddonId, isDeleted])
   @@index([gProductId])
+  @@index([gSubProductId])
   @@index([gPolicyTypeId])
   @@index([iAddonId])
   @@index([isActive])

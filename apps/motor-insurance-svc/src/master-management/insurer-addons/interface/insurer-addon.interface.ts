@@ -4,6 +4,7 @@ export interface InsurerAddon {
   gInsurerId:string;
   gAddonId:string;
   code: string ;
+  config?: Record<string, any> | null;
   createdBy?: string | null;
   updatedBy?: string | null;
   createdAt?: Date | string;
@@ -15,6 +16,7 @@ export interface InsurerAddon {
 export interface InsurerProductAddonMap {
   id: string;
   gProductId: string;
+  gSubProductId?: string | null;
   gPolicyTypeId: string;
   iAddonId: string;
   isDeleted?: boolean;

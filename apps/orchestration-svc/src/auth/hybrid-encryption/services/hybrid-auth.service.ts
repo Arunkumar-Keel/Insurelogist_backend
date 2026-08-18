@@ -232,13 +232,16 @@ export class HybridAuthService {
         (insurerPublicKey as any).keyMaterial,
       );
 
+      console.log("\n=======================================================");
+      console.log(`📤 [OUTBOUND PAYLOAD BEFORE ENCRYPTION] (${authConfig.insurerName}):`);
+      console.log(JSON.stringify(payload, null, 2));
+      console.log("=======================================================\n");
+
       // Step 5: AES-256-GCM encrypt request payload
       const encryptedPayload = this.encryptionService.aesEncrypt(
         JSON.stringify(payload),
         apiKeyData.plainApiKey,
       );
-
-      console.log("encryptedPayload", encryptedPayload);
 
       // Step 6: Generate checkSum (if required by insurer)
       const checkSum =
@@ -354,7 +357,14 @@ export class HybridAuthService {
         plainResponseApiKey,
       );
 
-      this.logger.debug("Response decrypted successfully", {
+      console.log("\n=======================================================");
+      console.log(`🔓 [HYBRID-AUTH SERVICE DECRYPTED PAYLOAD] (${authConfig.insurerName}):`);
+      console.log(decryptedPayload);
+      console.log("=======================================================\n");
+
+      debugger;
+
+      this.logger.log("Response decrypted successfully", {
         authConfigId,
         insurerName: authConfig.insurerName,
       });
@@ -622,11 +632,13 @@ export class HybridAuthService {
       "pending_current",
       "rsa_public",
     );
-    
+
     let publicKeyToExchange = (existingPublicKey as any)?.keyMaterial;
 
     if (!publicKeyToExchange) {
-      this.logger.log(`No existing pending_current key found. Generating fresh key pair B.`);
+      this.logger.log(
+        `No existing pending_current key found. Generating fresh key pair B.`,
+      );
       // Generate fresh key pair B
       const keyPairB = await this.cryptoKeyService.generateRsaKeyPair();
       const now = new Date();
@@ -654,7 +666,9 @@ export class HybridAuthService {
       ]);
       publicKeyToExchange = keyPairB.publicKey;
     } else {
-      this.logger.log(`Found existing pending_current key. Reusing it for retry.`);
+      this.logger.log(
+        `Found existing pending_current key. Reusing it for retry.`,
+      );
     }
 
     const result = await this.exchangeCurrentPublicKey(
@@ -690,11 +704,13 @@ export class HybridAuthService {
       "pending_next",
       "rsa_public",
     );
-    
+
     let publicKeyToExchange = (existingPublicKey as any)?.keyMaterial;
 
     if (!publicKeyToExchange) {
-      this.logger.log(`No existing pending_next key found. Generating fresh key pair C.`);
+      this.logger.log(
+        `No existing pending_next key found. Generating fresh key pair C.`,
+      );
       // Generate fresh key pair C
       const keyPairC = await this.cryptoKeyService.generateRsaKeyPair();
       const now = new Date();
@@ -950,7 +966,9 @@ export class HybridAuthService {
         requestHeaders: headers,
         requestPayload: JSON.stringify(requestPayload),
         responseHeaders: error.response?.headers,
-        responsePayload: error.response?.data ? JSON.stringify(error.response.data) : undefined,
+        responsePayload: error.response?.data
+          ? JSON.stringify(error.response.data)
+          : undefined,
         errorMessage: error.message,
       });
 
@@ -998,7 +1016,7 @@ export class HybridAuthService {
       responseEncryptedData,
       plainResponseApiKey,
     );
-    
+
     let insurerNewPublicKeyPem: string;
     try {
       const responsePayload = JSON.parse(decryptedResponse);
@@ -1007,9 +1025,8 @@ export class HybridAuthService {
       );
     } catch (e) {
       // If it's not JSON, assume they returned the raw base64 string
-      insurerNewPublicKeyPem = this.cryptoKeyService.base64ToPublicKeyPem(
-        decryptedResponse,
-      );
+      insurerNewPublicKeyPem =
+        this.cryptoKeyService.base64ToPublicKeyPem(decryptedResponse);
     }
     await storeKey(insurerNewPublicKeyPem);
 

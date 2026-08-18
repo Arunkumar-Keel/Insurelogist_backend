@@ -1188,6 +1188,8 @@ message CreateInsurerAddonRequest {
   string gPolicyTypeId=6;
   string gProductId=7;
     RequestMetadata meta =8;
+  optional string gSubProductId = 9;
+  optional string config = 10;
 
 }
 message UpdateInsurerAddonRequest {
@@ -1199,6 +1201,8 @@ optional  string gAddonId = 2;
  optional string gPolicyTypeId=6;
  optional string gProductId=7;
  optional   RequestMetadata meta =8;
+ optional string gSubProductId = 9;
+ optional string config = 10;
 
 }
 message GetInsurerAddonRequest { string id = 1;  RequestMetadata meta =2;
@@ -1226,6 +1230,8 @@ message InsurerAddon {
   string gProductName = 14;
   string gPolicyTypeId = 15;
   string gPolicyTypeName = 16;
+  optional string config = 17;
+  optional string gSubProductId = 18;
 }
 message InsurerAddonResponse { InsurerAddon addon = 1; }
 message ListInsurerAddonsRequest {
@@ -1238,6 +1244,7 @@ message ListInsurerAddonsRequest {
   string gAddonId=7;
    string gProductId=8;
   string gPolicyTypeId=9;
+  optional string gSubProductId = 10;
 }
 message ListInsurerAddonsResponse {
   repeated InsurerAddon items = 1;

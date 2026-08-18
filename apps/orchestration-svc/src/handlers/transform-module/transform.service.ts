@@ -1404,6 +1404,89 @@ console.log(contextData.subProductCode, "SubProductCode");
       }
     }
 
+    // ── Generic Health Addon Availability & Value Verification ──
+    const getInsurerAddon = async (gAddonId: string) => {
+      try {
+        return await this.grpc.verify(
+          "motor_insurer",
+          "GetInsurerAddons",
+          { gAddonId, gInsurerId },
+          "addon",
+          { returnData: true },
+        );
+      } catch (err) {
+        return null;
+      }
+    };
+
+    const notApplicableAddons: any[] = [];
+
+    if (Array.isArray(contextData.members)) {
+      await Promise.all(
+        contextData.members.map(async (member: any) => {
+          const rawCovers = Array.isArray(member.covers) ? member.covers : [];
+          const validCovers: any[] = [];
+
+          for (const cover of rawCovers) {
+            const addonId = cover.addonId ?? cover.id ?? cover.gAddonId;
+            if (!addonId) continue;
+
+            const insurerAddonRes = await getInsurerAddon(addonId);
+
+            let isAvailable = false;
+            let mappedVal: string | null = null;
+
+            if (insurerAddonRes) {
+              const subProdMatch =
+                !gSubProductId ||
+                !insurerAddonRes.gSubProductId ||
+                insurerAddonRes.gSubProductId === gSubProductId;
+
+              if (subProdMatch) {
+                let configObj: any = insurerAddonRes.config;
+                if (typeof configObj === "string") {
+                  try {
+                    configObj = JSON.parse(configObj);
+                  } catch (_) {}
+                }
+
+                if (cover.selectedValue) {
+                  const valMapping = configObj?.valueMapping;
+                  if (valMapping && valMapping[cover.selectedValue]) {
+                    isAvailable = true;
+                    mappedVal = String(valMapping[cover.selectedValue]);
+                  }
+                } else {
+                  isAvailable = true;
+                }
+
+                if (isAvailable) {
+                  validCovers.push({
+                    ...cover,
+                    isAvailable: true,
+                  });
+                }
+              }
+            }
+
+            if (!isAvailable) {
+              notApplicableAddons.push({
+                addonId,
+                addonName: cover.name ?? addonId,
+                gInsurerId,
+                gSubProductId,
+                status: "not_applicable",
+              });
+            }
+          }
+
+          member.covers = validCovers;
+        }),
+      );
+    }
+
+    contextData.notApplicableAddons = notApplicableAddons;
+
     console.log(maritalStatusRes, insurerRes, "maritalStatusRes");
     console.log(planTypeRes, "planTypeRes");
   }

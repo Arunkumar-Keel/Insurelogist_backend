@@ -5,8 +5,10 @@ export class CreateAddonsDto {
   gAddonId: string;
   name: string;
   code : string;
+  config?: Record<string, any> | null;
   active?: boolean;
   gProductId:string;
+  gSubProductId?: string;
   gPolicyTypeId: string;
   createdBy?: string;
   updatedBy?: string;
@@ -21,6 +23,7 @@ export class ListAddonsDto {
   active?: boolean;
   sortOrder?: 'asc' | 'desc';
   gProductId?:string;
+  gSubProductId?: string;
   gPolicyTypeId?: string;
 }
 
