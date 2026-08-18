@@ -32,7 +32,10 @@ export class InsurerAddonController {
     
   ): Promise<BaseResponse<InsurerAddonsValue>> {
     const meta = extractMeta(req);
-    const addon = await this.insurerAddonService.createInsurerAddon(dto,meta);
+    const addon = await this.insurerAddonService.createInsurerAddon(dto,meta) as any;
+    if (addon?.addon?.config && typeof addon.addon.config === 'string') {
+      try { addon.addon.config = JSON.parse(addon.addon.config); } catch (_) {}
+    }
     return ResponseFactory.created(addon, 'Insurer Addon created successfully');
   }
 
@@ -53,7 +56,10 @@ export class InsurerAddonController {
     const updated = await this.insurerAddonService.updateInsurerAddons({
       ...dto,
       id,
-    },meta);
+    },meta) as any;
+    if (updated?.addon?.config && typeof updated.addon.config === 'string') {
+      try { updated.addon.config = JSON.parse(updated.addon.config); } catch (_) {}
+    }
     return ResponseFactory.success(updated, 'Insurer Addon updated successfully');
   }
 
@@ -70,7 +76,10 @@ export class InsurerAddonController {
 
   ): Promise<BaseResponse<InsurerAddonsValue>> {
      const meta = extractMeta(req);
-    const addon = await this.insurerAddonService.getInsurerAddons(id,meta);
+    const addon = await this.insurerAddonService.getInsurerAddons(id, meta) as any;
+    if (addon?.addon?.config && typeof addon.addon.config === 'string') {
+      try { addon.addon.config = JSON.parse(addon.addon.config); } catch (_) {}
+    }
     return ResponseFactory.success(addon, 'Insurer Addon retrieved successfully');
   }
 
@@ -104,8 +113,15 @@ export class InsurerAddonController {
 
   const { items, total, currentPage, totalPages } = result;
 
+  const parsedItems = (items || []).map((item: any) => {
+    if (item?.config && typeof item.config === 'string') {
+      try { item.config = JSON.parse(item.config); } catch (_) {}
+    }
+    return item;
+  });
+
   return ResponseFactory.success(
-    { items, total, page: currentPage, limit, totalPages },
+    { items: parsedItems, total, page: currentPage, limit, totalPages },
     'Insurer Addons retrieved successfully',
   );
 }

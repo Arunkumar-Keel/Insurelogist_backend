@@ -47,6 +47,12 @@ export class GeneralAddonsService {
       description: item?.description,
       autoApply: item?.autoApply,
       mandatory: item?.mandatory,
+      config: typeof item?.config === 'object' && item?.config !== null ? JSON.stringify(item.config) : (item?.config ?? null),
+      isGeneral: item?.isGeneral ?? false,
+      categoryId: item?.categoryId ?? null,
+      category: item?.category ?? null,
+      motorCategoryId: item?.motorCategoryId ?? null,
+      isPreviousPolicy: item?.isPreviousPolicy ?? false,
       sortOrder: item?.sortOrder,
       isActive: item?.isActive,
       createdBy: item?.createdBy,
@@ -60,6 +66,88 @@ export class GeneralAddonsService {
       products: item?.products ?? [],
       policyTypes: item?.policyTypes ?? [],
     };
+  }
+
+  private async resolveAddonCategoryAndConfig(addons: any[], isHealthProduct: boolean) {
+    const categoryIds = [...new Set(addons.map((a: any) => a.categoryId).filter(Boolean))];
+
+    const optionValsSet = new Set<string>();
+    addons.forEach((a: any) => {
+      let conf = a.config;
+      if (typeof conf === "string") {
+        try { conf = JSON.parse(conf); } catch (e) {}
+      }
+      if (conf && Array.isArray(conf?.defaultValues)) {
+        conf.defaultValues.forEach((val: any) => {
+          if (val !== null && val !== undefined) {
+            optionValsSet.add(String(val));
+          }
+        });
+      }
+    });
+
+    const optionVals = Array.from(optionValsSet);
+
+    let categoryMap: Record<string, any> = {};
+    let optionMap: Record<string, any> = {};
+
+    if (categoryIds.length) {
+      const primaryTable = isHealthProduct ? "healthKeyValueStore" : "generalKeyValueStore";
+      let categories = await this.repo.findAll<any>(primaryTable, {
+        where: { id: { in: categoryIds }, isDeleted: false },
+        select: { id: true, keyName: true, categoryId: true },
+      });
+
+      if (isHealthProduct && categories.length < categoryIds.length) {
+        const missingCatIds = categoryIds.filter((id) => !categories.some((c) => c.id === id));
+        const genCategories = await this.repo.findAll<any>("generalKeyValueStore", {
+          where: { id: { in: missingCatIds }, isDeleted: false },
+          select: { id: true, keyName: true, categoryId: true },
+        });
+        categories = [...categories, ...genCategories];
+      }
+
+      categoryMap = categories.reduce((acc, c) => {
+        acc[c.id] = { id: c.id, name: c.keyName, keyName: c.keyName, categoryId: c.categoryId };
+        return acc;
+      }, {} as Record<string, any>);
+    }
+
+    if (optionVals.length) {
+      const primaryTable = isHealthProduct ? "healthKeyValueStore" : "generalKeyValueStore";
+      let options = await this.repo.findAll<any>(primaryTable, {
+        where: {
+          OR: [
+            { id: { in: optionVals } },
+            { keyName: { in: optionVals } },
+          ],
+          isDeleted: false,
+        },
+        select: { id: true, keyName: true, categoryId: true },
+      });
+
+      if (isHealthProduct) {
+        const genOptions = await this.repo.findAll<any>("generalKeyValueStore", {
+          where: {
+            OR: [
+              { id: { in: optionVals } },
+              { keyName: { in: optionVals } },
+            ],
+            isDeleted: false,
+          },
+          select: { id: true, keyName: true, categoryId: true },
+        });
+        options = [...options, ...genOptions];
+      }
+
+      optionMap = options.reduce((acc, o) => {
+        acc[o.id] = { id: o.id, name: o.keyName, keyName: o.keyName, categoryId: o.categoryId };
+        acc[o.keyName] = { id: o.id, name: o.keyName, keyName: o.keyName, categoryId: o.categoryId };
+        return acc;
+      }, {} as Record<string, any>);
+    }
+
+    return { categoryMap, optionMap };
   }
 
   private normalizeAddon(rawAddon: any) {
@@ -302,7 +390,18 @@ export class GeneralAddonsService {
         return ResponseFactory.notFound(`Addon with ID ${id} not found`);
       }
 
-      const response = this.mapAddons(this.normalizeAddon(addon));
+      const normalized = this.normalizeAddon(addon);
+      if (normalized.categoryId) {
+        const category = await this.repo.findFirst<any>("generalKeyValueStore", {
+          id: normalized.categoryId,
+          isDeleted: false,
+        });
+        if (category) {
+          normalized.category = { id: category.id, name: category.keyName, keyName: category.keyName, categoryId: category.categoryId };
+        }
+      }
+
+      const response = this.mapAddons(normalized);
 
       this.logger.info(
         { action: "GET_ADDON_SUCCESS", addonId: addon.id },
@@ -393,9 +492,17 @@ export class GeneralAddonsService {
       const parsedLimit = limit && limit > 0 ? Number(limit) : 10;
       const skip = (parsedPage - 1) * parsedLimit;
 
-      const { productId, policyTypeId, ...otherFilters } = filters;
+      const { productId, policyTypeId, isGeneral, categoryId, ...otherFilters } = filters;
 
       const where: any = { ...otherFilters, isDeleted: false };
+
+      if (isGeneral !== undefined && isGeneral !== null) {
+        where.isGeneral = isGeneral === true || isGeneral === "true";
+      }
+
+      if (categoryId) {
+        where.categoryId = categoryId;
+      }
 
       if (searchTerm) {
         where.name = { contains: searchTerm, mode: "insensitive" };
@@ -415,7 +522,7 @@ export class GeneralAddonsService {
         const items = await this.repo.findAll<any>("generalAddon", {
           where,
           orderBy: { [sortBy]: sortOrder },
-          select: { id: true, name: true },
+          select: { id: true, name: true, config: true, isGeneral: true, categoryId: true },
         });
 
         return {
@@ -445,9 +552,32 @@ export class GeneralAddonsService {
         },
       });
 
-      const items = paginatedAddons.map((addon) =>
-        this.mapAddons(this.normalizeAddon(addon)),
-      );
+      // Populate category and config option details from healthKeyValueStore (if health product) or generalKeyValueStore
+      const isHealthProduct = productId === "286e0c4f-47b5-41e6-a841-d780cf7c1edd" || filters?.isGeneral === true || filters?.isGeneral === "true";
+      const { categoryMap, optionMap } = await this.resolveAddonCategoryAndConfig(paginatedAddons, isHealthProduct);
+
+      const items = paginatedAddons.map((addon) => {
+        const normalized = this.normalizeAddon(addon);
+        if (normalized.categoryId && categoryMap[normalized.categoryId]) {
+          normalized.category = categoryMap[normalized.categoryId];
+        }
+
+        if (normalized.config) {
+          let conf = typeof normalized.config === "string" ? JSON.parse(normalized.config) : normalized.config;
+          if (conf && Array.isArray(conf.defaultValues)) {
+            conf.options = conf.defaultValues.map((id: string) => {
+              const opt = optionMap[id];
+              return opt
+                ? { id: opt.id, name: opt.keyName, keyName: opt.keyName }
+                : { id, name: id, keyName: id };
+            });
+            delete conf.defaultValues;
+          }
+          normalized.config = conf;
+        }
+
+        return this.mapAddons(normalized);
+      });
 
       return {
         items,

@@ -48,6 +48,7 @@ async listInsurerAddons(data: {
   gInsurerId?: string;
   gAddonId?: string;
   gProductId?:string;
+  gSubProductId?: string;
   gPolicyTypeId?:string;
 }) {
   
@@ -58,6 +59,7 @@ async listInsurerAddons(data: {
   if (data.gInsurerId) filters.gInsurerId = data.gInsurerId;
   if (data.gAddonId) filters.gAddonId = data.gAddonId;
   if (data.gProductId) filters.gProductId = data.gProductId;
+  if (data.gSubProductId) filters.gSubProductId = data.gSubProductId;
   if (data.gPolicyTypeId) filters.gPolicyTypeId = data.gPolicyTypeId;
   return this.insurerAddonsService.listInsurerAddons({
     page: data.page,

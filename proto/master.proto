@@ -1362,6 +1362,7 @@ message ListGeneralAddonsRequest {
  optional string searchTerm = 16;   
  optional string dropdown=17;    
  optional string motorCategoryId=18;    
+ optional bool isGeneral = 19;
 }
 
 
@@ -1398,8 +1399,11 @@ message GeneralAddons {
   repeated string policyTypeIds = 13;   // was: string policyTypeId
   repeated Product products = 14;       // was: Product product
   repeated PolicyType policyTypes = 15; // was: PolicyType policyType
-
-
+  optional string config = 16;
+  optional bool isGeneral = 17;
+  optional string categoryId = 18;
+  optional KeyValueNode category = 19;
+  optional string motorCategoryId = 20;
 }
 
 message Product {

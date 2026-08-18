@@ -28,15 +28,25 @@ export class CreateInsurerAddonsDto {
   @IsBoolean()
   isActive?: boolean;
 
-  @ApiProperty({ example: 'uuid-product-id', description: 'Insurer unique ID' })
+  @ApiProperty({ example: 'uuid-product-id', description: 'General product ID' })
   @IsString()
   @MaxLength(100)
   gProductId: string;
 
-  @ApiProperty({ example: 'uuid-policy-id', description: 'Insurer unique ID' })
+  @ApiPropertyOptional({ example: 'uuid-subproduct-id', description: 'General sub-product ID (optional)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  gSubProductId?: string;
+
+  @ApiProperty({ example: 'uuid-policy-id', description: 'General policy type ID' })
   @IsString()
   @MaxLength(100)
   gPolicyTypeId: string;
+
+  @ApiPropertyOptional({ description: 'Insurer-specific addon config (e.g. benefitCode, valueMapping)', example: { benefitCode: 'CONSUM' } })
+  @IsOptional()
+  config?: Record<string, any>;
 
 }
 
@@ -70,17 +80,27 @@ export class UpdateInsurerAddonsDto {
   @IsBoolean()
   isActive?: boolean;
 
-  @ApiProperty({ example: 'uuid-product-id', description: 'Insurer unique ID' })
+  @ApiProperty({ example: 'uuid-product-id', description: 'General product ID', required: false })
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  gProductId: string;
+  gProductId?: string;
 
-  @ApiProperty({ example: 'uuid-policy-id', description: 'Insurer unique ID' })
+  @ApiPropertyOptional({ example: 'uuid-subproduct-id', description: 'General sub-product ID (optional)' })
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  gPolicyTypeId: string;
+  gSubProductId?: string;
+
+  @ApiProperty({ example: 'uuid-policy-id', description: 'General policy type ID', required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  gPolicyTypeId?: string;
+
+  @ApiPropertyOptional({ description: 'Insurer-specific addon config (e.g. benefitCode, valueMapping)', example: { benefitCode: 'CONSUM' } })
+  @IsOptional()
+  config?: Record<string, any>;
 }
 
 export class ListInsurerAddonsDto extends PaginationDto {
@@ -106,7 +126,14 @@ export class ListInsurerAddonsDto extends PaginationDto {
   })
   @IsOptional()
    gProductId?: string;
-    @ApiPropertyOptional({
+
+  @ApiPropertyOptional({
+    description: 'filter by sub-product',
+  })
+  @IsOptional()
+   gSubProductId?: string;
+
+   @ApiPropertyOptional({
     description: 'filter by general policy',
   })
   @IsOptional()

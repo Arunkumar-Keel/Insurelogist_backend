@@ -1074,6 +1074,18 @@ export class HttpClientService {
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
+        const isGalaxyApi = url.includes('galaxy') || url.includes('quickQuote') || url.includes('cbosgx');
+
+        if (isGalaxyApi) {
+          console.log('\n=======================================================');
+          console.log(`🌌 [GALAXY API OUTBOUND REQUEST] URL: ${url}`);
+          console.log(`[METHOD]: ${method}`);
+          console.log(`[REQUEST HEADERS]:`, JSON.stringify(config.headers, null, 2));
+          console.log(`[REQUEST BODY]:`, typeof config.data === 'object' ? JSON.stringify(config.data, null, 2) : config.data);
+          console.log('=======================================================\n');
+          debugger;
+        }
+
         this.logger.debug(
           `Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`,
           {
@@ -1085,18 +1097,44 @@ export class HttpClientService {
           },
         );
 
-        const response = await axios(config);
+        let response: any;
+        try {
+          response = await axios(config);
+        } catch (axiosErr: any) {
+          if (isGalaxyApi || url.includes('galaxy') || url.includes('quickQuote')) {
+            console.error('\n=======================================================');
+            console.error(`🚨 [GALAXY API AXIOS ERROR]: ${axiosErr.message}`);
+            console.error(`Status:`, axiosErr.response?.status);
+            console.error(`Response Headers:`, JSON.stringify(axiosErr.response?.headers, null, 2));
+            console.error(`Response Data:`, JSON.stringify(axiosErr.response?.data, null, 2));
+            console.error('=======================================================\n');
+            debugger;
+          }
+          throw axiosErr;
+        }
 
-        console.log(`[REST Response] URL: ${url} Status: ${response.status}`);
-        console.log('[REST Response Body]:', response.data);
+        if (isGalaxyApi) {
+          console.log('\n=======================================================');
+          console.log(`🌌 [GALAXY API RAW RESPONSE] Status: ${response.status}`);
+          console.log(`[RESPONSE HEADERS]:`, JSON.stringify(response.headers, null, 2));
+          console.log(`[RESPONSE BODY]:`, typeof response.data === 'object' ? JSON.stringify(response.data, null, 2) : response.data);
+          console.log('=======================================================\n');
+          debugger;
+        }
 
-        console.log('=======>>>>>>', response.data.results)
+        const encryptedPayload =
+          response.data?.results?.[0]?.encryptedData ??
+          response.data?.responseData?.encryptedData ??
+          response.data?.encryptedData ??
+          response.data?.data?.encryptedData ??
+          (typeof response.data === "string" && response.data.length > 30 ? response.data : null);
 
-        if (isHybridAuth && response.data?.results?.[0]?.encryptedData) {
-          const encryptedApiKey = response.headers['apikey'];
-          const checkSum = response.headers['checksum'];
-          const encryptedPayload = response.data.results[0].encryptedData;
+        const encryptedApiKey =
+          response.headers?.["apikey"] ?? response.headers?.["apiKey"];
+        const checkSum =
+          response.headers?.["checksum"] ?? response.headers?.["checkSum"];
 
+        if (isHybridAuth && encryptedPayload) {
           const authConfigId = this.normalizeAuthConfig(endpoint.authConfig)?.authConfigId;
 
           const decryptedBody = await this.hybridAuthService.decryptResponse(
@@ -1105,6 +1143,19 @@ export class HttpClientService {
             encryptedPayload,
             checkSum,
           );
+
+          if (isGalaxyApi) {
+            console.log('\n=======================================================');
+            console.log(`🔓 [GALAXY API DECRYPTED BODY]:`);
+            console.dir(decryptedBody, { depth: null, colors: true });
+            console.log('=======================================================\n');
+            debugger;
+          }
+
+          console.log("\n================ GALAXY DECRYPTED BODY ================");
+          console.dir(decryptedBody, { depth: null, colors: true });
+          console.log("=======================================================\n");
+
 
           return {
             statusCode: response.status,

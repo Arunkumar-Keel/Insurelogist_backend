@@ -131,6 +131,7 @@ export class InsurerAddonsService {
           gInsurerId: dto.gInsurerId,
           gAddonId: dto.gAddonId,
           code: dto.code,
+          config: dto.config ?? null,
         }
       );
 
@@ -141,6 +142,7 @@ export class InsurerAddonsService {
         gProductId: product.id,
         iAddonId: addon.id,
         gPolicyTypeId: policyType.id,
+        ...(dto.gSubProductId ? { gSubProductId: dto.gSubProductId } : {}),
       });
       this.logger.info(
         { action: "CREATE_ADDON_SUCCESS", addonId: addon.id, name: addon.name },
@@ -294,10 +296,12 @@ export class InsurerAddonsService {
       }
       return {
         ...addon,
+        config: addon.config ? JSON.stringify(addon.config) : null,
         gInsurerName: insurer?.companyName || null,
         gAddonName: generalAddon?.addon?.name || null,
         gProductId: product?.id || null,
         gProductName: product?.keyName || null,
+        gSubProductId: mapping?.gSubProductId || null,
         gPolicyTypeId: policyType?.id || null,
         gPolicyTypeName: policyType?.keyName || null,
       };
@@ -413,10 +417,12 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
 
     return {
       ...addon,
+      config:          addon.config ? JSON.stringify(addon.config) : null,
       gInsurerName:    insurer?.companyName       ?? null,
       gAddonName:      generalAddon?.addon?.name  ?? null,
       gProductId:      product?.id                ?? null,
       gProductName:    product?.keyName           ?? null,
+      gSubProductId:   mapping?.gSubProductId     ?? null,
       gPolicyTypeId:   policyType?.id             ?? null,
       gPolicyTypeName: policyType?.keyName        ?? null,
     };
@@ -516,12 +522,12 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
         }
       }
 
-      const { gProductId, gPolicyTypeId, ...cleanDto } = dto;
+      const { gProductId, gSubProductId, gPolicyTypeId, ...cleanDto } = dto;
 
       const updated = await this.repo.update<
         InsurerAddon,
         Partial<InsurerAddon>
-      >("insurerAddon", { id }, { ...cleanDto, updatedAt: new Date() });
+      >("insurerAddon", { id }, { ...cleanDto, ...(dto.config !== undefined ? { config: dto.config } : {}), updatedAt: new Date() });
 
       if (gProductId || gPolicyTypeId) {
         const existingMap = await this.repo.findFirst<InsurerProductAddonMap>(
@@ -539,6 +545,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
             {
               gProductId: gProductId ?? existingMap.gProductId,
               gPolicyTypeId: gPolicyTypeId ?? existingMap.gPolicyTypeId,
+              ...(gSubProductId !== undefined ? { gSubProductId } : {}),
               updatedAt: new Date(),
             }
           );
@@ -550,6 +557,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
             iAddonId: id,
             gProductId,
             gPolicyTypeId,
+            ...(gSubProductId ? { gSubProductId } : {}),
           });
         }
       }
@@ -666,9 +674,12 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
     dropdown?: boolean;
   }) {
     try {
+      // Extract relation-level filters that live on insurerAddonMap, not insurerAddon
+      const { gProductId, gSubProductId, gPolicyTypeId, ...addonFilters } = filters;
+
       const queryOptions = buildQueryOptions({
         entityName: "insurerAddon",
-        filters,
+        filters: addonFilters,
         searchTerm,
         sortBy,
         sortOrder,
@@ -680,12 +691,24 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
 
       const { dropdown: _unused, ...repoQuery } = queryOptions;
 
+      // Build relation filter for map fields if any are supplied
+      const mapFilter: Record<string, any> = { isDeleted: false };
+      if (gProductId) mapFilter.gProductId = gProductId;
+      if (gSubProductId) mapFilter.gSubProductId = gSubProductId;
+      if (gPolicyTypeId) mapFilter.gPolicyTypeId = gPolicyTypeId;
+      const hasMapFilter = gProductId || gSubProductId || gPolicyTypeId;
+
+      const addonWhere = {
+        ...repoQuery.where,
+        ...(hasMapFilter ? { mappings: { some: mapFilter } } : {}),
+      };
+
       let items: any[];
       let total: number;
 
       if (dropdown) {
         items = await this.repo.findAll<any>("insurerAddon", {
-          where: repoQuery.where,
+          where: addonWhere,
           orderBy: repoQuery.orderBy,
           select: {
             id: true,
@@ -699,14 +722,15 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
       } else {
         [items, total] = await this.repo.runInTransaction(async () => [
           await this.repo.findAll<any>("insurerAddon", {
-            where: repoQuery.where,
+            where: addonWhere,
             skip: repoQuery.skip,
             take: repoQuery.take,
             orderBy: repoQuery.orderBy,
           }),
-          await this.repo.count("insurerAddon", repoQuery.where),
+          await this.repo.count("insurerAddon", addonWhere),
         ]);
       }
+
 
       if (!items.length) {
         return {
@@ -723,7 +747,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
         "insurerAddonMap",
         {
           where: { iAddonId: { in: addonIds }, isDeleted: false },
-          select: { iAddonId: true, gProductId: true, gPolicyTypeId: true },
+          select: { iAddonId: true, gProductId: true, gSubProductId: true, gPolicyTypeId: true },
         }
       );
 
@@ -827,12 +851,14 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
           id: addon.id,
           name: addon.name,
           code: addon.code,
+          config: addon.config ? JSON.stringify(addon.config) : null,
           gInsurerId: addon.gInsurerId,
           gInsurerName: insurer?.companyName ?? null,
           gAddonId: addon.gAddonId,
           gAddonName: addonMaster?.addon?.name ?? null,
           gProductId: productId,
           gProductName: product?.keyName ?? null,
+          gSubProductId: mapEntry?.gSubProductId || null,
           gPolicyTypeId: policyTypeId,
           gPolicyTypeName: policyType?.keyName ?? null,
           isActive: addon.isActive,
