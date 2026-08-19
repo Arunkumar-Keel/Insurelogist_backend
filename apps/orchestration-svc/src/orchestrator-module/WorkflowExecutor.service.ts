@@ -171,7 +171,7 @@ export class WorkflowExecutorService {
         // =========================
         // 🔹 SINGLE STEP (SYNC)
         // =========================
-        if (batch.length === 1) {
+        if (batch.length === 1 && !batch[0].isParallel) {
           const step = batch[0];
 
           const depCheck = this.areDependenciesSatisfied(
