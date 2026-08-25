@@ -6,7 +6,7 @@ import { ResponseFactory } from "@app/shared";
 export class PrepareContextHandler {
   private readonly logger = new Logger(PrepareContextHandler.name);
 
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * Execute context preparation logic
@@ -31,7 +31,6 @@ export class PrepareContextHandler {
         },
       );
 
-
       const { source, sources, mappings } = config;
       const sourceList = sources ?? (source ? [source] : []);
 
@@ -39,23 +38,46 @@ export class PrepareContextHandler {
         throw new Error("Source configuration missing in PREPARE_CONTEXT step");
       }
       // 1. Determine lookup identifiers
-      const entityId =
+      let entityId =
         workFlowInPut.entityId ||
+        workFlowInPut.workFlowInPut?.entityId ||
         workflowStepInstance.workflowInstance?.entityId;
 
-      const instanceKey =
+      let instanceKey =
         workFlowInPut.instanceKey ||
+        workFlowInPut.workFlowInPut?.instanceKey ||
+        workflowStepInstance.instanceKey ||
         (workFlowInPut.quoteId && workFlowInPut.proposalId
           ? workFlowInPut.payment_id
           : workFlowInPut.quoteId ||
             workFlowInPut?.quoteNumber ||
-            workFlowInPut.proposalId) ||
-        workFlowInPut.payment_id;
+            workFlowInPut.proposalId ||
+            workFlowInPut.workFlowInPut?.quoteId ||
+            workFlowInPut.workFlowInPut?.quoteNumber ||
+            workFlowInPut.workFlowInPut?.proposalId) ||
+        workFlowInPut.payment_id ||
+        workFlowInPut.workFlowInPut?.payment_id;
 
-      if (!entityId) {
-        throw new Error("No entityId found to search for previous context");
+      // If entityId or instanceKey are missing from in-memory objects, load from parent workflowInstance
+      if (
+        (!entityId || !instanceKey) &&
+        workflowStepInstance.workflowInstanceId
+      ) {
+        const parentWfInstance = await this.prisma.workflowInstance.findUnique({
+          where: { id: workflowStepInstance.workflowInstanceId },
+          select: { entityId: true, instanceKey: true },
+        });
+        if (parentWfInstance) {
+          if (!entityId) entityId = parentWfInstance.entityId;
+          if (!instanceKey) instanceKey = parentWfInstance.instanceKey;
+        }
       }
 
+      if (!entityId && !instanceKey) {
+        throw new Error(
+          "No entityId or instanceKey found to search for previous context",
+        );
+      }
 
       const mergedSourceData: Record<string, any> = {};
       let primarySourceStepInstance: any = null;
@@ -65,6 +87,18 @@ export class PrepareContextHandler {
 
         if (instanceKey) {
           orConditions.push({ instanceKey });
+          orConditions.push({
+            workflowInstance: {
+              instanceKey,
+              ...(src.workflowCode
+                ? {
+                    workflowDefinition: {
+                      code: src.workflowCode,
+                    },
+                  }
+                : {}),
+            },
+          });
         }
 
         if (entityId) {
@@ -73,23 +107,18 @@ export class PrepareContextHandler {
               entityId,
               ...(src.workflowCode
                 ? {
-                  workflowDefinition: {
-                    code: src.workflowCode,
-                  },
-                }
+                    workflowDefinition: {
+                      code: src.workflowCode,
+                    },
+                  }
                 : {}),
             },
           });
         }
 
-        if (workflowStepInstance.workflowInstanceId) {
-          orConditions.push({
-            workflowInstanceId: workflowStepInstance.workflowInstanceId,
-          });
-        }
-
         this.logger.debug(
-          `Searching for source step: ${src.stepCode} in workflow: ${src.workflowCode || "any"
+          `Searching for source step: ${src.stepCode} in workflow: ${
+            src.workflowCode || "any"
           }`,
           { entityId, instanceKey },
         );
@@ -102,8 +131,8 @@ export class PrepareContextHandler {
 
               step: src.stepCode
                 ? {
-                  stepCode: src.stepCode,
-                }
+                    stepCode: src.stepCode,
+                  }
                 : undefined,
 
               isDeleted: false,
@@ -134,8 +163,9 @@ export class PrepareContextHandler {
               success: false,
               error: {
                 code: "SOURCE_CONTEXT_NOT_FOUND",
-                message: `Mandatory source context not found for ${src.workflowCode || "any"
-                  } : ${src.stepCode || "any"}`,
+                message: `Mandatory source context not found for ${
+                  src.workflowCode || "any"
+                } : ${src.stepCode || "any"}`,
               },
             };
           }
@@ -155,8 +185,7 @@ export class PrepareContextHandler {
             break;
 
           case "context":
-            sourceDataRaw =
-              sourceStepInstance.workflowInstance?.contextData;
+            sourceDataRaw = sourceStepInstance.workflowInstance?.contextData;
             break;
 
           case "output":
@@ -196,39 +225,51 @@ export class PrepareContextHandler {
         };
       }
 
-      const preparedContext = { ...workFlowInPut };
+      const rawInput =
+        workFlowInPut.workFlowInPut &&
+        typeof workFlowInPut.workFlowInPut === "object"
+          ? workFlowInPut.workFlowInPut
+          : workFlowInPut;
+      const preparedContext = { ...rawInput };
       let mappedCount = 0;
+
+      if (config.mergeAll === true) {
+        Object.assign(preparedContext, mergedSourceData);
+        mappedCount += Object.keys(mergedSourceData).length;
+      }
 
       if (mappings && Array.isArray(mappings)) {
         for (const mapping of mappings) {
           const { from, to } = mapping;
-          const value = this.getValueByPath(
-            mergedSourceData,
-            from,
-          );
+          const value = this.getValueByPath(mergedSourceData, from);
           if (value !== undefined) {
             this.setValueByPath(preparedContext, to, value);
             mappedCount++;
           } else {
-            this.logger.debug(`Mapping field not found in source: ${from}`, { stepCode: workflowStep.stepCode });
+            this.logger.debug(`Mapping field not found in source: ${from}`, {
+              stepCode: workflowStep.stepCode,
+            });
           }
         }
-      } else if (config.mergeAll === true) {
-        Object.assign(preparedContext, mergedSourceData);
-        mappedCount = Object.keys(mergedSourceData).length;
       }
 
       this.logger.log("Context prepared successfully", {
         stepCode: workflowStep.stepCode,
         mappedFieldsCount: mappedCount,
-        sourceInstanceId: primarySourceStepInstance?.id
+        sourceInstanceId: primarySourceStepInstance?.id,
       });
 
       // Persist the prepared context back to the workflow instance record for downstream observability
-      await this.prisma.workflowInstance.update({
-        where: { id: workflowStepInstance.workflowInstanceId },
-        data: { contextData: preparedContext as any }
-      }).catch(err => this.logger.warn(`Failed to persist context to database: ${err.message}`));
+      await this.prisma.workflowInstance
+        .update({
+          where: { id: workflowStepInstance.workflowInstanceId },
+          data: { contextData: preparedContext as any },
+        })
+        .catch((err) =>
+          this.logger.warn(
+            `Failed to persist context to database: ${err.message}`,
+          ),
+        );
 
       return {
         success: true,
@@ -237,17 +278,16 @@ export class PrepareContextHandler {
           duration: Date.now() - startTime,
           sourceWorkflowInstanceId:
             primarySourceStepInstance?.workflowInstanceId,
-          sourceStepInstanceId:
-            primarySourceStepInstance?.id,
+          sourceStepInstanceId: primarySourceStepInstance?.id,
           mappedFieldsCount: mappedCount,
-          sourceCount: sourceList.length
-        }
+          sourceCount: sourceList.length,
+        },
       };
     } catch (error) {
       this.logger.error("Context preparation failed", {
         stepCode: workflowStep.stepCode,
         error: error.message,
-        stack: error.stack
+        stack: error.stack,
       });
 
       return {
@@ -297,24 +337,50 @@ export class PrepareContextHandler {
   }
 
   private setValueByPath(obj: any, path: string, value: any): void {
-  if (!path) return;
+    if (!path || obj == null) return;
 
-  const normalizedPath = path.replace(/\[(\d+)\]/g, ".$1").replace(/^\./, "");
-  const parts = normalizedPath.split(".").filter((p) => p !== "");
+    const normalizedPath = path
+      .replace(/\[(\d+|\*)\]/g, ".$1")
+      .replace(/^\./, "");
+    const parts = normalizedPath.split(".").filter((p) => p !== "");
 
-  let current = obj;
-  for (let i = 0; i < parts.length - 1; i++) {
-    const part = parts[i];
-    const nextPart = parts[i + 1];
-    const nextIsIndex = /^\d+$/.test(nextPart);
+    let current = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const part = parts[i];
 
-    if (!(part in current) || current[part] == null) {
-      current[part] = nextIsIndex ? [] : {};
+      // Handle wildcard projection in target path
+      if (part === "*") {
+        if (Array.isArray(current) && Array.isArray(value)) {
+          const remainingPath = parts.slice(i + 1).join(".");
+          for (let idx = 0; idx < current.length; idx++) {
+            if (value[idx] !== undefined) {
+              this.setValueByPath(current[idx], remainingPath, value[idx]);
+            }
+          }
+          return;
+        }
+      }
+
+      const nextPart = parts[i + 1];
+      const nextIsIndex = /^\d+$/.test(nextPart) || nextPart === "*";
+
+      if (!(part in current) || current[part] == null) {
+        current[part] = nextIsIndex ? [] : {};
+      }
+      current = current[part];
     }
-    current = current[part];
-  }
 
-  const lastPart = parts[parts.length - 1];
-  current[lastPart] = value;
-}
+    const lastPart = parts[parts.length - 1];
+    if (lastPart === "*") {
+      if (Array.isArray(current) && Array.isArray(value)) {
+        for (let idx = 0; idx < current.length; idx++) {
+          if (value[idx] !== undefined) {
+            current[idx] = value[idx];
+          }
+        }
+        return;
+      }
+    }
+    current[lastPart] = value;
+  }
 }
