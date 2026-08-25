@@ -7,6 +7,8 @@ import { ValidationStage } from "../../validation-handler/validation.types";
 import { getValue as getNestedValue } from "../utils/path-utils";
 import moment from "moment";
 
+let appNumberSequence = Math.floor(Math.random() * 10000);
+
 /* =========================
    DEEP PATH RESOLVER
    Generic, index-free recursive walker.
@@ -617,6 +619,86 @@ export async function resolveBySourceType(
         break;
       }
 
+      if (formula === "deriveProposalSalutation") {
+        let gender: string | undefined;
+        let maritalStatus: string | undefined;
+
+        const currentItem =
+          contextData._sourceItem ??
+          contextData._childItem ??
+          contextData._item;
+
+        if (currentItem) {
+          gender =
+            currentItem.gender ??
+            currentItem.memberDetails?.gender;
+          maritalStatus =
+            currentItem.maritalStatus ??
+            currentItem.memberDetails?.maritalStatus;
+        } else {
+          gender =
+            resolvePath(contextData, "proposer.gender") ??
+            getNestedValue(contextData, "proposer.gender") ??
+            resolvePath(contextData, "gender") ??
+            getNestedValue(contextData, "gender");
+          maritalStatus =
+            resolvePath(contextData, "proposer.maritalStatus") ??
+            getNestedValue(contextData, "proposer.maritalStatus") ??
+            resolvePath(contextData, "maritalStatus") ??
+            getNestedValue(contextData, "maritalStatus");
+        }
+
+        const isMale =
+          gender === "1111a1a1-aaaa-4aaa-9aaa-000000000001" ||
+          gender === "M" ||
+          gender === "Male";
+
+        const isMarried =
+          maritalStatus === "a1b2fr4566r-e5f6-4a71-b8c9-0t5e2f3a4006" ||
+          maritalStatus === "MARRIED" ||
+          maritalStatus === "Married";
+
+        let baseKvsId = "";
+        let fallbackCode = "";
+
+        if (isMale) {
+          baseKvsId = "4444d4d4-dddd-4ddd-9ddd-000000000004"; // Mr.
+          fallbackCode = "MR";
+        } else {
+          if (isMarried) {
+            baseKvsId = "5555e5e5-eeee-4eee-8eee-000000000005"; // Mrs.
+            fallbackCode = "MRS";
+          } else {
+            baseKvsId = "6666f6f6-ffff-4fff-7fff-000000000006"; // Ms.
+            fallbackCode = "MS";
+          }
+        }
+
+        const gInsurerId =
+          resolvePath(contextData, "gInsurerId") ??
+          getNestedValue(contextData, "gInsurerId") ??
+          resolvePath(contextData, "quoteRequest.gInsurerId") ??
+          config.gInsurerId;
+
+        if (gInsurerId && grpc) {
+          try {
+            const res = await grpc.verify(
+              "motor_insurer",
+              "GetInsurerKeyValueByPolicy",
+              { gInsurerId, baseKvsId },
+              "GetInsurerKeyValueByPolicy",
+              { returnData: true },
+            );
+            resolvedValue = res?.code || fallbackCode;
+          } catch (err) {
+            resolvedValue = fallbackCode;
+          }
+        } else {
+          resolvedValue = fallbackCode;
+        }
+        break;
+      }
+
       if (formula === "minDOBFromMembers") {
         const members =
           resolvePath(contextData, "members") ??
@@ -756,11 +838,10 @@ export async function resolveBySourceType(
         break;
       }
       if (formula === "generateApplicationNumber") {
-        const ts = Date.now().toString();
-        const random = Math.floor(Math.random() * 10000)
-          .toString()
-          .padStart(4, "0"); // 4 digits
-        resolvedValue = (ts + random).slice(0, 17);
+        const ts = Date.now().toString(); // 13 digits
+        appNumberSequence = (appNumberSequence + 1) % 10000;
+        const seq = appNumberSequence.toString().padStart(4, "0"); // 4 digits
+        resolvedValue = (ts + seq).slice(0, 17);
         break;
       }
       if (formula === "generateExternalReferenceNumber") {
@@ -768,6 +849,69 @@ export async function resolveBySourceType(
         const ts = Date.now().toString(36).toUpperCase(); // base36 timestamp, ~8 chars
         const random = Math.random().toString(36).slice(2, 8).toUpperCase(); // 6 chars random
         resolvedValue = `${prefix}${ts}${random}`.slice(0, 25);
+        break;
+      }
+
+      if (formula === "calculateHeightCm" || formula === "convertFeetInchToCm") {
+        const currentItem =
+          contextData._sourceItem ??
+          contextData._childItem ??
+          contextData._item ??
+          inputValue ??
+          contextData;
+
+        const ft = Number(
+          currentItem?.heightFeet ??
+          currentItem?.heightFt ??
+          currentItem?.height_ft ??
+          currentItem?.feet ??
+          0,
+        );
+        const inch = Number(
+          currentItem?.heightInch ??
+          currentItem?.heightInches ??
+          currentItem?.height_in ??
+          currentItem?.inches ??
+          0,
+        );
+
+        if (ft > 0 || inch > 0) {
+          resolvedValue = Math.round(ft * 30.48 + inch * 2.54);
+        } else if (currentItem?.heightCm || currentItem?.height) {
+          resolvedValue = Number(currentItem.heightCm || currentItem.height);
+        } else {
+          resolvedValue = "";
+        }
+        break;
+      }
+
+      if (formula === "buildBenefitCode") {
+        const item = contextData._childItem ?? inputValue ?? contextData;
+        if (item?.coverCode || item?.code || item?.benefitCode) {
+          resolvedValue = item.coverCode || item.code || item.benefitCode;
+          break;
+        }
+        const addonId = item?.addonId;
+        const gInsurerId =
+          contextData?.gInsurerId ??
+          contextData?.quoteRequest?.gInsurerId ??
+          "b6e2d4f9-1a7c-4f8e-92d5-6c3a0b7e5f21";
+        if (addonId && grpc) {
+          try {
+            const res = await grpc.verify(
+              "motor_insurer",
+              "GetInsurerAddons",
+              { gAddonId: addonId, gInsurerId },
+              "GetInsurerAddons",
+              { returnData: true },
+            );
+            resolvedValue = res?.code || res?.addonCode || item?.name;
+          } catch {
+            resolvedValue = item?.name;
+          }
+        } else {
+          resolvedValue = item?.name;
+        }
         break;
       }
 
@@ -1542,70 +1686,6 @@ export async function resolveBySourceType(
         resolvedValue = requestedTenure.toLowerCase().includes("year")
           ? requestedTenure
           : `${requestedTenure} Year`;
-        break;
-      }
-
-      if (formula === "buildGHIProposalBenefits") {
-        const memberIdx = contextData._arrayIndex ?? 0;
-        const requestedTenure = String(
-          resolvePath(contextData, "resolvedPolicyTenure") ??
-            getNestedValue(contextData, "resolvedPolicyTenure") ??
-            "1",
-        );
-        const requestedFrequency = String(
-          resolvePath(contextData, "resolvedPremiumFrequency") ??
-            getNestedValue(contextData, "resolvedPremiumFrequency") ??
-            "B",
-        );
-
-        const tenureOptions =
-          resolvePath(
-            contextData,
-            "insurerResponse.quotePremiumDetails.tenureOptions",
-          ) || [];
-        const matchedTenure = tenureOptions.find(
-          (t: any) => String(t.tenure) === requestedTenure,
-        );
-
-        if (!matchedTenure || !Array.isArray(matchedTenure.premiumOptions)) {
-          resolvedValue = [];
-          break;
-        }
-
-        const matchedOpt = matchedTenure.premiumOptions.find(
-          (opt: any) => opt.frequency === requestedFrequency,
-        );
-
-        if (!matchedOpt || !Array.isArray(matchedOpt.lstMembers)) {
-          resolvedValue = [];
-          break;
-        }
-
-        const insurerMember = matchedOpt.lstMembers[memberIdx];
-        if (!insurerMember || !Array.isArray(insurerMember.lstBenefits)) {
-          resolvedValue = [];
-          break;
-        }
-
-        resolvedValue = insurerMember.lstBenefits.map((b: any) => ({
-          inceptionDate: null,
-          expiryDate: null,
-          benefitCode: b.benefitCode,
-          benefitName: b.benefitName,
-          premium: b.premium ? parseFloat(b.premium) : null,
-          grossPremium: b.grossPremium ? parseFloat(b.grossPremium) : null,
-          mandOpt: b.mandOpt || null,
-          attributes: Array.isArray(b.attributes)
-            ? b.attributes.map((attr: any) => ({
-                name: attr.name,
-                value: String(attr.value),
-              }))
-            : null,
-          deleteIndicator: b.deleteIndicator || null,
-          upsellSumInsured: b.upsellSumInsured || null,
-          upsellPremium: b.upsellPremium || null,
-        }));
-
         break;
       }
 

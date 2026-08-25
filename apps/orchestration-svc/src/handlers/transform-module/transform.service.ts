@@ -146,6 +146,36 @@ function injectSourcePathIfNeeded(
     return fm;
   }
 
+  // If sourcePath contains array wildcard (e.g. "members[*].heightCm"),
+  // strip the array prefix so it evaluates relative to the current itemContext:
+  if (config.sourcePath && typeof config.sourcePath === "string" && config.sourcePath.includes("[*]")) {
+    const relativePath = config.sourcePath.replace(/^.*?\[\*\]\./, "");
+    config = { ...config, sourcePath: relativePath };
+    return {
+      ...fm,
+      mappingConfig: JSON.stringify(config),
+    } as any;
+  }
+
+  // Also strip array wildcard from MASTER_TABLE_LOOKUP resolver params if present
+  if (config.resolver?.params && Array.isArray(config.resolver.params)) {
+    let modified = false;
+    const newParams = config.resolver.params.map((p: any) => {
+      if (p.path && typeof p.path === "string" && p.path.includes("[*]")) {
+        modified = true;
+        return { ...p, path: p.path.replace(/^.*?\[\*\]\./, "") };
+      }
+      return p;
+    });
+    if (modified) {
+      config = { ...config, resolver: { ...config.resolver, params: newParams } };
+      return {
+        ...fm,
+        mappingConfig: JSON.stringify(config),
+      } as any;
+    }
+  }
+
   if (config.sourceType !== "USER_INPUT" || config.sourcePath) {
     return fm;
   }
