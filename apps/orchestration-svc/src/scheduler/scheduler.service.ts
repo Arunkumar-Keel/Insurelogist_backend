@@ -161,7 +161,7 @@ export class SchedulerService implements OnModuleInit {
           scheduleExpression: this.isProduction ? "5 0 * * *" : "5 5 * * *",
           targetAuthConfigId: ghiAuthConfigId,
           jobConfig: { insurerName: "GHI", timezone: "Asia/Kolkata" },
-          maxRetries: 2,
+          maxRetries: 0,
         });
 
         // 2. Next Key Exchange (12:05 AM IST Prod / 06:05 AM IST Non-Prod)
@@ -172,7 +172,7 @@ export class SchedulerService implements OnModuleInit {
           scheduleExpression: this.isProduction ? "6 0 * * *" : "5 6 * * *",
           targetAuthConfigId: ghiAuthConfigId,
           jobConfig: { insurerName: "GHI", timezone: "Asia/Kolkata" },
-          maxRetries: 2,
+          maxRetries: 0,
         });
 
         this.logger.log("GHI key rotation jobs initialized");
