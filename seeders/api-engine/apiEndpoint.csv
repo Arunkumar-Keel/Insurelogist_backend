@@ -410,3 +410,23 @@ b10c2dbe-fc67-4037-9fb1-8a9cca6b861f,f86e334b-601d-40d7-8616-6b132a8ef30c,1f6160
 ,,,,,,,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,,,,,,,
 LGI-AE-96a4b511-f639-4051-a1cb-0866a6a4f0ff,LGI-AR-c2dc0214-af71-43c0-8e41-7aa4b42fc2dc,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api-uat.libertyinsurance.in/motor/API/IMDTPService/PostPremiumDetails,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+RS-AE-82d1-49bd-acc8-d0585b87b4aa,f94cd392-37df-4c69-bce0-d04e85bb36c8,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://routetwo.royalsundaram.net/everguard/pc/Services/Product/PrivateCar/UpdateVehicleDetails,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""body"": {
+    ""scope"": ""api://6668e1a8-8a5e-4310-a725-2343c7c6cf5f/.default"",
+    ""client_id"": ""6668e1a8-8a5e-4310-a725-2343c7c6cf5f"",
+    ""grant_type"": ""client_credentials"",
+    ""client_secret"": ""gwM8Q~YYwRPuGT9xb3MFlCq7_~OEwcrMgl6zvavY""
+  },
+  ""method"": ""POST"",
+  ""scheme"": ""Bearer"",
+  ""headers"": {
+    ""Cookie"": ""x-ms-gateway-slice=estsfd; stsservicecookie=estsfd; fpc=AvfUPCiF9ANMlpvbE9Lt_XFh4wj0AQAAAFvNUeAOAAAA"",
+    ""Content-Type"": ""application/x-www-form-urlencoded""
+  },
+  ""authMode"": ""BODY"",
+  ""tokenUrl"": ""https://routeone.royalsundaram.net/oauth2/token"",
+  ""tokenPath"": ""access_token"",
+  ""headerName"": ""Authorization"",
+  ""tokenSource"": ""OAUTH2"",
+  ""expiresInPath"": ""expiresIn""
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",

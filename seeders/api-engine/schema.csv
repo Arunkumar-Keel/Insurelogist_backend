@@ -1116,7 +1116,7 @@ id,name,gProductId,apiCategoryId,version,jsonSchema,effectiveFrom,effectiveTo,is
     }
   }
 }","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-cb1a4abd-9f54-4e75-9117-03e96937af99,RS_MOT_PREM_CALC_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
+cb1a4abd-9f54-4e75-9117-03e96937af99,RS_MOT_PREM_CALC_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8299,"""1.0""","{
   ""type"": ""object"",
   ""title"": ""ROYAL_SUNDARAM_QUOTE_REQUEST"",
   ""required"": [
@@ -4239,3 +4239,1325 @@ LGI-SCH-bab4275f-be23-4daf-90f6-f988010c7db9,LGI_QUICK_QUOTATION,683ce302-7eae-4
     }
   }
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+RS-SCH-7d18-42a0-b63e-42d62b583b2f,RS_UPDATE_VEHICLE,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
+  ""$schema"": ""https://json-schema.org/draft/2020-12/schema"",
+  ""title"": ""Vehicle Insurance Request"",
+  ""type"": ""object"",
+  ""additionalProperties"": false,
+  ""properties"": {
+    ""authenticationDetails"": {
+      ""type"": ""object"",
+      ""additionalProperties"": false,
+      ""properties"": {
+        ""agentId"": {
+          ""type"": ""string"",
+          ""description"": ""AgentId"",
+          ""examples"": [
+            ""RSAI""
+          ]
+        },
+        ""apiKey"": {
+          ""type"": ""string""
+        },
+        ""apikey"": {
+          ""type"": ""string"",
+          ""description"": ""API key to access the application"",
+          ""examples"": [
+            ""310ZQmv/bYJMYrWQ1iYa7s43084=""
+          ]
+        },
+        ""autoSubmit"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes / No"",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""branchCode"": {
+          ""type"": ""string"",
+          ""description"": ""branchCode""
+        },
+        ""empBranchCode"": {
+          ""type"": ""string"",
+          ""description"": ""empBranchCode""
+        },
+        ""employeeCode"": {
+          ""type"": ""string"",
+          ""description"": ""employeeCode""
+        }
+      },
+      ""required"": [
+        ""agentId"",
+        ""apikey"",
+        ""autoSubmit""
+      ]
+    },
+    ""existingODPolicyDetails"": {
+      ""type"": ""object"",
+      ""additionalProperties"": false,
+      ""properties"": {
+        ""odAddress1"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""RGfbfg street""
+          ]
+        },
+        ""odAddress2"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""RTG street""
+          ]
+        },
+        ""odCity"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""CHENNAI""
+          ]
+        },
+        ""odExpiryDate"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""12/07/2020""
+          ]
+        },
+        ""odInceptionDate"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""13/07/2018""
+          ]
+        },
+        ""odInsurer"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""National Insurance Co. Ltd.""
+          ]
+        },
+        ""odPincode"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""600096""
+          ]
+        },
+        ""odPolicyNumber"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""RTGRT4523fTRF""
+          ]
+        },
+        ""odPolicyTerm"": {
+          ""type"": ""string"",
+          ""description"": ""integer\\<int32>"",
+          ""examples"": [
+            ""1""
+          ]
+        }
+      },
+      ""required"": [
+        ""odAddress1"",
+        ""odCity"",
+        ""odPincode""
+      ]
+    },
+    ""existingTPPolicyDetails"": {
+      ""type"": ""object"",
+      ""additionalProperties"": false,
+      ""properties"": {
+        ""tpAddress1"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""RGfbfg street""
+          ]
+        },
+        ""tpAddress2"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""RTG street""
+          ]
+        },
+        ""tpExpiryDate"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""12/07/2020""
+          ]
+        },
+        ""tpInceptionDate"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""13/07/2018""
+          ]
+        },
+        ""tpInsurer"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""National Insurance Co. Ltd.""
+          ]
+        },
+        ""tpPolicyNumber"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""RTGRT4523fTRF""
+          ]
+        },
+        ""tpPolicyTerm"": {
+          ""type"": ""string"",
+          ""description"": ""integer\\<int32>"",
+          ""examples"": [
+            ""1""
+          ]
+        },
+        ""externalReferenceNumber"": {
+          ""type"": ""string""
+        },
+        ""gclid"": {
+          ""type"": ""string"",
+          ""description"": ""gclid""
+        },
+        ""isFinalCalculateCall"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""isNewUser"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""isPosOpted"": {
+          ""type"": ""string"",
+          ""description"": ""isPosOpted"",
+          ""examples"": [
+            ""false""
+          ]
+        },
+        ""isproductcheck"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""istranscheck"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""leadId"": {
+          ""type"": ""string"",
+          ""description"": ""leadId""
+        },
+        ""oemPartner"": {
+          ""type"": ""string"",
+          ""description"": ""oemPartner""
+        },
+        ""policyED"": {
+          ""type"": ""string"",
+          ""description"": ""Policy End Date..."",
+          ""examples"": [
+            ""13/07/2018""
+          ]
+        },
+        ""policySD"": {
+          ""type"": ""string"",
+          ""description"": ""Policy Start Date..."",
+          ""examples"": [
+            ""13/07/2017""
+          ]
+        },
+        ""posCode"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""MP000016""
+          ]
+        }
+      },
+      ""required"": [
+        ""tpAddress1"",
+        ""isFinalCalculateCall"",
+        ""isNewUser"",
+        ""isproductcheck"",
+        ""istranscheck""
+      ]
+    },
+    ""posDetails"": {
+      ""type"": ""object"",
+      ""additionalProperties"": false,
+      ""properties"": {
+        ""aadhaar"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""213412910874""
+          ]
+        },
+        ""licenceExpiryDate"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""04/02/2020""
+          ]
+        },
+        ""mobile"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""9047876767""
+          ]
+        },
+        ""name"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""posName""
+          ]
+        },
+        ""pan"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""EHXPK1164B""
+          ]
+        },
+        ""process"": {
+          ""type"": ""string"",
+          ""description"": ""Process that should be held on server (While get Quote, the value should be 'getAQuote')"",
+          ""examples"": [
+            ""CalucalutePremium""
+          ]
+        }
+      },
+      ""required"": [
+        ""process""
+      ]
+    },
+    ""proposerDetails"": {
+      ""type"": ""object"",
+      ""additionalProperties"": false,
+      ""properties"": {
+        ""GSTIN"": {
+          ""type"": ""string""
+        },
+        ""aadharNumber"": {
+          ""type"": ""string"",
+          ""description"": ""Proposer Aadhar Number"",
+          ""examples"": [
+            ""987456321012""
+          ]
+        },
+        ""addressFour"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""twlmbkd""
+          ]
+        },
+        ""addressOne"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""twlmbkd""
+          ]
+        },
+        ""addressThree"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""twlmbkd""
+          ]
+        },
+        ""addressTwo"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""twlmbkd""
+          ]
+        },
+        ""cKycNumber"": {
+          ""type"": ""string"",
+          ""description"": ""Unique Identification Number for KYC"",
+          ""examples"": [
+            ""456546546546546""
+          ]
+        },
+        ""clientCode"": {
+          ""type"": ""string""
+        },
+        ""contactAddress1"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""twlmbkd""
+          ]
+        },
+        ""contactAddress2"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""twlmbkd""
+          ]
+        },
+        ""contactAddress3"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""twlmbkd""
+          ]
+        },
+        ""contactAddress4"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""twlmbkd""
+          ]
+        },
+        ""contactCity"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""CHENNAI""
+          ]
+        },
+        ""contactPincode"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""600032""
+          ]
+        },
+        ""dateOfBirth"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""12/08/1990""
+          ]
+        },
+        ""eiaNumber"": {
+          ""type"": ""string"",
+          ""description"": ""EIA number. Not Required"",
+          ""examples"": [
+            ""3AABCI869""
+          ]
+        },
+        ""fileFormat"": {
+          ""type"": ""string"",
+          ""description"": "".PDF,.JPEG,.DOC,DOCX,.PNG""
+        },
+        ""fileName"": {
+          ""type"": ""string"",
+          ""description"": ""fileName of the pan uploaded""
+        },
+        ""guardianAge"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""54""
+          ]
+        },
+        ""guardianName"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""ghijkl""
+          ]
+        },
+        ""insuredState"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""Tamilnadu""
+          ]
+        },
+        ""insurerState"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""Tamilnadu""
+          ]
+        },
+        ""irName"": {
+          ""type"": ""string"",
+          ""description"": ""IR name. Not Required"",
+          ""examples"": [
+            ""NSDL Database Management Limited""
+          ]
+        },
+        ""isLoginCheck"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""isNewUser"": {
+          ""type"": ""string""
+        },
+        ""kycDone"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""YES""
+          ]
+        },
+        ""nomineeAge"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""14""
+          ]
+        },
+        ""nomineeName"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""abcdef""
+          ]
+        },
+        ""occupation"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""IT Profession""
+          ]
+        },
+        ""panNumber"": {
+          ""type"": ""string"",
+          ""description"": ""Proposer Pan Number"",
+          ""examples"": [
+            ""EAVPS1254J""
+          ]
+        },
+        ""regCity"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""CHENNAI""
+          ]
+        },
+        ""regPinCode"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""600032""
+          ]
+        },
+        ""relationshipWithNominee"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""Son""
+          ]
+        },
+        ""relationshipwithGuardian"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""Grand-Father""
+          ]
+        },
+        ""same_addr_reg"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""Yes""
+          ]
+        },
+        ""strEmail"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""blablabla\\@xerago.com""
+          ]
+        },
+        ""strFirstName"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""abcdef""
+          ]
+        },
+        ""strLastName"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""ghijkl""
+          ]
+        },
+        ""strMobileNo"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""9000000004""
+          ]
+        },
+        ""strPhoneNo"": {
+          ""type"": ""string""
+        },
+        ""strStdCode"": {
+          ""type"": ""string""
+        },
+        ""strTitle"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""Mr""
+          ]
+        },
+        ""uniqueId"": {
+          ""type"": ""string"",
+          ""description"": ""Unique value From Partners or UI"",
+          ""examples"": [
+            ""KYC00001""
+          ]
+        },
+        ""uploadForm"": {
+          ""type"": ""string"",
+          ""description"": ""string\\<byte> PAN or Form60 or Form49a should be uploaded""
+        },
+        ""userName"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""ghijkl""
+          ]
+        },
+        ""validatePan"": {
+          ""type"": ""string"",
+          ""examples"": [
+            ""YES""
+          ]
+        },
+        ""regionCode"": {
+          ""type"": ""string"",
+          ""description"": ""regionCode""
+        },
+        ""reqType"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are JSON/XML"",
+          ""examples"": [
+            ""JSON""
+          ]
+        },
+        ""respType"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are JSON/XML"",
+          ""examples"": [
+            ""JSON""
+          ]
+        },
+        ""solCode"": {
+          ""type"": ""string"",
+          ""description"": ""solCode""
+        },
+        ""source"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Microsite/Webservice. For calulatepremium process, the values is Webservice and for UpdateVehicleDetails process the values is Microsite"",
+          ""examples"": [
+            ""Microsite""
+          ]
+        },
+        ""spCode"": {
+          ""type"": ""string"",
+          ""description"": ""spCode""
+        },
+        ""utmCampign"": {
+          ""type"": ""string"",
+          ""description"": ""utmCampign""
+        },
+        ""utmContent"": {
+          ""type"": ""string"",
+          ""description"": ""utmContent""
+        },
+        ""utmMedium"": {
+          ""type"": ""string"",
+          ""description"": ""utmMedium""
+        },
+        ""utmSource"": {
+          ""type"": ""string"",
+          ""description"": ""utmSource""
+        },
+        ""utmTerm"": {
+          ""type"": ""string"",
+          ""description"": ""utmTerm""
+        }
+      },
+      ""required"": [
+        ""addressOne"",
+        ""addressTwo"",
+        ""contactAddress1"",
+        ""contactAddress2"",
+        ""contactCity"",
+        ""contactPincode"",
+        ""dateOfBirth"",
+        ""guardianAge"",
+        ""guardianName"",
+        ""isLoginCheck"",
+        ""isNewUser"",
+        ""nomineeAge"",
+        ""nomineeName"",
+        ""occupation"",
+        ""regCity"",
+        ""regPinCode"",
+        ""relationshipWithNominee"",
+        ""relationshipwithGuardian"",
+        ""same_addr_reg"",
+        ""strEmail"",
+        ""strFirstName"",
+        ""strLastName"",
+        ""strMobileNo"",
+        ""strTitle"",
+        ""userName"",
+        ""reqType"",
+        ""respType"",
+        ""source""
+      ]
+    },
+    ""vehicleDetails"": {
+      ""type"": ""object"",
+      ""additionalProperties"": false,
+      ""properties"": {
+        ""ProductName"": {
+          ""type"": ""string""
+        },
+        ""VIRNumber"": {
+          ""type"": ""string""
+        },
+        ""accidentcoverforpaiddriver"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are 0, 50000 and 100000"",
+          ""examples"": [
+            ""50000""
+          ]
+        },
+        ""addOnsOptedInPreviousPolicy"": {
+          ""type"": ""string"",
+          ""description"": ""Addon Cover details for Rollover Car"",
+          ""examples"": [
+            ""DepreciationWaiver, WindShieldGlass""
+          ]
+        },
+        ""addonValue"": {
+          ""type"": ""string""
+        },
+        ""arr"": {
+          ""type"": ""string"",
+          ""description"": ""ARR discount"",
+          ""examples"": [
+            ""0.2""
+          ]
+        },
+        ""attribute1"": {
+          ""type"": ""string"",
+          ""description"": ""attribute1"",
+          ""examples"": [
+            ""ASD23ED""
+          ]
+        },
+        ""attribute10"": {
+          ""type"": ""string"",
+          ""description"": ""attribute10"",
+          ""examples"": [
+            ""ASD23ED""
+          ]
+        },
+        ""attribute2"": {
+          ""type"": ""string"",
+          ""description"": ""attribute2"",
+          ""examples"": [
+            ""ASD23ED""
+          ]
+        },
+        ""attribute3"": {
+          ""type"": ""string"",
+          ""description"": ""attribute3"",
+          ""examples"": [
+            ""ASD23ED""
+          ]
+        },
+        ""attribute4"": {
+          ""type"": ""string"",
+          ""description"": ""attribute4"",
+          ""examples"": [
+            ""ASD23ED""
+          ]
+        },
+        ""attribute5"": {
+          ""type"": ""string"",
+          ""description"": ""attribute5"",
+          ""examples"": [
+            ""ASD23ED""
+          ]
+        },
+        ""attribute6"": {
+          ""type"": ""string"",
+          ""description"": ""attribute6"",
+          ""examples"": [
+            ""ASD23ED""
+          ]
+        },
+        ""attribute7"": {
+          ""type"": ""string"",
+          ""description"": ""attribute7"",
+          ""examples"": [
+            ""ASD23ED""
+          ]
+        },
+        ""attribute8"": {
+          ""type"": ""string"",
+          ""description"": ""attribute8"",
+          ""examples"": [
+            ""ASD23ED""
+          ]
+        },
+        ""attribute9"": {
+          ""type"": ""string"",
+          ""description"": ""attribute9"",
+          ""examples"": [
+            ""ASD23ED""
+          ]
+        },
+        ""automobileAssociationMembership"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes or No"",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""averageMonthlyMileageRun"": {
+          ""type"": ""string"",
+          ""description"": ""integer\\<int32>""
+        },
+        ""bunkCode"": {
+          ""type"": ""string"",
+          ""description"": ""Bunk Code""
+        },
+        ""carRegisteredCity"": {
+          ""type"": ""string"",
+          ""description"": ""Vehicle registeration city"",
+          ""examples"": [
+            ""CHENNAI""
+          ]
+        },
+        ""chassisNumber"": {
+          ""type"": ""string"",
+          ""description"": ""A Chassis Number of the vehicle"",
+          ""examples"": [
+            ""31823114312""
+          ]
+        },
+        ""claimAmountReceived"": {
+          ""type"": ""string"",
+          ""description"": ""If claimsMadeInPreviousPolicy is Yes then value is required"",
+          ""examples"": [
+            ""0""
+          ]
+        },
+        ""claimsMadeInPreviousPolicy"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""claimsReported"": {
+          ""type"": ""string"",
+          ""description"": ""If claimsMadeInPreviousPolicy is Yes then value is required. Possible values are 1,2,3,4,5"",
+          ""examples"": [
+            ""0""
+          ]
+        },
+        ""companyNameForCar"": {
+          ""type"": ""string"",
+          ""description"": ""If Vehicle Registered in Name of 'Company' then its Required"",
+          ""examples"": [
+            ""xyz""
+          ]
+        },
+        ""consumableCover"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are off/on"",
+          ""examples"": [
+            ""off""
+          ]
+        },
+        ""cover_dri_othr_car_ass"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""Yes""
+          ]
+        },
+        ""cover_elec_acc"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""Yes""
+          ]
+        },
+        ""cover_non_elec_acc"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""Yes""
+          ]
+        }
+      },
+      ""required"": [
+        ""accidentcoverforpaiddriver"",
+        ""automobileAssociationMembership"",
+        ""carRegisteredCity"",
+        ""chassisNumber"",
+        ""claimsMadeInPreviousPolicy"",
+        ""claimsReported"",
+        ""consumableCover"",
+        ""cover_dri_othr_car_ass""
+      ]
+    },
+    ""cpaCoverDetails"": {
+      ""type"": ""object"",
+      ""additionalProperties"": false,
+      ""properties"": {
+        ""cpaCoverisRequired"": {
+          ""type"": ""string"",
+          ""description"": ""cpaCoverisRequired"",
+          ""examples"": [
+            ""YES""
+          ]
+        },
+        ""cpaPolicyTerm"": {
+          ""type"": ""string"",
+          ""description"": ""integer\\<int32> 1 or 3 for Bundled Longterm and Policy Term for other than Bundled Longterm"",
+          ""examples"": [
+            ""1""
+          ]
+        },
+        ""cpaSumInsured"": {
+          ""type"": ""string"",
+          ""description"": ""number\\<double> only for CPACoverDetails details, Use Integer or Decimal Value only"",
+          ""examples"": [
+            ""1500000""
+          ]
+        },
+        ""depreciationWaiver"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are off/on"",
+          ""examples"": [
+            ""off""
+          ]
+        },
+        ""directableDiscount"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are off/on"",
+          ""examples"": [
+            ""off""
+          ]
+        },
+        ""driverTutionExtension"": {
+          ""type"": ""string"",
+          ""description"": ""The Possible Values are Yes / No."",
+          ""examples"": [
+            ""Yes""
+          ]
+        },
+        ""drivingExperience"": {
+          ""type"": ""string"",
+          ""description"": ""integer\\<int32> Default value is 1"",
+          ""examples"": [
+            ""1""
+          ]
+        }
+      },
+      ""required"": [
+        ""depreciationWaiver"",
+        ""directableDiscount"",
+        ""drivingExperience""
+      ]
+    },
+    ""electricalAccessories"": {
+      ""type"": ""object"",
+      ""additionalProperties"": false,
+      ""properties"": {
+        ""engineCapacityAmount"": {
+          ""type"": ""string"",
+          ""description"": ""Engine Capacity"",
+          ""examples"": [
+            ""796 CC""
+          ]
+        },
+        ""engineNumber"": {
+          ""type"": ""string"",
+          ""description"": ""A Engine Number of the vehicle"",
+          ""examples"": [
+            ""3312312312""
+          ]
+        },
+        ""engineProtectorVIR"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes / No"",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""engineprotector"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are off/on"",
+          ""examples"": [
+            ""off""
+          ]
+        },
+        ""evProtection"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are off/on"",
+          ""examples"": [
+            ""off""
+          ]
+        },
+        ""evProtectionPlan1"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""Yes""
+          ]
+        },
+        ""evProtectionPlan2"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""Yes""
+          ]
+        },
+        ""fastTagId"": {
+          ""type"": ""string"",
+          ""description"": ""An optional field needs to be added in the update vehicle call."",
+          ""examples"": [
+            ""400916d19c13d8c60b17ec5811116f8a""
+          ]
+        },
+        ""fibreglass"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""Yes""
+          ]
+        },
+        ""financierName"": {
+          ""type"": ""string"",
+          ""description"": ""Is the Vehicle Financed as Yes, then value is required."",
+          ""examples"": [
+            ""Reliance""
+          ]
+        },
+        ""fittedWithAntiTheftDevice"": {
+          ""type"": ""string"",
+          ""description"": ""The Possible Values are Yes / No."",
+          ""examples"": [
+            ""Yes""
+          ]
+        },
+        ""fuelType"": {
+          ""type"": ""string"",
+          ""description"": ""Fuel Type of vehicle"",
+          ""examples"": [
+            ""Petrol""
+          ]
+        },
+        ""fullInvoicePrice"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""fullInvoicePriceInsuranceCost"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No, including 'Full Invoice Price + Road Tax and registration charges + Insurance Cost'"",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""fullInvoicePriceRegCharges"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No, including 'Full Invoice Price + Road Tax + Registration charges'"",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""fullInvoicePriceRoadtax"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No, including 'Full Invoice Price + Road Tax'"",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""geoExtension"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""hdnDepreciation"": {
+          ""type"": ""boolean"",
+          ""description"": ""Possible values are true/false"",
+          ""examples"": [
+            false
+          ]
+        },
+        ""hdnInvoicePrice"": {
+          ""type"": ""boolean"",
+          ""description"": ""Possible values are true/false"",
+          ""examples"": [
+            false
+          ]
+        },
+        ""hdnKeyReplacement"": {
+          ""type"": ""boolean"",
+          ""description"": ""Possible values are true/false"",
+          ""examples"": [
+            false
+          ]
+        },
+        ""hdnLossOfBaggage"": {
+          ""type"": ""boolean"",
+          ""description"": ""Possible values are true/false"",
+          ""examples"": [
+            false
+          ]
+        },
+        ""hdnNCBProtector"": {
+          ""type"": ""boolean"",
+          ""description"": ""Possible values are true/false"",
+          ""examples"": [
+            false
+          ]
+        },
+        ""hdnProtector"": {
+          ""type"": ""boolean"",
+          ""description"": ""Possible values are true/false"",
+          ""examples"": [
+            false
+          ]
+        },
+        ""hdnRoadSideAssistanceCover"": {
+          ""type"": ""boolean"",
+          ""description"": ""Possible values are true/false"",
+          ""examples"": [
+            false
+          ]
+        },
+        ""hdnRoadTax"": {
+          ""type"": ""boolean"",
+          ""description"": ""Possible values are true/false"",
+          ""examples"": [
+            false
+          ]
+        },
+        ""hdnSpareCar"": {
+          ""type"": ""boolean"",
+          ""description"": ""Possible values are true/false"",
+          ""examples"": [
+            false
+          ]
+        },
+        ""hdnTyreCover"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are true/false"",
+          ""examples"": [
+            ""true""
+          ]
+        },
+        ""hdnVehicleReplacementCover"": {
+          ""type"": ""boolean"",
+          ""description"": ""Possible values are true/false"",
+          ""examples"": [
+            false
+          ]
+        },
+        ""hdnWindShield"": {
+          ""type"": ""boolean"",
+          ""description"": ""Possible values are true/false"",
+          ""examples"": [
+            false
+          ]
+        },
+        ""hdtDiscount"": {
+          ""type"": ""string"",
+          ""description"": ""number\\<double> hdtDiscount"",
+          ""examples"": [
+            ""10""
+          ]
+        },
+        ""hybridElectricCarShield"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are off/on"",
+          ""examples"": [
+            ""off""
+          ]
+        },
+        ""hybridElectricCarWithDeductible1500"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""hybridElectricCarWithDeductible6500"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""hybridElectricCarWithoutDeductible"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""idvExpe"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are MIN,MAX,AVG"",
+          ""examples"": [
+            ""MIN""
+          ]
+        },
+        ""invoicePrice"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are off/on"",
+          ""examples"": [
+            ""off""
+          ]
+        },
+        ""isBiFuelKit"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes or No"",
+          ""examples"": [
+            ""Yes""
+          ]
+        },
+        ""isBiFuelKitYes"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are InBuilt or Add On"",
+          ""examples"": [
+            ""InBuilt""
+          ]
+        },
+        ""isBreakinInsurance"": {
+          ""type"": ""string"",
+          ""description"": ""The Possible Values are Yes/No."",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""isBundleDiscountApply"": {
+          ""type"": ""string"",
+          ""description"": ""Apply Bundle discount in calculate premium."",
+          ""examples"": [
+            ""Yes""
+          ]
+        },
+        ""isCarFinanced"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""Yes""
+          ]
+        },
+        ""isCarFinancedValue"": {
+          ""type"": ""string"",
+          ""description"": ""Is the Vehicle Financed as Yes, then value is required. Possible values are Hypothecation, Hire purchase, Lease"",
+          ""examples"": [
+            ""Hypothecation""
+          ]
+        },
+        ""isCarOwnershipChanged"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes or No"",
+          ""examples"": [
+            ""Yes""
+          ]
+        },
+        ""isPreviousPolicyHolder"": {
+          ""type"": ""string"",
+          ""description"": ""For Rollover privatecar value is true and for Brandnew privatecar is false."",
+          ""examples"": [
+            ""false""
+          ]
+        },
+        ""isUsedCar"": {
+          ""type"": ""string"",
+          ""description"": ""The Possible Values are Yes/No."",
+          ""examples"": [
+            ""No""
+          ]
+        },
+        ""isValidDrivingLicenseAvailable"": {
+          ""type"": ""string"",
+          ""description"": ""The Possible Values are Yes/No."",
+          ""examples"": [
+            ""Yes""
+          ]
+        },
+        ""isVehicleInspected"": {
+          ""type"": ""string"",
+          ""description"": ""If 'isVehicleInspected' field is 'Yes' or 'No' the field is required."",
+          ""examples"": [
+            ""Yes""
+          ]
+        },
+        ""keyreplacement"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are off/on"",
+          ""examples"": [
+            ""off""
+          ]
+        },
+        ""leadType"": {
+          ""type"": ""string"",
+          ""description"": ""Vehicle Details""
+        },
+        ""legalliabilitytoemployees"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""Yes""
+          ]
+        },
+        ""legalliabilitytopaiddriver"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are Yes/No"",
+          ""examples"": [
+            ""Yes""
+          ]
+        },
+        ""lossOfBaggage"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are off/on"",
+          ""examples"": [
+            ""off""
+          ]
+        },
+        ""modelName"": {
+          ""type"": ""string"",
+          ""description"": ""A Model Name of vehicle"",
+          ""examples"": [
+            ""Alto 800 LXI Anniversary Edition - 5 Seater""
+          ]
+        },
+        ""modified_idv_2year_value"": {
+          ""type"": ""string"",
+          ""description"": ""2year Modified IDV Value"",
+          ""examples"": [
+            ""500000""
+          ]
+        },
+        ""modified_idv_3year_value"": {
+          ""type"": ""string"",
+          ""description"": ""3year Modified IDV Value"",
+          ""examples"": [
+            ""500000""
+          ]
+        },
+        ""modified_idv_value"": {
+          ""type"": ""string"",
+          ""description"": ""Modified IDV Value"",
+          ""examples"": [
+            ""500000""
+          ]
+        },
+        ""modify_your_idv"": {
+          ""type"": ""string"",
+          ""description"": ""Possible values are -30%, -25%, -20%, -15%, -10%, -5%, 5%, 10%, 15%, 20%, 25%, 30%"",
+          ""examples"": [
+            ""30""
+          ]
+        }
+      },
+      ""required"": [
+        ""engineCapacityAmount"",
+        ""engineNumber"",
+        ""engineprotector"",
+        ""evProtection"",
+        ""evProtectionPlan1"",
+        ""evProtectionPlan2"",
+        ""fibreglass"",
+        ""financierName"",
+        ""fuelType"",
+        ""fullInvoicePrice"",
+        ""fullInvoicePriceInsuranceCost"",
+        ""fullInvoicePriceRegCharges"",
+        ""fullInvoicePric","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,
+"Roadtax""","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,,,,
