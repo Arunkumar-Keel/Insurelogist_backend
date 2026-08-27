@@ -126,7 +126,7 @@ export class PaymentsController {
       "https://keelisuat.in";
 
     // ── Step 1: Normalize GHI query params ─────────────────────────────────
-    const pgStatus = query.status || query.paymentStatus || "UNKNOWN";
+    const pgStatus = query.status || query.paymentStatus;
     const refNo = query.refNo || query.transactionId || "";
     const orderId = query.orderId || "";
     const amount = query.amount || "";
@@ -197,11 +197,11 @@ export class PaymentsController {
     // ── Step 4: Determine frontend path based on status ────────────────────
     let frontendPath: string;
     if (verifiedStatus === "SUCCESS" || verifiedStatus === "COMPLETED") {
-      frontendPath = "/payment/success";
+      frontendPath = "/payment-success";
     } else if (verifiedStatus === "FAILED" || verifiedStatus === "FAILURE") {
-      frontendPath = "/payment/failed";
+      frontendPath = "/payment-failed";
     } else {
-      frontendPath = "/payment/pending";
+      frontendPath = "/payment-pending";
     }
 
     // ── Step 5: Build redirect URL ─────────────────────────────────────────
