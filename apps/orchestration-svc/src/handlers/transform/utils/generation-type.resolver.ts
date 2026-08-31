@@ -663,14 +663,14 @@ export async function resolveBySourceType(
 
         if (isMale) {
           baseKvsId = "4444d4d4-dddd-4ddd-9ddd-000000000004"; // Mr.
-          fallbackCode = "MR";
+          fallbackCode = "Mr.";
         } else {
           if (isMarried) {
             baseKvsId = "5555e5e5-eeee-4eee-8eee-000000000005"; // Mrs.
-            fallbackCode = "MRS";
+            fallbackCode = "Mrs.";
           } else {
             baseKvsId = "6666f6f6-ffff-4fff-7fff-000000000006"; // Ms.
-            fallbackCode = "MS";
+            fallbackCode = "Ms.";
           }
         }
 
