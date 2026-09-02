@@ -2885,3 +2885,74 @@ ca83abb3-c594-484d-97ba-76641c4c35dd,CHOLA_PAYMENT_REQUEST,683ce302-7eae-404c-ae
   },
   ""additionalProperties"": false
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+583fd61b-641e-440b-9d08-321e5cb9d6cc,NATIONAL_KYC_REQ,683ce302-7eae-404c-ae21-21059d07a283,2a51ba57-0a91-4b08-a4b1-6baeac70605f,"""1.0""","{
+  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
+  ""title"": ""NIC_KYC_REQUEST"",
+  ""type"": ""object"",
+  ""required"": [
+    ""name"",
+    ""email"",
+    ""mobile"",
+    ""webAggregatorName"",
+    ""pan""
+  ],
+  ""properties"": {
+    ""name"": { ""type"": ""string"" },
+    ""email"": { ""type"": ""string"", ""format"": ""email"" },
+    ""mobile"": { ""type"": ""string"", ""pattern"": ""^[0-9]{10}$"" },
+    ""webAggregatorName"": { ""type"": ""string"" },
+    ""pan"": { ""type"": ""string"", ""pattern"": ""^[A-Z]{5}[0-9]{4}[A-Z]{1}$"" }
+  },
+  ""additionalProperties"": false
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+f0ba7894-79bf-4005-a33b-3218b0ca58ca,NATIONAL_KYC_OVD_REQ,683ce302-7eae-404c-ae21-21059d07a283,f6d3f66d-a74b-437e-9cca-f31e38a757ca,"""1.0""","{
+  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
+  ""title"": ""NATIONAL_KYC_OVD_REQUEST"",
+  ""type"": ""object"",
+  ""required"": [
+    ""name"",
+    ""email"",
+    ""mobile"",
+    ""webAggregatorName"",
+    ""frontPgImage"",
+    ""backPgImage"",
+    ""type""
+  ],
+  ""properties"": {
+    ""name"": { ""type"": ""string"" },
+    ""email"": { ""type"": ""string"", ""format"": ""email"" },
+    ""mobile"": { ""type"": ""string"", ""pattern"": ""^[0-9]{10}$"" },
+    ""webAggregatorName"": { ""type"": ""string"" },
+    ""frontPgImage"": { ""type"": ""string"", ""format"": ""uri"" },
+    ""backPgImage"": { ""type"": ""string"", ""format"": ""uri"" },
+    ""type"": {
+      ""type"": ""string"",
+      ""enum"": [""voterid"", ""passport"", ""drivinglicense"", ""nrega""]
+    }
+  },
+  ""additionalProperties"": false
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+70e23fa4-c544-4430-a9f6-073d478bf4e5,NATIONAL_KYC_FILE_UPLOAD_REQ,683ce302-7eae-404c-ae21-21059d07a283,f6d3f66d-a74b-437e-9cca-f31e38a757ca,"""1.0""","{
+  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
+  ""title"": ""NATIONAL_KYC_FILE_UPLOAD_REQUEST"",
+  ""type"": ""object"",
+  ""required"": [
+    ""webAggregatorName"",
+    ""fileName"",
+    ""fileType"",
+    ""fileContent""
+  ],
+  ""properties"": {
+    ""webAggregatorName"": { ""type"": ""string"" },
+    ""fileName"": { ""type"": ""string"" },
+    ""fileType"": {
+      ""type"": ""string"",
+      ""enum"": [""image/jpeg"", ""image/png"", ""application/pdf""]
+    },
+    ""fileContent"": {
+      ""type"": ""string"",
+      ""description"": ""Base64-encoded file content""
+    }
+  },
+  ""additionalProperties"": false
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
