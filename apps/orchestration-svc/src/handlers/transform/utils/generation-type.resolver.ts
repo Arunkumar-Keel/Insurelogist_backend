@@ -3008,6 +3008,11 @@ function applyTransformFn(
       const result = n * (transformFn.factor ?? 1);
       return transformFn.round ? Math.round(result) : result;
     }
+    case "to_paise": {
+      const n = Number(value);
+      if (isNaN(n)) return value;
+      return String(Math.round(n * 100));
+    }
     case "strip_percent":
       return typeof value === "string"
         ? Number(value.replace("%", "").trim())
