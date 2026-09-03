@@ -1,4 +1,4 @@
-id,name,gProductId,apiCategoryId,version,jsonSchema,effectiveFrom,effectiveTo,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,compatibilityModeId,schemaTypeId,gSubProductId
+﻿id,name,gProductId,apiCategoryId,version,jsonSchema,effectiveFrom,effectiveTo,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,compatibilityModeId,schemaTypeId,gSubProductId
 00b398d1-abd4-498b-aed8-a4250ec8888c,FG_QUOTE_RES,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
   ""type"": ""object"",
   ""required"": [
@@ -2956,3 +2956,4 @@ f0ba7894-79bf-4005-a33b-3218b0ca58ca,NATIONAL_KYC_OVD_REQ,683ce302-7eae-404c-ae2
   },
   ""additionalProperties"": false
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+
