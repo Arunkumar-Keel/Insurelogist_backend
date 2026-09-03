@@ -1613,7 +1613,7 @@ export class TransformService {
 
   async transformData(internalData: any, mappings: any) {
 
-    console.log(JSON.stringify(internalData, null, 2), "internalData");
+    // console.log(JSON.stringify(internalData, null, 2), "internalData");
 
     // ── Step 1: Load workflow instance ────────────────────────────────────
     const workflowInstance = (await this.repo.findActiveById(

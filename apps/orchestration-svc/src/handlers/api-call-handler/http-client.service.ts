@@ -1063,7 +1063,34 @@ export class HttpClientService {
 
 
     if (["POST", "PUT", "PATCH"].includes(method)) {
-      config.data = isHybridAuth ? requestBody : data;
+      const contentType = config.headers["Content-Type"] || config.headers["content-type"] || "";
+      if (contentType.includes("multipart/form-data")) {
+        const FormData = require("form-data");
+        const formData = new FormData();
+        const payloadData = isHybridAuth ? requestBody : data;
+
+        for (const [key, value] of Object.entries(payloadData)) {
+          if (value && typeof value === "object" && (value as any).fileBase64) {
+            const fileData = value as any;
+            const buffer = Buffer.from(fileData.fileBase64, "base64");
+            formData.append(key, buffer, {
+              filename: fileData.fileName || "upload.bin",
+              contentType: fileData.fileMimeType || "application/octet-stream",
+            });
+          } else {
+            formData.append(
+              key,
+              typeof value === "object" ? JSON.stringify(value) : String(value)
+            );
+          }
+        }
+        config.data = formData;
+        delete config.headers["Content-Type"];
+        delete config.headers["content-type"];
+        Object.assign(config.headers, formData.getHeaders());
+      } else {
+        config.data = isHybridAuth ? requestBody : data;
+      }
     } else if (method === "GET") {
       config.params = data;
     }
