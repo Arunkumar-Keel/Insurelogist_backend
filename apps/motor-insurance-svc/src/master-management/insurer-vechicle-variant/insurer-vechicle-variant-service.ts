@@ -327,6 +327,7 @@ export class InsurerVariantService {
       mVariantName: masterVariant?.name || null,
       mseatCapacity:masterVariant?.seatCapacity||null,
       mcarryingCapacity:masterVariant?.carryingCapacity||null,
+      mFuelTypeId: masterVariant?.fuelTypeId || null,
       miibCode:masterVariant?.iibCode||null,
       mwheels:masterVariant?.wheels||null,
       mengineCapacity:masterVariant?.engineCapacity||null,
