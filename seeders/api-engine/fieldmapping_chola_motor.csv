@@ -741,7 +741,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d404,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d405,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,PrvyrClaim,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""formula"": ""isPreviousNcbClaimed === 'yes' ? yes : no"",
+  ""formula"": ""isPreviousNcbClaimed === 'yes' ? 'yes' : 'no'"",
   ""dependsOn"": [
     ""isPreviousNcbClaimed""
   ],
@@ -947,44 +947,73 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d411,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
   }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d412,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,tp_red,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Third Party Liability"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Third Party Liability""
+        }
+      ]
     },
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Standalone Own Damage"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Standalone Own Damage""
+        }
+      ]
     },
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Comprehensive"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Comprehensive""
+        }
+      ]
     },
-    { ""when"": ""DEFAULT"", ""then"": """" }
+    {
+      ""then"": """",
+      ""when"": ""DEFAULT""
+    }
   ],
-  ""transformFn"": { ""type"": ""excel_date"" }
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""transformFn"": {
+    ""type"": ""excel_date""
+  }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d413,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,od_rsd,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""default"": """",
@@ -1046,10 +1075,17 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d413,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
   }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d414,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,od_red,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""default"": """",
   ""conditions"": [
     {
+      ""then"": {
+        ""unit"": ""days"",
+        ""amount"": 0,
+        ""format"": ""DD/MM/YYYY"",
+        ""operation"": ""add"",
+        ""sourcePath"": ""odExpiryDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      },
       ""when"": ""AND"",
       ""conditions"": [
         {
@@ -1062,17 +1098,17 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d414,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
           ""field"": ""policyTypeKeyName"",
           ""equals"": ""Standalone Own Damage""
         }
-      ],
-      ""then"": {
-        ""sourceType"": ""DATE_ARITHMETIC"",
-        ""unit"": ""days"",
-        ""amount"": 1,
-        ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
-        ""sourcePath"": ""odExpiryDate""
-      }
+      ]
     },
     {
+      ""then"": {
+        ""unit"": ""days"",
+        ""amount"": 0,
+        ""format"": ""DD/MM/YYYY"",
+        ""operation"": ""add"",
+        ""sourcePath"": ""odExpiryDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      },
       ""when"": ""AND"",
       ""conditions"": [
         {
@@ -1085,21 +1121,14 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d414,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
           ""field"": ""policyTypeKeyName"",
           ""equals"": ""Comprehensive""
         }
-      ],
-      ""then"": {
-        ""sourceType"": ""DATE_ARITHMETIC"",
-        ""unit"": ""days"",
-        ""amount"": 1,
-        ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
-        ""sourcePath"": ""odExpiryDate""
-      }
+      ]
     },
     {
-      ""when"": ""DEFAULT"",
-      ""then"": """"
+      ""then"": """",
+      ""when"": ""DEFAULT""
     }
   ],
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""transformFn"": {
     ""type"": ""excel_date""
   }
@@ -1589,44 +1618,73 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d467,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d468,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,agree_checbox,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d469,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,city_of_reg,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d470,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,prev_exp_date_comp,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Third Party Liability"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Third Party Liability""
+        }
+      ]
     },
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Standalone Own Damage"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Standalone Own Damage""
+        }
+      ]
     },
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Comprehensive"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Comprehensive""
+        }
+      ]
     },
-    { ""when"": ""DEFAULT"", ""then"": """" }
+    {
+      ""then"": """",
+      ""when"": ""DEFAULT""
+    }
   ],
-  ""transformFn"": { ""type"": ""excel_date"" }
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""transformFn"": {
+    ""type"": ""excel_date""
+  }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d471,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8299,no_previous_insurer_chk,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
@@ -2199,7 +2257,7 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d565,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d566,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,PrvyrClaim,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""formula"": ""isPreviousNcbClaimed === 'yes' ? yes : no"",
+  ""formula"": ""isPreviousNcbClaimed === 'yes' ? 'yes' : 'no'"",
   ""dependsOn"": [
     ""isPreviousNcbClaimed""
   ],
@@ -2405,44 +2463,73 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d572,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
   }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d573,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,tp_red,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Third Party Liability"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Third Party Liability""
+        }
+      ]
     },
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Standalone Own Damage"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Standalone Own Damage""
+        }
+      ]
     },
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Comprehensive"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Comprehensive""
+        }
+      ]
     },
-    { ""when"": ""DEFAULT"", ""then"": """" }
+    {
+      ""then"": """",
+      ""when"": ""DEFAULT""
+    }
   ],
-  ""transformFn"": { ""type"": ""excel_date"" }
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""transformFn"": {
+    ""type"": ""excel_date""
+  }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d574,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,od_rsd,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""default"": """",
@@ -2504,10 +2591,17 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d574,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
   }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d575,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,od_red,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""default"": """",
   ""conditions"": [
     {
+      ""then"": {
+        ""unit"": ""days"",
+        ""amount"": 0,
+        ""format"": ""DD/MM/YYYY"",
+        ""operation"": ""add"",
+        ""sourcePath"": ""odExpiryDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      },
       ""when"": ""AND"",
       ""conditions"": [
         {
@@ -2520,17 +2614,17 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d575,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
           ""field"": ""policyTypeKeyName"",
           ""equals"": ""Standalone Own Damage""
         }
-      ],
-      ""then"": {
-        ""sourceType"": ""DATE_ARITHMETIC"",
-        ""unit"": ""days"",
-        ""amount"": 1,
-        ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
-        ""sourcePath"": ""odExpiryDate""
-      }
+      ]
     },
     {
+      ""then"": {
+        ""unit"": ""days"",
+        ""amount"": 0,
+        ""format"": ""DD/MM/YYYY"",
+        ""operation"": ""add"",
+        ""sourcePath"": ""odExpiryDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      },
       ""when"": ""AND"",
       ""conditions"": [
         {
@@ -2543,21 +2637,14 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d575,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
           ""field"": ""policyTypeKeyName"",
           ""equals"": ""Comprehensive""
         }
-      ],
-      ""then"": {
-        ""sourceType"": ""DATE_ARITHMETIC"",
-        ""unit"": ""days"",
-        ""amount"": 1,
-        ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
-        ""sourcePath"": ""odExpiryDate""
-      }
+      ]
     },
     {
-      ""when"": ""DEFAULT"",
-      ""then"": """"
+      ""then"": """",
+      ""when"": ""DEFAULT""
     }
   ],
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""transformFn"": {
     ""type"": ""excel_date""
   }
@@ -3049,44 +3136,73 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d628,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d629,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,agree_checbox,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d630,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,city_of_reg,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d631,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,prev_exp_date_comp,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Third Party Liability"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Third Party Liability""
+        }
+      ]
     },
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Standalone Own Damage"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Standalone Own Damage""
+        }
+      ]
     },
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Comprehensive"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Comprehensive""
+        }
+      ]
     },
-    { ""when"": ""DEFAULT"", ""then"": """" }
+    {
+      ""then"": """",
+      ""when"": ""DEFAULT""
+    }
   ],
-  ""transformFn"": { ""type"": ""excel_date"" }
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""transformFn"": {
+    ""type"": ""excel_date""
+  }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d632,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,no_previous_insurer_chk,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
@@ -3517,44 +3633,73 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d718,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d28
   ""sourcePath"": ""Data.GST""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d720,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8289,prev_exp_date_comp,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Third Party Liability"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Third Party Liability""
+        }
+      ]
     },
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Standalone Own Damage"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Standalone Own Damage""
+        }
+      ]
     },
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Comprehensive"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Comprehensive""
+        }
+      ]
     },
-    { ""when"": ""DEFAULT"", ""then"": """" }
+    {
+      ""then"": """",
+      ""when"": ""DEFAULT""
+    }
   ],
-  ""transformFn"": { ""type"": ""excel_date"" }
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""transformFn"": {
+    ""type"": ""excel_date""
+  }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d721,0463d9d0-f46e-4607-9c4c-82717a0fe694,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8289,D2C_NCB_PERCENTAGE,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""conditions"": [
@@ -3912,105 +4057,14 @@ dc4a22e5-bef0-4bcf-ba0a-95128c1546d1204,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d2
   ""sourcePath"": ""Data.Personal_Accident""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d1206,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,policyDetails.policyStartDate,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
-  ""conditions"": [
-    {
-      ""then"": {
-        ""unit"": ""days"",
-        ""amount"": 0,
-        ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
-        ""sourcePath"": ""registrationDate"",
-        ""sourceType"": ""DATE_ARITHMETIC""
-      },
-      ""when"": ""EQUALS"",
-      ""field"": ""businessKeyName"",
-      ""equals"": ""New Business""
-    },
-    {
-      ""then"": {
-        ""unit"": ""days"",
-        ""amount"": 1,
-        ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
-        ""sourcePath"": ""tpExpiryDate"",
-        ""sourceType"": ""DATE_ARITHMETIC""
-      },
-      ""when"": ""DEFAULT""
-    }
-  ],
-  ""sourceType"": ""CONDITIONAL_LOGIC""
+  ""format"": ""DD/MM/YYYY"",
+  ""formula"": ""resolvePolicyStartDate"",
+  ""sourceType"": ""COMPUTED_FIELD""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d1207,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,policyDetails.policyEndDate,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
-  ""conditions"": [
-    {
-      ""and"": [
-        {
-          ""when"": ""EQUALS"",
-          ""field"": ""vehicleTypeCode"",
-          ""equals"": ""T""
-        }
-      ],
-      ""then"": {
-        ""then"": {
-          ""unit"": ""days"",
-          ""amount"": 1,
-          ""operation"": ""subtract""
-        },
-        ""unit"": ""years"",
-        ""amount"": 5,
-        ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
-        ""sourcePath"": ""registrationDate"",
-        ""sourceType"": ""DATE_ARITHMETIC""
-      },
-      ""when"": ""EQUALS"",
-      ""field"": ""businessKeyName"",
-      ""equals"": ""New Business""
-    },
-    {
-      ""then"": {
-        ""then"": {
-          ""unit"": ""days"",
-          ""amount"": 1,
-          ""operation"": ""subtract""
-        },
-        ""unit"": ""years"",
-        ""amount"": 3,
-        ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
-        ""sourcePath"": ""registrationDate"",
-        ""sourceType"": ""DATE_ARITHMETIC""
-      },
-      ""when"": ""EQUALS"",
-      ""field"": ""businessKeyName"",
-      ""equals"": ""New Business""
-    },
-    {
-      ""then"": {
-        ""unit"": ""years"",
-        ""amount"": 1,
-        ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
-        ""sourcePath"": ""odExpiryDate"",
-        ""sourceType"": ""DATE_ARITHMETIC""
-      },
-      ""when"": ""EQUALS"",
-      ""field"": ""coverCode"",
-      ""equals"": ""OD""
-    },
-    {
-      ""then"": {
-        ""unit"": ""years"",
-        ""amount"": 1,
-        ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
-        ""sourcePath"": ""tpExpiryDate"",
-        ""sourceType"": ""DATE_ARITHMETIC""
-      },
-      ""when"": ""DEFAULT""
-    }
-  ],
-  ""sourceType"": ""CONDITIONAL_LOGIC""
+  ""format"": ""DD/MM/YYYY"",
+  ""formula"": ""resolvePolicyEndDate"",
+  ""sourceType"": ""COMPUTED_FIELD""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 dc4a22e5-bef0-4bcf-ba0a-95128c1546d1208,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8288,insurerLogo,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""USER_INPUT"",
@@ -5154,44 +5208,73 @@ b1d3349b-34bf-492b-b77b-1b36f5141b91,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,18bce
   }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 1b3b1548-b0bb-49ec-9b1c-c807664a7fe2,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8289,tp_red,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Third Party Liability"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Third Party Liability""
+        }
+      ]
     },
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Standalone Own Damage"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Standalone Own Damage""
+        }
+      ]
     },
     {
+      ""then"": {
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""CONTEXT""
+      },
       ""when"": ""AND"",
       ""conditions"": [
-        { ""when"": ""EQUALS"", ""field"": ""businessKeyName"", ""equals"": ""Roll Over"" },
-        { ""when"": ""EQUALS"", ""field"": ""policyTypeKeyName"", ""equals"": ""Comprehensive"" }
-      ],
-      ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""tpExpiryDate""
-      }
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""businessKeyName"",
+          ""equals"": ""Roll Over""
+        },
+        {
+          ""when"": ""EQUALS"",
+          ""field"": ""policyTypeKeyName"",
+          ""equals"": ""Comprehensive""
+        }
+      ]
     },
-    { ""when"": ""DEFAULT"", ""then"": """" }
+    {
+      ""then"": """",
+      ""when"": ""DEFAULT""
+    }
   ],
-  ""transformFn"": { ""type"": ""excel_date"" }
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""transformFn"": {
+    ""type"": ""excel_date""
+  }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 5995e351-fe22-4061-80bc-d2acd3aa5dbd,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8289,od_rsd,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""default"": """",
@@ -5254,10 +5337,17 @@ b1d3349b-34bf-492b-b77b-1b36f5141b91,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,18bce
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 "8a4a9944-6b8b-4142-9721-e4b5a0099c64
 ",,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,d283fa5d-2809-498a-8f13-d92085ff8289,od_red,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""default"": """",
   ""conditions"": [
     {
+      ""then"": {
+        ""unit"": ""days"",
+        ""amount"": 0,
+        ""format"": ""DD/MM/YYYY"",
+        ""operation"": ""add"",
+        ""sourcePath"": ""odExpiryDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      },
       ""when"": ""AND"",
       ""conditions"": [
         {
@@ -5270,17 +5360,17 @@ b1d3349b-34bf-492b-b77b-1b36f5141b91,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,18bce
           ""field"": ""policyTypeKeyName"",
           ""equals"": ""Standalone Own Damage""
         }
-      ],
-      ""then"": {
-        ""sourceType"": ""DATE_ARITHMETIC"",
-        ""unit"": ""days"",
-        ""amount"": 1,
-        ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
-        ""sourcePath"": ""odExpiryDate""
-      }
+      ]
     },
     {
+      ""then"": {
+        ""unit"": ""days"",
+        ""amount"": 0,
+        ""format"": ""DD/MM/YYYY"",
+        ""operation"": ""add"",
+        ""sourcePath"": ""odExpiryDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      },
       ""when"": ""AND"",
       ""conditions"": [
         {
@@ -5293,21 +5383,14 @@ b1d3349b-34bf-492b-b77b-1b36f5141b91,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,18bce
           ""field"": ""policyTypeKeyName"",
           ""equals"": ""Comprehensive""
         }
-      ],
-      ""then"": {
-        ""sourceType"": ""DATE_ARITHMETIC"",
-        ""unit"": ""days"",
-        ""amount"": 1,
-        ""format"": ""DD/MM/YYYY"",
-        ""operation"": ""add"",
-        ""sourcePath"": ""odExpiryDate""
-      }
+      ]
     },
     {
-      ""when"": ""DEFAULT"",
-      ""then"": """"
+      ""then"": """",
+      ""when"": ""DEFAULT""
     }
   ],
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""transformFn"": {
     ""type"": ""excel_date""
   }
@@ -5349,3 +5432,7 @@ c0ebb824-5b80-46c0-a00d-63b1b130ece7,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,9ba28
 1043b870-2170-474a-869a-ba52ecc34d4c,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,return_to_invoice_roadtax_paid,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 a98002c4-8b83-4410-8619-ae01d260ca4d,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,pa_paiddriver,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 ca00198e-5396-4e42-a110-1924091d5e01,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,pa_paiddriver_si,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+,,,,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,,,,

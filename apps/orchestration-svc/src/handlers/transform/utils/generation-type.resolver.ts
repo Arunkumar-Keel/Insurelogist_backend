@@ -1708,122 +1708,12 @@ export async function resolveBySourceType(
         break;
       }
 
-      // if (formula === 'buildAddonsArray') {
-
-      //   // ── 1. Merge all fields (addon + coverage) ──
-      //   const fields = [
-      //     ...(config.addonFields ?? []),
-      //     ...(config.coverageFields ?? []),
-      //     ...(config.discountFields ?? []),
-      //   ];
-
-      //   // ── 2. Merge user selections ──
-      //   const userSelectedIds = new Set(
-      //     [
-      //       ...(resolvePath(contextData, 'addons') ??
-      //         getNestedValue(contextData, 'addons') ??
-      //         []),
-      //       ...(resolvePath(contextData, 'coverages') ??
-      //         getNestedValue(contextData, 'coverages') ??
-      //         []),
-      //       ...(resolvePath(contextData, 'discounts') ??
-      //         getNestedValue(contextData, 'discounts') ??
-      //         []),
-      //     ].map((i: any) => i.id)
-      //   );
-
-      //   // ── 3. Meta maps ──
-      //   const gInsurerId =
-      //     resolvePath(contextData, 'gInsurerId') ??
-      //     getNestedValue(contextData, 'gInsurerId');
-
-      //   const getMetaMap = (byInsurerKey: string, fallbackKey: string) => {
-      //     const byInsurer =
-      //       resolvePath(contextData, byInsurerKey) ??
-      //       getNestedValue(contextData, byInsurerKey) ??
-      //       {};
-
-      //     const list =
-      //       (gInsurerId && byInsurer[gInsurerId]) ||
-      //       resolvePath(contextData, fallbackKey) ||
-      //       getNestedValue(contextData, fallbackKey) ||
-      //       [];
-
-      //     return new Map(list.map((x: any) => [x.id, x.isAvailable]));
-      //   };
-
-      //   const coverageMetaMap = getMetaMap('coverageMetaByInsurer', 'resolvedCoverageMeta');
-      //   const addonMetaMap = getMetaMap('addonMetaByInsurer', 'resolvedAddonMeta');
-      //   const discountMetaMap = getMetaMap(
-      //     'discountMetaByInsurer',
-      //     'resolvedDiscountMeta',
-      //   );
-      //   const getAvailability = (id: string) => {
-      //     if (coverageMetaMap.has(id)) return coverageMetaMap.get(id)!;
-      //     if (addonMetaMap.has(id)) return addonMetaMap.get(id)!;
-      //     if (discountMetaMap.has(id)) return discountMetaMap.get(id)!;
-      //     return true;
-      //   };
-
-      //   // ── 4. Premium extractor ──
-      //   const getPremium = async (entry: any) => {
-      //     try {
-      //       let raw: any = null;
-
-      //       if (entry.resolver) {
-      //         raw = await resolveBySourceType(
-      //           null,
-      //           entry.resolver,
-      //           grpc,
-      //           validator,
-      //           `${fieldPath}.${entry.name}`,
-      //           contextData,
-      //         );
-      //       } else {
-      //         raw =
-      //           resolvePath(contextData, entry.premiumField || entry.sourcePath) ??
-      //           getNestedValue(contextData, entry.premiumField || entry.sourcePath);
-      //       }
-
-      //       if (!raw && raw !== 0) return null;
-
-      //       const num =
-      //         typeof raw === 'string'
-      //           ? Number(raw.replace(/[^0-9.-]+/g, ''))
-      //           : Number(raw);
-
-      //       return isNaN(num) ? null : num;
-      //     } catch {
-      //       return null;
-      //     }
-      //   };
-
-      //   const results = await Promise.all(
-      //     fields.map(async (entry: any) => {
-      //       if (!userSelectedIds.has(entry.id)) return null;
-
-      //       const isAvailable = getAvailability(entry.id);
-      //       const premium = isAvailable ? await getPremium(entry) : null;
-
-      //       return {
-      //         id: entry.id,
-      //         name: entry.name,
-      //         premium,
-      //         isAvailable,
-      //         ...(entry.status !== undefined && { status: entry.status }),
-      //       };
-      //     })
-      //   );
-
-      //   resolvedValue = results.filter(Boolean);
-
-      //   break;
-      // }
-      if (formula === "resolvePolicyStartDate") {
-        const fmt = config.format ?? "DD/MM/YYYY";
-        const businessKeyName =
-          resolvePath(contextData, "businessKeyName") ??
-          getNestedValue(contextData, "businessKeyName");
+      
+      if (formula === 'resolvePolicyStartDate') {
+        const fmt = config.format ?? 'DD/MM/YYYY';
+        console.log(contextData, "contexttt")
+        const businessKeyName = resolvePath(contextData, 'businessKeyName')
+          ?? getNestedValue(contextData, 'businessKeyName');
 
         if (businessKeyName === "New Business") {
           const reg =
@@ -1865,11 +1755,8 @@ export async function resolveBySourceType(
           break;
         }
 
-        const isPastOrToday = expiryMoment
-          .clone()
-          .startOf("day")
-          .isSameOrBefore(moment().startOf("day"));
-        resolvedValue = isPastOrToday
+        const isPast = expiryMoment.clone().startOf('day').isBefore(moment().startOf('day'));
+        resolvedValue = isPast
           ? moment().format(fmt)
           : expiryMoment.add(1, "days").format(fmt);
         break;
@@ -1934,23 +1821,18 @@ export async function resolveBySourceType(
           break;
         }
 
-        const isPastOrToday = expiryMoment
-          .clone()
-          .startOf("day")
-          .isSameOrBefore(moment().startOf("day"));
-
-        if (isPastOrToday) {
-          // If expiry is past/today: current date + 1 year - 1 day
-          resolvedValue = moment()
-            .add(1, "years")
-            .subtract(1, "days")
-            .format(fmt);
+        const isPast = expiryMoment.clone().startOf('day').isBefore(moment().startOf('day'));
+   console.log({ expiryRaw, isPast, todayFormatted: moment().format(fmt) });
+       if (isPast) {
+          // Expiry genuinely in the past: current date + 1 year - 1 day
+          resolvedValue = moment().add(1, 'years').subtract(1, 'days').format(fmt);
         } else {
-          // If expiry is in future: expiry date + 1 year (since +1 day and -1 day cancel out)
-          resolvedValue = expiryMoment.add(1, "years").format(fmt);
+          // Expiry is today or in the future: expiry date + 1 year
+          resolvedValue = expiryMoment.add(1, 'years').format(fmt);
         }
         break;
       }
+
       // if (formula === 'buildAddonsArray') {
       //   // ── 1. Merge all fields (addon + coverage) ──
       //   const toSafeArray = (val: any): any[] => (Array.isArray(val) ? val : []);
