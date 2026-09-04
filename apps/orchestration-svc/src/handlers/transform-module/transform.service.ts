@@ -1214,7 +1214,6 @@ export class TransformService {
         const generalDiscountRes = await getGeneralDiscount(d.id);
         const generalDiscount =
           generalDiscountRes?.discount ?? generalDiscountRes;
-
         if (
           gSubProductId &&
           generalDiscount?.motorCategoryId &&
@@ -1261,7 +1260,7 @@ export class TransformService {
     if (!contextData.discountMetaByInsurer)
       contextData.discountMetaByInsurer = {};
     contextData.discountMetaByInsurer[gInsurerId] = resolvedDiscountMeta;
-
+console.log(resolvedDiscountMeta, "ResolvedDiscountMeta");
     contextData.addonCodes = resolvedAddonMeta
       .map((a: any) => a?.code)
       .filter(Boolean);
@@ -1277,9 +1276,11 @@ export class TransformService {
     contextData.discountCodes = resolvedDiscountMeta
       .map((d: any) => d?.code)
       .filter(Boolean);
+      console.log(contextData.discountCodes, "DiscountCodes");
     contextData.discountKeyNames = resolvedDiscountMeta
       .map((d: any) => d?.name)
       .filter(Boolean);
+      console.log(contextData.discountKeyNames, "DiscountKeyNames");
 
     const [businessRes, policyTypeRes, subProductRes] = await Promise.all([
       contextData.businessTypeId ? getKvs(contextData.businessTypeId) : null,

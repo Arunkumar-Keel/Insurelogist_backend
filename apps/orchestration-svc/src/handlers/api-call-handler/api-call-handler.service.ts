@@ -152,7 +152,7 @@ export class ApiCallHandler implements IApiCallHandler {
         transformedRequest,
       );
       console.log(
-        "transformedRequesttransformedRequest",
+        "Request After Transformation – Insurer Side",
         JSON.stringify(transformedRequest, null, 2),
       );
 
