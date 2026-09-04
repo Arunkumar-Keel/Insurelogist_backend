@@ -1270,3 +1270,251 @@ d50cdbe4-1a69-45ed-ac7d-478d57d64e76,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,CHOLA_
   ""mandatory"": true
 }",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 b8d12345-9876-4e22-9f33-123456789def,a7c12345-9876-4d11-8e22-123456789abc,HEALTH_QUOTE_COMPARISON,Health Quote Comparison Step,e5b2dd33-8b33-45e3-9f44-0b9c8d401043,1,FALSE,FALSE,{},,TRUE,FALSE,,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
+c62f1071-fac6-45bd-aa73-3834859f2769,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,NATIONAL_QUOTE_API_CALL,National Quote API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,7,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+ab237521-d2cb-47f3-b7dc-94d05eb697b1,5c9fadd1-5ab3-465e-85c5-6613b781e970,NATIONAL_CKYC_API_CALL,National Ckyc API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,9,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+2952934d-8682-461f-9488-60d03fafb964,d926f065-f77d-4272-9b3a-072d16a9d475,NATIONAL_CKYC_FILE_UPLOAD_CALL,National file upload API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,8,FALSE,FALSE,"{ ""persistFields"": [
+    { ""from"": ""file.directURL"", ""to"": ""directURL"" }
+    
+]}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+d31e3925-9c1f-4efa-9b48-1ac2c31b52a4,d926f065-f77d-4272-9b3a-072d16a9d475,NATIONAL_CKYC_OVD_CALL,National Ovd API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,9,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+8c1b8f01-088c-4ed4-9bbb-7cc26e94505e,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,NATIONAL_PROPOSAL_PREMIMUM,National Proposal Premium ,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+284c1a86-82e5-44bd-b0ee-2df141c16293,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,PREP_NATIONAL_PROPOSAL_CTX,Prepare National Proposal Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
+  ""sources"": [
+    {
+      ""stepCode"": ""NATIONAL_QUOTE_API_CALL"",
+      ""mandatory"": true,
+      ""sourceType"": ""input"",
+      ""workflowCode"": ""MTOR_QUOTE_WF""
+    }
+  ],
+  ""mappings"": [
+    {
+      ""to"": ""ProductCode"",
+      ""from"": ""ProductCode""
+    },
+    {
+      ""to"": ""ProductVersion"",
+      ""from"": ""ProductVersion""
+    },
+    {
+      ""to"": ""EffectiveDate"",
+      ""from"": ""EffectiveDate""
+    },
+    {
+      ""to"": ""ChannelType"",
+      ""from"": ""ChannelType""
+    },
+    {
+      ""to"": ""AgreementCode"",
+      ""from"": ""AgreementCode""
+    },
+    {
+      ""to"": ""AgentCode"",
+      ""from"": ""AgentCode""
+    },
+    {
+      ""to"": ""PlanType"",
+      ""from"": ""PlanType""
+    },
+
+    {
+      ""to"": ""PolicyCustomerList.CustomerType"",
+      ""from"": ""PolicyCustomerList.CustomerType""
+    },
+    {
+      ""to"": ""PolicyCustomerList.CustomerNumber"",
+      ""from"": ""PolicyCustomerList.CustomerNumber""
+    },
+
+    {
+      ""to"": ""PolicyLobList.ProductCode"",
+      ""from"": ""PolicyLobList.ProductCode""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.ProductElementCode"",
+      ""from"": ""PolicyLobList.PolicyRiskList.ProductElementCode""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.VehicleCategory"",
+      ""from"": ""PolicyLobList.PolicyRiskList.VehicleCategory""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.RegistrationDate"",
+      ""from"": ""PolicyLobList.PolicyRiskList.RegistrationDate""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.DateOfDeliveryPurchase"",
+      ""from"": ""PolicyLobList.PolicyRiskList.DateOfDeliveryPurchase""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.RegistrationNo"",
+      ""from"": ""PolicyLobList.PolicyRiskList.RegistrationNo""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.RTONameCode"",
+      ""from"": ""PolicyLobList.PolicyRiskList.RTONameCode""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.Variant"",
+      ""from"": ""PolicyLobList.PolicyRiskList.Variant""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.ManufactureYear"",
+      ""from"": ""PolicyLobList.PolicyRiskList.ManufactureYear""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.TPPD_SILimit"",
+      ""from"": ""PolicyLobList.PolicyRiskList.TPPD_SILimit""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.EngineNo"",
+      ""from"": ""PolicyLobList.PolicyRiskList.EngineNo""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.ChassisNo"",
+      ""from"": ""PolicyLobList.PolicyRiskList.ChassisNo""
+    },
+
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.IsNilDeporNilDepPlusOpted"",
+      ""from"": ""PolicyLobList.PolicyRiskList.IsNilDeporNilDepPlusOpted""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.IsNIPOpted"",
+      ""from"": ""PolicyLobList.PolicyRiskList.IsNIPOpted""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.IsNCBProtectOpted"",
+      ""from"": ""PolicyLobList.PolicyRiskList.IsNCBProtectOpted""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.IsRSAOpted"",
+      ""from"": ""PolicyLobList.PolicyRiskList.IsRSAOpted""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.IsInvoiceProtectOpted"",
+      ""from"": ""PolicyLobList.PolicyRiskList.IsInvoiceProtectOpted""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.IsFuelFlipOpted"",
+      ""from"": ""PolicyLobList.PolicyRiskList.IsFuelFlipOpted""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.IsPickDropOpted"",
+      ""from"": ""PolicyLobList.PolicyRiskList.IsPickDropOpted""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.IsDailyAllowanceOpted"",
+      ""from"": ""PolicyLobList.PolicyRiskList.IsDailyAllowanceOpted""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.IsEngineProtectOpted"",
+      ""from"": ""PolicyLobList.PolicyRiskList.IsEngineProtectOpted""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.IsConsumablesProtectOpted"",
+      ""from"": ""PolicyLobList.PolicyRiskList.IsConsumablesProtectOpted""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.IsLossofDLOpted"",
+      ""from"": ""PolicyLobList.PolicyRiskList.IsLossofDLOpted""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.LockkeySI"",
+      ""from"": ""PolicyLobList.PolicyRiskList.LockkeySI""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.EMIProtect_EMIAmount"",
+      ""from"": ""PolicyLobList.PolicyRiskList.EMIProtect_EMIAmount""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.LossOfBelongingSI"",
+      ""from"": ""PolicyLobList.PolicyRiskList.LossOfBelongingSI""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.IsExternalCNG_LPGKit"",
+      ""from"": ""PolicyLobList.PolicyRiskList.IsExternalCNG_LPGKit""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.FirstRegisteredOwner"",
+      ""from"": ""PolicyLobList.PolicyRiskList.FirstRegisteredOwner""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.BodyType"",
+      ""from"": ""PolicyLobList.PolicyRiskList.BodyType""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.VehicleColor"",
+      ""from"": ""PolicyLobList.PolicyRiskList.VehicleColor""
+    },
+
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.ProductElementCode"",
+      ""from"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.ProductElementCode""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.ProductElementCode"",
+      ""from"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.ProductElementCode""
+    },
+
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.ManufactureYear"",
+      ""from"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.ManufactureYear""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.ManufacturerSellingPrice"",
+      ""from"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.ManufacturerSellingPrice""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.CountCCC"",
+      ""from"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.CountCCC""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.NumberOfYears"",
+      ""from"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.NumberOfYears""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.NomineeName"",
+      ""from"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.NomineeName""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.NomineeAge"",
+      ""from"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.NomineeAge""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.NomineeRelToProposer"",
+      ""from"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.NomineeRelToProposer""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.SumInsured"",
+      ""from"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.SumInsured""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.Name"",
+      ""from"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.Name""
+    },
+    {
+      ""to"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.Age"",
+      ""from"": ""PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList.Age""
+    },
+
+    {
+      ""to"": ""DiscountDetailsList.CoverageId"",
+      ""from"": ""DiscountDetailsList.CoverageId""
+    },
+    {
+      ""to"": ""DiscountDetailsList.DiscountType"",
+      ""from"": ""DiscountDetailsList.DiscountType""
+    },
+    {
+      ""to"": ""DiscountDetailsList.DiscountPercent"",
+      ""from"": ""DiscountDetailsList.DiscountPercent""
+    },
+
+    {
+      ""to"": ""PreviousInsuranceDetailsList"",
+      ""from"": ""PreviousInsuranceDetailsList""
+    }
+  ],
+  ""mandatory"": true
+}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",

@@ -258,8 +258,8 @@ export async function resolveBySourceType(
               typeof param === "object"
                 ? param.key
                 : payloadKeys?.[paramPath] ||
-                  payloadKeyOverride ||
-                  resolveFinalKey(paramPath);
+                payloadKeyOverride ||
+                resolveFinalKey(paramPath);
 
             let val =
               resolvePath(contextData, paramPath) ??
@@ -337,12 +337,12 @@ export async function resolveBySourceType(
           for (const source of config.sources) {
             const rows = Array.isArray(source.resolver.params)
               ? buildParamRows(
-                  source.resolver.params,
-                  source.resolver.payloadKeys,
-                  source.resolver.payloadKey,
-                  contextData,
-                  inputValue,
-                )
+                source.resolver.params,
+                source.resolver.payloadKeys,
+                source.resolver.payloadKey,
+                contextData,
+                inputValue,
+              )
               : [{}];
 
             const rowResults: any[] = [];
@@ -410,12 +410,12 @@ export async function resolveBySourceType(
         // -------------------------------------------------------
         const rows = Array.isArray(resolver.params)
           ? buildParamRows(
-              resolver.params,
-              resolver.payloadKeys,
-              resolver.payloadKey,
-              contextData,
-              inputValue,
-            )
+            resolver.params,
+            resolver.payloadKeys,
+            resolver.payloadKey,
+            contextData,
+            inputValue,
+          )
           : [{}];
 
         const rowResults: any[] = [];
@@ -713,8 +713,8 @@ export async function resolveBySourceType(
             .map((d: string) => new Date(d));
           resolvedValue = dates.length
             ? new Date(Math.min(...dates.map((d) => d.getTime())))
-                .toISOString()
-                .split("T")[0]
+              .toISOString()
+              .split("T")[0]
             : null;
         }
         break;
@@ -799,7 +799,7 @@ export async function resolveBySourceType(
           if (typeof configObj === "string") {
             try {
               configObj = JSON.parse(configObj);
-            } catch (_) {}
+            } catch (_) { }
           }
 
           const mappedVal =
@@ -1271,20 +1271,36 @@ export async function resolveBySourceType(
       }
 
       if (formula === "buildErrorMessage") {
+
+        const messagesPath = config.messagesArrayPath ?? "messages";
+        const structuredMessages =
+          resolvePath(contextData, messagesPath) ??
+          getNestedValue(contextData, messagesPath);
+
+        if (Array.isArray(structuredMessages) && structuredMessages.length > 0) {
+          const joined = structuredMessages
+            .map((m: any) => (typeof m === "string" ? m : m?.message))
+            .filter((m: any) => typeof m === "string" && m.trim() !== "")
+            .join("; ");
+          if (joined) {
+            resolvedValue = joined;
+            break;
+          }
+        }
+
+        // 2. Existing generic path: error.validationMessages (array of strings)
         const validationMessages =
           resolvePath(contextData, "error.validationMessages") ??
           getNestedValue(contextData, "error.validationMessages");
 
-        if (
-          Array.isArray(validationMessages) &&
-          validationMessages.length > 0
-        ) {
+        if (Array.isArray(validationMessages) && validationMessages.length > 0) {
           resolvedValue = validationMessages
             .filter((m: any) => typeof m === "string" && m.trim() !== "")
             .join("; ");
           break;
         }
 
+        // 3. error.message fallback
         const errorMsg =
           resolvePath(contextData, "error.message") ??
           getNestedValue(contextData, "error.message");
@@ -1294,10 +1310,13 @@ export async function resolveBySourceType(
           break;
         }
 
+        // 4. Last resort: statusMessage, then top-level generic "message"
         resolvedValue =
           resolvePath(contextData, "statusMessage") ??
           getNestedValue(contextData, "statusMessage") ??
-          null;
+          resolvePath(contextData, "message") ??
+          getNestedValue(contextData, "message") ??
+          "";
         break;
       }
       if (formula === "buildGHIPremiumOptions") {
@@ -1369,8 +1388,8 @@ export async function resolveBySourceType(
           return {
             sumInsured: String(
               contextData.sumInsuredValue ??
-                contextData?.basicDetails?.applicableSumInsured ??
-                "",
+              contextData?.basicDetails?.applicableSumInsured ??
+              "",
             ),
             premiumFrequency: contextData.premiumFrequency ?? opt.frequency,
             policyTenure:
@@ -1680,8 +1699,8 @@ export async function resolveBySourceType(
       if (formula === "buildGHIPolicyTenure") {
         const requestedTenure = String(
           resolvePath(contextData, "resolvedPolicyTenure") ??
-            getNestedValue(contextData, "resolvedPolicyTenure") ??
-            "1",
+          getNestedValue(contextData, "resolvedPolicyTenure") ??
+          "1",
         );
         resolvedValue = requestedTenure.toLowerCase().includes("year")
           ? requestedTenure
@@ -2245,15 +2264,15 @@ export async function resolveBySourceType(
           [
             ...toSafeArray(
               resolvePath(contextData, "addons") ??
-                getNestedValue(contextData, "addons"),
+              getNestedValue(contextData, "addons"),
             ),
             ...toSafeArray(
               resolvePath(contextData, "coverages") ??
-                getNestedValue(contextData, "coverages"),
+              getNestedValue(contextData, "coverages"),
             ),
             ...toSafeArray(
               resolvePath(contextData, "discounts") ??
-                getNestedValue(contextData, "discounts"),
+              getNestedValue(contextData, "discounts"),
             ),
           ]
             .map((i: any) => i?.id)
@@ -2461,6 +2480,121 @@ export async function resolveBySourceType(
         );
         break;
       }
+
+      if (formula === "buildGroupedCoverages") {
+        const coveragesResult: any[] = [];
+        const policyType =
+          resolvePath(contextData, "policyTypeKeyName") ??
+          getNestedValue(contextData, "policyTypeKeyName");
+
+        const businessType =
+          resolvePath(contextData, "businessKeyName") ??
+          getNestedValue(contextData, "businessKeyName");
+
+        const incomingCoverages = Array.isArray(contextData.coverages)
+          ? contextData.coverages
+          : [];
+        const selectedCovMap = new Map();
+        for (const cov of incomingCoverages) {
+          if (cov && cov.id) selectedCovMap.set(cov.id, cov);
+        }
+
+        if (config.groups) {
+          for (const [parentCode, groupConfig] of Object.entries(config.groups)) {
+            const groupConfigObj = groupConfig as any;
+            const benefits: any[] = [];
+            let applies = false;
+            if (groupConfigObj.condition === "Comprehensive OR Standalone Own Damage") {
+              applies =
+                policyType === "Comprehensive" ||
+                policyType === "Standalone Own Damage" ||
+                businessType === "New Business";
+            } else if (
+              groupConfigObj.condition === "Comprehensive OR Third Party Liability"
+            ) {
+              applies =
+                policyType === "Comprehensive" ||
+                policyType === "Third Party Liability" ||
+                businessType === "New Business";
+            } else {
+              if (parentCode === "C0003008" && policyType === "Standalone Own Damage") {
+                applies = false;
+              } else {
+                applies = true;
+              }
+            }
+
+            if (!applies) continue;
+
+            if (parentCode === "C0003008") {
+              const cpaCover = resolvePath(contextData, "cpaCover") ?? resolvePath(contextData, "isCpaCover") ?? resolvePath(contextData, "CPACover");
+              if (cpaCover === false || cpaCover === "false") {
+                continue;
+              }
+            }
+
+            if (Array.isArray(groupConfigObj.baseCodes)) {
+              for (const baseCode of groupConfigObj.baseCodes) {
+                const baseBenefit: any = { ProductElementCode: baseCode };
+                if (baseCode === "B00811") {
+                  baseBenefit.NumberOfYears = "1";
+                }
+                benefits.push(baseBenefit);
+              }
+            }
+
+            if (groupConfigObj.benefitsMap) {
+              for (const [uuid, mappedCode] of Object.entries(groupConfigObj.benefitsMap)) {
+                if (selectedCovMap.has(uuid)) {
+                  const cov = selectedCovMap.get(uuid);
+                  const mappedCodeStr = mappedCode as string;
+
+                  const benefitPayload: any = {
+                    ProductElementCode: mappedCodeStr,
+                  };
+
+                  if (["B00813", "B00814", "B00815", "B00816", "B00800"].includes(mappedCodeStr)) {
+                    benefitPayload.ManufactureYear = resolvePath(contextData, "registrationDate") || undefined;
+                    benefitPayload.ManufacturerSellingPrice = cov.value ? Number(cov.value) : undefined;
+                  }
+
+                  if (["B00817", "B00818", "B00821", "B00822"].includes(mappedCodeStr)) {
+                    benefitPayload.CountCCC = 1;
+                  }
+
+                  if (["B00820", "B00821", "B00822"].includes(mappedCodeStr)) {
+                    benefitPayload.SumInsured = cov.value ? Number(cov.value) : undefined;
+                  }
+
+                  benefits.push(benefitPayload);
+                }
+              }
+            }
+
+            if (benefits.length > 0) {
+              coveragesResult.push({
+                ProductElementCode: parentCode,
+                PolicyBenefitList: benefits,
+              });
+            }
+          }
+
+          if (config.standaloneMap) {
+            for (const [uuid, mappedCode] of Object.entries(config.standaloneMap)) {
+              if (selectedCovMap.has(uuid)) {
+                const cov = selectedCovMap.get(uuid);
+                coveragesResult.push({
+                  ProductElementCode: mappedCode,
+                  SumInsured: cov.value ? Number(cov.value) : undefined
+                });
+              }
+            }
+          }
+        }
+
+        resolvedValue = coveragesResult;
+        break;
+      }
       try {
         const values: Record<string, any> = {};
         if (Array.isArray(dependsOn)) {
@@ -2548,6 +2682,85 @@ export async function resolveBySourceType(
       break;
     }
 
+    // case "ARRAY_FILTER": {
+    //   if (!config.arrayPath || !config.filters || !config.returnField) {
+    //     validator.addSimple(
+    //       ValidationStage.GENERATION,
+    //       "Missing arrayPath, filters, or returnField for ARRAY_FILTER",
+    //       fieldPath,
+    //       config,
+    //     );
+    //     return null;
+    //   }
+
+    //   try {
+    //     let arr =
+    //       resolvePath(contextData, config.arrayPath) ??
+    //       getNestedValue(contextData, config.arrayPath);
+
+    //     // if (!Array.isArray(arr)) {
+    //     //   const altPath = config.arrayPath.replace("GetQuoteResult.", "insurerResponse.");
+    //     //   arr = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
+    //     // }
+    //     if (!Array.isArray(arr)) {
+    //       const candidatePrefixes = [
+    //         "insurerResponse.",
+    //         "quoteResponse.",
+    //         "GetQuoteResult.",
+    //         "",
+    //       ];
+    //       for (const prefix of candidatePrefixes) {
+    //         const altPath = `${prefix}${config.arrayPath}`;
+    //         arr =
+    //           resolvePath(contextData, altPath) ??
+    //           getNestedValue(contextData, altPath);
+    //         if (Array.isArray(arr)) break;
+    //       }
+    //     }
+    //     if (!Array.isArray(arr)) {
+    //       console.warn(`[ARRAY_FILTER] No array found at ${config.arrayPath}`);
+    //       resolvedValue = null;
+    //       break;
+    //     }
+
+    //     const matches = arr.filter((el: any) => {
+    //       return Object.entries(config.filters).every(([key, val]) => {
+    //         if (Array.isArray(val)) {
+    //           return val.map(String).includes(String(el?.[key]));
+    //         }
+    //         return String(el?.[key]) === String(val);
+    //       });
+    //     });
+
+    //     console.log(
+    //       `[ARRAY_FILTER] Filter ${JSON.stringify(config.filters)} found ${matches.length} matches`,
+    //     );
+
+    //     let item: any = null;
+    //     if (matches.length === 1) {
+    //       item = matches[0];
+    //     } else if (matches.length > 1) {
+    //       item = matches.reduce((best: any, curr: any) =>
+    //         Number(curr?.[config.returnField] ?? 0) >
+    //         Number(best?.[config.returnField] ?? 0)
+    //           ? curr
+    //           : best,
+    //       );
+    //     }
+
+    //     resolvedValue = item ? item?.[config.returnField] : null;
+    //   } catch (err) {
+    //     validator.add({
+    //       stage: ValidationStage.GENERATION,
+    //       fieldPath,
+    //       message: "ARRAY_FILTER failed",
+    //       value: inputValue,
+    //       meta: err,
+    //     });
+    //     return null;
+    //   }
+    //   break;
+    // }
     case "ARRAY_FILTER": {
       if (!config.arrayPath || !config.filters || !config.returnField) {
         validator.addSimple(
@@ -2564,10 +2777,6 @@ export async function resolveBySourceType(
           resolvePath(contextData, config.arrayPath) ??
           getNestedValue(contextData, config.arrayPath);
 
-        // if (!Array.isArray(arr)) {
-        //   const altPath = config.arrayPath.replace("GetQuoteResult.", "insurerResponse.");
-        //   arr = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
-        // }
         if (!Array.isArray(arr)) {
           const candidatePrefixes = [
             "insurerResponse.",
@@ -2583,11 +2792,23 @@ export async function resolveBySourceType(
             if (Array.isArray(arr)) break;
           }
         }
+
         if (!Array.isArray(arr)) {
           console.warn(`[ARRAY_FILTER] No array found at ${config.arrayPath}`);
           resolvedValue = null;
           break;
         }
+
+        // ── FLATTEN FIX ──────────────────────────────────────────────
+        // resolvePath fans out across intermediate arrays (e.g. when the
+        // path crosses PolicyCoverageList[3 items].PolicyBenefitList),
+        // producing an array-of-arrays instead of a flat list of items.
+        // ARRAY_FILTER always expects a flat array of filterable objects,
+        // so flatten fully and drop any empty/undefined slots left behind.
+        if (arr.some((el: any) => Array.isArray(el))) {
+          arr = arr.flat(Infinity).filter((el: any) => el !== undefined && el !== null);
+        }
+        // ─────────────────────────────────────────────────────────────
 
         const matches = arr.filter((el: any) => {
           return Object.entries(config.filters).every(([key, val]) => {
@@ -2608,7 +2829,7 @@ export async function resolveBySourceType(
         } else if (matches.length > 1) {
           item = matches.reduce((best: any, curr: any) =>
             Number(curr?.[config.returnField] ?? 0) >
-            Number(best?.[config.returnField] ?? 0)
+              Number(best?.[config.returnField] ?? 0)
               ? curr
               : best,
           );
@@ -2628,11 +2849,59 @@ export async function resolveBySourceType(
       break;
     }
 
+    // case "MULTI_ARRAY_FILTER_SUM": {
+    //   let total = 0;
+
+    //   for (const filterConfig of config.filterGroups) {
+    //     const arr =
+    //       resolvePath(contextData, filterConfig.arrayPath) ??
+    //       getNestedValue(contextData, filterConfig.arrayPath);
+
+    //     if (!Array.isArray(arr)) {
+    //       console.warn(
+    //         `[MULTI_ARRAY_FILTER_SUM] No array at ${filterConfig.arrayPath}`,
+    //       );
+    //       continue;
+    //     }
+
+    //     const matches = arr.filter((el: any) => {
+    //       return Object.entries(filterConfig.filters || {}).every(
+    //         ([key, val]) => {
+    //           if (filterConfig.matchType === "EQUALS") return el?.[key] === val;
+    //           if (filterConfig.matchType === "CONTAINS") {
+    //             return (
+    //               typeof el?.[key] === "string" &&
+    //               typeof val === "string" &&
+    //               el[key].includes(val)
+    //             );
+    //           }
+    //           if (typeof el?.[key] === "string" && typeof val === "string") {
+    //             return new RegExp(val).test(el[key]);
+    //           }
+    //           return false;
+    //         },
+    //       );
+    //     });
+
+    //     for (const match of matches) {
+    //       let val = Number(match?.[filterConfig.returnField] ?? 0);
+    //       if (isNaN(val)) continue;
+    //       if (filterConfig.applyType === true && match.Type === "Less")
+    //         val = -val;
+    //       if (filterConfig.transformFn?.type === "multiply")
+    //         val = val * (filterConfig.transformFn.factor ?? 1);
+    //       total += val;
+    //     }
+    //   }
+
+    //   resolvedValue = total;
+    //   break;
+    // }
     case "MULTI_ARRAY_FILTER_SUM": {
       let total = 0;
 
       for (const filterConfig of config.filterGroups) {
-        const arr =
+        let arr =
           resolvePath(contextData, filterConfig.arrayPath) ??
           getNestedValue(contextData, filterConfig.arrayPath);
 
@@ -2642,6 +2911,15 @@ export async function resolveBySourceType(
           );
           continue;
         }
+
+        // ── FLATTEN FIX (same as ARRAY_FILTER) ──────────────────────
+        // resolvePath fans out across intermediate arrays (e.g. the path
+        // crosses PolicyCoverageList[3 items].PolicyBenefitList), producing
+        // an array-of-arrays instead of a flat list of filterable objects.
+        if (arr.some((el: any) => Array.isArray(el))) {
+          arr = arr.flat(Infinity).filter((el: any) => el !== undefined && el !== null);
+        }
+        // ─────────────────────────────────────────────────────────────
 
         const matches = arr.filter((el: any) => {
           return Object.entries(filterConfig.filters || {}).every(
@@ -2676,7 +2954,6 @@ export async function resolveBySourceType(
       resolvedValue = total;
       break;
     }
-
     /* =========================
        FILE_TO_BASE64
        Reads file from storage (local/S3) using storageKey
@@ -2998,7 +3275,7 @@ function applyTransformFn(
     case "round": {
       const n = Number(value);
       if (isNaN(n)) return value;
-      const decimals = transformFn.decimals ?? 2;
+      const decimals = transformFn.decimals ?? 0;
       const factor = Math.pow(10, decimals);
       return Math.round(n * factor) / factor;
     }
