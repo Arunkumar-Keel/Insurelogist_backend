@@ -648,10 +648,8 @@ export class StatusService {
       const incomingAddons = (dto as any)?.addons;
       const incomingCoverages = (dto as any)?.coverages;
       const incomingdiscounts = (dto as any)?.discounts;
-      const incomingCpaCoverWithInternalAgent = (dto as any)
-        ?.cpaCoverWithInternalAgent;
-      const incomingNoEffectiveDrivingLicense = (dto as any)
-        ?.noEffectiveDrivingLicense;
+const incomingCpaCoverWithInternalAgent = (dto as any)?.cpaCoverWithInternalAgent;
+      const incomingNoEffectiveDrivingLicense = (dto as any)?.noEffectiveDrivingLicense;
       const incomingStandalonePAPolicy = (dto as any)?.standalonePAPolicy;
       /**
        * Context patch object
@@ -662,12 +660,10 @@ export class StatusService {
         contextPatch.CPACover = CPACover;
       }
       if (incomingCpaCoverWithInternalAgent !== undefined) {
-        contextPatch.cpaCoverWithInternalAgent =
-          incomingCpaCoverWithInternalAgent;
+        contextPatch.cpaCoverWithInternalAgent = incomingCpaCoverWithInternalAgent;
       }
       if (incomingNoEffectiveDrivingLicense !== undefined) {
-        contextPatch.noEffectiveDrivingLicense =
-          incomingNoEffectiveDrivingLicense;
+        contextPatch.noEffectiveDrivingLicense = incomingNoEffectiveDrivingLicense;
       }
       if (incomingStandalonePAPolicy !== undefined) {
         contextPatch.standalonePAPolicy = incomingStandalonePAPolicy;
