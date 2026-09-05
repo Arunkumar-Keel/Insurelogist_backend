@@ -26,6 +26,7 @@ export class WorkflowExecutorService {
   private async shouldSkipStep(
     step: any,
     currentStepInput: Record<string, any>,
+    executionContext: Record<string, any> = {},
   ): Promise<{ skip: boolean; reason?: string }> {
     const stepType = step.stepType?.code;
     const stepCode = step.stepCode;
@@ -98,6 +99,30 @@ export class WorkflowExecutorService {
           // Don't skip if lookup fails — let the step run
         }
       }
+    }
+
+    // Evaluate dynamic configuration-based conditions
+    try {
+      if (stepType === 'API_CALL') {
+        const config = typeof step.config === 'string' ? JSON.parse(step.config) : (step.config || {});
+        if (config.condition) {
+          const evaluationContext = { ...currentStepInput, ...executionContext };
+          const conditionResult = this.stepExecutor.evaluateCondition(config.condition, evaluationContext);
+          
+          if (!conditionResult) {
+            this.logger.log(`Skipping step ${stepCode} due to dynamic condition`, {
+              stepCode,
+              condition: config.condition
+            });
+            return { skip: true, reason: `Condition not met: ${config.condition}` };
+          }
+        }
+      }
+    } catch (err) {
+      this.logger.warn(`Failed to parse or evaluate step config condition`, {
+        stepCode,
+        error: err.message
+      });
     }
 
     return { skip: false };
@@ -456,7 +481,7 @@ export class WorkflowExecutorService {
       const validSteps = (
         await Promise.all(
           steps.map(async (step) => {
-            const skipCheck = await this.shouldSkipStep(step, currentStepInput);
+            const skipCheck = await this.shouldSkipStep(step, currentStepInput, executionContext);
             if (skipCheck.skip) {
               this.logger.warn(
                 `Skipping ${step.stepCode} - ${skipCheck.reason}`,
@@ -598,7 +623,7 @@ export class WorkflowExecutorService {
       stepCode: step.stepCode,
       stepOrder: step.stepOrder,
     });
-    const skipCheck = await this.shouldSkipStep(step, currentStepInput);
+    const skipCheck = await this.shouldSkipStep(step, currentStepInput, executionContext);
     if (skipCheck.skip) {
       this.logger.log(`Skipping step ${step.stepCode} - ${skipCheck.reason}`, {
         stepCode: step.stepCode,

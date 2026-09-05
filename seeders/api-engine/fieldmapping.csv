@@ -1,4 +1,4 @@
-﻿id,fieldId,iRegistryId,apiCategoryId,externalFieldPath,dataDirectionId,transformFnId,arrayMetadata,arrayDepth,isArrayMapping,mappingConfig,version,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,isExternalOnlyField,gSubProductId
+id,fieldId,iRegistryId,apiCategoryId,externalFieldPath,dataDirectionId,transformFnId,arrayMetadata,arrayDepth,isArrayMapping,mappingConfig,version,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,isExternalOnlyField,gSubProductId
 efb6fd58-dc45-4d12-9142-8d54c3a8607d,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8288,ProductCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,FALSE,"{""sourceType"":""STATIC_VALUE"",""value"":""PC""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
 2dbebcb4-2e7f-436c-b06c-0390eb1dfb88,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8288,ProductVersion,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,FALSE,"{""sourceType"":""STATIC_VALUE"",""value"":""1.0""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
 335f7c0e-d94e-4f36-8c47-7ae33ac268f6,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8288,EffectiveDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,FALSE,"{
@@ -1114,21 +1114,7 @@ b256f201-990d-4eea-b924-52c79fe4db6e,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,2a51b
 6c5d471f-b4be-4b17-81fa-f1466c48803c,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,2a51ba57-0a91-4b08-a4b1-6baeac70605f,responseMessage,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
 14b354c9-fb5c-47c2-b8ab-6b73560205d3,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,2a51ba57-0a91-4b08-a4b1-6baeac70605f,corporateName,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
 f00459c0-6a79-4e1f-b186-aa03b7d26795,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,2a51ba57-0a91-4b08-a4b1-6baeac70605f,signzyAppId,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-825c30a8-6a5a-4837-9343-4f7322955a6d,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,2a51ba57-0a91-4b08-a4b1-6baeac70605f,merchantId,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
-  ""sourceType"": ""CONDITIONAL_LOGIC"",
-  ""conditions"": [
-    {
-      ""when"": ""EQUALS"",
-      ""field"": ""responseMessage"",
-      ""equals"": ""Request successfully completed"",
-      ""then"": ""false""
-    },
-    {
-      ""when"": ""DEFAULT"",
-      ""then"": ""true""
-    }
-  ]
-}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+825c30a8-6a5a-4837-9343-4f7322955a6d,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,2a51ba57-0a91-4b08-a4b1-6baeac70605f,merchantId,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
 002f8683-b1f0-4ec6-8973-c474c1412637,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,2a51ba57-0a91-4b08-a4b1-6baeac70605f,journeyType,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
 8ea6fb09-2eed-497f-9fcc-f575d3fe7e57,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,2a51ba57-0a91-4b08-a4b1-6baeac70605f,ovd,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
@@ -1188,52 +1174,467 @@ df802ed0-c07b-4558-93c8-04a874db45a0,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,2a51b
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-5da775d5-4634-4b04-98d6-141a371da76e,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,ProductCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-d8cde003-e248-4da6-85ba-8add7c344575,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,ProductVersion,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-4f98cbfa-bd91-443c-9eb0-1caa0715593a,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,EffectiveDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-ea7b8675-5417-4f79-856c-899b36a153b6,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,ChannelType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-d24fddeb-c039-4b6f-ab25-a572e3faa260,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,AgreementCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-6b7aa6b1-82d1-42dc-83bc-59a9d0f31bae,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,AgentCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-3dc145cd-9d86-430d-b44f-c1df9e41c9b4,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PlanType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-a19482ed-58fd-4cfe-9054-08e812cd2e99,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyCustomerList[*].CustomerType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""policyCustomers.customerType"", ""externalItemPath"": ""CustomerType"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyCustomerList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-7a6d1d5c-ee0e-407d-a112-5c6f177a8baa,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyCustomerList[*].CustomerNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""policyCustomers.customerType"", ""externalItemPath"": ""CustomerType"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyCustomerList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-801a0daa-06fc-48f5-9bf4-6b59d56518a7,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].ProductCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""policyLobs.productCode"", ""externalItemPath"": ""ProductCode"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-d67a17a7-f0ef-40cc-b703-e9a8a1924ff3,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].ProductElementCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-14a1d647-7014-4e11-8112-2ee9262785ae,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].VehicleCategory,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-828d07fb-7dd7-4cd8-90f9-da217ebfe0e3,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].RegistrationDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-0bc88fd2-9f32-4b63-b87a-fa3c74bf0eaa,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].DateOfDeliveryPurchase,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-f82cdfa9-d310-4c18-b358-8d3407d103ce,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].RegistrationNo,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-e62efe28-7ebe-4927-9a7c-8a6cf48d4406,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].RTONameCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-9e4f9469-e406-4c7a-b3d1-32c51c1a381b,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].Variant,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-1b870ec1-2cff-40ad-9d4c-78645a9acfce,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].TPPD_SILimit,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-79ec57b3-df5e-496c-ad05-9dd95e6e6044,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].IsNilDeporNilDepPlusOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-c248ba01-c27f-42e2-bd06-7bf5b061c3e8,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].IsNCBProtectOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-bde028dd-3e93-4246-8e9d-3ebda7268890,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].IsRSAOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-27c8dc62-ca71-4d1b-85ea-c2ce23b0c0d9,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].IsInvoiceProtectOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-72d34dae-f48b-439e-9c42-ff8d86154c53,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].IsFuelFlipOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-69c3ecb8-143c-4979-a73c-62b3181a6a64,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].IsPickDropOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-c7449bd3-a7e4-410a-914a-eb96b0501363,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].IsDailyAllowanceOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-d1af77f2-9f43-47d6-af9c-948a4bccc2d8,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].IsEngineProtectOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-3bc0cd86-3dd3-41c0-8d97-e865bbbee35e,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].IsConsumablesProtectOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-fd73385c-e588-4801-9895-7bd559d6f521,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].IsLossofDLOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-b55bd0bc-0a7e-4c81-819b-376314d0d97c,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].LockkeySI,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-705c22de-a9ec-4394-b96f-51a7fa34adbb,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].ManufactureYear,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-a6f72feb-9dc7-42fc-848c-81ca81a4f84b,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].EMIProtect_EMIAmount,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-a0cf6720-5632-4a9f-973f-59fdb380788a,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].LossOfBelongingSI,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-5f70cbe9-fbc2-4638-9d2f-423972930815,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].IsExternalCNG_LPGKit,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-bba775b7-6788-44d0-81e5-2d4f32fddde4,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].FirstRegisteredOwner,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-c6482470-7517-49aa-ad45-da051eb7780a,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].ActiveLiabilityPolicyNo,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-827bc871-fca7-4227-bd65-f139a8d5a76e,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].ActiveLiabilityPolicyEffDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-08268765-5731-46d9-b026-77b3f60b6b32,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].ActiveLiabilityPolicyExpDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-7fb10139-f7f4-4ad2-aa18-d126355647eb,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].ActiveLiabilityPolicyInsurer,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-0801398d-ccea-41a9-9a3d-39df273df49c,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PolicyLobList[*].PolicyRiskList[*].IsAAMember,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""__root_array"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-5292af52-219b-4904-b284-9e1d6a013181,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PreviousInsuranceDetailsList[*].PrevInsuranceCompanyBranchId,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""previousInsuranceDetails.prevInsuranceCompanyBranchId"", ""externalItemPath"": ""PrevInsuranceCompanyBranchId"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PreviousInsuranceDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-1d58f42e-0508-4615-b34b-3b61feca0870,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PreviousInsuranceDetailsList[*].PrevInsuranceCompanyId,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""previousInsuranceDetails.prevInsuranceCompanyId"", ""externalItemPath"": ""PrevInsuranceCompanyId"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PreviousInsuranceDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-23ec783e-c758-4785-b8de-734f3f836ee1,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PreviousInsuranceDetailsList[*].PrePolicyNo,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""previousInsuranceDetails.prePolicyNo"", ""externalItemPath"": ""PrePolicyNo"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PreviousInsuranceDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-b50308b9-f2aa-4bd7-a943-42d32b2a1afd,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PreviousInsuranceDetailsList[*].PrePolicyStartDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""previousInsuranceDetails.prePolicyStartDate"", ""externalItemPath"": ""PrePolicyStartDate"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PreviousInsuranceDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-a2b3ed58-54a1-42eb-a570-506a5b83c25a,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PreviousInsuranceDetailsList[*].PrePolicyEndDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""previousInsuranceDetails.prePolicyEndDate"", ""externalItemPath"": ""PrePolicyEndDate"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PreviousInsuranceDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-15ed2acd-fbf0-4516-b1b3-54f66ac3d9c4,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PreviousInsuranceDetailsList[*].NoOfClaims,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""previousInsuranceDetails.noOfClaims"", ""externalItemPath"": ""NoOfClaims"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PreviousInsuranceDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-b02b66a0-37c2-4136-8272-313b3c8e61e7,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PreviousInsuranceDetailsList[*].NCB,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""previousInsuranceDetails.ncb"", ""externalItemPath"": ""NCB"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PreviousInsuranceDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-6e3f3d7a-2958-4a2f-81b5-5e0536aaf30b,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,DiscountDetailsList[*].CoverageId,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""discountDetails.coverageId"", ""externalItemPath"": ""CoverageId"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""DiscountDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-34bd2f37-4c88-47c5-9de9-d3d58775b25e,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,DiscountDetailsList[*].DiscountType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""discountDetails.discountType"", ""externalItemPath"": ""DiscountType"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""DiscountDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
-5a739f25-ea21-44f3-92b9-45299fb064bc,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,DiscountDetailsList[*].DiscountPercent,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""discountDetails.discountPercent"", ""externalItemPath"": ""DiscountPercent"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""DiscountDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+5da775d5-4634-4b04-98d6-141a371da76e,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,ProductCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+d8cde003-e248-4da6-85ba-8add7c344575,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,ProductVersion,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+4f98cbfa-bd91-443c-9eb0-1caa0715593a,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,EffectiveDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+ea7b8675-5417-4f79-856c-899b36a153b6,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,ChannelType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+d24fddeb-c039-4b6f-ab25-a572e3faa260,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,AgreementCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+6b7aa6b1-82d1-42dc-83bc-59a9d0f31bae,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,AgentCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+3dc145cd-9d86-430d-b44f-c1df9e41c9b4,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PlanType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+a19482ed-58fd-4cfe-9054-08e812cd2e99,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyCustomerList[*].CustomerType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""policyCustomers.customerType"", ""externalItemPath"": ""CustomerType"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyCustomerList""}",1,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""customerType"",
+      ""equals"": ""Individual"",
+      ""then"": ""IndiCustomer""
+    },
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""customerType"",
+      ""equals"": ""Corporate"",
+      ""then"": ""OrgCustomer""
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": ""IndiCustomer""
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+7a6d1d5c-ee0e-407d-a112-5c6f177a8baa,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyCustomerList[*].CustomerNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericArrayPath"": ""__root_array"", ""externalArrayPath"": ""PolicyCustomerList""}",1,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""customerId""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+801a0daa-06fc-48f5-9bf4-6b59d56518a7,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].ProductCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""ProductCode"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+d67a17a7-f0ef-40cc-b703-e9a8a1924ff3,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].ProductElementCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""ProductElementCode"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+14a1d647-7014-4e11-8112-2ee9262785ae,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].VehicleCategory,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""VehicleCategory"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+828d07fb-7dd7-4cd8-90f9-da217ebfe0e3,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].RegistrationDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""RegistrationDate"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+0bc88fd2-9f32-4b63-b87a-fa3c74bf0eaa,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].DateOfDeliveryPurchase,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""DateOfDeliveryPurchase"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+f82cdfa9-d310-4c18-b358-8d3407d103ce,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].RegistrationNo,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""RegistrationNo"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+e62efe28-7ebe-4927-9a7c-8a6cf48d4406,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].RTONameCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""RTONameCode"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+67f7f21c-010a-4571-9976-5aae8fdf85db,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].Variant,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{
+  ""iterationType"": ""NESTED_LOOP"",
+  ""genericItemPath"": ""Variant"",
+  ""genericArrayPath"": ""PolicyLobList"",
+  ""externalArrayPath"": ""PolicyLobList"",
+  ""nestedGenericArrayPath"": ""PolicyRiskList"",
+  ""nestedExternalArrayPath"": ""PolicyRiskList""
+}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+1b870ec1-2cff-40ad-9d4c-78645a9acfce,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].TPPD_SILimit,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""TPPD_SILimit"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+79ec57b3-df5e-496c-ad05-9dd95e6e6044,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].IsNilDeporNilDepPlusOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""IsNilDeporNilDepPlusOpted"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+c248ba01-c27f-42e2-bd06-7bf5b061c3e8,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].IsNCBProtectOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""IsNCBProtectOpted"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+bde028dd-3e93-4246-8e9d-3ebda7268890,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].IsRSAOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""IsRSAOpted"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+27c8dc62-ca71-4d1b-85ea-c2ce23b0c0d9,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].IsInvoiceProtectOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""IsInvoiceProtectOpted"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+72d34dae-f48b-439e-9c42-ff8d86154c53,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].IsFuelFlipOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""IsFuelFlipOpted"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+69c3ecb8-143c-4979-a73c-62b3181a6a64,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].IsPickDropOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""IsPickDropOpted"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+c7449bd3-a7e4-410a-914a-eb96b0501363,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].IsDailyAllowanceOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""IsDailyAllowanceOpted"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+d1af77f2-9f43-47d6-af9c-948a4bccc2d8,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].IsEngineProtectOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""IsEngineProtectOpted"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+3bc0cd86-3dd3-41c0-8d97-e865bbbee35e,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].IsConsumablesProtectOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""IsConsumablesProtectOpted"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+fd73385c-e588-4801-9895-7bd559d6f521,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].IsLossofDLOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""IsLossofDLOpted"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+b55bd0bc-0a7e-4c81-819b-376314d0d97c,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].LockkeySI,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""LockkeySI"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+705c22de-a9ec-4394-b96f-51a7fa34adbb,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].ManufactureYear,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""ManufactureYear"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+a6f72feb-9dc7-42fc-848c-81ca81a4f84b,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].EMIProtect_EMIAmount,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""EMIProtect_EMIAmount"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+a0cf6720-5632-4a9f-973f-59fdb380788a,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].LossOfBelongingSI,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""LossOfBelongingSI"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+5f70cbe9-fbc2-4638-9d2f-423972930815,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].IsExternalCNG_LPGKit,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""IsExternalCNG_LPGKit"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+bba775b7-6788-44d0-81e5-2d4f32fddde4,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].FirstRegisteredOwner,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""FirstRegisteredOwner"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+c6482470-7517-49aa-ad45-da051eb7780a,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].ActiveLiabilityPolicyNo,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""ActiveLiabilityPolicyNo"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+827bc871-fca7-4227-bd65-f139a8d5a76e,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].ActiveLiabilityPolicyEffDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""ActiveLiabilityPolicyEffDate"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+08268765-5731-46d9-b026-77b3f60b6b32,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].ActiveLiabilityPolicyExpDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""ActiveLiabilityPolicyExpDate"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+7fb10139-f7f4-4ad2-aa18-d126355647eb,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].ActiveLiabilityPolicyInsurer,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""ActiveLiabilityPolicyInsurer"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+0801398d-ccea-41a9-9a3d-39df273df49c,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].IsAAMember,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""IsAAMember"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+5292af52-219b-4904-b284-9e1d6a013181,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PreviousInsuranceDetailsList[*].PrevInsuranceCompanyBranchId,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""previousInsuranceDetails.prevInsuranceCompanyBranchId"", ""externalItemPath"": ""PrevInsuranceCompanyBranchId"", ""genericArrayPath"": ""PreviousInsuranceDetailsList"", ""externalArrayPath"": ""PreviousInsuranceDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+1d58f42e-0508-4615-b34b-3b61feca0870,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PreviousInsuranceDetailsList[*].PrevInsuranceCompanyId,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""previousInsuranceDetails.prevInsuranceCompanyId"", ""externalItemPath"": ""PrevInsuranceCompanyId"", ""genericArrayPath"": ""PreviousInsuranceDetailsList"", ""externalArrayPath"": ""PreviousInsuranceDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+23ec783e-c758-4785-b8de-734f3f836ee1,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PreviousInsuranceDetailsList[*].PrePolicyNo,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""previousInsuranceDetails.prePolicyNo"", ""externalItemPath"": ""PrePolicyNo"", ""genericArrayPath"": ""PreviousInsuranceDetailsList"", ""externalArrayPath"": ""PreviousInsuranceDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+b50308b9-f2aa-4bd7-a943-42d32b2a1afd,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PreviousInsuranceDetailsList[*].PrePolicyStartDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""previousInsuranceDetails.prePolicyStartDate"", ""externalItemPath"": ""PrePolicyStartDate"", ""genericArrayPath"": ""PreviousInsuranceDetailsList"", ""externalArrayPath"": ""PreviousInsuranceDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+a2b3ed58-54a1-42eb-a570-506a5b83c25a,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PreviousInsuranceDetailsList[*].PrePolicyEndDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""previousInsuranceDetails.prePolicyEndDate"", ""externalItemPath"": ""PrePolicyEndDate"", ""genericArrayPath"": ""PreviousInsuranceDetailsList"", ""externalArrayPath"": ""PreviousInsuranceDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+15ed2acd-fbf0-4516-b1b3-54f66ac3d9c4,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PreviousInsuranceDetailsList[*].NoOfClaims,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""previousInsuranceDetails.noOfClaims"", ""externalItemPath"": ""NoOfClaims"", ""genericArrayPath"": ""PreviousInsuranceDetailsList"", ""externalArrayPath"": ""PreviousInsuranceDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+b02b66a0-37c2-4136-8272-313b3c8e61e7,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PreviousInsuranceDetailsList[*].NCB,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""previousInsuranceDetails.ncb"", ""externalItemPath"": ""NCB"", ""genericArrayPath"": ""PreviousInsuranceDetailsList"", ""externalArrayPath"": ""PreviousInsuranceDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+6e3f3d7a-2958-4a2f-81b5-5e0536aaf30b,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,DiscountDetailsList[*].CoverageId,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""discountDetails.coverageId"", ""externalItemPath"": ""CoverageId"", ""genericArrayPath"": ""DiscountDetailsList"", ""externalArrayPath"": ""DiscountDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+34bd2f37-4c88-47c5-9de9-d3d58775b25e,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,DiscountDetailsList[*].DiscountType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""discountDetails.discountType"", ""externalItemPath"": ""DiscountType"", ""genericArrayPath"": ""DiscountDetailsList"", ""externalArrayPath"": ""DiscountDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+5a739f25-ea21-44f3-92b9-45299fb064bc,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,DiscountDetailsList[*].DiscountPercent,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""FLAT"", ""genericItemPath"": ""discountDetails.discountPercent"", ""externalItemPath"": ""DiscountPercent"", ""genericArrayPath"": ""DiscountDetailsList"", ""externalArrayPath"": ""DiscountDetailsList""}",1,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+b4c05f70-8b65-4dc4-b41d-ed2c04cdef04,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,CustomerType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""customerType"",
+      ""equals"": ""Individual"",
+      ""then"": ""IndiCustomer""
+    },
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""customerType"",
+      ""equals"": ""Corporate"",
+      ""then"": ""OrgCustomer""
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": ""IndiCustomer""
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+21e8d930-d931-49a6-ac77-46c508578364,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,IdType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""1""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+7c5bf217-3c50-4d75-91b4-b2ca0d7074fa,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,IdNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""signzyAppId""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+37b196ba-716b-4765-931f-038828977c51,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,Title,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""1""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+dc3d6757-a5c0-4533-af82-a694caba1512,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,FirstName,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""firstName""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+881384c3-ff2c-477a-a1fa-5f206c7701c4,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,MiddleName,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+31fc38c4-5a9f-4308-a009-f65571e32be4,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,LastName,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""firstName""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+7bd960f8-0043-47ba-88c1-86952d34368c,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,DateOfBirth,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""dob""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+e162d45d-3566-4cae-a8bb-563055e51fde,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,Gender,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""USER_INPUT"",
+  ""sourcePath"": ""gender"",
+  ""transformFn"": {
+    ""type"": ""map"",
+    ""map"": {
+      ""FEMALE"": ""2"",
+      ""MALE"": ""1"",
+      ""OTHER"": ""3""
+    }
+  }
+}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+a6bc9f43-08a6-434b-9f51-5e0c72e3654e,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,MaritalStatusCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""1""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+ed4cdde3-6fc0-4336-afd7-fd072858dd79,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,OccupationType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""1001""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+24b08563-6799-4d1a-ac75-bd6d503d41d8,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,AadharNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""aadharNo""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+73c64441-a412-456f-8d98-c70b5e3cf9b3,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,CustomerGSTINNo,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+b7a2a44c-44d4-4fa8-8f34-d9b9a7765ff3,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PANNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""panNo""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+4e2f4363-0fb1-466e-898b-8d93036e8ad4,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PartyStatus,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""1""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+50d13b04-0ad2-45c6-b54c-9a8d33dfbbb4,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,TrackingNo,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""WA""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+7c8c6273-478a-4007-bdcb-e99568ec2867,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,Creator,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""signzyAppId""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+e8437923-f84f-42b0-92ae-d2868dd506d4,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,MerchantId,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""merchantId""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+e7d6eb95-388a-47ad-9818-968f17817434,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,JourneyType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+c1bb98d7-f129-4882-b0da-e5b5ff5edb31,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PANStatusCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+304e4871-b70e-47fd-88c8-46fd89e1f54c,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,CKYCNo,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+ec8d6589-7164-4508-9f2a-aae3b9eb52f8,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,IsHandicappedMod,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+1dd0fd50-0880-4158-91c9-dae424adeb36,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PostCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+7ffa9070-47b5-44d8-96f0-e2223a6d8642,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,PinSINo,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""104689""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+9c9b9063-c58d-40e1-993e-caa2e32dcdef,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,Address,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""address""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+d63f3dcd-125a-477d-a87a-91261a899b7e,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,AddressType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""2""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+b75ff8ae-cab6-482a-9054-4b0900e0c28f,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,State,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+4991352f-be7d-472a-9162-cb9126105723,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,District,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+d59a0d2c-0fc4-4da4-97a0-b7c735036abc,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,City,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+a65c723d-463c-440c-a8ed-ec10958ebebd,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,Email,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""Email""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+cc981627-e76c-4879-b0ae-223a996aebc9,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,Mobile,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""mobileNo""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+68b80d2b-f561-4c0a-a065-9c4c8686c494,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,Country,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+8e0b92c7-abb0-4dfa-ae1e-47e68d922ba3,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,ConsentData,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""Y""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+a8e44fb7-719a-46bb-8e6b-68d0ce1529b0,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,f6d3f66d-a74b-437e-9cca-f31e38a757ca,signzyAppId,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+b19aba9a-9c2a-4818-8c6e-050da925d45a,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,f6d3f66d-a74b-437e-9cca-f31e38a757ca,merchantId,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+6580d2a2-4580-4b80-8242-40a8304fd111,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,responseMessage,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+efecc228-40cc-4790-9b7a-c929a3f25e01,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,status,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+a8e44fb7-719a-46bb-8e6b-68d0ce1529b0,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyCustomerList[*].CustomerNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{
+  ""iterationType"": ""FLAT"",
+  ""genericArrayPath"": ""__root_array"",
+  ""externalArrayPath"": ""PolicyCustomerList""
+}",1,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""customerId""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+da94d1f9-ac47-4dba-962f-b2f5fb0fb007,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,message,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourceType"": ""COMPUTED_FIELD"",
+  ""formula"": ""buildErrorMessage"",
+  ""messagesArrayPath"": ""messages"",
+  ""default"": """"
+}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+276b2144-b071-4234-9aad-7a1fdc3d427a,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,CustomerNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""customerId""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+e3ae70e6-938b-45e3-bfce-4eae828c5493,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].EngineNo,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""EngineNo"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""engineNo""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+ee86d0f3-f894-41c2-ad6a-2106f5096a90,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].ChassisNo,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""ChassisNo"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""chassisNo""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+7613326c-e1fb-491d-87ec-72262db6cd4f,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].VehicleColor,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{""iterationType"": ""NESTED_LOOP"", ""genericItemPath"": ""VehicleColor"", ""genericArrayPath"": ""PolicyLobList"", ""externalArrayPath"": ""PolicyLobList"", ""nestedGenericArrayPath"": ""PolicyRiskList"", ""nestedExternalArrayPath"": ""PolicyRiskList""}",2,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""000000000""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+bb229856-2181-4f40-a637-b08db489772a,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PersonList[*].Name,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{
+  ""iterationType"": ""NESTED_LOOP"",
+  ""genericItemPath"": ""Name"",
+  ""genericArrayPath"": ""__root_array"",
+  ""externalArrayPath"": ""PolicyLobList"",
+  ""nestedGenericArrayPath"": ""PersonList"", 
+  ""nestedExternalArrayPath"": ""PersonList""
+}",2,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""firstName""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+279e1dab-7842-4220-ba02-7c793a08be71,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PersonList[*].GuardianFirstname,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{
+  ""iterationType"": ""NESTED_LOOP"",
+  ""genericItemPath"": ""GuardianFirstname"",
+  ""genericArrayPath"": ""__root_array"",
+  ""externalArrayPath"": ""PolicyLobList"",
+  ""nestedGenericArrayPath"": ""PersonList"", 
+  ""nestedExternalArrayPath"": ""PersonList""
+}",2,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""nomineeFirstName""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+268bb779-3ca8-4a02-8b79-75787093f123,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PersonList[*].Age,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{
+  ""iterationType"": ""NESTED_LOOP"",
+  ""genericItemPath"": ""Age"",
+  ""genericArrayPath"": ""__root_array"",
+  ""externalArrayPath"": ""PolicyLobList"",
+  ""nestedGenericArrayPath"": ""PersonList"", 
+  ""nestedExternalArrayPath"": ""PersonList""
+}",2,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""nomineeAge""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+8db8a362-66f7-4553-8431-7cac3e3c4290,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PersonList[*].ShareRate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{
+  ""iterationType"": ""NESTED_LOOP"",
+  ""genericItemPath"": ""ShareRate"",
+  ""genericArrayPath"": ""__root_array"",
+  ""externalArrayPath"": ""PolicyLobList"",
+  ""nestedGenericArrayPath"": ""PersonList"", 
+  ""nestedExternalArrayPath"": ""PersonList""
+}",2,TRUE,"{""sourceType"":""STATIC_VALUE"", ""value"": 100}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+aaaf5875-048a-49d3-89c2-a102f02f87bf,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PersonList[*].GuardianRelationshipwithNominee,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{
+  ""iterationType"": ""NESTED_LOOP"",
+  ""genericItemPath"": ""GuardianRelationshipwithNominee"",
+  ""genericArrayPath"": ""__root_array"",
+  ""externalArrayPath"": ""PolicyLobList"",
+  ""nestedGenericArrayPath"": ""PersonList"", 
+  ""nestedExternalArrayPath"": ""PersonList""
+}",2,TRUE,"{""sourceType"":""STATIC_VALUE"", ""value"": 1}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,
+4dd18aea-e79d-4f92-b7f7-fd0201d72009,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,insurerId,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""resolver"": {
+    ""type"": ""GRPC"",
+    ""method"": ""GetInsurer"",
+    ""params"": [
+      ""gInsurerId""
+    ],
+    ""service"": ""masters"",
+    ""payloadKey"": ""id"",
+    ""responseKey"": ""id""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+a547c886-6e78-45b2-b9af-fa5768dcd8be,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,premium.netPremium,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourceType"": ""USER_INPUT"",
+  ""sourcePath"": ""PolicyObject.BeforeVatPremium"",
+  ""transformFn"": {
+    ""type"": ""round"",
+    ""decimals"": 0
+  }
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+711bae9a-0f10-439d-917e-be1f8bf30ae8,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,premium.basicODPremium,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourceType"": ""USER_INPUT"",
+  ""sourcePath"": ""PolicyObject.PolicyLobList[0].PolicyRiskList[0].ODPrem1"",
+  ""transformFn"": {
+    ""type"": ""round"",
+    ""decimals"": 0
+  }
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+d482c8ab-10be-402b-9d98-eadbddfa2551,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,insurerName,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""resolver"": {
+    ""type"": ""GRPC"",
+    ""method"": ""GetInsurer"",
+    ""params"": [
+      ""gInsurerId""
+    ],
+    ""service"": ""masters"",
+    ""payloadKey"": ""id"",
+    ""responseKey"": ""companyName""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+059d67eb-9460-4432-9501-9cdb83256010,0463d9d0-f46e-4607-9c4c-82717a0fe677,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,riskDetails.make.id,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""resolver"": {
+    ""type"": ""GRPC"",
+    ""method"": ""GetInsurerMakeByInsurerAndMakeId"",
+    ""params"": [
+      ""gInsurerId"",
+      ""makeId""
+    ],
+    ""service"": ""motor_insurer"",
+    ""description"": ""Fetch vehicle make code from id"",
+    ""responseKey"": ""mMakeId""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+500a5e87-5905-4eff-861d-e3c5214f8388,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,riskDetails.make.name,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""resolver"": {
+    ""type"": ""GRPC"",
+    ""method"": ""GetInsurerMakeByInsurerAndMakeId"",
+    ""params"": [
+      ""gInsurerId"",
+      ""makeId""
+    ],
+    ""service"": ""motor_insurer"",
+    ""description"": ""Fetch vehicle make code from id"",
+    ""responseKey"": ""gVehicleMake""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+7da98787-8097-4043-8039-2397f8434b09,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,riskDetails.model.id,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""resolver"": {
+    ""type"": ""GRPC"",
+    ""method"": ""GetByInsurerAndModelId"",
+    ""params"": [
+      ""gInsurerId"",
+      ""modelId""
+    ],
+    ""service"": ""motor_insurer"",
+    ""description"": ""Fetch vehicle make code from id"",
+    ""responseKey"": ""id""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+6ad7d47d-43c9-45f2-a1f3-84dfdd06f069,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,riskDetails.model.name,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""resolver"": {
+    ""type"": ""GRPC"",
+    ""method"": ""GetByInsurerAndModelId"",
+    ""params"": [
+      ""gInsurerId"",
+      ""modelId""
+    ],
+    ""service"": ""motor_insurer"",
+    ""description"": ""Fetch vehicle make code from id"",
+    ""responseKey"": ""mModelName""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+6b5fa465-618d-46c0-a436-c85b96a9b676,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,riskDetails.fuel.name,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""resolver"": {
+    ""method"": ""GetInsurerVariantByInsurer"",
+    ""params"": [
+      ""variantId"",
+      ""gInsurerId""
+    ],
+    ""service"": ""motor_insurer"",
+    ""responseKey"": ""iFuelTypeName""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+caa62a7a-eff3-4a4b-bf97-ee744751fdc4,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,riskDetails.fuel.id,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""resolver"": {
+    ""method"": ""GetInsurerVariantByInsurer"",
+    ""params"": [
+      ""variantId"",
+      ""gInsurerId""
+    ],
+    ""service"": ""motor_insurer"",
+    ""responseKey"": ""iFuelTypeId""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+ba58efed-ad13-4623-87f0-403d4c1af9a5,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,riskDetails.bodyType,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""resolver"": {
+    ""method"": ""GetInsurerVariantByInsurer"",
+    ""params"": [
+      ""variantId"",
+      ""gInsurerId""
+    ],
+    ""service"": ""motor_insurer"",
+    ""responseKey"": ""iBodyTypeName""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+390f92de-dfeb-4576-80f3-db05eb373a7e,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,policyDetails.policyStartDate,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""PolicyObject.EffectiveDate"",""transformFn"": {
+    ""type"": ""date_format"",
+    ""format"": ""YYYY-MM-DD""
+  }}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+f9b5e9b8-9fa2-4000-a3f0-c6a574aeb8a4,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,policyDetails.policyEndDate,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""PolicyObject.ExpiryDate"",""transformFn"": {
+    ""type"": ""date_format"",
+    ""format"": ""YYYY-MM-DD""
+  }}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+779950c7-8a1c-4423-a0d6-698a197baa3c,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,policyDetails.recommendedIdv,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""PolicyObject.PolicyLobList[0].PolicyRiskList[0].BasicIDV""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+f0012791-99be-4521-942a-f4732de3e299,0463d9d0-f46e-4607-9c4c-82717a0fe691,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,policyDetails.cpaYear,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""businessKeyName"",
+      ""equals"": ""New Business"",
+      ""then"": 3
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": 1
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+866c4dac-ebfb-4205-85d7-89b75d4e99eb,0463d9d0-f46e-4607-9c4c-82717a0fe692,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,policyDetails.businessType,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourcePath"": ""businessKeyName"",
+  ""sourceType"": ""USER_INPUT""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+59737e3c-da46-4cd4-b085-8c145eac518d,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,policyDetails.lowerIdv,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""PolicyObject.PolicyLobList[0].PolicyRiskList[0].MinIDV""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+cd598054-dcdf-4e41-a338-82297229391a,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,policyDetails.higherIdv,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""PolicyObject.PolicyLobList[0].PolicyRiskList[0].MaxIDV""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+dfe02a17-289e-4c88-bd57-d2da9fd25033,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,policyDetails.selectedIdv,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourcePath"": ""IDV"",
+  ""sourceType"": ""USER_INPUT""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+38a64a86-8efc-496d-b60b-ab066a564366,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,premium.basicTPPremium,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourceType"": ""ARRAY_FILTER"",
+  ""arrayPath"": ""PolicyObject.PolicyLobList.PolicyRiskList.PolicyCoverageList.PolicyBenefitList"",
+  ""filters"": {
+    ""ProductElementCode"": ""B00823""
+  },
+  ""returnField"": ""GrossPremium"",
+  ""transformFn"": {
+    ""type"": ""round"",
+    ""decimals"": 0
+  }
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+9ef82d0d-59c7-4de0-86f9-e3e9685b9aa5,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,premium.gst,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourceType"": ""COMPUTED_FIELD"",
+  ""formula"": ""sum"",
+  ""sourcePaths"": [
+    ""PolicyObject.CGST"",
+    ""PolicyObject.SGST"",
+    ""PolicyObject.IGST""
+  ],
+  ""transformFn"": {
+    ""type"": ""round"",
+    ""decimals"": 0
+  }
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+7a0f04c0-6008-4245-9875-96dd702699c8,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,premium.addonPremium,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourceType"": ""STATIC_VALUE"",
+  ""value"": 0
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+70e9de53-4c3d-43e2-bf11-63af50dc393b,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,premium.otherdiscount,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourceType"": ""ARRAY_FILTER"",
+  ""arrayPath"": ""PolicyObject.DiscountDetailsList"",
+  ""filters"": {
+    ""CoverageId"": ""C0003006""
+  },
+  ""returnField"": ""DiscountPercent"",
+  ""transformFn"": {
+    ""type"": ""round"",
+    ""decimals"": 0
+  }
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+46a53b30-8c23-436a-84ce-8e1884a9f3df,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,premium.ncbdiscount,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourceType"": ""ARRAY_FILTER"",
+  ""arrayPath"": ""PolicyObject.PolicyLobList[0].PolicyRiskList[0].PolicyCoverageList"",
+  ""filters"": {
+    ""ProductElementCode"": ""C0003006""
+  },
+  ""returnField"": ""NCBAmount"",
+  ""transformFn"": {
+    ""type"": ""round"",
+    ""decimals"": 0
+  }
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+a12a5600-e212-42c7-9c61-8e5b3a3b2754,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,premium.CPACover,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourceType"": ""ARRAY_FILTER"",
+  ""arrayPath"": ""PolicyObject.PolicyLobList[0].PolicyRiskList[0].PolicyCoverageList[2].PolicyBenefitList"",
+  ""filters"": {
+    ""ProductElementCode"": ""B00811""
+  },
+  ""returnField"": ""GrossPremium"",
+  ""transformFn"": {
+    ""type"": ""round"",
+    ""decimals"": 0
+  }
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+10a1ca0e-9b06-4d49-8fb6-5d9244a65a17,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,premium.totalPremium,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourceType"": ""USER_INPUT"",
+  ""sourcePath"": ""PolicyObject.DuePremium"",
+  ""transformFn"": {
+    ""type"": ""round"",
+    ""decimals"": 0
+  }
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+a33f68f1-6c95-4d63-8988-8eb31dc42c2a,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyLobList[*].PolicyRiskList[*].PolicyCoverageList,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{
+  ""iterationType"": ""NESTED_LOOP"",
+  ""genericArrayPath"": ""PolicyLobList"",
+  ""externalArrayPath"": ""PolicyLobList"",
+  ""nestedGenericArrayPath"": ""PolicyRiskList"",
+  ""nestedExternalArrayPath"": ""PolicyRiskList""
+}",0,TRUE,"{
+  ""formula"": ""injectNomineeInCoverages"",
+  ""sourceType"": ""COMPUTED_FIELD""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+a4afc50f-ea6e-4288-9928-f5501efd7719,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8288,insurerId,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""resolver"": {
+    ""type"": ""GRPC"",
+    ""method"": ""GetInsurer"",
+    ""params"": [
+      ""gInsurerId""
+    ],
+    ""service"": ""masters"",
+    ""payloadKey"": ""id"",
+    ""responseKey"": ""id""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
