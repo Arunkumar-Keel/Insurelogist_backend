@@ -169,15 +169,21 @@ export class WebhookHandlerService {
 
     try {
       // 1. Resolve dynamic workflow code based on event type
-      const workflowCode = `${normalizedEvent}_CALLBACK_WF`;
+      let workflowCode = `${normalizedEvent}_CALLBACK_WF`;
+      if (normalizedEvent === "PROPOSAL")
+        workflowCode = "HLTH_PROPOSAL_CALLBACK_WF";
 
       // 2. Map Entity Type based on Event Type convention
       let entityTypeId = "order"; // fallback
       if (normalizedEvent === "KYC") entityTypeId = "proposal";
       if (normalizedEvent === "DOCUMENT") entityTypeId = "customer";
       if (normalizedEvent.includes("PAYMENT")) entityTypeId = "order";
+      if (normalizedEvent === "PROPOSAL") entityTypeId = "proposal";
 
       const orderId =
+        payload.referenceNo ||
+        payload.proposalNo ||
+        payload.policyNo ||
         payload.refNo ||
         payload.transactionId ||
         payload.orderId ||
@@ -220,7 +226,13 @@ export class WebhookHandlerService {
           webhookPayload: payload,
           triggeredAt: new Date().toISOString(),
           orderId: payload.orderId || orderId,
-          transactionId: payload.refNo || orderId,
+          transactionId:
+            payload.referenceNo ||
+            payload.refNo ||
+            payload.transactionId ||
+            orderId,
+          proposalNumber: payload.proposalNo || payload.referenceNo,
+          policyNumber: payload.policyNo,
         },
       });
       this.logger.log(

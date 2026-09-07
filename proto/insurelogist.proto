@@ -41,6 +41,9 @@ service InsurelogistService  {
   rpc CreatePaymentTransaction(PaymentTransactionRequest) returns (PaymentTransactionResponse);
   rpc GetPaymentTransaction(GetPaymentTransactionRequest) returns (PaymentTransactionResponse);
   rpc UpdatePaymentTransactionStatus(UpdatePaymentTransactionStatusRequest) returns (PaymentTransactionResponse);
+  rpc CreateProposalTransaction(ProposalTransactionRequest) returns (ProposalTransactionResponse);
+  rpc GetProposalTransaction(GetProposalTransactionRequest) returns (ProposalTransactionResponse);
+  rpc UpdateProposalTransactionStatus(UpdateProposalTransactionStatusRequest) returns (ProposalTransactionResponse);
 }
 
 
@@ -734,4 +737,69 @@ message TelecallersDropdownResponse {
   bool success = 1;
   TelecallersDropdownData data = 2;
   optional string message = 3;
+}
+
+message ProposalTransactionRequest {
+  optional string entityId = 1;
+  optional string instanceKey = 2;
+  optional string transactionId = 3;
+  optional string orderId = 4;
+  optional string proposalNumber = 5;
+  optional string policyNumber = 6;
+  optional string proposalStatus = 7;
+  optional string insurerCode = 8;
+  optional string gProductId = 9;
+  optional string gSubProductId = 10;
+  optional string variantId = 11;
+  optional string uwDecision = 12;
+  optional string uwRemarks = 13;
+  optional double premiumAmount = 14;
+  optional double loadingAmount = 15;
+  optional string metadata = 16; // JSON string
+  RequestMetadata meta = 17;
+}
+
+message ProposalTransactionResponse {
+  string id = 1;
+  optional string entityId = 2;
+  optional string instanceKey = 3;
+  optional string transactionId = 4;
+  optional string orderId = 5;
+  optional string proposalNumber = 6;
+  optional string policyNumber = 7;
+  optional string proposalStatus = 8;
+  optional string insurerCode = 9;
+  optional string gProductId = 10;
+  optional string gSubProductId = 11;
+  optional string variantId = 12;
+  optional string uwDecision = 13;
+  optional string uwRemarks = 14;
+  optional double premiumAmount = 15;
+  optional double loadingAmount = 16;
+  optional string metadata = 17;
+  string createdAt = 18;
+  string updatedAt = 19;
+  bool success = 20;
+  string message = 21;
+}
+
+message GetProposalTransactionRequest {
+  string id = 1;
+  optional string transactionId = 2;
+  RequestMetadata meta = 3;
+}
+
+message UpdateProposalTransactionStatusRequest {
+  string id = 1;
+  string proposalStatus = 2;
+  optional string policyNumber = 3;
+  optional string proposalNumber = 4;
+  optional string transactionId = 5;
+  optional string orderId = 6;
+  optional string uwDecision = 7;
+  optional string uwRemarks = 8;
+  optional double premiumAmount = 9;
+  optional double loadingAmount = 10;
+  optional string metadata = 11;
+  RequestMetadata meta = 12;
 }
