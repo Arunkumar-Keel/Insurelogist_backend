@@ -23,6 +23,30 @@ interface PaymentTransactionResponse {
   message: string;
 }
 
+interface ProposalTransactionResponse {
+  id: string;
+  entityId?: string;
+  instanceKey?: string;
+  transactionId?: string;
+  orderId?: string;
+  proposalNumber?: string;
+  policyNumber?: string;
+  proposalStatus?: string;
+  insurerCode?: string;
+  gProductId?: string;
+  gSubProductId?: string;
+  variantId?: string;
+  uwDecision?: string;
+  uwRemarks?: string;
+  premiumAmount?: number;
+  loadingAmount?: number;
+  metadata?: string;
+  createdAt: string;
+  updatedAt: string;
+  success: boolean;
+  message: string;
+}
+
 @Injectable()
 export class UpdateDomainRecordHandler implements OnModuleInit {
   private readonly logger = new Logger(UpdateDomainRecordHandler.name);
@@ -37,7 +61,7 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
   }
 
   /**
-   * Execute update domain recording logic (e.g., updating payment transaction after webhook callback)
+   * Execute update domain recording logic (e.g., updating payment or proposal transaction after webhook callback)
    */
   async execute(
     workflowStepInstance: any,
@@ -59,117 +83,34 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
           // ignore
         }
       }
-      
+
       this.logger.debug("Inside UPDATE_DOMAIN_RECORD", {
         workFlowInput,
         webhookPayload
       });
 
-      // Determine the reference ID from the webhook
-      const orderId = workFlowInput.entityId || webhookPayload.orderId || webhookPayload.referenceId || webhookPayload.transactionId || workFlowInput.orderId || workFlowInput.transactionId;
-      
-      if (!orderId) {
-         throw new Error("Missing orderId/transactionId to identify the payment record");
-      }
+      const isProposal =
+        workflowStep.stepCode?.toLowerCase().includes('proposal') ||
+        workFlowInput.eventType === 'PROPOSAL' ||
+        workFlowInput.entityTypeId === 'proposal';
 
-      this.logger.debug("Fetching existing payment transaction by orderId/transactionId", { orderId });
-      
-      // 1. Fetch the transaction ID from insurelogist-svc using the orderId (which maps to transactionId in DB)
-      const existingTx = await firstValueFrom<PaymentTransactionResponse>(
-        this.insurelogistService.GetPaymentTransaction({ transactionId: orderId })
-      );
-
-      let txId: string;
-
-      if (!existingTx || !existingTx.success || !existingTx.id) {
-        // No existing record found — create one from the webhook callback data
-        this.logger.warn(`No payment transaction found for ${orderId}. Creating a new record from webhook callback.`);
-
-        const amount = parseFloat(webhookPayload.amount || webhookPayload.bankRefNo || '0');
-        const createResult = await firstValueFrom<PaymentTransactionResponse>(
-          this.insurelogistService.CreatePaymentTransaction({
-            entityId: workFlowInput.entityId || workflowStepInstance.workflowInstance?.entityId,
-            transactionId: orderId,
-            orderId: orderId,
-            workflowInstanceId: workflowStepInstance.workflowInstanceId,
-            paymentGateway: workFlowInput.paymentGateway || 'EXTERNAL',
-            amount: isNaN(amount) ? 0 : amount,
-            currency: 'INR',
-            paymentStatus: 'INITIATED',
-            metadata: JSON.stringify({ createdFromCallback: true, webhookPayload }),
-            meta: { createdBy: 'system_webhook' }
-          })
+      if (isProposal) {
+        return await this.handleProposalRecord(
+          workflowStepInstance,
+          workflowStep,
+          workFlowInput,
+          webhookPayload,
+          startTime
         );
-
-        if (!createResult || !createResult.success || !createResult.id) {
-          throw new Error(`Failed to create payment transaction for orderId: ${orderId}`);
-        }
-        txId = createResult.id;
-        this.logger.log(`Created payment transaction ${txId} from webhook callback`);
       } else {
-        txId = existingTx.id;
+        return await this.handlePaymentRecord(
+          workflowStepInstance,
+          workflowStep,
+          workFlowInput,
+          webhookPayload,
+          startTime
+        );
       }
-
-      // 2. Determine new status based on webhook payload
-      let newStatus = "SUCCESS"; // default fallback
-      const rawStatus = webhookPayload.status || workFlowInput.paymentStatus;
-      if (rawStatus) {
-         const statusStr = String(rawStatus).toUpperCase();
-         if (statusStr === "SUCCESS" || statusStr === "COMPLETED") newStatus = "SUCCESS";
-         else if (statusStr === "FAILED" || statusStr === "FAILURE") newStatus = "FAILURE";
-         else if (statusStr === "CANCELLED" || statusStr === "CANCELED") newStatus = "CANCELLED";
-         else if (statusStr === "PENDING") newStatus = "PENDING";
-         else newStatus = statusStr;
-      }
-
-
-      const updatePayload = {
-        id: txId,
-        paymentStatus: newStatus,
-        bankRefNo: webhookPayload.bankReferenceNo || webhookPayload.bankRefNo,
-        metadata: JSON.stringify({
-          ...(existingTx?.metadata ? JSON.parse(existingTx.metadata) : {}),
-          webhookCallbackAt: new Date().toISOString(),
-          webhookPayload: webhookPayload
-        }),
-        meta: {
-          createdBy: 'system_webhook'
-        }
-      };
-
-      this.logger.debug("Calling insurelogist-svc:UpdatePaymentTransactionStatus", updatePayload);
-
-      // 3. Update the transaction
-      const result = await firstValueFrom<PaymentTransactionResponse>(
-        this.insurelogistService.UpdatePaymentTransactionStatus(updatePayload)
-      );
-
-      if (!result || !result.success) {
-        throw new Error(result?.message || "Failed to update domain record in insurelogist-svc");
-      }
-
-      this.logger.log("Domain record updated successfully", {
-        transactionId: result.id,
-        newStatus: result.paymentStatus,
-        duration: Date.now() - startTime
-      });
-
-      const updatedInput = {
-        ...workFlowInput,
-        paymentTransactionId: result.id,
-        paymentStatus: result.paymentStatus
-      };
-
-      return {
-        success: true,
-        outputData: updatedInput,
-        metadata: {
-          duration: Date.now() - startTime,
-          transactionId: result.id,
-          paymentStatus: result.paymentStatus
-        }
-      };
-
     } catch (error) {
       this.logger.error("Update Domain recording failed", {
         stepCode: workflowStep.stepCode,
@@ -185,5 +126,264 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         }
       };
     }
+  }
+
+  /**
+   * Proposal transaction handling (Generic for Health, Motor & other products)
+   */
+  private async handleProposalRecord(
+    workflowStepInstance: any,
+    workflowStep: any,
+    workFlowInput: Record<string, any>,
+    webhookPayload: any,
+    startTime: number
+  ): Promise<any> {
+    // 1. Determine the search identifier from the callback payload
+    // GHI sends: referenceNo, policyNo, orderId, refId
+    // Others might send: proposalNo, policyNo, orderId, etc.
+    const searchId =
+      webhookPayload.referenceNo ||
+      webhookPayload.proposalNo ||
+      webhookPayload.proposalNumber ||
+      webhookPayload.orderId ||
+      webhookPayload.policyNo ||
+      webhookPayload.policyNumber ||
+      workFlowInput.orderId ||
+      workFlowInput.transactionId ||
+      workFlowInput.entityId;
+
+    if (!searchId) {
+      throw new Error("Missing referenceNo/proposalNo/orderId to identify the proposal record");
+    }
+
+    this.logger.debug("Fetching existing proposal transaction by identifier", { searchId });
+
+    // 2. Fetch existing transaction from insurelogist-svc
+    const existingTx = await firstValueFrom<ProposalTransactionResponse>(
+      this.insurelogistService.GetProposalTransaction({ transactionId: searchId })
+    );
+
+    let txId: string;
+    const policyNumber = webhookPayload.policyNo || webhookPayload.policyNumber || existingTx?.policyNumber;
+    const proposalNumber = webhookPayload.proposalNo || webhookPayload.proposalNumber || webhookPayload.referenceNo || existingTx?.proposalNumber;
+    const proposalStatus = webhookPayload.status || webhookPayload.proposalStatus || (policyNumber ? 'CONVERTED_TO_POLICY' : 'SUBMITTED');
+
+    if (!existingTx || !existingTx.success || !existingTx.id) {
+      this.logger.warn(`No proposal transaction found for ${searchId}. Creating a new record from webhook callback.`);
+
+      const premium = parseFloat(webhookPayload.premiumAmount || webhookPayload.premium || '0');
+      const loading = parseFloat(webhookPayload.loadingAmount || webhookPayload.loading || '0');
+
+      const createResult = await firstValueFrom<ProposalTransactionResponse>(
+        this.insurelogistService.CreateProposalTransaction({
+          entityId: workFlowInput.entityId || workflowStepInstance.workflowInstance?.entityId,
+          instanceKey: searchId,
+          transactionId: webhookPayload.referenceNo || webhookPayload.refId || webhookPayload.transactionId || searchId,
+          orderId: webhookPayload.orderId || searchId,
+          proposalNumber,
+          policyNumber,
+          proposalStatus,
+          insurerCode: workFlowInput.insurerCode,
+          gProductId: workFlowInput.gProductId,
+          gSubProductId: workFlowInput.gSubProductId,
+          variantId: workFlowInput.variantId || webhookPayload.variantId,
+          uwDecision: webhookPayload.uwDecision || (policyNumber ? 'APPROVED' : undefined),
+          uwRemarks: webhookPayload.uwRemarks || webhookPayload.statusDescription,
+          premiumAmount: isNaN(premium) ? 0 : premium,
+          loadingAmount: isNaN(loading) ? 0 : loading,
+          metadata: JSON.stringify({
+            createdFromCallback: true,
+            webhookCallbackAt: new Date().toISOString(),
+            webhookPayload,
+          }),
+          meta: { createdBy: 'system_webhook' },
+        })
+      );
+
+      if (!createResult || !createResult.success || !createResult.id) {
+        throw new Error(`Failed to create proposal transaction for searchId: ${searchId}`);
+      }
+      txId = createResult.id;
+      this.logger.log(`Created proposal transaction ${txId} from webhook callback`);
+    } else {
+      txId = existingTx.id;
+
+      const updatePayload: any = {
+        id: txId,
+        proposalStatus,
+        policyNumber,
+        proposalNumber,
+        orderId: webhookPayload.orderId || existingTx.orderId,
+        transactionId: webhookPayload.referenceNo || webhookPayload.refId || existingTx.transactionId,
+        uwDecision: webhookPayload.uwDecision || existingTx.uwDecision || (policyNumber ? 'APPROVED' : undefined),
+        uwRemarks: webhookPayload.uwRemarks || webhookPayload.statusDescription || existingTx.uwRemarks,
+        metadata: JSON.stringify({
+          ...(existingTx?.metadata ? JSON.parse(existingTx.metadata) : {}),
+          webhookCallbackAt: new Date().toISOString(),
+          webhookPayload,
+        }),
+        meta: { createdBy: 'system_webhook' },
+      };
+
+      if (webhookPayload.premiumAmount || webhookPayload.premium) {
+        const p = parseFloat(webhookPayload.premiumAmount || webhookPayload.premium);
+        if (!isNaN(p)) updatePayload.premiumAmount = p;
+      }
+      if (webhookPayload.loadingAmount || webhookPayload.loading) {
+        const l = parseFloat(webhookPayload.loadingAmount || webhookPayload.loading);
+        if (!isNaN(l)) updatePayload.loadingAmount = l;
+      }
+
+      this.logger.debug("Calling insurelogist-svc:UpdateProposalTransactionStatus", updatePayload);
+
+      const updateResult = await firstValueFrom<ProposalTransactionResponse>(
+        this.insurelogistService.UpdateProposalTransactionStatus(updatePayload)
+      );
+
+      if (!updateResult || !updateResult.success) {
+        throw new Error(updateResult?.message || "Failed to update proposal record in insurelogist-svc");
+      }
+    }
+
+    this.logger.log("Proposal domain record updated successfully", {
+      transactionId: txId,
+      proposalStatus,
+      policyNumber,
+      duration: Date.now() - startTime,
+    });
+
+    const updatedInput = {
+      ...workFlowInput,
+      proposalTransactionId: txId,
+      proposalStatus,
+      policyNumber,
+      proposalNumber,
+    };
+
+    return {
+      success: true,
+      outputData: updatedInput,
+      metadata: {
+        duration: Date.now() - startTime,
+        proposalTransactionId: txId,
+        proposalStatus,
+        policyNumber,
+      },
+    };
+  }
+
+  /**
+   * Payment transaction handling
+   */
+  private async handlePaymentRecord(
+    workflowStepInstance: any,
+    workflowStep: any,
+    workFlowInput: Record<string, any>,
+    webhookPayload: any,
+    startTime: number
+  ): Promise<any> {
+    // Determine the reference ID from the webhook
+    const orderId = workFlowInput.entityId || webhookPayload.orderId || webhookPayload.referenceId || webhookPayload.transactionId || workFlowInput.orderId || workFlowInput.transactionId;
+    
+    if (!orderId) {
+       throw new Error("Missing orderId/transactionId to identify the payment record");
+    }
+
+    this.logger.debug("Fetching existing payment transaction by orderId/transactionId", { orderId });
+    
+    // 1. Fetch the transaction ID from insurelogist-svc using the orderId (which maps to transactionId in DB)
+    const existingTx = await firstValueFrom<PaymentTransactionResponse>(
+      this.insurelogistService.GetPaymentTransaction({ transactionId: orderId })
+    );
+
+    let txId: string;
+
+    if (!existingTx || !existingTx.success || !existingTx.id) {
+      // No existing record found — create one from the webhook callback data
+      this.logger.warn(`No payment transaction found for ${orderId}. Creating a new record from webhook callback.`);
+
+      const amount = parseFloat(webhookPayload.amount || webhookPayload.bankRefNo || '0');
+      const createResult = await firstValueFrom<PaymentTransactionResponse>(
+        this.insurelogistService.CreatePaymentTransaction({
+          entityId: workFlowInput.entityId || workflowStepInstance.workflowInstance?.entityId,
+          transactionId: orderId,
+          orderId: orderId,
+          workflowInstanceId: workflowStepInstance.workflowInstanceId,
+          paymentGateway: workFlowInput.paymentGateway || 'EXTERNAL',
+          amount: isNaN(amount) ? 0 : amount,
+          currency: 'INR',
+          paymentStatus: 'INITIATED',
+          metadata: JSON.stringify({ createdFromCallback: true, webhookPayload }),
+          meta: { createdBy: 'system_webhook' }
+        })
+      );
+
+      if (!createResult || !createResult.success || !createResult.id) {
+        throw new Error(`Failed to create payment transaction for orderId: ${orderId}`);
+      }
+      txId = createResult.id;
+      this.logger.log(`Created payment transaction ${txId} from webhook callback`);
+    } else {
+      txId = existingTx.id;
+    }
+
+    // 2. Determine new status based on webhook payload
+    let newStatus = "SUCCESS"; // default fallback
+    const rawStatus = webhookPayload.status || workFlowInput.paymentStatus;
+    if (rawStatus) {
+       const statusStr = String(rawStatus).toUpperCase();
+       if (statusStr === "SUCCESS" || statusStr === "COMPLETED") newStatus = "SUCCESS";
+       else if (statusStr === "FAILED" || statusStr === "FAILURE") newStatus = "FAILURE";
+       else if (statusStr === "CANCELLED" || statusStr === "CANCELED") newStatus = "CANCELLED";
+       else if (statusStr === "PENDING") newStatus = "PENDING";
+       else newStatus = statusStr;
+    }
+
+    const updatePayload = {
+      id: txId,
+      paymentStatus: newStatus,
+      bankRefNo: webhookPayload.bankReferenceNo || webhookPayload.bankRefNo,
+      metadata: JSON.stringify({
+        ...(existingTx?.metadata ? JSON.parse(existingTx.metadata) : {}),
+        webhookCallbackAt: new Date().toISOString(),
+        webhookPayload: webhookPayload
+      }),
+      meta: {
+        createdBy: 'system_webhook'
+      }
+    };
+
+    this.logger.debug("Calling insurelogist-svc:UpdatePaymentTransactionStatus", updatePayload);
+
+    // 3. Update the transaction
+    const result = await firstValueFrom<PaymentTransactionResponse>(
+      this.insurelogistService.UpdatePaymentTransactionStatus(updatePayload)
+    );
+
+    if (!result || !result.success) {
+      throw new Error(result?.message || "Failed to update domain record in insurelogist-svc");
+    }
+
+    this.logger.log("Domain record updated successfully", {
+      transactionId: result.id,
+      newStatus: result.paymentStatus,
+      duration: Date.now() - startTime
+    });
+
+    const updatedInput = {
+      ...workFlowInput,
+      paymentTransactionId: result.id,
+      paymentStatus: result.paymentStatus
+    };
+
+    return {
+      success: true,
+      outputData: updatedInput,
+      metadata: {
+        duration: Date.now() - startTime,
+        transactionId: result.id,
+        paymentStatus: result.paymentStatus
+      }
+    };
   }
 }
