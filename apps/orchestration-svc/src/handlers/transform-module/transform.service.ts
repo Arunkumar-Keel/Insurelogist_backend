@@ -68,6 +68,51 @@ function setPath(obj: Record<string, any>, path: string, value: any): void {
   }
 }
 
+/**
+ * Deep merge source into target.
+ * - Objects: merged key-by-key recursively.
+ * - Arrays: merged element-by-element by index.
+ * - Primitives: source overrides target.
+ */
+function deepMergeObjects(target: any, source: any): any {
+  if (source === null || source === undefined) return target;
+  if (target === null || target === undefined) return source;
+
+  if (Array.isArray(target) && Array.isArray(source)) {
+    const maxLength = Math.max(target.length, source.length);
+    const result: any[] = [];
+    for (let i = 0; i < maxLength; i++) {
+      if (i < target.length && i < source.length) {
+        result[i] = deepMergeObjects(target[i], source[i]);
+      } else if (i < source.length) {
+        result[i] = source[i];
+      } else {
+        result[i] = target[i];
+      }
+    }
+    return result;
+  }
+
+  if (
+    typeof target === "object" &&
+    typeof source === "object" &&
+    !Array.isArray(target) &&
+    !Array.isArray(source)
+  ) {
+    const result: Record<string, any> = { ...target };
+    for (const key of Object.keys(source)) {
+      if (key in target) {
+        result[key] = deepMergeObjects(target[key], source[key]);
+      } else {
+        result[key] = source[key];
+      }
+    }
+    return result;
+  }
+
+  return source;
+}
+
 /** Parse arrayMetadata — may be string JSON or object. Returns null if absent. */
 function parseArrayMeta(mapping: FieldMapping): Record<string, any> | null {
   try {
@@ -1916,7 +1961,11 @@ export class TransformService {
 
       for (const [arrayKey, arrayValue] of Object.entries(motorArrayOutput)) {
         delete mappedOutput[`${arrayKey}[*]`];
-        setPath(mappedOutput, arrayKey, arrayValue);
+        const existing = mappedOutput[arrayKey];
+        const merged = existing
+          ? deepMergeObjects(existing, arrayValue)
+          : arrayValue;
+        setPath(mappedOutput, arrayKey, merged);
       }
     }
 
@@ -1930,7 +1979,11 @@ export class TransformService {
 
       for (const [arrayKey, arrayValue] of Object.entries(arrayOutput)) {
         delete mappedOutput[`${arrayKey}[*]`];
-        setPath(mappedOutput, arrayKey, arrayValue);
+        const existing = mappedOutput[arrayKey];
+        const merged = existing
+          ? deepMergeObjects(existing, arrayValue)
+          : arrayValue;
+        setPath(mappedOutput, arrayKey, merged);
       }
     }
 

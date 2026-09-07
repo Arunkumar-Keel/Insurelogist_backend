@@ -782,11 +782,19 @@ export class WorkflowStepExecutionService {
 
     return (
       outputData?.quoteResponse?.quoteId ||
+      outputData?.proposalResponse?.proposalNumber ||
+      outputData?.proposalResponse?.proposalNo ||
+      outputData?.proposalResponse?.quoteId ||
       outputData?.quoteNumber ||
       outputData?.proposalNumber ||
+      outputData?.proposalNo ||
+      outputData?.collResponse?.proposalNumber ||
       outputData?.policyNumber ||
       outputData?.paymentId ||
       outputData?.orderId ||
+      outputData?.paymentResponse?.paymentId ||
+      outputData?.paymentResponse?.orderId ||
+      outputData?.documentId ||
       outputData?.insurerQuoteId ||
       outputData?.proposalId ||
       outputData?.insurerProposalId ||

@@ -53,3 +53,4 @@ e9860ebf-deaf-4c6f-bba5-58730f505f8050,Co-Pay Percentage,CO_PAY_PE_050,Co-pay pe
 286e0c4f-47b5-41e6-a841-d780cf7c1c02,Basic Features,IN_FT_BSC_002,Basic features category,TRUE,FALSE,system,,,2026-07-31 00:00:00.000,2026-07-31 00:00:00.000,
 286e0c4f-47b5-41e6-a841-d780cf7c1c03,Special Features,IN_FT_SPCL_003,Special features category,TRUE,FALSE,system,,,2026-07-31 00:00:00.000,2026-07-31 00:00:00.000,
 286e0c4f-47b5-41e6-a841-d780cf7c1c04,Waiting Period,IN_FT_WTPRD_004,Waiting period feature category,TRUE,FALSE,system,,,2026-07-31 00:00:00.000,2026-07-31 00:00:00.000,
+a8b9c0d1-e2f3-4a5b-6c7d-8e9f0a1b2c51,Document Category,DOC_CAT_051,KYC and general document category classification,TRUE,FALSE,system,,,2026-09-03 00:00:00.000,2026-09-03 00:00:00.000,

@@ -14,9 +14,9 @@
 export function getValue(obj: any, path: string): any {
   if (!obj || !path) return undefined;
 
-  // Normalize array notation: "arr[0]" → "arr.0"
-  const normalized = path.replace(/\[(\d+)\]/g, '.$1');
-  const keys = normalized.split('.');
+  // Normalize array notation: "arr[0]" → "arr.0", "[0].id" → "0.id"
+  const normalized = path.replace(/^\[(\d+)\]/, '$1').replace(/\[(\d+)\]/g, '.$1');
+  const keys = normalized.split('.').filter((k) => k !== "");
 
   let current = obj;
   for (const k of keys) {
