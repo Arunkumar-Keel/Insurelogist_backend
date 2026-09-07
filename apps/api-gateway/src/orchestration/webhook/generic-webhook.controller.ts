@@ -59,7 +59,13 @@ export class GenericWebhookController {
 
       const rawPayload = { ...query, ...body };
       let parsedStatus = 'SUCCESS';
-      let transactionId = rawPayload.transactionId || rawPayload.orderId || rawPayload.transno || '';
+      let transactionId =
+        rawPayload.transactionId ||
+        rawPayload.orderId ||
+        rawPayload.transno ||
+        rawPayload.referenceNo ||
+        rawPayload.proposalNo ||
+        '';
       let callbackPayload: Record<string, any> = { ...rawPayload };
       let targetUrl: string | undefined;
 
@@ -184,13 +190,17 @@ export class GenericWebhookController {
         this.logger.log(`Redirecting browser back to: ${redirectUrl.toString()}`);
         return res.redirect(302, redirectUrl.toString());
       } else {
+        const responseData: Record<string, any> = {
+          status: parsedStatus,
+        };
+        if (transactionId) {
+          responseData.transactionId = transactionId;
+        }
+
         return res.json({
           success: true,
           message: `${normalizedEvent} callback processed successfully`,
-          data: {
-            transactionId,
-            status: parsedStatus
-          }
+          data: responseData,
         });
       }
 
