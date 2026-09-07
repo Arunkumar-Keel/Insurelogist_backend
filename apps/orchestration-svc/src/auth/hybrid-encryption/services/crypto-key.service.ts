@@ -149,7 +149,9 @@ export class CryptoKeyService {
       console.log(`- Database key found: ${!!key}`);
       if (key) {
         console.log(`- Key ID:       "${key.id}"`);
-        console.log(`- Key Material: "${key.keyMaterial ? key.keyMaterial.slice(0, 40) + '...' : 'null'}"`);
+        console.log(
+          `- Key Material: "${key.keyMaterial ? key.keyMaterial.slice(0, 40) + "..." : "null"}"`,
+        );
       }
 
       if (!key) {
@@ -163,8 +165,9 @@ export class CryptoKeyService {
       }
 
       const secret = this.configService.get("CRYPTO_KEY_ENCRYPTION_SECRET");
-      console.log(`- CRYPTO_KEY_ENCRYPTION_SECRET loaded: ${!!secret} (${secret ? secret.slice(0, 4) + '...' : 'undefined'})`);
-      debugger;
+      console.log(
+        `- CRYPTO_KEY_ENCRYPTION_SECRET loaded: ${!!secret} (${secret ? secret.slice(0, 4) + "..." : "undefined"})`,
+      );
 
       if (secret && key.keyMaterial.includes(":")) {
         try {
@@ -173,7 +176,9 @@ export class CryptoKeyService {
             key.keyMaterial,
             secret,
           );
-          console.log(`- AES Decryption Success. Decrypted Key Material length: ${key.keyMaterial.length}`);
+          console.log(
+            `- AES Decryption Success. Decrypted Key Material length: ${key.keyMaterial.length}`,
+          );
         } catch (error) {
           console.error(`- AES Decryption Failed: ${error.message}`);
           this.logger.error("Failed to decrypt key material", {
@@ -183,7 +188,9 @@ export class CryptoKeyService {
           return null;
         }
       } else {
-        console.log("- Skipping AES decryption (no ':' inside keyMaterial or secret is missing)");
+        console.log(
+          "- Skipping AES decryption (no ':' inside keyMaterial or secret is missing)",
+        );
       }
 
       this.logger.debug("Key retrieved successfully", {

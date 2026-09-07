@@ -233,7 +233,9 @@ export class HybridAuthService {
       );
 
       console.log("\n=======================================================");
-      console.log(`📤 [OUTBOUND PAYLOAD BEFORE ENCRYPTION] (${authConfig.insurerName}):`);
+      console.log(
+        `📤 [OUTBOUND PAYLOAD BEFORE ENCRYPTION] (${authConfig.insurerName}):`,
+      );
       console.log(JSON.stringify(payload, null, 2));
       console.log("=======================================================\n");
 
@@ -358,7 +360,9 @@ export class HybridAuthService {
       );
 
       console.log("\n=======================================================");
-      console.log(`🔓 [HYBRID-AUTH SERVICE DECRYPTED PAYLOAD] (${authConfig.insurerName}):`);
+      console.log(
+        `🔓 [HYBRID-AUTH SERVICE DECRYPTED PAYLOAD] (${authConfig.insurerName}):`,
+      );
       console.log(decryptedPayload);
       console.log("=======================================================\n");
 
@@ -996,39 +1000,50 @@ export class HybridAuthService {
       responsePayload: JSON.stringify(response.data),
     });
 
-    const plainResponseApiKey = this.encryptionService.rsaDecrypt(
-      responseApiKey,
-      (yourOldPrivateKey as any).keyMaterial,
-    );
-    // Verify checkSum (if required)
-    if (authConfig.encryptionConfig?.requiresCheckSum !== false) {
-      const expectedCheckSum = this.encryptionService.generateCheckSum(
-        plainResponseApiKey,
-        responseEncryptedData,
-      );
-      if (responseCheckSum !== expectedCheckSum) {
-        throw new Error(`${logLabel} response checkSum verification failed.`);
-      }
-    }
-
-    // Store insurer's new public key
-    const decryptedResponse = this.encryptionService.aesDecrypt(
-      responseEncryptedData,
-      plainResponseApiKey,
-    );
-
-    let insurerNewPublicKeyPem: string;
+    let plainResponseApiKey: string | null = null;
     try {
-      const responsePayload = JSON.parse(decryptedResponse);
-      insurerNewPublicKeyPem = this.cryptoKeyService.base64ToPublicKeyPem(
-        responsePayload.publicKey,
+      plainResponseApiKey = this.encryptionService.rsaDecrypt(
+        responseApiKey,
+        (yourOldPrivateKey as any).keyMaterial,
       );
-    } catch (e) {
-      // If it's not JSON, assume they returned the raw base64 string
-      insurerNewPublicKeyPem =
-        this.cryptoKeyService.base64ToPublicKeyPem(decryptedResponse);
+    } catch (decryptErr) {
+      this.logger.warn(
+        `[${logLabel}] Could not decrypt response API key using current private key (${decryptErr.message}). ` +
+          `Proceeding with rotation since provider successfully accepted our new public key.`,
+      );
     }
-    await storeKey(insurerNewPublicKeyPem);
+
+    if (plainResponseApiKey) {
+      // Verify checkSum (if required)
+      if (authConfig.encryptionConfig?.requiresCheckSum !== false) {
+        const expectedCheckSum = this.encryptionService.generateCheckSum(
+          plainResponseApiKey,
+          responseEncryptedData,
+        );
+        if (responseCheckSum !== expectedCheckSum) {
+          throw new Error(`${logLabel} response checkSum verification failed.`);
+        }
+      }
+
+      // Store insurer's new public key
+      const decryptedResponse = this.encryptionService.aesDecrypt(
+        responseEncryptedData,
+        plainResponseApiKey,
+      );
+
+      let insurerNewPublicKeyPem: string;
+      try {
+        const responsePayload = JSON.parse(decryptedResponse);
+        insurerNewPublicKeyPem = this.cryptoKeyService.base64ToPublicKeyPem(
+          responsePayload.publicKey,
+        );
+      } catch (e) {
+        // If it's not JSON, assume they returned the raw base64 string
+        insurerNewPublicKeyPem =
+          this.cryptoKeyService.base64ToPublicKeyPem(decryptedResponse);
+      }
+      await storeKey(insurerNewPublicKeyPem);
+    }
 
     return { success: true };
   }

@@ -46,11 +46,17 @@ function resolvePath(obj: any, path: string): any {
 
   if (typeof obj !== "object") return undefined;
 
-  let value = obj[key];
+  let value = key !== "" ? obj[key] : undefined;
   const indexMatch = rawKey.match(/\[(\d+)\]/);
-  if (indexMatch && Array.isArray(value)) {
+  if (indexMatch) {
     const idx = parseInt(indexMatch[1], 10);
-    value = value[idx];
+    if (Array.isArray(value)) {
+      value = value[idx];
+    } else if (value === undefined && obj[idx] !== undefined) {
+      value = obj[idx];
+    } else if (value === undefined && obj[String(idx)] !== undefined) {
+      value = obj[String(idx)];
+    }
   }
 
   if (value === undefined) {
@@ -457,7 +463,8 @@ export async function resolveBySourceType(
        CONDITIONAL LOGIC
     ========================== */
 
-    case "CONDITIONAL_LOGIC": {
+    case "CONDITIONAL_LOGIC":
+    case "CONDITIONAL": {
       const thenResult = resolveConditionalLogic(
         inputValue,
         conditions,
@@ -629,9 +636,7 @@ export async function resolveBySourceType(
           contextData._item;
 
         if (currentItem) {
-          gender =
-            currentItem.gender ??
-            currentItem.memberDetails?.gender;
+          gender = currentItem.gender ?? currentItem.memberDetails?.gender;
           maritalStatus =
             currentItem.maritalStatus ??
             currentItem.memberDetails?.maritalStatus;
@@ -852,7 +857,10 @@ export async function resolveBySourceType(
         break;
       }
 
-      if (formula === "calculateHeightCm" || formula === "convertFeetInchToCm") {
+      if (
+        formula === "calculateHeightCm" ||
+        formula === "convertFeetInchToCm"
+      ) {
         const currentItem =
           contextData._sourceItem ??
           contextData._childItem ??
@@ -862,17 +870,17 @@ export async function resolveBySourceType(
 
         const ft = Number(
           currentItem?.heightFeet ??
-          currentItem?.heightFt ??
-          currentItem?.height_ft ??
-          currentItem?.feet ??
-          0,
+            currentItem?.heightFt ??
+            currentItem?.height_ft ??
+            currentItem?.feet ??
+            0,
         );
         const inch = Number(
           currentItem?.heightInch ??
-          currentItem?.heightInches ??
-          currentItem?.height_in ??
-          currentItem?.inches ??
-          0,
+            currentItem?.heightInches ??
+            currentItem?.height_in ??
+            currentItem?.inches ??
+            0,
         );
 
         if (ft > 0 || inch > 0) {
@@ -2951,6 +2959,7 @@ function applyTransformFn(
     separator?: string;
     index?: number;
     pattern?: string;
+    flags?: string;
     replacement?: string;
   },
 ): any {
@@ -2988,7 +2997,7 @@ function applyTransformFn(
     }
     case "regex_replace": {
       if (typeof value !== "string") return value;
-      const pattern = new RegExp(transformFn.pattern ?? "");
+      const pattern = new RegExp(transformFn.pattern ?? "", transformFn.flags ?? "g");
       return value.replace(pattern, transformFn.replacement ?? "");
     }
     case "date_format":
