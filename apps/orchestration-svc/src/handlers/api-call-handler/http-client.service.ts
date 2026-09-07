@@ -1149,12 +1149,11 @@ export class HttpClientService {
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
         const isGalaxyApi = url.includes("galaxy") || url.includes("cbosgx");
-        const isSbiApi =
-          url.includes("sbigeneral") ||
-          url.includes("sbi") ||
-          url.includes("devapi.sbigeneral.in");
 
         if (isGalaxyApi) {
+          console.log(
+            "\n=======================================================",
+          );
           console.log(
             "\n=======================================================",
           );
@@ -1164,48 +1163,7 @@ export class HttpClientService {
             `[REQUEST HEADERS]:`,
             JSON.stringify(config.headers, null, 2),
           );
-          console.log(
-            `[REQUEST BODY]:`,
-            typeof config.data === "object"
-              ? JSON.stringify(config.data, null, 2)
-              : config.data,
-          );
-
-          // Generate and log curl command
-          const curlHeaders = config.headers || {};
-          const curlParts = [
-            "curl",
-            `-X ${method.toUpperCase()}`,
-            `"${url}"`,
-          ].concat(
-            Object.entries(curlHeaders).map(
-              ([key, value]) => `-H "${key}: ${value}"`,
-            ),
-          );
-          if (config.data) {
-            const bodyStr =
-              typeof config.data === "object"
-                ? JSON.stringify(config.data)
-                : String(config.data);
-            const escapedBody = bodyStr.replace(/'/g, "'\\''");
-            curlParts.push(`-d '${escapedBody}'`);
-          }
-          console.log(`[CURL COMMAND]:\n${curlParts.join(" \\\n  ")}`);
-          console.log(
-            "=======================================================\n",
-          );
-        }
-
-        if (isSbiApi) {
-          console.log(
-            "\n=======================================================",
-          );
-          console.log(`🏦 [SBI API OUTBOUND REQUEST] URL: ${url}`);
-          console.log(`[METHOD]: ${method}`);
-          console.log(
-            `[REQUEST HEADERS]:`,
-            JSON.stringify(config.headers, null, 2),
-          );
+          debugger;
           console.log(
             `[REQUEST BODY]:`,
             typeof config.data === "object"
@@ -1253,7 +1211,53 @@ export class HttpClientService {
         try {
           response = await axios(config);
         } catch (axiosErr: any) {
+          if (
+            isGalaxyApi ||
+            url.includes("galaxy") ||
+            url.includes("quickQuote")
+          ) {
+            console.error(
+              "\n=======================================================",
+            );
+            console.error(`🚨 [GALAXY API AXIOS ERROR]: ${axiosErr.message}`);
+            console.error(`Status:`, axiosErr.response?.status);
+            console.error(
+              `Response Headers:`,
+              JSON.stringify(axiosErr.response?.headers, null, 2),
+            );
+            console.error(
+              `Response Data:`,
+              JSON.stringify(axiosErr.response?.data, null, 2),
+            );
+            console.error(
+              "=======================================================\n",
+            );
+            debugger;
+          }
           throw axiosErr;
+        }
+
+        if (isGalaxyApi) {
+          console.log(
+            "\n=======================================================",
+          );
+          console.log(
+            `🌌 [GALAXY API RAW RESPONSE] Status: ${response.status}`,
+          );
+          console.log(
+            `[RESPONSE HEADERS]:`,
+            JSON.stringify(response.headers, null, 2),
+          );
+          console.log(
+            `[RESPONSE BODY]:`,
+            typeof response.data === "object"
+              ? JSON.stringify(response.data, null, 2)
+              : response.data,
+          );
+          console.log(
+            "=======================================================\n",
+          );
+          debugger;
         }
 
         const encryptedPayload =
@@ -1264,43 +1268,9 @@ export class HttpClientService {
           (typeof response.data === "string" && response.data.length > 30
             ? response.data
             : null);
-        console.log(`[REST Response] URL: ${url} Status: ${response.status}`);
-        console.log('[REST Response Body]:', response.data);
-
-        console.log('=======>>>>>>', response.data.results)
-
-        let payloadKey = "ciphertext";
-        if (typeof operation.encryptionLayers === "string" && operation.encryptionLayers.trim() !== "") {
-            payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
-        }
-        if (!payloadKey) payloadKey = "ciphertext";
-
-        const isEncryptedResponse = (operation.requiresEncryption === true || authType === "aes_256_gcm") && response.data?.[payloadKey];
-        if (isEncryptedResponse) {
-          try {
-            const crypto = require("crypto");
-            const secretKey = process.env.COMMON_ENCRYPTION_KEY || "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
-            const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
-            const keyBuffer = Buffer.from(secretKey, "utf-8");
-            const ivBuffer = Buffer.from(iv, "utf-8");
-            const combined = Buffer.from(response.data[payloadKey], "base64");
-            const authTag = combined.slice(-16);
-            const encrypted = combined.slice(0, -16);
-            const decipher = crypto.createDecipheriv("aes-256-gcm", keyBuffer, ivBuffer);
-            decipher.setAuthTag(authTag);
-            const decrypted = Buffer.concat([
-              decipher.update(encrypted),
-              decipher.final(),
-            ]);
-            response.data = JSON.parse(decrypted.toString("utf8"));
-            console.log("\n=======================================================");
-            console.log(`🔓 [DECRYPTED RESPONSE BODY RECEIVED]:`);
-            console.dir(response.data, { depth: null, colors: true });
-            console.log("=======================================================\n");
-          } catch (e) {
-            this.logger.error("Failed to decrypt response", { error: e.message });
-          }
-        }
+          (typeof response.data === "string" && response.data.length > 30
+            ? response.data
+            : null);
 
         const encryptedApiKey =
           response.headers?.["apikey"] ?? response.headers?.["apiKey"];
@@ -1308,6 +1278,9 @@ export class HttpClientService {
           response.headers?.["checksum"] ?? response.headers?.["checkSum"];
 
         if (isHybridAuth && encryptedPayload) {
+          const authConfigId = this.normalizeAuthConfig(
+            endpoint.authConfig,
+          )?.authConfigId;
           const authConfigId = this.normalizeAuthConfig(
             endpoint.authConfig,
           )?.authConfigId;
@@ -1319,13 +1292,21 @@ export class HttpClientService {
             checkSum,
           );
 
+          if (isGalaxyApi) {
+            console.log(
+              "\n=======================================================",
+            );
+            console.log(`🔓 [GALAXY API DECRYPTED BODY]:`);
+            console.dir(decryptedBody, { depth: null, colors: true });
+            console.log(
+              "=======================================================\n",
+            );
+            debugger;
+          }
+
           console.log(
-            "\n=======================================================",
+            "\n================ GALAXY DECRYPTED BODY ================",
           );
-          console.log(
-            `🔓 [DECRYPTED RESPONSE BODY RECEIVED] (Status: ${response.status}):`,
-          );
-          console.log(JSON.stringify(decryptedBody, null, 2));
           console.dir(decryptedBody, { depth: null, colors: true });
           console.log(
             "=======================================================\n",
@@ -1357,6 +1338,14 @@ export class HttpClientService {
               operationCode: operation.operationCode,
             },
           );
+          this.logger.warn(
+            `Shriram returned Invalid Request — retrying in ${delay}ms`,
+            {
+              attempt: attempt + 1,
+              maxRetries,
+              operationCode: operation.operationCode,
+            },
+          );
           await this.sleep(delay);
           continue;
         }
@@ -1371,12 +1360,23 @@ export class HttpClientService {
                 operationCode: operation.operationCode,
               },
             );
+            this.logger.warn(
+              "Received 401 but no auth configured — returning response as-is",
+              {
+                url,
+                operationCode: operation.operationCode,
+              },
+            );
 
             let bodyData = response.data;
+            if (typeof bodyData === "string") {
             if (typeof bodyData === "string") {
               try {
                 bodyData = this.parseHybridResponse(bodyData);
               } catch (e) {
+                this.logger.error("Error parsing hybrid response", {
+                  error: e.message,
+                });
                 this.logger.error("Error parsing hybrid response", {
                   error: e.message,
                 });
@@ -1415,8 +1415,10 @@ export class HttpClientService {
           if (retryResponse.status === 401) {
             throw new Error(
               retryResponse.data?.description ??
-              retryResponse.data?.message ??
-              "Authentication failed after token refresh",
+                retryResponse.data?.message ??
+                "Authentication failed after token refresh",
+                retryResponse.data?.message ??
+                "Authentication failed after token refresh",
             );
           }
 
@@ -1436,8 +1438,10 @@ export class HttpClientService {
         if (response.data?.code === "900901") {
           throw new Error(
             response.data?.description ??
-            response.data?.message ??
-            "Invalid credentials",
+              response.data?.message ??
+              "Invalid credentials",
+              response.data?.message ??
+              "Invalid credentials",
           );
         }
 
@@ -1454,9 +1458,13 @@ export class HttpClientService {
         let bodyData = response.data;
 
         if (typeof bodyData === "string") {
+        if (typeof bodyData === "string") {
           try {
             bodyData = this.parseHybridResponse(bodyData);
           } catch (e) {
+            this.logger.error("Error parsing hybrid response", {
+              error: e.message,
+            });
             this.logger.error("Error parsing hybrid response", {
               error: e.message,
             });
