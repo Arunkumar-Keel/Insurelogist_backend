@@ -1772,7 +1772,7 @@ f214df4d-998e-459e-b9ff-1565a8befa0d,GHI Create Order,286e0c4f-47b5-41e6-a841-d7
     }  },
   ""additionalProperties"": false
 }","""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-c6f23b91-c33e-4cf4-a091-d3883c307307,CHOLA_FHS_QUOTE ,286e0c4f-47b5-41e6-a841-d780cf7c1edd,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
+c6f23b91-c33e-4cf4-a091-d3883c307307,"CHOLA_FHS_QUOTE ",286e0c4f-47b5-41e6-a841-d780cf7c1edd,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
   ""type"": ""object"",
   ""required"": [
     ""PolicyType"",
@@ -2725,462 +2725,6 @@ ca83abb3-c594-484d-97ba-76641c4c35dd,CHOLA_PAYMENT_REQUEST,683ce302-7eae-404c-ae
   ""additionalProperties"": false
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
 18f7c9e2-4b8a-4d3f-9a1c-5d6e2f8b3c0a,RELIANCE_HEALTH_GAIN_QUOTE_REQ,38b941f6-0d75-494b-9582-f47dfa96ab20,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{""$schema"":""http://json-schema.org/draft-07/schema#"",""type"":""object"",""properties"":{""ClientDetails"":{""type"":""object"",""properties"":{""ClientTypeID"":{""type"":[""string"",""null""]},""DOB"":{""type"":[""string"",""null""]},""Email"":{""type"":[""string"",""null""]},""FirstName"":{""type"":[""string"",""null""]},""LastName"":{""type"":[""string"",""null""]},""MiddleName"":{""type"":[""string"",""null""]},""MaritalStatusID"":{""type"":[""string"",""null""]},""Gender"":{""type"":[""string"",""null""]},""Nationality"":{""type"":[""string"",""null""]},""OccupationID"":{""type"":[""string"",""null""]},""Salutation"":{""type"":[""string"",""null""]},""PassportNo"":{""type"":[""string"",""null""]},""AnnualIncome"":{""type"":[""number"",""null""]},""StateID"":{""type"":[""string"",""null""]},""AadhaarNo"":{""type"":[""number"",""string"",""null""]},""RegisteredUnderGST"":{""type"":[""string"",""null""]},""RelatedParty"":{""type"":[""string"",""null""]},""GSTIN"":{""type"":[""string"",""null""]},""ClientAddress"":{""type"":""object"",""properties"":{""CommunicationAddress"":{""type"":""object"",""properties"":{""Aadhaar"":{""type"":[""string"",""null""]},""Address1"":{""type"":[""string"",""null""]},""Address2"":{""type"":[""string"",""null""]},""Address3"":{""type"":[""string"",""null""]},""CityID"":{""type"":[""string"",""null""]},""Country"":{""type"":[""string"",""null""]},""DistrictID"":{""type"":[""string"",""null""]},""Email"":{""type"":[""string"",""null""]},""Fax"":{""type"":[""string"",""null""]},""MobileNo"":{""type"":[""string"",""null""]},""NearestLandmark"":{""type"":[""string"",""null""]},""PanNo"":{""type"":[""string"",""null""]},""PhoneNo"":{""type"":[""string"",""null""]},""Pincode"":{""type"":[""string"",""null""]},""AreaID"":{""type"":[""string"",""null""]},""StateID"":{""type"":[""string"",""null""]},""City"":{""type"":[""string"",""null""]},""District"":{""type"":[""string"",""null""]},""Area"":{""type"":[""string"",""null""]},""State"":{""type"":[""string"",""null""]},""IsNomineeSameasCommAddr"":{""type"":[""string"",""null""]}}},""PermanentAddress"":{""type"":""object"",""properties"":{""Address"":{""type"":""object"",""properties"":{""Aadhaar"":{""type"":[""string"",""null""]},""Address1"":{""type"":[""string"",""null""]},""Address2"":{""type"":[""string"",""null""]},""Address3"":{""type"":[""string"",""null""]},""CityID"":{""type"":[""string"",""null""]},""Country"":{""type"":[""string"",""null""]},""DistrictID"":{""type"":[""string"",""null""]},""Email"":{""type"":[""string"",""null""]},""Fax"":{""type"":[""string"",""null""]},""MobileNo"":{""type"":[""string"",""null""]},""NearestLandmark"":{""type"":[""string"",""null""]},""PanNo"":{""type"":[""string"",""null""]},""PhoneNo"":{""type"":[""string"",""null""]},""Pincode"":{""type"":[""string"",""null""]},""AreaID"":{""type"":[""string"",""null""]},""StateID"":{""type"":[""string"",""null""]},""City"":{""type"":[""string"",""null""]},""District"":{""type"":[""string"",""null""]},""Area"":{""type"":[""string"",""null""]},""State"":{""type"":[""string"",""null""]},""IsNomineeSameasCommAddr"":{""type"":[""string"",""null""]}}},""IsPermanentSameasCommAddr"":{""type"":[""string"",""null""]}}}}},""MobileNo"":{""type"":[""string"",""null""]}}},""InsuredDetailsList"":{""type"":[""array"",""null""],""items"":{""type"":""object"",""properties"":{""RelationshipWithProposerID"":{""type"":[""string"",""null""]},""RelationshipWithProposer"":{""type"":[""string"",""null""]},""IsAnyPreExistingIllness"":{""type"":[""string"",""null""]},""Salutation"":{""type"":[""string"",""null""]},""FirstName"":{""type"":[""string"",""null""]},""LastName"":{""type"":[""string"",""null""]},""MiddleName"":{""type"":[""string"",""null""]},""Gender"":{""type"":[""string"",""null""]},""Age"":{""type"":[""string"",""null""]},""DOB"":{""type"":[""string"",""null""]},""MaritalStatusID"":{""type"":[""string"",""null""]},""MaritalStatus"":{""type"":[""string"",""null""]},""OccupationID"":{""type"":[""string"",""null""]},""Occupation"":{""type"":[""string"",""null""]},""UHID"":{""type"":[""string"",""null""]},""UHIDCreatedDate"":{""type"":[""string"",""null""]},""Height"":{""type"":[""string"",""null""]},""Weight"":{""type"":[""string"",""null""]},""SpecialConditions"":{""type"":[""string"",""null""]},""PreExistingDisease"":{""type"":[""object"",""null""],""properties"":{""IsExistingIllness"":{""type"":[""string"",""null""]},""DiseaseList"":{""type"":""array""}}},""InsureQuestionsList"":{""type"":""array""},""OtherInsuranceList"":{""type"":[""array"",""null""],""items"":{""type"":""object"",""properties"":{""PreviousInsuraceCompName"":{""type"":[""string"",""null""]},""PreviousPolNo"":{""type"":[""string"",""null""]},""PreviousPolStartDate"":{""type"":[""string"",""null""]},""PreviousPolEndDate"":{""type"":[""string"",""null""]},""CoverTypeID"":{""type"":[""string"",""null""]},""SumInsured"":{""type"":[""string"",""null""]},""AccumulatedCumulativeBonus"":{""type"":[""string"",""null""]}}}},""PreviousInsuranceList"":{""type"":[""array"",""null""]},""IsNewMemberRollover"":{""type"":[""string"",""null""]},""lstAddonDetails"":{""type"":[""array"",""null""]},""Nationality"":{""type"":[""string"",""null""]},""CountryofResidence"":{""type"":[""string"",""null""]}}}},""Policy"":{""type"":""object"",""properties"":{""Tenure"":{""type"":[""number"",""null""]},""PolicyStartDate"":{""type"":[""string"",""null""]},""PolicyEndDate"":{""type"":[""string"",""null""]},""Branch_Code"":{""type"":[""string"",""null""]},""BusinessTypeID"":{""type"":[""string"",""null""]},""ProductCode"":{""type"":[""string"",""null""]},""ExternalSystemID"":{""type"":[""string"",""null""]},""POSType"":{""type"":[""string"",""null""]},""POSAadhaarNumber"":{""type"":[""string"",""null""]},""POSPANNumber"":{""type"":[""string"",""null""]},""IsQuickQuote"":{""type"":[""boolean"",""null""]}}},""RiskDetails"":{""type"":""object"",""properties"":{""PlanID"":{""type"":[""number"",""string"",""null""]},""CategoryID"":{""type"":[""string"",""null""]},""DOBofSeniorMost"":{""type"":[""string"",""null""]},""MemberCount"":{""type"":[""number"",""null""]},""Age"":{""type"":[""string"",""null""]},""CoverTypeID"":{""type"":[""string"",""null""]},""SumInsured"":{""type"":[""string"",""null""]},""PaymentBy"":{""type"":[""string"",""null""]},""Tenure"":{""type"":[""number"",""null""]},""HealtExtension"":{""type"":[""object"",""null""],""properties"":{""Roomrenttype"":{""type"":[""string"",""null""]},""Voluntarydeductiblelimit"":{""type"":[""string"",""null""]},""Reductioninwaitingperiodlimit"":{""type"":[""string"",""null""]},""DCBLimit"":{""type"":[""string"",""null""]},""EnhancedCoverLimit"":{""type"":[""string"",""null""]},""MotherChildLimit"":{""type"":[""string"",""null""]},""MaternityWaitingperiod"":{""type"":[""string"",""null""]},""VoluntaryCoPaymentPercentage"":{""type"":[""string"",""null""]},""lstAddonDetails"":{""type"":[""array"",""null""],""items"":{""type"":""object"",""properties"":{""AddOnName"":{""type"":[""string"",""null""]},""IsSelected"":{""type"":[""boolean"",""null""]}}}}}},""MultipleSI"":{""type"":[""string"",""null""]},""PlanwiseAddOn"":{""type"":[""string"",""null""]},""AddOnPlansType"":{""type"":[""string"",""null""]},""Bundling"":{""type"":[""string"",""null""]},""UpgradepremiumByZone"":{""type"":[""string"",""null""]},""Zone"":{""type"":[""string"",""null""]},""DeductibleSI"":{""type"":[""string"",""null""]},""BundleSumInsured"":{""type"":[""string"",""null""]},""CoverType"":{""type"":[""string"",""null""]},""NoofMembersAbove21"":{""type"":[""string"",""null""]},""NoofMembersBelow21"":{""type"":[""number"",""null""]}}},""NomineeDetails"":{""type"":[""object"",""null""],""properties"":{""FirstName"":{""type"":[""string"",""null""]},""Salutation"":{""type"":[""string"",""null""]},""MiddleName"":{""type"":[""string"",""null""]},""LastName"":{""type"":[""string"",""null""]},""DOB"":{""type"":[""string"",""null""]},""ApoointeeNomineeMobileNoHI"":{""type"":[""string"",""null""]},""AppointeeDOB"":{""type"":[""string"",""null""]},""NomineeRelationshipID"":{""type"":[""string"",""null""]},""NomineeRelationshipOther"":{""type"":[""string"",""null""]},""GuardianName"":{""type"":[""string"",""null""]},""RelationshipwithProposerID"":{""type"":[""string"",""null""]},""RelationshipwithProposer"":{""type"":[""string"",""null""]},""NomineeAddress"":{""type"":[""object"",""null""],""properties"":{""Aadhaar"":{""type"":[""string"",""null""]},""Address1"":{""type"":[""string"",""null""]},""Address2"":{""type"":[""string"",""null""]},""Address3"":{""type"":[""string"",""null""]},""CityID"":{""type"":[""string"",""null""]},""Country"":{""type"":[""string"",""null""]},""DistrictID"":{""type"":[""string"",""null""]},""Email"":{""type"":[""string"",""null""]},""Fax"":{""type"":[""string"",""null""]},""MobileNo"":{""type"":[""string"",""null""]},""NearestLandmark"":{""type"":[""string"",""null""]},""PanNo"":{""type"":[""string"",""null""]},""PhoneNo"":{""type"":[""string"",""null""]},""Pincode"":{""type"":[""string"",""null""]},""AreaID"":{""type"":[""string"",""null""]},""StateID"":{""type"":[""string"",""null""]},""City"":{""type"":[""string"",""null""]},""District"":{""type"":[""string"",""null""]},""Area"":{""type"":[""string"",""null""]},""State"":{""type"":[""string"",""null""]},""IsNomineeSameasCommAddr"":{""type"":[""string"",""null""]}}},""AppointeeName"":{""type"":[""string"",""null""]}}},""PreviousInsuranceDetails"":{""type"":[""object"",""null""],""properties"":{""PrevInsuranceID"":{""type"":[""string"",""null""]},""PrevYearPolicyNo"":{""type"":[""string"",""null""]},""PrevYearPolicyStartDate"":{""type"":[""string"",""null""]},""PrevYearPolicyEndDate"":{""type"":[""string"",""null""]},""PreYearNCD"":{""type"":[""string"",""null""]},""prevYearTenure"":{""type"":[""string"",""null""]},""PrevYearSI"":{""type"":[""string"",""null""]},""PrevInsurerBranchID"":{""type"":[""string"",""null""]},""PrevInsurerContactNo"":{""type"":[""string"",""null""]},""PrevInsurerEmailID"":{""type"":[""string"",""null""]},""PrevInsurerAddress"":{""type"":[""string"",""null""]},""PrevInsurerBranchPincode"":{""type"":[""string"",""null""]},""PrevPolicyType"":{""type"":[""string"",""null""]}}},""PolicyDiscount"":{""type"":[""object"",""null""],""properties"":{""IsAnyEmployeeOfRelianceADAGroup"":{""type"":[""string"",""null""]},""EmployeeCode"":{""type"":[""string"",""null""]},""IsRGIHealthPolicyHolder"":{""type"":[""string"",""null""]},""IsRGIRetailPolicyHolder"":{""type"":[""string"",""null""]},""RGIHealthPolicyNo"":{""type"":[""string"",""null""]},""RGIRetailPolicyNo"":{""type"":[""string"",""null""]},""IsReferredByEmployee"":{""type"":[""string"",""null""]},""IsOtherInsuranceApplicable"":{""type"":[""string"",""null""]},""IsCorporateEmployee"":{""type"":[""string"",""null""]},""CorporateEmailID"":{""type"":[""string"",""null""]},""CorporateCompanyName"":{""type"":[""string"",""null""]}}},""RolloverPolicySME"":{""type"":[""string"",""null"",""object""]},""CoverDetails"":{""type"":[""string"",""null"",""object""]},""ClaimStatus"":{""type"":[""string"",""boolean"",""null""]},""NoofSplits"":{""type"":[""string"",""number"",""null""]},""Issplitcase"":{""type"":[""string"",""boolean"",""null""]},""UserID"":{""type"":[""string"",""null""]},""SourceSystemID"":{""type"":[""string"",""null""]},""AuthToken"":{""type"":[""string"",""null""]},""TraceID"":{""type"":[""string"",""null""]},""IsQuickquote"":{""type"":[""string"",""boolean"",""null""]}},""required"":[""ClientDetails"",""InsuredDetailsList"",""Policy"",""RiskDetails""]}","""2026-05-05 23:45:00""",,TRUE,FALSE,system,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-99e2c72c-e1aa-44ac-b140-1f736d01c264,NATIONAL_QUOTE_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
-  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
-  ""title"": ""NIC_QUOTE_REQUEST"",
-  ""type"": ""object"",
-  ""required"": [
-    ""ProductCode"",
-    ""ProductVersion"",
-    ""EffectiveDate"",
-    ""ChannelType"",
-    ""AgreementCode"",
-    ""AgentCode"",
-    ""PlanType"",
-    ""PolicyCustomerList"",
-    ""PolicyLobList"",
-    ""PreviousInsuranceDetailsList"",
-    ""DiscountDetailsList""
-  ],
-  ""properties"": {
-    ""ProductCode"": { ""type"": ""string"" },
-    ""ProductVersion"": { ""type"": ""string"" },
-    ""EffectiveDate"": { ""type"": ""string"", ""format"": ""date-time"" },
-    ""ChannelType"": { ""type"": ""string"" },
-    ""AgreementCode"": { ""type"": ""string"" },
-    ""AgentCode"": { ""type"": ""string"" },
-    ""PlanType"": { ""type"": ""string"" },
-    ""PolicyCustomerList"": {
-      ""type"": ""array"",
-      ""minItems"": 1,
-      ""items"": {
-        ""type"": ""object"",
-        ""required"": [""CustomerType""],
-        ""properties"": {
-          ""CustomerType"": { ""type"": ""string"" }
-        },
-        ""additionalProperties"": false
-      }
-    },
-    ""PolicyLobList"": {
-      ""type"": ""array"",
-      ""minItems"": 1,
-      ""items"": {
-        ""type"": ""object"",
-        ""required"": [""ProductCode"", ""PolicyRiskList""],
-        ""properties"": {
-          ""ProductCode"": { ""type"": ""string"" },
-          ""PolicyRiskList"": {
-            ""type"": ""array"",
-            ""minItems"": 1,
-            ""items"": {
-              ""type"": ""object"",
-              ""required"": [
-                ""ProductElementCode"",
-                ""VehicleCategory"",
-                ""RegistrationDate"",
-                ""DateOfDeliveryPurchase"",
-                ""RegistrationNo"",
-                ""RTONameCode"",
-                ""Variant"",
-                ""TPPD_SILimit"",
-                ""IsNilDeporNilDepPlusOpted"",
-                ""IsNCBProtectOpted"",
-                ""IsRSAOpted"",
-                ""IsInvoiceProtectOpted"",
-                ""IsFuelFlipOpted"",
-                ""IsPickDropOpted"",
-                ""IsDailyAllowanceOpted"",
-                ""IsEngineProtectOpted"",
-                ""IsConsumablesProtectOpted"",
-                ""IsLossofDLOpted"",
-                ""LockkeySI"",
-                ""ManufactureYear"",
-                ""EMIProtect_EMIAmount"",
-                ""LossOfBelongingSI"",
-                ""IsExternalCNG_LPGKit"",
-                ""FirstRegisteredOwner"",
-                ""ActiveLiabilityPolicyNo"",
-                ""ActiveLiabilityPolicyEffDate"",
-                ""ActiveLiabilityPolicyExpDate"",
-                ""ActiveLiabilityPolicyInsurer"",
-                ""IsAAMember""
-              ],
-              ""properties"": {
-                ""ProductElementCode"": { ""type"": ""string"" },
-                ""VehicleCategory"": { ""type"": ""string"" },
-                ""RegistrationDate"": { ""type"": ""string"", ""format"": ""date-time"" },
-                ""DateOfDeliveryPurchase"": { ""type"": ""string"", ""format"": ""date-time"" },
-                ""RegistrationNo"": { ""type"": ""string"" },
-                ""RTONameCode"": { ""type"": ""string"" },
-                ""Variant"": { ""type"": ""string"" },
-                ""TPPD_SILimit"": { ""type"": ""string"" },
-                ""IsNilDeporNilDepPlusOpted"": { ""type"": ""string"" },
-                ""IsNCBProtectOpted"": { ""type"": ""string"" },
-                ""IsRSAOpted"": { ""type"": ""string"" },
-                ""IsInvoiceProtectOpted"": { ""type"": ""string"" },
-                ""IsFuelFlipOpted"": { ""type"": ""string"" },
-                ""IsPickDropOpted"": { ""type"": ""string"" },
-                ""IsDailyAllowanceOpted"": { ""type"": ""string"" },
-                ""IsEngineProtectOpted"": { ""type"": ""string"" },
-                ""IsConsumablesProtectOpted"": { ""type"": ""string"" },
-                ""IsLossofDLOpted"": { ""type"": ""string"" },
-                ""LockkeySI"": { ""type"": ""string"" },
-                ""ManufactureYear"": { ""type"": ""string"" },
-                ""EMIProtect_EMIAmount"": { ""type"": ""string"" },
-                ""LossOfBelongingSI"": { ""type"": ""string"" },
-                ""IsExternalCNG_LPGKit"": { ""type"": ""string"" },
-                ""FirstRegisteredOwner"": { ""type"": ""string"" },
-                ""ActiveLiabilityPolicyNo"": { ""type"": ""string"" },
-                ""ActiveLiabilityPolicyEffDate"": { ""type"": ""string"" },
-                ""ActiveLiabilityPolicyExpDate"": { ""type"": ""string"" },
-                ""ActiveLiabilityPolicyInsurer"": { ""type"": ""string"" },
-                ""IsAAMember"": { ""type"": ""string"" }
-              },
-              ""additionalProperties"": false
-            }
-          }
-        },
-        ""additionalProperties"": false
-      }
-    },
-    ""PreviousInsuranceDetailsList"": {
-      ""type"": ""array"",
-      ""items"": {
-        ""type"": ""object"",
-        ""required"": [
-          ""PrevInsuranceCompanyBranchId"",
-          ""PrevInsuranceCompanyId"",
-          ""PrePolicyNo"",
-          ""PrePolicyStartDate"",
-          ""PrePolicyEndDate"",
-          ""NoOfClaims"",
-          ""NCB""
-        ],
-        ""properties"": {
-          ""PrevInsuranceCompanyBranchId"": { ""type"": ""string"" },
-          ""PrevInsuranceCompanyId"": { ""type"": ""string"" },
-          ""PrePolicyNo"": { ""type"": ""string"" },
-          ""PrePolicyStartDate"": { ""type"": ""string"" },
-          ""PrePolicyEndDate"": { ""type"": ""string"" },
-          ""NoOfClaims"": { ""type"": ""string"" },
-          ""NCB"": { ""type"": ""integer"" }
-        },
-        ""additionalProperties"": false
-      }
-    },
-    ""DiscountDetailsList"": {
-      ""type"": ""array"",
-      ""items"": {
-        ""type"": ""object"",
-        ""required"": [""CoverageId"", ""DiscountType"", ""DiscountPercent""],
-        ""properties"": {
-          ""CoverageId"": { ""type"": ""string"" },
-          ""DiscountType"": { ""type"": ""string"" },
-          ""DiscountPercent"": { ""type"": ""string"" }
-        },
-        ""additionalProperties"": false
-      }
-    }
-  },
-  ""additionalProperties"": false
-}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-583fd61b-641e-440b-9d08-321e5cb9d6cc,NATIONAL_KYC_REQ,683ce302-7eae-404c-ae21-21059d07a283,2a51ba57-0a91-4b08-a4b1-6baeac70605f,"""1.0""","{
-  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
-  ""title"": ""NIC_KYC_REQUEST"",
-  ""type"": ""object"",
-  ""required"": [
-    ""name"",
-    ""email"",
-    ""mobile"",
-    ""webAggregatorName"",
-    ""pan""
-  ],
-  ""properties"": {
-    ""name"": { ""type"": ""string"" },
-    ""email"": { ""type"": ""string"", ""format"": ""email"" },
-    ""mobile"": { ""type"": ""string"", ""pattern"": ""^[0-9]{10}$"" },
-    ""webAggregatorName"": { ""type"": ""string"" },
-    ""pan"": { ""type"": ""string"", ""pattern"": ""^[A-Z]{5}[0-9]{4}[A-Z]{1}$"" }
-  },
-  ""additionalProperties"": false
-}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-f0ba7894-79bf-4005-a33b-3218b0ca58ca,NATIONAL_KYC_OVD_REQ,683ce302-7eae-404c-ae21-21059d07a283,f6d3f66d-a74b-437e-9cca-f31e38a757ca,"""1.0""","{
-  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
-  ""title"": ""NATIONAL_KYC_OVD_REQUEST"",
-  ""type"": ""object"",
-  ""required"": [
-    ""name"",
-    ""email"",
-    ""mobile"",
-    ""webAggregatorName"",
-    ""frontPgImage"",
-    ""backPgImage"",
-    ""type""
-  ],
-  ""properties"": {
-    ""name"": { ""type"": ""string"" },
-    ""email"": { ""type"": ""string"", ""format"": ""email"" },
-    ""mobile"": { ""type"": ""string"", ""pattern"": ""^[0-9]{10}$"" },
-    ""webAggregatorName"": { ""type"": ""string"" },
-    ""frontPgImage"": { ""type"": ""string"", ""format"": ""uri"" },
-    ""backPgImage"": { ""type"": ""string"", ""format"": ""uri"" },
-    ""type"": {
-      ""type"": ""string"",
-      ""enum"": [""voterid"", ""passport"", ""drivinglicense"", ""nrega""]
-    }
-  },
-  ""additionalProperties"": false
-}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-70e23fa4-c544-4430-a9f6-073d478bf4e5,NATIONAL_KYC_FILE_UPLOAD_REQ,683ce302-7eae-404c-ae21-21059d07a283,a1de4162-4e4f-4c2f-aa4e-de42b683bd35,"""1.0""","{
-  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
-  ""title"": ""NATIONAL_KYC_FILE_UPLOAD_REQUEST"",
-  ""type"": ""object"",
-  ""required"": [
-    ""webAggregatorName"",
-    ""fileName"",
-    ""fileType"",
-    ""fileContent""
-  ],
-  ""properties"": {
-    ""webAggregatorName"": { ""type"": ""string"" },
-    ""fileName"": { ""type"": ""string"" },
-    ""fileType"": {
-      ""type"": ""string"",
-      ""enum"": [""image/jpeg"", ""image/png"", ""application/pdf""]
-    },
-    ""fileContent"": {
-      ""type"": ""string"",
-      ""description"": ""Base64-encoded file content""
-    }
-  },
-  ""additionalProperties"": false
-}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-dc2706d5-7c6d-452d-8e41-804f1aa85e8f,NATIONAL_PROPOSAL_REQ,683ce302-7eae-404c-ae21-21059d07a283,9ba281ae-45e5-48b4-b93f-dd981461cf7d,"""1.0""","{
-  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
-  ""title"": ""NATIONAL_PROPOSAL_REQUEST"",
-  ""type"": ""object"",
-  ""required"": [
-    ""ProductCode"",
-    ""ProductVersion"",
-    ""EffectiveDate"",
-    ""ChannelType"",
-    ""AgreementCode"",
-    ""PlanType"",
-    ""PolicyCustomerList"",
-    ""PolicyLobList"",
-    ""PreviousInsuranceDetailsList"",
-    ""DiscountDetailsList""
-  ],
-  ""properties"": {
-    ""ProductCode"": { ""type"": ""string"" },
-    ""ProductVersion"": { ""type"": ""string"" },
-    ""EffectiveDate"": { ""type"": ""string"", ""format"": ""date-time"" },
-    ""ChannelType"": { ""type"": ""string"" },
-    ""AgreementCode"": { ""type"": ""string"" },
-    ""PlanType"": { ""type"": ""string"" },
-    ""PolicyCustomerList"": {
-      ""type"": ""array"",
-      ""minItems"": 1,
-      ""items"": {
-        ""type"": ""object"",
-        ""required"": [""CustomerNumber""],
-        ""properties"": {
-          ""CustomerNumber"": { ""type"": ""string"" }
-        },
-        ""additionalProperties"": false
-      }
-    },
-    ""FinancierDetailsList"": {
-      ""type"": ""array"",
-      ""items"": {
-        ""type"": ""object"",
-        ""required"": [""FNName"", ""FNBranchName"", ""FNType""],
-        ""properties"": {
-          ""FNName"": { ""type"": ""string"" },
-          ""FNBranchName"": { ""type"": ""string"" },
-          ""FNType"": { ""type"": ""string"", ""description"": ""1 = Financier / Hypothecation type code"" }
-        },
-        ""additionalProperties"": false
-      }
-    },
-    ""PolicyLobList"": {
-      ""type"": ""array"",
-      ""minItems"": 1,
-      ""items"": {
-        ""type"": ""object"",
-        ""required"": [""ProductCode"", ""PolicyRiskList""],
-        ""properties"": {
-          ""ProductCode"": { ""type"": ""string"" },
-          ""PolicyRiskList"": {
-            ""type"": ""array"",
-            ""minItems"": 1,
-            ""items"": {
-              ""type"": ""object"",
-              ""required"": [
-                ""ProductElementCode"",
-                ""VehicleCategory"",
-                ""RegistrationDate"",
-                ""DateOfDeliveryPurchase"",
-                ""RegistrationNo"",
-                ""RTONameCode"",
-                ""Variant"",
-                ""TPPD_SILimit"",
-                ""EngineNo"",
-                ""ChassisNo"",
-                ""IsExternalCNG_LPGKit"",
-                ""FirstRegisteredOwner"",
-                ""TyreAndRimSI"",
-                ""IsNilDeporNilDepPlusOpted"",
-                ""IsNCBProtectOpted"",
-                ""IsRSAOpted"",
-                ""IsInvoiceProtectOpted"",
-                ""IsFuelFlipOpted"",
-                ""IsPickDropOpted"",
-                ""IsDailyAllowanceOpted"",
-                ""IsEngineProtectOpted"",
-                ""IsConsumablesProtectOpted"",
-                ""IsLossofDLOpted"",
-                ""LockkeySI"",
-                ""EMIProtect_EMIAmount"",
-                ""LossOfBelongingSI"",
-                ""IsAAMember"",
-                ""BodyType"",
-                ""ManufactureYear"",
-                ""VehicleColor"",
-                ""PolicyCoverageList""
-              ],
-              ""properties"": {
-                ""ProductElementCode"": { ""type"": ""string"" },
-                ""VehicleCategory"": { ""type"": ""string"" },
-                ""RegistrationDate"": { ""type"": ""string"", ""format"": ""date-time"" },
-                ""DateOfDeliveryPurchase"": { ""type"": ""string"", ""format"": ""date-time"" },
-                ""RegistrationNo"": { ""type"": ""string"" },
-                ""RTONameCode"": { ""type"": ""string"" },
-                ""Variant"": { ""type"": ""string"" },
-                ""TPPD_SILimit"": { ""type"": ""string"" },
-                ""PIRNNo"": { ""type"": ""string"" },
-                ""PIRN_Date"": { ""type"": ""string"", ""format"": ""date-time"" },
-                ""PIRN_UserID"": { ""type"": ""string"" },
-                ""PIRN_Decision"": { ""type"": ""string"" },
-                ""PIRN_DecisionSubmitDate"": { ""type"": ""string"", ""format"": ""date-time"" },
-                ""PIRN_Remarks"": { ""type"": ""string"" },
-                ""EngineNo"": { ""type"": ""string"" },
-                ""ChassisNo"": { ""type"": ""string"" },
-                ""IsExternalCNG_LPGKit"": { ""type"": ""string"" },
-                ""FirstRegisteredOwner"": { ""type"": ""string"" },
-                ""TyreAndRimSI"": { ""type"": ""number"", ""minimum"": 25000, ""maximum"": 200000 },
-                ""IsNilDeporNilDepPlusOpted"": { ""type"": ""string"" },
-                ""IsNCBProtectOpted"": { ""type"": ""string"" },
-                ""IsRSAOpted"": { ""type"": ""string"" },
-                ""IsInvoiceProtectOpted"": { ""type"": ""string"" },
-                ""IsFuelFlipOpted"": { ""type"": ""string"" },
-                ""IsPickDropOpted"": { ""type"": ""string"" },
-                ""IsDailyAllowanceOpted"": { ""type"": ""string"" },
-                ""IsEngineProtectOpted"": { ""type"": ""string"" },
-                ""IsConsumablesProtectOpted"": { ""type"": ""string"" },
-                ""IsLossofDLOpted"": { ""type"": ""string"" },
-                ""LockkeySI"": { ""type"": ""number"", ""minimum"": 5000, ""multipleOf"": 1000 },
-                ""EMIProtect_EMIAmount"": { ""type"": ""number"", ""maximum"": 25000, ""multipleOf"": 1000 },
-                ""LossOfBelongingSI"": { ""type"": ""string"", ""enum"": [""0"", ""20000"", ""50000""] },
-                ""ActiveLiabilityPolicyNo"": { ""type"": ""string"" },
-                ""ActiveLiabilityPolicyEffDate"": { ""type"": ""string"" },
-                ""ActiveLiabilityPolicyExpDate"": { ""type"": ""string"" },
-                ""ActiveLiabilityPolicyInsurer"": { ""type"": ""string"" },
-                ""IsAAMember"": { ""type"": ""string"" },
-                ""NameOfAssociation"": { ""type"": ""string"" },
-                ""AAMemberNo"": { ""type"": ""string"" },
-                ""AAMemberExpiryDate"": { ""type"": ""string"" },
-                ""BodyType"": { ""type"": ""string"" },
-                ""ManufactureYear"": { ""type"": ""string"" },
-                ""VehicleColor"": { ""type"": ""string"" },
-                ""PolicyCoverageList"": {
-                  ""type"": ""array"",
-                  ""minItems"": 1,
-                  ""items"": {
-                    ""type"": ""object"",
-                    ""required"": [""ProductElementCode"", ""PolicyBenefitList""],
-                    ""properties"": {
-                      ""ProductElementCode"": { ""type"": ""string"" },
-                      ""PolicyBenefitList"": {
-                        ""type"": ""array"",
-                        ""items"": {
-                          ""type"": ""object"",
-                          ""required"": [""ProductElementCode""],
-                          ""properties"": {
-                            ""ProductElementCode"": { ""type"": ""string"" },
-                            ""ManufactureYear"": { ""type"": ""string"" },
-                            ""ManufacturerSellingPrice"": { ""type"": ""number"" },
-                            ""CountCCC"": { ""type"": ""number"" },
-                            ""NumberOfYears"": { ""type"": ""string"" },
-                            ""NomineeName"": { ""type"": ""string"" },
-                            ""NomineeAge"": { ""type"": ""string"" },
-                            ""NomineeRelToProposer"": { ""type"": ""string"" },
-                            ""SumInsured"": { ""type"": ""number"", ""multipleOf"": 10000, ""maximum"": 200000 },
-                            ""Name"": { ""type"": ""string"" },
-                            ""Age"": { ""type"": ""string"" }
-                          },
-                          ""additionalProperties"": true
-                        }
-                      }
-                    },
-                    ""additionalProperties"": false
-                  }
-                }
-              },
-              ""additionalProperties"": false
-            }
-          }
-        },
-        ""additionalProperties"": false
-      }
-    },
-    ""PreviousInsuranceDetailsList"": {
-      ""type"": ""array"",
-      ""items"": {
-        ""type"": ""object"",
-        ""required"": [
-          ""PrevInsuranceCompanyBranchId"",
-          ""PrevInsuranceCompanyId"",
-          ""PrePolicyNo"",
-          ""PrePolicyStartDate"",
-          ""PrePolicyEndDate"",
-          ""NoOfClaims"",
-          ""NCB""
-        ],
-        ""properties"": {
-          ""PrevInsuranceCompanyBranchId"": { ""type"": ""string"" },
-          ""PrevInsuranceCompanyId"": { ""type"": ""string"" },
-          ""PrePolicyNo"": { ""type"": ""string"" },
-          ""PrePolicyStartDate"": { ""type"": ""string"", ""format"": ""date-time"" },
-          ""PrePolicyEndDate"": { ""type"": ""string"", ""format"": ""date-time"" },
-          ""NoOfClaims"": { ""type"": ""integer"" },
-          ""NCB"": { ""type"": ""string"" },
-          ""IsNilDeporNilDepPlusOpted"": { ""type"": ""string"" },
-          ""PrevInvoiceProtectOpted"": { ""type"": ""string"" },
-          ""IsEngineProtectOpted"": { ""type"": ""string"" },
-          ""IsConsumablesProtectOpted"": { ""type"": ""string"" },
-          ""PrevInsHasLockAndKey"": { ""type"": ""string"" }
-        },
-        ""additionalProperties"": false
-      }
-    },
-    ""DiscountDetailsList"": {
-      ""type"": ""array"",
-      ""items"": {
-        ""type"": ""object"",
-        ""required"": [""CoverageId"", ""DiscountType"", ""DiscountPercent""],
-        ""properties"": {
-          ""CoverageId"": { ""type"": ""string"" },
-          ""DiscountType"": { ""type"": ""string"" },
-          ""DiscountPercent"": { ""type"": ""string"" }
-        },
-        ""additionalProperties"": false
-      }
-    }
-  },
-  ""additionalProperties"": false
-}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
 9c1a2b3c-4d5e-4f6a-8b7c-schm00000001,GHI_SEARCH_DOCUMENT_REQ,286e0c4f-47b5-41e6-a841-d780cf7c1edd,f610044f-82b0-45c7-a444-2ff15c390661,"""1.0""","{""$schema"":""http://json-schema.org/draft-07/schema#"",""title"":""GHI_SEARCH_DOCUMENT_REQUEST"",""type"":""object"",""properties"":{""refId"":{""type"":[""string"",""null""]},""policyNumber"":{""type"":[""string"",""null""]},""proposalNumber"":{""type"":[""string"",""null""]}},""required"":[""refId""]}","""2026-09-08 12:00:00.000""",,TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
 9c1a2b3c-4d5e-4f6a-8b7c-schm00000002,GHI_SEARCH_DOCUMENT_RES,286e0c4f-47b5-41e6-a841-d780cf7c1edd,f610044f-82b0-45c7-a444-2ff15c390661,"""1.0""","{""$schema"":""http://json-schema.org/draft-07/schema#"",""title"":""GHI_SEARCH_DOCUMENT_RESPONSE"",""type"":""object"",""properties"":{""documentId"":{""type"":[""string"",""null""]},""documentName"":{""type"":[""string"",""null""]},""docId"":{""type"":[""string"",""null""]},""documents"":{""type"":""array""}}}","""2026-09-08 12:00:00.000""",,TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",,,f964791f-e795-41f2-8ca9-2635bd2b1c80,
 9c1a2b3c-4d5e-4f6a-8b7c-schm00000003,GHI_DOWNLOAD_DOCUMENT_REQ,286e0c4f-47b5-41e6-a841-d780cf7c1edd,f610044f-82b0-45c7-a444-2ff15c390660,"""1.0""","{""$schema"":""http://json-schema.org/draft-07/schema#"",""title"":""GHI_DOWNLOAD_DOCUMENT_REQUEST"",""type"":""object"",""properties"":{""documentId"":{""type"":""string""},""partyCode"":{""type"":[""string"",""null""]}},""required"":[""documentId""]}","""2026-09-08 12:00:00.000""",,TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
@@ -5455,224 +4999,7 @@ bc9cee90-cab3-4a2e-a627-1faaacfe745e,SBI_QUOTE_REQ,683ce302-7eae-404c-ae21-21059
     }
   },
   ""additionalProperties"": false
-}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-f33b9d8e-938e-4023-8542-e977370e8026,SBI_KYC_OTP_REQ,683ce302-7eae-404c-ae21-21059d07a283,4ee5df2d-3db9-4402-83e3-22ed74292e6e,"""1.0""","{
-  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
-  ""title"": ""SBI_KYC_REQUEST"",
-  ""type"": ""object"",
-  ""required"": [
-    ""A99RequestData""
-  ],
-  ""properties"": {
-    ""A99RequestData"": {
-      ""type"": ""object"",
-      ""required"": [
-        ""ApplicationRefNumber"",
-        ""CKYCTransactionID"",
-        ""GetRecordType"",
-        ""IsResendOTP"",
-        ""OTP"",
-        ""ParentCompany"",
-        ""RequestId"",
-        ""ResultLimit"",
-        ""Tags"",
-        ""source""
-      ],
-      ""properties"": {
-        ""ApplicationRefNumber"": {
-          ""type"": ""string""
-        },
-        ""CKYCTransactionID"": {
-          ""type"": ""string""
-        },
-        ""GetRecordType"": {
-          ""type"": ""string""
-        },
-        ""IsResendOTP"": {
-          ""type"": ""string""
-        },
-        ""OTP"": {
-          ""type"": ""string""
-        },
-        ""ParentCompany"": {
-          ""type"": ""string""
-        },
-        ""RequestId"": {
-          ""type"": ""string""
-        },
-        ""ResultLimit"": {
-          ""type"": ""string""
-        },
-        ""Tags"": {
-          ""type"": ""string""
-        },
-        ""source"": {
-          ""type"": ""string""
-        }
-      },
-      ""additionalProperties"": true
-    }
-  },
-  ""additionalProperties"": false
-}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-27f2c98e-3b4d-46b2-88f8-52d23ca3fbff,NIVA_BUPA QUOTE_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
-  ""type"": ""object"",
-  ""required"": [
-    ""policyTerm"",
-    ""city"",
-    ""premiumCalculationDate"",
-    ""paymentFrequency"",
-    ""isPort"",
-    ""yearlyQuotation"",
-    ""otherFrequencyAdjustmentRequire"",
-    ""coverageType"",
-    ""sumInsured"",
-    ""adultCovered"",
-    ""childCovered"",
-    ""productCode"",
-    ""premiumCalculation"",
-    ""productVariant"",
-    ""state"",
-    ""flexiPayment"",
-    ""policyAdjustmentList"",
-    ""member""
-  ],
-  ""properties"": {
-    ""policyTerm"": {
-      ""type"": ""string""
-    },
-    ""city"": {
-      ""type"": ""string""
-    },
-    ""premiumCalculationDate"": {
-      ""type"": ""string""
-    },
-    ""paymentFrequency"": {
-      ""type"": ""string""
-    },
-    ""isPort"": {
-      ""type"": ""string""
-    },
-    ""yearlyQuotation"": {
-      ""type"": ""string""
-    },
-    ""otherFrequencyAdjustmentRequire"": {
-      ""type"": ""string""
-    },
-    ""coverageType"": {
-      ""type"": ""string""
-    },
-    ""sumInsured"": {
-      ""type"": ""string""
-    },
-    ""adultCovered"": {
-      ""type"": ""string""
-    },
-    ""childCovered"": {
-      ""type"": ""string""
-    },
-    ""productCode"": {
-      ""type"": ""string""
-    },
-    ""premiumCalculation"": {
-      ""type"": ""string""
-    },
-    ""policyNumberIfRenewal"": {
-      ""type"": ""string""
-    },
-    ""productVariant"": {
-      ""type"": ""string""
-    },
-    ""state"": {
-      ""type"": ""string""
-    },
-    ""flexiPayment"": {
-      ""type"": ""string""
-    },
-    ""policyAdjustmentList"": {
-      ""type"": ""array"",
-      ""items"": {
-        ""type"": ""object"",
-        ""required"": [
-          ""adjustmentCode"",
-          ""adjustmentValue""
-        ],
-        ""properties"": {
-          ""adjustmentCode"": {
-            ""type"": ""string""
-          },
-          ""adjustmentType"": {
-            ""type"": ""string""
-          },
-          ""adjustmentValue"": {
-            ""type"": ""string""
-          }
-        }
-      }
-    },
-    ""member"": {
-      ""type"": ""array"",
-      ""items"": {
-        ""type"": ""object"",
-        ""required"": [
-          ""dateOfBirth"",
-          ""diaPedTenure"",
-          ""gender"",
-          ""htnPedTenure"",
-          ""insuredType"",
-          ""mbrShpNo"",
-          ""memberAdjustmentList"",
-          ""portCoverageYears"",
-          ""uwLoading""
-        ],
-        ""properties"": {
-          ""dateOfBirth"": {
-            ""type"": ""string""
-          },
-          ""diaPedTenure"": {
-            ""type"": ""string""
-          },
-          ""gender"": {
-            ""type"": ""string""
-          },
-          ""htnPedTenure"": {
-            ""type"": ""string""
-          },
-          ""insuredType"": {
-            ""type"": ""string""
-          },
-          ""mbrShpNo"": {
-            ""type"": ""string""
-          },
-          ""memberAdjustmentList"": {
-            ""type"": ""array"",
-            ""items"": {
-              ""type"": ""object"",
-              ""required"": [
-                ""adjustmentCode"",
-                ""adjustmentValue""
-              ],
-              ""properties"": {
-                ""adjustmentCode"": {
-                  ""type"": ""string""
-                },
-                ""adjustmentValue"": {
-                  ""type"": ""string""
-                }
-              }
-            }
-          },
-          ""portCoverageYears"": {
-            ""type"": ""string""
-          },
-          ""uwLoading"": {
-            ""type"": ""array""
-          }
-        }
-      }
-    }
-  }
-}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+}","""2026-09-02 23:45:00""",,TRUE,FALSE,,,,"""2026-09-02 23:45:00""","""2026-09-02 23:45:00""",,,d283fa5d-2809-498a-8f13-d92085ff8288,
 c314ce02-7787-4791-bc12-df969be5ec1d,SBI_PROPOSAL_REQ,683ce302-7eae-404c-ae21-21059d07a283,9ba281ae-45e5-48b4-b93f-dd981461cf7d,"""1.0""","{
   ""$schema"": ""http://json-schema.org/draft-07/schema#"",
   ""title"": ""SBI_FULLQUOTE_REQUEST"",
@@ -5974,6 +5301,115 @@ c314ce02-7787-4791-bc12-df969be5ec1d,SBI_PROPOSAL_REQ,683ce302-7eae-404c-ae21-21
   ""additionalProperties"": false
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
 92470586-8e84-49d9-8988-9e345a07e23e,LIBERTY_KYC_REQ,683ce302-7eae-404c-ae21-21059d07a283,f6d3f66d-a74b-437e-9cca-f31e38a757ca,"""1.0""","{""$schema"":""http://json-schema.org/draft-07/schema#"",""title"":""LIBERTY_KYC_REQUEST"",""type"":""object"",""required"":[],""properties"":{""Aggregator_Program_Name"":{""type"":[""string"",""number"",""boolean"",""null""]},""Aggregator_KYC_Req_No"":{""type"":[""string"",""number"",""boolean"",""null""]},""ProposerType"":{""type"":[""string"",""number"",""boolean"",""null""]},""FirstName"":{""type"":[""string"",""number"",""boolean"",""null""]},""MiddleName"":{""type"":[""string"",""number"",""boolean"",""null""]},""LastName"":{""type"":[""string"",""number"",""boolean"",""null""]},""CompanyName"":{""type"":[""string"",""number"",""boolean"",""null""]},""Gender"":{""type"":[""string"",""number"",""boolean"",""null""]},""DOB"":{""type"":[""string"",""number"",""boolean"",""null""]},""DOI"":{""type"":[""string"",""number"",""boolean"",""null""]},""MobileNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""Email"":{""type"":[""string"",""number"",""boolean"",""null""]},""ProposerPAN"":{""type"":[""string"",""number"",""boolean"",""null""]},""ProposerAadhaarNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""ProposerCKYCNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""Other_Add_FLD1"":{""type"":[""string"",""number"",""boolean"",""null""]},""Other_Add_FLD2"":{""type"":[""string"",""number"",""boolean"",""null""]},""Other_Add_FLD3"":{""type"":[""string"",""number"",""boolean"",""null""]},""Other_Add_FLD4"":{""type"":[""string"",""number"",""boolean"",""null""]},""Other_Add_FLD5"":{""type"":[""string"",""number"",""boolean"",""null""]},""Other_Add_FLD6"":{""type"":[""string"",""number"",""boolean"",""null""]}},""additionalProperties"":true}",00:00.0,,TRUE,FALSE,,,,00:00.0,00:00.0,,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-
-"87759f99-bd41-4109-8aa0-f0eef8abc63d","LIBERTY_PROPOSAL_REQ","683ce302-7eae-404c-ae21-21059d07a283","9ba281ae-45e5-48b4-b93f-dd981461cf7d","""1.0""","{""$schema"":""http://json-schema.org/draft-07/schema#"",""title"":""LIBERTY_PROPOSAL_REQUEST"",""type"":""object"",""required"":[],""properties"":{""ParentIMDCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""QuickQuoteNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsFullQuote"":{""type"":[""string"",""number"",""boolean"",""null""]},""TPSourceName"":{""type"":[""string"",""number"",""boolean"",""null""]},""InspectionReferenceNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""SystemIdentifier"":{""type"":[""string"",""number"",""boolean"",""null""]},""InputXML"":{""type"":[""string"",""number"",""boolean"",""null""]},""UTMNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""EmailID"":{""type"":[""string"",""number"",""boolean"",""null""]},""MakeCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""ModelCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""ManfMonth"":{""type"":[""string"",""number"",""boolean"",""null""]},""ManfYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""RtoCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""RegNo1"":{""type"":[""string"",""number"",""boolean"",""null""]},""RegNo2"":{""type"":[""string"",""number"",""boolean"",""null""]},""RegNo3"":{""type"":[""string"",""number"",""boolean"",""null""]},""RegNo4"":{""type"":[""string"",""number"",""boolean"",""null""]},""EngineNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""ChassisNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""RegistrationDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""DeliveryDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleIDV"":{""type"":[""string"",""number"",""boolean"",""null""]},""ConsumableCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""DepreciationCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsNilDepOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""RoadSideAsstCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""GAPCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""GAPCoverSI"":{""type"":[""string"",""number"",""boolean"",""null""]},""EngineSafeCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""KeyLossCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""KeyLossCoverSI"":{""type"":[""string"",""number"",""boolean"",""null""]},""PassengerAsstCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAOwnerDriver"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeographicalExtn"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeographicalExtnList"":{""type"":[""array"",""object"",""null""]},""LegalLiabilityToPaidDriver"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoOfPassengerForLLToPaidDriver"":{""type"":[""string"",""number"",""boolean"",""null""]},""LegalliabilityToEmployee"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoOfPassengerForLLToEmployee"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAUnnnamed"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoOfPerunnamed"":{""type"":[""string"",""number"",""boolean"",""null""]},""UnnamedPASI"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalAccessories"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalAccessories"":{""type"":[""string"",""number"",""boolean"",""null""]},""PANamed"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoOfPernamed"":{""type"":[""string"",""number"",""boolean"",""null""]},""NamedPASI"":{""type"":[""string"",""number"",""boolean"",""null""]},""ExternalFuelKit"":{""type"":[""string"",""number"",""boolean"",""null""]},""FuelType"":{""type"":[""string"",""number"",""boolean"",""null""]},""FuelSI"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsTrailerAttched"":{""type"":[""string"",""number"",""boolean"",""null""]},""TrailerNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""DrivingTuition"":{""type"":[""string"",""number"",""boolean"",""null""]},""FiberGlassTankCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""FiberGlassSI"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAToPaidDriver"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoOfPaidDriverPassenger"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAToPaidDriverSI"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAIMembship"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAIMembshipNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAIAssociationCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAIAssociationName"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAIMembshipExpiryDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""AntiTheftDevice"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsAntiTheftDeviceCertifiedByARAI"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleForHandicap"":{""type"":[""string"",""number"",""boolean"",""null""]},""VoluntaryExcess"":{""type"":[""string"",""number"",""boolean"",""null""]},""VoluntaryExcessAmt"":{""type"":[""string"",""number"",""boolean"",""null""]},""TPPDDiscount"":{""type"":[""string"",""number"",""boolean"",""null""]},""LimtedtoOwnPremise"":{""type"":[""string"",""number"",""boolean"",""null""]},""VintageCar"":{""type"":[""string"",""number"",""boolean"",""null""]},""ForeignEmbassy"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoNomineeDetails"":{""type"":[""string"",""number"",""boolean"",""null""]},""NomineeFirstName"":{""type"":[""string"",""number"",""boolean"",""null""]},""NomineeMiddleName"":{""type"":[""string"",""number"",""boolean"",""null""]},""NomineelastName"":{""type"":[""string"",""number"",""boolean"",""null""]},""NomineeRelationship"":{""type"":[""string"",""number"",""boolean"",""null""]},""OtherRelation"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsMinor"":{""type"":[""string"",""number"",""boolean"",""null""]},""RepFirstName"":{""type"":[""string"",""number"",""boolean"",""null""]},""RepLastName"":{""type"":[""string"",""number"",""boolean"",""null""]},""RepRelationWithMinor"":{""type"":[""string"",""number"",""boolean"",""null""]},""RepOtherRelation"":{""type"":[""string"",""number"",""boolean"",""null""]},""LeadID"":{""type"":[""string"",""number"",""boolean"",""null""]},""ProposalId"":{""type"":[""string"",""number"",""boolean"",""null""]},""ProductCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""PolicyStartDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PolicyEndDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""Aggregator_KYC_Req_No"":{""type"":[""string"",""number"",""boolean"",""null""]},""IC_KYC_No"":{""type"":[""string"",""number"",""boolean"",""null""]},""KYCStage"":{""type"":[""string"",""number"",""boolean"",""null""]},""CKYC_No"":{""type"":[""string"",""number"",""boolean"",""null""]},""POSPCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""POSPName"":{""type"":[""string"",""number"",""boolean"",""null""]},""POSPType"":{""type"":[""string"",""number"",""boolean"",""null""]},""AgentCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""POSPPan"":{""type"":[""string"",""number"",""boolean"",""null""]},""POSPAadhar"":{""type"":[""string"",""number"",""boolean"",""null""]},""POSPMobileNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""IMDNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""IMDNumberParent"":{""type"":[""string"",""number"",""boolean"",""null""]},""PolicyTenure"":{""type"":[""string"",""number"",""boolean"",""null""]},""BusinessType"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoPreviousPolicyHistory"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyType"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyStartDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyEndDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoOfClaims"":{""type"":[""string"",""number"",""boolean"",""null""]},""ClaimAmount"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousYearNCBPercentage"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyTenure"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsInspectionDone"":{""type"":[""string"",""number"",""boolean"",""null""]},""InspectionDoneByWhom"":{""type"":[""string"",""number"",""boolean"",""null""]},""ReportDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""InspectionDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyInsurerName"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsFinancierDetails"":{""type"":[""string"",""number"",""boolean"",""null""]},""AgreementType"":{""type"":[""string"",""number"",""boolean"",""null""]},""FinancierName"":{""type"":[""string"",""number"",""boolean"",""null""]},""FinancierAddress"":{""type"":[""string"",""number"",""boolean"",""null""]},""BuyerState"":{""type"":[""string"",""number"",""boolean"",""null""]},""GSTIN"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDiscountRateFirstYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDiscountRateSecondYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDiscountRateThirdYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDiscountRateFourthYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDiscountRateFifthYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LDRateFirstYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LDRateSecondYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LDRateThirdYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LDRateFourthYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LDRateFifthYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleSubClassCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleClass"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleSegment"":{""type"":[""string"",""number"",""boolean"",""null""]},""BodyExShowRoomPrice"":{""type"":[""string"",""number"",""boolean"",""null""]},""ChassisExShowRoomPrice"":{""type"":[""string"",""number"",""boolean"",""null""]},""BodyIDV"":{""type"":[""string"",""number"",""boolean"",""null""]},""ChassisIDV"":{""type"":[""string"",""number"",""boolean"",""null""]},""LLtoNonFarePayingPassenger"":{""type"":[""string"",""number"",""boolean"",""null""]},""LegalLiablilityToPaidDriverOrConductorCleaner"":{""type"":[""string"",""number"",""boolean"",""null""]},""LlToPassengerExcludingEmployeesIMT46Hearses"":{""type"":[""string"",""number"",""boolean"",""null""]},""LlToPassengerExcludingEmployeesIMT46Ambulance"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoOfPassengerForIMT46HearsesAmbulances"":{""type"":[""string"",""number"",""boolean"",""null""]},""CoverForLampsTyresTubesMudguardsIMT23"":{""type"":[""string"",""number"",""boolean"",""null""]},""IndemnityToHirer"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleUsage"":{""type"":[""string"",""number"",""boolean"",""null""]},""CoverforOverturning"":{""type"":[""string"",""number"",""boolean"",""null""]},""ExternalFittedCNG"":{""type"":[""string"",""number"",""boolean"",""null""]},""ExternalFittedLPG"":{""type"":[""string"",""number"",""boolean"",""null""]},""ConfinedtoOwnPremises"":{""type"":[""string"",""number"",""boolean"",""null""]},""EMIProtectionCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoOfEMIs"":{""type"":[""string"",""number"",""boolean"",""null""]},""MonthlyEMIAmount"":{""type"":[""string"",""number"",""boolean"",""null""]},""AdditionalTowingExpense"":{""type"":[""string"",""number"",""boolean"",""null""]},""TowingKM"":{""type"":[""string"",""number"",""boolean"",""null""]},""TowingSI"":{""type"":[""string"",""number"",""boolean"",""null""]},""LegalLiabilityPassenger"":{""type"":[""string"",""number"",""boolean"",""null""]},""IDVFlag"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoDrivingLicense"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAOwnerDriverTenure"":{""type"":[""string"",""number"",""boolean"",""null""]},""CPAAlreadyAvailable"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyODStartDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyODEndDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyTPStartDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyTPEndDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousTPPolicyTenure"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyInsurerNameTP"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyInsurerNameOD"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyNumberTP"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyNumberOD"":{""type"":[""string"",""number"",""boolean"",""null""]},""isActiveTPPolicyAvailable"":{""type"":[""string"",""number"",""boolean"",""null""]},""BusType"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleType"":{""type"":[""string"",""number"",""boolean"",""null""]},""ErrorText"":{""type"":[""string"",""number"",""boolean"",""null""]},""ExShowRoomPrice"":{""type"":[""string"",""number"",""boolean"",""null""]},""QuotationNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""PolicyType"":{""type"":[""string"",""number"",""boolean"",""null""]},""SumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsMultipleVehicle"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsVehicleDetails"":{""type"":[""string"",""number"",""boolean"",""null""]},""lstPreviousAddonDetails"":{""type"":[""array"",""object"",""null""]},""IsConsumableOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsRoadSideAsstOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsGAPCoverOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsEngineSafeOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsKeyLossOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsPassengerAsstOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsNilDepreicationOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsTowingExpenseOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsEMICoverOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""lstAccessories"":{""type"":[""array"",""object"",""null""]},""lstNonElecAccessories"":{""type"":[""array"",""object"",""null""]},""lstVehicleObj"":{""type"":[""array"",""object"",""null""]},""lstTrailer"":{""type"":[""array"",""object"",""null""]},""CustmerObj"":{""type"":[""object"",""null""],""properties"":{""CustomerType"":{""type"":[""string"",""number"",""boolean"",""null""]},""Salutation"":{""type"":[""string"",""number"",""boolean"",""null""]},""FirstName"":{""type"":[""string"",""number"",""boolean"",""null""]},""LastName"":{""type"":[""string"",""number"",""boolean"",""null""]},""MiddleName"":{""type"":[""string"",""number"",""boolean"",""null""]},""DOB"":{""type"":[""string"",""number"",""boolean"",""null""]},""EmailID"":{""type"":[""string"",""number"",""boolean"",""null""]},""PanNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""MobileCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""LandlineNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""MobileNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""AddressLine1"":{""type"":[""string"",""number"",""boolean"",""null""]},""AddressLine2"":{""type"":[""string"",""number"",""boolean"",""null""]},""AddressLine3"":{""type"":[""string"",""number"",""boolean"",""null""]},""Area"":{""type"":[""string"",""number"",""boolean"",""null""]},""CityDistrictCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""CityDistrictName"":{""type"":[""string"",""number"",""boolean"",""null""]},""StateCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""StateName"":{""type"":[""string"",""number"",""boolean"",""null""]},""PinCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""PinCodeLocality"":{""type"":[""string"",""number"",""boolean"",""null""]},""TPSource"":{""type"":[""string"",""number"",""boolean"",""null""]},""PermanentLocationSameAsMailLocation"":{""type"":[""string"",""number"",""boolean"",""null""]},""MailingAddressLine1"":{""type"":[""string"",""number"",""boolean"",""null""]},""MailingPinCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""MailingPinCodeLocality"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsEIAAvailable"":{""type"":[""string"",""number"",""boolean"",""null""]},""EIAAccNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""EIAAccWith"":{""type"":[""string"",""number"",""boolean"",""null""]},""EIAPanNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""EIAUIDNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsEIAPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""GSTIN"":{""type"":[""string"",""number"",""boolean"",""null""]},""UserPinCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""IMDCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""GCCustomerID"":{""type"":[""string"",""number"",""boolean"",""null""]},""TPSourceName"":{""type"":[""string"",""number"",""boolean"",""null""]}},""additionalProperties"":false},""AAICalculate"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAIPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAIRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAISum"":{""type"":[""string"",""number"",""boolean"",""null""]},""AntiTheftPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicOdPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicTpPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""BHSeriesNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""BonusDiscount"":{""type"":[""string"",""number"",""boolean"",""null""]},""BonusRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""CGST"":{""type"":[""string"",""number"",""boolean"",""null""]},""ConsumablePremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""ConsumablesCoverPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""CurrentIdv"":{""type"":[""string"",""number"",""boolean"",""null""]},""DepreciationCoverPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""Detariff"":{""type"":[""string"",""number"",""boolean"",""null""]},""DetariffPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""DetariffRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""DrivingTutionPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""DrivingTutionSumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalAccesorySumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalAccessoriesPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""EndorsementPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""EngineSafeCoverPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""FiberGlassTankPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""FiberGlassTankSumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""ForeignEmbassyPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""FuelKitODPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""FuelKitTPPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""GAPPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""GcCall"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeographicalODPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeoGraphicalODRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeoGraphicalODSumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeographicalTPPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeoGraphicalTPRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""GST"":{""type"":[""string"",""number"",""boolean"",""null""]},""HandicapCalculate"":{""type"":[""string"",""number"",""boolean"",""null""]},""HandicapPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""HandicapRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""HandicapSum"":{""type"":[""string"",""number"",""boolean"",""null""]},""IGST"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsBHSeries"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsSelfInspection"":{""type"":[""string"",""number"",""boolean"",""null""]},""KeyLossPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""LimitedToOwnPremisePremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""LimitedToOwnPremiseRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""LLtoPaidDriverCoverPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""LLtoPaidDriverSumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""NcbAmount"":{""type"":[""string"",""number"",""boolean"",""null""]},""NetODPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""NetPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""NetTPPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""NilDepPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalAccessoriesPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalAccessoriessumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""PassengerAssistCoverPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""PassngrAssistPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""PaToNamedPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAToNamedSumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""PatoOwnerDriverCoverPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""PatoOwnerDriversumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""PaToPaidPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAToPaidSumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""PaToUnnamedCoverPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""PaToUnnamedSumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""RoadAssistanceWithoutTax"":{""type"":[""string"",""number"",""boolean"",""null""]},""RoadAssistPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""ServiceTax"":{""type"":[""string"",""number"",""boolean"",""null""]},""SGST"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalODPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalTpPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""TPPDPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""TPPDRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""TPPDrestrictive"":{""type"":[""string"",""number"",""boolean"",""null""]},""UTGST"":{""type"":[""string"",""number"",""boolean"",""null""]},""VintageCarDiscountPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""VoluntaryExcessCalculate"":{""type"":[""string"",""number"",""boolean"",""null""]},""VoluntaryExcessPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""VoluntaryExcessRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""VoluntaryExcessSum"":{""type"":[""string"",""number"",""boolean"",""null""]}},""additionalProperties"":true}","23-09-2026 23:45","","TRUE","FALSE","","","","23-09-2026 23:45","23-09-2026 23:45","","","17af23e2-7c41-4cec-8457-5a4c3b991dbb",""
-"330e8e44-62d9-4543-aca7-eeb2750b853b","LIBERTY_PROPOSAL_RES","683ce302-7eae-404c-ae21-21059d07a283","9ba281ae-45e5-48b4-b93f-dd981461cf7d","""1.0""","{""$schema"":""http://json-schema.org/draft-07/schema#"",""title"":""LIBERTY_PROPOSAL_RESPONSE"",""type"":""object"",""required"":[],""properties"":{""QuotationNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""ProposalNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""ResultXML"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""NetPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""ServiceTax"":{""type"":[""string"",""number"",""boolean"",""null""]},""CurrentIDV"":{""type"":[""string"",""number"",""boolean"",""null""]},""MaxIDV"":{""type"":[""string"",""number"",""boolean"",""null""]},""MinIDV"":{""type"":[""string"",""number"",""boolean"",""null""]},""ErrorText"":{""type"":[""string"",""number"",""boolean"",""null""]},""LeadNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""PolicyID"":{""type"":[""string"",""number"",""boolean"",""null""]},""Discount"":{""type"":[""string"",""number"",""boolean"",""null""]},""Loading"":{""type"":[""string"",""number"",""boolean"",""null""]},""ModifiedRequestXML"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalODPremiumValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalTPPremiumValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalPremiumValueWithOutTax"":{""type"":[""string"",""number"",""boolean"",""null""]},""ServiceTaxValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalPremiumValueWithTax"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicODPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicTPPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""LegalliabilityToPaidDriverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAToOwnerDrivervalue"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAToUnnmaedPassengerValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""AntiTheftDiscountValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleForHandicapValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""VoluntaryExcessValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAIMembershipValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""TPPDCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeographicalExtensionForODPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeographicalExtensionForTPPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""ConsumableCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""GAPCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""RoadAssistCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""EngineCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""EMIProtectionCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""AdditionalTowingCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""TrailorValueODPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""TrailorValueTPPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""PatoNamedPassengerValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""PatoPaidDrivervalue"":{""type"":[""string"",""number"",""boolean"",""null""]},""FiberGlassTankvalue"":{""type"":[""string"",""number"",""boolean"",""null""]},""FuelKitValueODpremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""FuelKitValueTPpremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""VintageCarValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""LimitedOwnPremisesValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""ForeignEmbassyValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""DrivingTuitionsTPValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""DrivingTuitionsODValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""DisplayNCBDiscountvalue"":{""type"":[""string"",""number"",""boolean"",""null""]},""PassengerAssistCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""KeyLossCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""NilDepValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalAccessoriesValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalSIFirstYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalSISecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalSIThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalSIFourthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalSIFifthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalAccessoriesValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalSIFirstYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalSISecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalSIThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalSIFourthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalSIFifthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BioFuelkitSIFirstYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BioFuelkitSISecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BioFuelkitSIThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BioFuelkitSIFourthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BioFuelkitSIFifthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicODPremiumSecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicODPremiumThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicODPremiumFourthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicODPremiumFifthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicTPPremiumSecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicTPPremiumThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicTPPremiumFourthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicTPPremiumFifthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleIDVSecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleIDVThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleIDVFourthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleIDVFifthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalPremiumValueSecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalPremiumValueThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalPremiumValueFourthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalPremiumValueFifthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDisocuntPerFirstYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDisocuntPerSecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDisocuntPerThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDisocuntPerFourthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDisocuntPerFifthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""ServiceTaxValueSecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""ServiceTaxValueThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""CustomerID"":{""type"":[""string"",""number"",""boolean"",""null""]},""GST"":{""type"":[""string"",""number"",""boolean"",""null""]},""SGST"":{""type"":[""string"",""number"",""boolean"",""null""]},""CGST"":{""type"":[""string"",""number"",""boolean"",""null""]},""IGST"":{""type"":[""string"",""number"",""boolean"",""null""]},""UTGST"":{""type"":[""string"",""number"",""boolean"",""null""]},""LegalliabilityToEmployeeValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleUsageODValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleUsageTPValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""LLtoNonFarePayingPassengerValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""CoverLampsTyresTubesValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""IndemnityToHirerValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""OverturningValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""ConfinedToOwnPremisesODValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""ConfinedToOwnPremisesTPValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""LegalLiabilityPassengerValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""StateCess"":{""type"":[""string"",""number"",""boolean"",""null""]},""PolicyStartDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PolicyEndDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""DepreciationCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""EngineSafeCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""GAPCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""KeyLossCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""PassengerAsstCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""RoadSideAsstCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""ConsumableCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""NCBPercent"":{""type"":[""string"",""number"",""boolean"",""null""]}}}","23-09-2026 23:45","","TRUE","FALSE","","","","23-09-2026 23:45","23-09-2026 23:45","","","f964791f-e795-41f2-8ca9-2635bd2b1c80",""
+87759f99-bd41-4109-8aa0-f0eef8abc63d,LIBERTY_PROPOSAL_REQ,683ce302-7eae-404c-ae21-21059d07a283,9ba281ae-45e5-48b4-b93f-dd981461cf7d,"""1.0""","{""$schema"":""http://json-schema.org/draft-07/schema#"",""title"":""LIBERTY_PROPOSAL_REQUEST"",""type"":""object"",""required"":[],""properties"":{""ParentIMDCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""QuickQuoteNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsFullQuote"":{""type"":[""string"",""number"",""boolean"",""null""]},""TPSourceName"":{""type"":[""string"",""number"",""boolean"",""null""]},""InspectionReferenceNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""SystemIdentifier"":{""type"":[""string"",""number"",""boolean"",""null""]},""InputXML"":{""type"":[""string"",""number"",""boolean"",""null""]},""UTMNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""EmailID"":{""type"":[""string"",""number"",""boolean"",""null""]},""MakeCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""ModelCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""ManfMonth"":{""type"":[""string"",""number"",""boolean"",""null""]},""ManfYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""RtoCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""RegNo1"":{""type"":[""string"",""number"",""boolean"",""null""]},""RegNo2"":{""type"":[""string"",""number"",""boolean"",""null""]},""RegNo3"":{""type"":[""string"",""number"",""boolean"",""null""]},""RegNo4"":{""type"":[""string"",""number"",""boolean"",""null""]},""EngineNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""ChassisNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""RegistrationDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""DeliveryDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleIDV"":{""type"":[""string"",""number"",""boolean"",""null""]},""ConsumableCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""DepreciationCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsNilDepOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""RoadSideAsstCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""GAPCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""GAPCoverSI"":{""type"":[""string"",""number"",""boolean"",""null""]},""EngineSafeCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""KeyLossCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""KeyLossCoverSI"":{""type"":[""string"",""number"",""boolean"",""null""]},""PassengerAsstCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAOwnerDriver"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeographicalExtn"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeographicalExtnList"":{""type"":[""array"",""object"",""null""]},""LegalLiabilityToPaidDriver"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoOfPassengerForLLToPaidDriver"":{""type"":[""string"",""number"",""boolean"",""null""]},""LegalliabilityToEmployee"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoOfPassengerForLLToEmployee"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAUnnnamed"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoOfPerunnamed"":{""type"":[""string"",""number"",""boolean"",""null""]},""UnnamedPASI"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalAccessories"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalAccessories"":{""type"":[""string"",""number"",""boolean"",""null""]},""PANamed"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoOfPernamed"":{""type"":[""string"",""number"",""boolean"",""null""]},""NamedPASI"":{""type"":[""string"",""number"",""boolean"",""null""]},""ExternalFuelKit"":{""type"":[""string"",""number"",""boolean"",""null""]},""FuelType"":{""type"":[""string"",""number"",""boolean"",""null""]},""FuelSI"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsTrailerAttched"":{""type"":[""string"",""number"",""boolean"",""null""]},""TrailerNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""DrivingTuition"":{""type"":[""string"",""number"",""boolean"",""null""]},""FiberGlassTankCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""FiberGlassSI"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAToPaidDriver"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoOfPaidDriverPassenger"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAToPaidDriverSI"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAIMembship"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAIMembshipNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAIAssociationCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAIAssociationName"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAIMembshipExpiryDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""AntiTheftDevice"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsAntiTheftDeviceCertifiedByARAI"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleForHandicap"":{""type"":[""string"",""number"",""boolean"",""null""]},""VoluntaryExcess"":{""type"":[""string"",""number"",""boolean"",""null""]},""VoluntaryExcessAmt"":{""type"":[""string"",""number"",""boolean"",""null""]},""TPPDDiscount"":{""type"":[""string"",""number"",""boolean"",""null""]},""LimtedtoOwnPremise"":{""type"":[""string"",""number"",""boolean"",""null""]},""VintageCar"":{""type"":[""string"",""number"",""boolean"",""null""]},""ForeignEmbassy"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoNomineeDetails"":{""type"":[""string"",""number"",""boolean"",""null""]},""NomineeFirstName"":{""type"":[""string"",""number"",""boolean"",""null""]},""NomineeMiddleName"":{""type"":[""string"",""number"",""boolean"",""null""]},""NomineelastName"":{""type"":[""string"",""number"",""boolean"",""null""]},""NomineeRelationship"":{""type"":[""string"",""number"",""boolean"",""null""]},""OtherRelation"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsMinor"":{""type"":[""string"",""number"",""boolean"",""null""]},""RepFirstName"":{""type"":[""string"",""number"",""boolean"",""null""]},""RepLastName"":{""type"":[""string"",""number"",""boolean"",""null""]},""RepRelationWithMinor"":{""type"":[""string"",""number"",""boolean"",""null""]},""RepOtherRelation"":{""type"":[""string"",""number"",""boolean"",""null""]},""LeadID"":{""type"":[""string"",""number"",""boolean"",""null""]},""ProposalId"":{""type"":[""string"",""number"",""boolean"",""null""]},""ProductCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""PolicyStartDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PolicyEndDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""Aggregator_KYC_Req_No"":{""type"":[""string"",""number"",""boolean"",""null""]},""IC_KYC_No"":{""type"":[""string"",""number"",""boolean"",""null""]},""KYCStage"":{""type"":[""string"",""number"",""boolean"",""null""]},""CKYC_No"":{""type"":[""string"",""number"",""boolean"",""null""]},""POSPCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""POSPName"":{""type"":[""string"",""number"",""boolean"",""null""]},""POSPType"":{""type"":[""string"",""number"",""boolean"",""null""]},""AgentCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""POSPPan"":{""type"":[""string"",""number"",""boolean"",""null""]},""POSPAadhar"":{""type"":[""string"",""number"",""boolean"",""null""]},""POSPMobileNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""IMDNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""IMDNumberParent"":{""type"":[""string"",""number"",""boolean"",""null""]},""PolicyTenure"":{""type"":[""string"",""number"",""boolean"",""null""]},""BusinessType"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoPreviousPolicyHistory"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyType"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyStartDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyEndDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoOfClaims"":{""type"":[""string"",""number"",""boolean"",""null""]},""ClaimAmount"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousYearNCBPercentage"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyTenure"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsInspectionDone"":{""type"":[""string"",""number"",""boolean"",""null""]},""InspectionDoneByWhom"":{""type"":[""string"",""number"",""boolean"",""null""]},""ReportDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""InspectionDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyInsurerName"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsFinancierDetails"":{""type"":[""string"",""number"",""boolean"",""null""]},""AgreementType"":{""type"":[""string"",""number"",""boolean"",""null""]},""FinancierName"":{""type"":[""string"",""number"",""boolean"",""null""]},""FinancierAddress"":{""type"":[""string"",""number"",""boolean"",""null""]},""BuyerState"":{""type"":[""string"",""number"",""boolean"",""null""]},""GSTIN"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDiscountRateFirstYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDiscountRateSecondYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDiscountRateThirdYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDiscountRateFourthYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDiscountRateFifthYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LDRateFirstYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LDRateSecondYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LDRateThirdYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LDRateFourthYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""LDRateFifthYear"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleSubClassCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleClass"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleSegment"":{""type"":[""string"",""number"",""boolean"",""null""]},""BodyExShowRoomPrice"":{""type"":[""string"",""number"",""boolean"",""null""]},""ChassisExShowRoomPrice"":{""type"":[""string"",""number"",""boolean"",""null""]},""BodyIDV"":{""type"":[""string"",""number"",""boolean"",""null""]},""ChassisIDV"":{""type"":[""string"",""number"",""boolean"",""null""]},""LLtoNonFarePayingPassenger"":{""type"":[""string"",""number"",""boolean"",""null""]},""LegalLiablilityToPaidDriverOrConductorCleaner"":{""type"":[""string"",""number"",""boolean"",""null""]},""LlToPassengerExcludingEmployeesIMT46Hearses"":{""type"":[""string"",""number"",""boolean"",""null""]},""LlToPassengerExcludingEmployeesIMT46Ambulance"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoOfPassengerForIMT46HearsesAmbulances"":{""type"":[""string"",""number"",""boolean"",""null""]},""CoverForLampsTyresTubesMudguardsIMT23"":{""type"":[""string"",""number"",""boolean"",""null""]},""IndemnityToHirer"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleUsage"":{""type"":[""string"",""number"",""boolean"",""null""]},""CoverforOverturning"":{""type"":[""string"",""number"",""boolean"",""null""]},""ExternalFittedCNG"":{""type"":[""string"",""number"",""boolean"",""null""]},""ExternalFittedLPG"":{""type"":[""string"",""number"",""boolean"",""null""]},""ConfinedtoOwnPremises"":{""type"":[""string"",""number"",""boolean"",""null""]},""EMIProtectionCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoOfEMIs"":{""type"":[""string"",""number"",""boolean"",""null""]},""MonthlyEMIAmount"":{""type"":[""string"",""number"",""boolean"",""null""]},""AdditionalTowingExpense"":{""type"":[""string"",""number"",""boolean"",""null""]},""TowingKM"":{""type"":[""string"",""number"",""boolean"",""null""]},""TowingSI"":{""type"":[""string"",""number"",""boolean"",""null""]},""LegalLiabilityPassenger"":{""type"":[""string"",""number"",""boolean"",""null""]},""IDVFlag"":{""type"":[""string"",""number"",""boolean"",""null""]},""NoDrivingLicense"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAOwnerDriverTenure"":{""type"":[""string"",""number"",""boolean"",""null""]},""CPAAlreadyAvailable"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyODStartDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyODEndDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyTPStartDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyTPEndDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousTPPolicyTenure"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyInsurerNameTP"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyInsurerNameOD"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyNumberTP"":{""type"":[""string"",""number"",""boolean"",""null""]},""PreviousPolicyNumberOD"":{""type"":[""string"",""number"",""boolean"",""null""]},""isActiveTPPolicyAvailable"":{""type"":[""string"",""number"",""boolean"",""null""]},""BusType"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleType"":{""type"":[""string"",""number"",""boolean"",""null""]},""ErrorText"":{""type"":[""string"",""number"",""boolean"",""null""]},""ExShowRoomPrice"":{""type"":[""string"",""number"",""boolean"",""null""]},""QuotationNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""PolicyType"":{""type"":[""string"",""number"",""boolean"",""null""]},""SumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsMultipleVehicle"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsVehicleDetails"":{""type"":[""string"",""number"",""boolean"",""null""]},""lstPreviousAddonDetails"":{""type"":[""array"",""object"",""null""]},""IsConsumableOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsRoadSideAsstOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsGAPCoverOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsEngineSafeOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsKeyLossOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsPassengerAsstOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsNilDepreicationOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsTowingExpenseOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsEMICoverOptedInPrevPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""lstAccessories"":{""type"":[""array"",""object"",""null""]},""lstNonElecAccessories"":{""type"":[""array"",""object"",""null""]},""lstVehicleObj"":{""type"":[""array"",""object"",""null""]},""lstTrailer"":{""type"":[""array"",""object"",""null""]},""CustmerObj"":{""type"":[""object"",""null""],""properties"":{""CustomerType"":{""type"":[""string"",""number"",""boolean"",""null""]},""Salutation"":{""type"":[""string"",""number"",""boolean"",""null""]},""FirstName"":{""type"":[""string"",""number"",""boolean"",""null""]},""LastName"":{""type"":[""string"",""number"",""boolean"",""null""]},""MiddleName"":{""type"":[""string"",""number"",""boolean"",""null""]},""DOB"":{""type"":[""string"",""number"",""boolean"",""null""]},""EmailID"":{""type"":[""string"",""number"",""boolean"",""null""]},""PanNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""MobileCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""LandlineNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""MobileNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""AddressLine1"":{""type"":[""string"",""number"",""boolean"",""null""]},""AddressLine2"":{""type"":[""string"",""number"",""boolean"",""null""]},""AddressLine3"":{""type"":[""string"",""number"",""boolean"",""null""]},""Area"":{""type"":[""string"",""number"",""boolean"",""null""]},""CityDistrictCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""CityDistrictName"":{""type"":[""string"",""number"",""boolean"",""null""]},""StateCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""StateName"":{""type"":[""string"",""number"",""boolean"",""null""]},""PinCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""PinCodeLocality"":{""type"":[""string"",""number"",""boolean"",""null""]},""TPSource"":{""type"":[""string"",""number"",""boolean"",""null""]},""PermanentLocationSameAsMailLocation"":{""type"":[""string"",""number"",""boolean"",""null""]},""MailingAddressLine1"":{""type"":[""string"",""number"",""boolean"",""null""]},""MailingPinCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""MailingPinCodeLocality"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsEIAAvailable"":{""type"":[""string"",""number"",""boolean"",""null""]},""EIAAccNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""EIAAccWith"":{""type"":[""string"",""number"",""boolean"",""null""]},""EIAPanNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""EIAUIDNo"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsEIAPolicy"":{""type"":[""string"",""number"",""boolean"",""null""]},""GSTIN"":{""type"":[""string"",""number"",""boolean"",""null""]},""UserPinCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""IMDCode"":{""type"":[""string"",""number"",""boolean"",""null""]},""GCCustomerID"":{""type"":[""string"",""number"",""boolean"",""null""]},""TPSourceName"":{""type"":[""string"",""number"",""boolean"",""null""]}},""additionalProperties"":false},""AAICalculate"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAIPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAIRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAISum"":{""type"":[""string"",""number"",""boolean"",""null""]},""AntiTheftPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicOdPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicTpPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""BHSeriesNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""BonusDiscount"":{""type"":[""string"",""number"",""boolean"",""null""]},""BonusRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""CGST"":{""type"":[""string"",""number"",""boolean"",""null""]},""ConsumablePremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""ConsumablesCoverPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""CurrentIdv"":{""type"":[""string"",""number"",""boolean"",""null""]},""DepreciationCoverPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""Detariff"":{""type"":[""string"",""number"",""boolean"",""null""]},""DetariffPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""DetariffRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""DrivingTutionPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""DrivingTutionSumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalAccesorySumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalAccessoriesPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""EndorsementPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""EngineSafeCoverPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""FiberGlassTankPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""FiberGlassTankSumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""ForeignEmbassyPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""FuelKitODPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""FuelKitTPPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""GAPPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""GcCall"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeographicalODPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeoGraphicalODRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeoGraphicalODSumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeographicalTPPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeoGraphicalTPRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""GST"":{""type"":[""string"",""number"",""boolean"",""null""]},""HandicapCalculate"":{""type"":[""string"",""number"",""boolean"",""null""]},""HandicapPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""HandicapRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""HandicapSum"":{""type"":[""string"",""number"",""boolean"",""null""]},""IGST"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsBHSeries"":{""type"":[""string"",""number"",""boolean"",""null""]},""IsSelfInspection"":{""type"":[""string"",""number"",""boolean"",""null""]},""KeyLossPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""LimitedToOwnPremisePremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""LimitedToOwnPremiseRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""LLtoPaidDriverCoverPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""LLtoPaidDriverSumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""NcbAmount"":{""type"":[""string"",""number"",""boolean"",""null""]},""NetODPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""NetPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""NetTPPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""NilDepPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalAccessoriesPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalAccessoriessumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""PassengerAssistCoverPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""PassngrAssistPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""PaToNamedPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAToNamedSumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""PatoOwnerDriverCoverPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""PatoOwnerDriversumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""PaToPaidPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAToPaidSumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""PaToUnnamedCoverPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""PaToUnnamedSumInsured"":{""type"":[""string"",""number"",""boolean"",""null""]},""RoadAssistanceWithoutTax"":{""type"":[""string"",""number"",""boolean"",""null""]},""RoadAssistPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""ServiceTax"":{""type"":[""string"",""number"",""boolean"",""null""]},""SGST"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalODPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalTpPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""TPPDPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""TPPDRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""TPPDrestrictive"":{""type"":[""string"",""number"",""boolean"",""null""]},""UTGST"":{""type"":[""string"",""number"",""boolean"",""null""]},""VintageCarDiscountPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""VoluntaryExcessCalculate"":{""type"":[""string"",""number"",""boolean"",""null""]},""VoluntaryExcessPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""VoluntaryExcessRate"":{""type"":[""string"",""number"",""boolean"",""null""]},""VoluntaryExcessSum"":{""type"":[""string"",""number"",""boolean"",""null""]}},""additionalProperties"":true}",23-09-2026 23:45,,TRUE,FALSE,,,,23-09-2026 23:45,23-09-2026 23:45,,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+330e8e44-62d9-4543-aca7-eeb2750b853b,LIBERTY_PROPOSAL_RES,683ce302-7eae-404c-ae21-21059d07a283,9ba281ae-45e5-48b4-b93f-dd981461cf7d,"""1.0""","{""$schema"":""http://json-schema.org/draft-07/schema#"",""title"":""LIBERTY_PROPOSAL_RESPONSE"",""type"":""object"",""required"":[],""properties"":{""QuotationNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""ProposalNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""ResultXML"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""NetPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""ServiceTax"":{""type"":[""string"",""number"",""boolean"",""null""]},""CurrentIDV"":{""type"":[""string"",""number"",""boolean"",""null""]},""MaxIDV"":{""type"":[""string"",""number"",""boolean"",""null""]},""MinIDV"":{""type"":[""string"",""number"",""boolean"",""null""]},""ErrorText"":{""type"":[""string"",""number"",""boolean"",""null""]},""LeadNumber"":{""type"":[""string"",""number"",""boolean"",""null""]},""PolicyID"":{""type"":[""string"",""number"",""boolean"",""null""]},""Discount"":{""type"":[""string"",""number"",""boolean"",""null""]},""Loading"":{""type"":[""string"",""number"",""boolean"",""null""]},""ModifiedRequestXML"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalODPremiumValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalTPPremiumValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalPremiumValueWithOutTax"":{""type"":[""string"",""number"",""boolean"",""null""]},""ServiceTaxValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalPremiumValueWithTax"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicODPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicTPPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""LegalliabilityToPaidDriverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAToOwnerDrivervalue"":{""type"":[""string"",""number"",""boolean"",""null""]},""PAToUnnmaedPassengerValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""AntiTheftDiscountValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleForHandicapValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""VoluntaryExcessValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""AAIMembershipValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""TPPDCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeographicalExtensionForODPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""GeographicalExtensionForTPPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""ConsumableCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""GAPCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""RoadAssistCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""EngineCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""EMIProtectionCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""AdditionalTowingCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""TrailorValueODPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""TrailorValueTPPremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""PatoNamedPassengerValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""PatoPaidDrivervalue"":{""type"":[""string"",""number"",""boolean"",""null""]},""FiberGlassTankvalue"":{""type"":[""string"",""number"",""boolean"",""null""]},""FuelKitValueODpremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""FuelKitValueTPpremium"":{""type"":[""string"",""number"",""boolean"",""null""]},""VintageCarValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""LimitedOwnPremisesValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""ForeignEmbassyValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""DrivingTuitionsTPValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""DrivingTuitionsODValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""DisplayNCBDiscountvalue"":{""type"":[""string"",""number"",""boolean"",""null""]},""PassengerAssistCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""KeyLossCoverValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""NilDepValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalAccessoriesValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalSIFirstYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalSISecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalSIThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalSIFourthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""ElectricalSIFifthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalAccessoriesValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalSIFirstYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalSISecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalSIThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalSIFourthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""NonElectricalSIFifthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BioFuelkitSIFirstYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BioFuelkitSISecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BioFuelkitSIThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BioFuelkitSIFourthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BioFuelkitSIFifthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicODPremiumSecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicODPremiumThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicODPremiumFourthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicODPremiumFifthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicTPPremiumSecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicTPPremiumThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicTPPremiumFourthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""BasicTPPremiumFifthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleIDVSecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleIDVThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleIDVFourthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleIDVFifthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalPremiumValueSecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalPremiumValueThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalPremiumValueFourthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""TotalPremiumValueFifthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDisocuntPerFirstYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDisocuntPerSecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDisocuntPerThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDisocuntPerFourthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""LoadingDisocuntPerFifthYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""ServiceTaxValueSecondYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""ServiceTaxValueThirdYr"":{""type"":[""string"",""number"",""boolean"",""null""]},""CustomerID"":{""type"":[""string"",""number"",""boolean"",""null""]},""GST"":{""type"":[""string"",""number"",""boolean"",""null""]},""SGST"":{""type"":[""string"",""number"",""boolean"",""null""]},""CGST"":{""type"":[""string"",""number"",""boolean"",""null""]},""IGST"":{""type"":[""string"",""number"",""boolean"",""null""]},""UTGST"":{""type"":[""string"",""number"",""boolean"",""null""]},""LegalliabilityToEmployeeValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleUsageODValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""VehicleUsageTPValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""LLtoNonFarePayingPassengerValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""CoverLampsTyresTubesValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""IndemnityToHirerValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""OverturningValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""ConfinedToOwnPremisesODValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""ConfinedToOwnPremisesTPValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""LegalLiabilityPassengerValue"":{""type"":[""string"",""number"",""boolean"",""null""]},""StateCess"":{""type"":[""string"",""number"",""boolean"",""null""]},""PolicyStartDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""PolicyEndDate"":{""type"":[""string"",""number"",""boolean"",""null""]},""DepreciationCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""EngineSafeCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""GAPCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""KeyLossCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""PassengerAsstCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""RoadSideAsstCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""ConsumableCover"":{""type"":[""string"",""number"",""boolean"",""null""]},""NCBPercent"":{""type"":[""string"",""number"",""boolean"",""null""]}}}",23-09-2026 23:45,,TRUE,FALSE,,,,23-09-2026 23:45,23-09-2026 23:45,,,f964791f-e795-41f2-8ca9-2635bd2b1c80,
+LGI-SCH-bab4275f-be23-4daf-90f6-f988010c7db9,LGI_QUICK_QUOTATION,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""""1.0""""""""""""""","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,
+0a9777af-169d-4e12-b4ba-01f290d5b4e7,UNIVERSAL_SHAMPOO_QUOTE_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
+  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
+  ""title"": ""MOTOR_POLICY_REQUEST"",
+  ""type"": ""object"",
+  ""required"": [
+    ""Customer"",
+    ""POSAGENT"",
+    ""Product"",
+    ""PaymentDetails""
+  ],
+  ""properties"": {
+    ""Customer"": {
+      ""type"": ""object"",
+      ""properties"": {
+        ""CustomerType"": { ""type"": ""string"" },
+        ""CustomerName"": { ""type"": ""string"" },
+        ""DOB"": { ""type"": ""string"" },
+        ""Gender"": { ""type"": ""string"" },
+        ""CanBeParent"": { ""type"": ""string"" },
+        ""ContactTelephoneSTD"": { ""type"": ""string"" },
+        ""MobileNo"": { ""type"": ""string"" },
+        ""Emailid"": { ""type"": ""string"" },
+        ""PresentAddressLine1"": { ""type"": ""string"" },
+        ""PresentAddressLine2"": { ""type"": ""string"" },
+        ""PresentStateCode"": { ""type"": ""string"" },
+        ""PresentCityDistCode"": { ""type"": ""string"" },
+        ""PresentPinCode"": { ""type"": ""string"" },
+        ""PermanentAddressLine1"": { ""type"": ""string"" },
+        ""PermanentAddressLine2"": { ""type"": ""string"" },
+        ""PermanentStateCode"": { ""type"": ""string"" },
+        ""PermanentCityDistCode"": { ""type"": ""string"" },
+        ""PermanentPinCode"": { ""type"": ""string"" },
+        ""ProductName"": { ""type"": ""string"" },
+        ""CustGSTNo"": { ""type"": ""string"" },
+        ""ProductCode"": { ""type"": ""string"" },
+        ""InstrumentNo"": { ""type"": ""string"" },
+        ""InstrumentDate"": { ""type"": ""string"" },
+        ""BankID"": { ""type"": ""string"" },
+        ""WAURN"": { ""type"": ""string"" },
+        ""NomineeName"": { ""type"": ""string"" },
+        ""NomineeRelation"": { ""type"": ""string"" },
+        ""PANNo"": { ""type"": ""string"" },
+        ""AadhaarNo"": { ""type"": ""string"" },
+        ""EkycNo"": { ""type"": ""string"" },
+        ""PosPolicyNo"": { ""type"": ""string"" },
+        ""Ref_No_Unique_KYC"": { ""type"": ""string"" }
+      },
+      ""additionalProperties"": false
+    },
+    ""POSAGENT"": {
+      ""type"": ""object"",
+      ""properties"": {
+        ""Name"": { ""type"": ""string"" },
+        ""PAN"": { ""type"": ""string"" },
+        ""Aadhar"": { ""type"": ""string"" },
+        ""Email"": { ""type"": ""string"" },
+        ""MobileNo"": { ""type"": ""string"" },
+        ""Location"": { ""type"": ""string"" },
+        ""Information1"": { ""type"": ""string"" },
+        ""Information2"": { ""type"": ""string"" }
+      },
+      ""additionalProperties"": false
+    },
+    ""PreviousInsuranceDetailsList"": {
+      ""type"": ""array"",
+      ""items"": {
+        ""type"": ""object"",
+        ""required"": [
+          ""PrevInsuranceCompanyBranchId"",
+          ""PrevInsuranceCompanyId"",
+          ""PrePolicyNo"",
+          ""PrePolicyStartDate"",
+          ""PrePolicyEndDate"",
+          ""NoOfClaims"",
+          ""NCB""
+        ],
+        ""properties"": {
+          ""PrevInsuranceCompanyBranchId"": { ""type"": ""string"" },
+          ""PrevInsuranceCompanyId"": { ""type"": ""string"" },
+          ""PrePolicyNo"": { ""type"": ""string"" },
+          ""PrePolicyStartDate"": { ""type"": ""string"", ""format"": ""date-time"" },
+          ""PrePolicyEndDate"": { ""type"": ""string"", ""format"": ""date-time"" },
+          ""NoOfClaims"": { ""type"": ""integer"" },
+          ""NCB"": { ""type"": ""string"" },
+          ""IsNilDeporNilDepPlusOpted"": { ""type"": ""string"" },
+          ""PrevInvoiceProtectOpted"": { ""type"": ""string"" },
+          ""IsEngineProtectOpted"": { ""type"": ""string"" },
+          ""IsConsumablesProtectOpted"": { ""type"": ""string"" },
+          ""PrevInsHasLockAndKey"": { ""type"": ""string"" }
+        },
+        ""additionalProperties"": false
+      }
+    },
+    ""DiscountDetailsList"": {
+      ""type"": ""array"",
+      ""items"": {
+        ""type"": ""object"",
+        ""required"": [""CoverageId"", ""DiscountType"", ""DiscountPercent""],
+        ""properties"": {
+          ""CoverageId"": { ""type"": ""string"" },
+          ""DiscountType"": { ""type"": ""string"" },
+          ""DiscountPercent"": { ""type"": ""string"" }
+        },
+        ""additionalProperties"": false
+      }
+    }
+  },
+  ""additionalProperties"": false
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
