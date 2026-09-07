@@ -4239,6 +4239,106 @@ LGI-SCH-bab4275f-be23-4daf-90f6-f988010c7db9,LGI_QUICK_QUOTATION,683ce302-7eae-4
     }
   }
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+66a7b4bb-1a2e-4f4e-bda7-621c9825ea2a,RS_GENERATE_KYC_TOKEN_,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
+  ""type"": ""object"",
+  ""properties"": {
+    ""appId"": {
+      ""type"": ""string""
+    },
+    ""appKey"": {
+      ""type"": ""string""
+    }
+  }
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+820a4da9-f94b-4590-b194-acd08f364940,RS_SEARCH_DOWNLOAD_KYC_DETAILS,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
+  ""type"": ""object"",
+  ""properties"": {
+    ""token"": {
+      ""type"": ""string""
+    },
+    ""policyNo"": {
+      ""type"": ""string""
+    },
+    ""quoteNo"": {
+      ""type"": ""string""
+    },
+    ""inwardNo"": {
+      ""type"": ""string""
+    },
+    ""appName"": {
+      ""type"": ""string""
+    },
+    ""proposalNo"": {
+      ""type"": ""string""
+    },
+    ""product"": {
+      ""type"": ""string""
+    },
+    ""Lob"": {
+      ""type"": ""string""
+    },
+    ""customerName"": {
+      ""type"": ""string""
+    },
+    ""mobileNo"": {
+      ""type"": ""string""
+    },
+    ""emailId"": {
+      ""type"": ""string""
+    },
+    ""address1"": {
+      ""type"": ""string""
+    },
+    ""address2"": {
+      ""type"": ""string""
+    },
+    ""address3"": {
+      ""type"": ""string""
+    },
+    ""address4"": {
+      ""type"": ""string""
+    },
+    ""State"": {
+      ""type"": ""string""
+    },
+    ""City"": {
+      ""type"": ""string""
+    },
+    ""pinCode"": {
+      ""type"": ""string""
+    },
+    ""panNumber"": {
+      ""type"": ""string""
+    },
+    ""aadharNumber"": {},
+    ""dob_doi"": {
+      ""type"": ""string""
+    },
+    ""eiaNumber"": {
+      ""type"": ""string""
+    },
+    ""customerType"": {
+      ""type"": ""string""
+    },
+    ""gender"": {
+      ""type"": ""string""
+    },
+    ""drivingLincense"": {
+      ""type"": ""string""
+    },
+    ""passportNumber"": {},
+    ""voterId"": {},
+    ""userName"": {
+      ""type"": ""string""
+    },
+    ""uniqueId"": {
+      ""type"": ""string""
+    },
+    ""returnURL"": {
+      ""type"": ""string""
+    }
+  }
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
 RS-SCH-7d18-42a0-b63e-42d62b583b2f,RS_UPDATE_VEHICLE,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
   ""$schema"": ""https://json-schema.org/draft/2020-12/schema"",
   ""title"": ""Vehicle Insurance Request"",
@@ -5511,53 +5611,4 @@ RS-SCH-7d18-42a0-b63e-42d62b583b2f,RS_UPDATE_VEHICLE,683ce302-7eae-404c-ae21-210
         ""modelName"": {
           ""type"": ""string"",
           ""description"": ""A Model Name of vehicle"",
-          ""examples"": [
-            ""Alto 800 LXI Anniversary Edition - 5 Seater""
-          ]
-        },
-        ""modified_idv_2year_value"": {
-          ""type"": ""string"",
-          ""description"": ""2year Modified IDV Value"",
-          ""examples"": [
-            ""500000""
-          ]
-        },
-        ""modified_idv_3year_value"": {
-          ""type"": ""string"",
-          ""description"": ""3year Modified IDV Value"",
-          ""examples"": [
-            ""500000""
-          ]
-        },
-        ""modified_idv_value"": {
-          ""type"": ""string"",
-          ""description"": ""Modified IDV Value"",
-          ""examples"": [
-            ""500000""
-          ]
-        },
-        ""modify_your_idv"": {
-          ""type"": ""string"",
-          ""description"": ""Possible values are -30%, -25%, -20%, -15%, -10%, -5%, 5%, 10%, 15%, 20%, 25%, 30%"",
-          ""examples"": [
-            ""30""
-          ]
-        }
-      },
-      ""required"": [
-        ""engineCapacityAmount"",
-        ""engineNumber"",
-        ""engineprotector"",
-        ""evProtection"",
-        ""evProtectionPlan1"",
-        ""evProtectionPlan2"",
-        ""fibreglass"",
-        ""financierName"",
-        ""fuelType"",
-        ""fullInvoicePrice"",
-        ""fullInvoicePriceInsuranceCost"",
-        ""fullInvoicePriceRegCharges"",
-        ""fullInvoicePric","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-,,,,,,,,,,,,,,,,,,
-,,,,,,,,,,,,,,,,,,
-"Roadtax""","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,,,,
+     ","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,

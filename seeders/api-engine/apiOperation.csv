@@ -82,7 +82,17 @@ LGI-AOP-f8ae6b0d-14e3-46a3-8ab6-406c2b892679,LGI-AR-c2dc0214-af71-43c0-8e41-7aa4
   ""Content-Type"": ""application/json"",
   ""Ocp-Apim-Subscription-Key"": ""f0dd6796bbe54d59be7fb6fdd2eb1af0""
 }","""1.0""",TRUE,FALSE,system,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
-RS-AOP-d9df-47d3-8257-eb94b84b2871,f94cd392-37df-4c69-bce0-d04e85bb36c8,RS-AE-82d1-49bd-acc8-d0585b87b4aa,RS_Vehicle_Update,d283fa5d-2809-498a-8f13-d92085ff8288,,TRUE,,,RS-SCH-7d18-42a0-b63e-42d62b583b2f,,,"{
+c12f8005-2710-41df-b60e-0c10468b247d,f94cd392-37df-4c69-bce0-d04e85bb36c8,24834cf1-6f10-462a-af9b-c95fd1464770,RS_GENERATE_KYC_TOKEN_,8f33ba4f-3ea1-49d2-868e-0259668852d7,,FALSE,,,66a7b4bb-1a2e-4f4e-bda7-621c9825ea2a,,,"{
+  ""Accept"": ""application/json"",
+  ""Content-Type"": ""application/json"",
+  ""Ocp-Apim-Subscription-Key"": ""f0dd6796bbe54d59be7fb6fdd2eb1af0""
+}","""1.0""",TRUE,FALSE,system,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+3faef827-dcca-4fd9-a1ed-03cd4d75db49,f94cd392-37df-4c69-bce0-d04e85bb36c8,e66a3c1b-31fe-40ec-85fc-44b6dea8d2e0,RS_SEARCH_DOWNLOAD_KYC_DETAILS,2a51ba57-0a91-4b08-a4b1-6baeac70605f,,FALSE,,,820a4da9-f94b-4590-b194-acd08f364940,,,"{
+  ""Accept"": ""application/json"",
+  ""Content-Type"": ""application/json"",
+  ""Ocp-Apim-Subscription-Key"": ""f0dd6796bbe54d59be7fb6fdd2eb1af0""
+}","""1.0""",TRUE,FALSE,system,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+RS-AOP-d9df-47d3-8257-eb94b84b2871,f94cd392-37df-4c69-bce0-d04e85bb36c8,RS-AE-82d1-49bd-acc8-d0585b87b4aa,RS_VEHICLE_UPDATE,9ba281ae-45e5-48b4-b93f-dd981461cf7d,,FALSE,,,RS-SCH-7d18-42a0-b63e-42d62b583b2f,,,"{
   ""Accept"": ""application/json"",
   ""Content-Type"": ""application/json"",
   ""Ocp-Apim-Subscription-Key"": ""f0dd6796bbe54d59be7fb6fdd2eb1af0""
