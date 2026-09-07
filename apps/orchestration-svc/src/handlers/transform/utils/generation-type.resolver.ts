@@ -47,9 +47,18 @@ function resolvePath(obj: any, path: string): any {
   if (typeof obj !== "object") return undefined;
 
   let value = key !== "" ? obj[key] : undefined;
+  let value = key !== "" ? obj[key] : undefined;
   const indexMatch = rawKey.match(/\[(\d+)\]/);
   if (indexMatch) {
+  if (indexMatch) {
     const idx = parseInt(indexMatch[1], 10);
+    if (Array.isArray(value)) {
+      value = value[idx];
+    } else if (value === undefined && obj[idx] !== undefined) {
+      value = obj[idx];
+    } else if (value === undefined && obj[String(idx)] !== undefined) {
+      value = obj[String(idx)];
+    }
     if (Array.isArray(value)) {
       value = value[idx];
     } else if (value === undefined && obj[idx] !== undefined) {
@@ -1306,15 +1315,6 @@ export async function resolveBySourceType(
         resolvedValue = `${prefix}${ts}${random}`.slice(0, 25);
         break;
       }
-      if (formula === "generateRandomReference") {
-        resolvedValue = uuidv4();
-        break;
-      }
-      if (formula === "currentDate") {
-        const format = config.params?.format || "YYYY-MM-DD HH:mm:ss";
-        resolvedValue = moment().utcOffset(330).format(format); // IST timezone
-        break;
-      }
 
       if (
         formula === "calculateHeightCm" ||
@@ -2274,12 +2274,12 @@ export async function resolveBySourceType(
         break;
       }
 
-      if (formula === "resolvePolicyStartDate") {
-        const fmt = config.format ?? "DD/MM/YYYY";
-        console.log(contextData, "contexttt");
-        const businessKeyName =
-          resolvePath(contextData, "businessKeyName") ??
-          getNestedValue(contextData, "businessKeyName");
+      
+      if (formula === 'resolvePolicyStartDate') {
+        const fmt = config.format ?? 'DD/MM/YYYY';
+        console.log(contextData, "contexttt")
+        const businessKeyName = resolvePath(contextData, 'businessKeyName')
+          ?? getNestedValue(contextData, 'businessKeyName');
 
         if (businessKeyName === "New Business") {
           const reg =
@@ -2321,10 +2321,7 @@ export async function resolveBySourceType(
           break;
         }
 
-        const isPast = expiryMoment
-          .clone()
-          .startOf("day")
-          .isBefore(moment().startOf("day"));
+        const isPast = expiryMoment.clone().startOf('day').isBefore(moment().startOf('day'));
         resolvedValue = isPast
           ? moment().format(fmt)
           : expiryMoment.add(1, "days").format(fmt);
@@ -2390,29 +2387,317 @@ export async function resolveBySourceType(
           break;
         }
 
-        const isPast = expiryMoment
-          .clone()
-          .startOf("day")
-          .isBefore(moment().startOf("day"));
-        console.log({
-          expiryRaw,
-          isPast,
-          todayFormatted: moment().format(fmt),
-        });
-        if (isPast) {
+        const isPast = expiryMoment.clone().startOf('day').isBefore(moment().startOf('day'));
+   console.log({ expiryRaw, isPast, todayFormatted: moment().format(fmt) });
+       if (isPast) {
           // Expiry genuinely in the past: current date + 1 year - 1 day
-          resolvedValue = moment()
-            .add(1, "years")
-            .subtract(1, "days")
-            .format(fmt);
+          resolvedValue = moment().add(1, 'years').subtract(1, 'days').format(fmt);
         } else {
           // Expiry is today or in the future: expiry date + 1 year
-          resolvedValue = expiryMoment.add(1, "years").format(fmt);
+          resolvedValue = expiryMoment.add(1, 'years').format(fmt);
         }
         break;
       }
 
 
+      // if (formula === 'buildAddonsArray') {
+      //   // ── 1. Merge all fields (addon + coverage) ──
+      //   const toSafeArray = (val: any): any[] => (Array.isArray(val) ? val : []);
+
+      //   const fields = [
+      //     ...(config.addonFields ?? []),
+      //     ...(config.coverageFields ?? []),
+      //     ...(config.discountFields ?? []),
+      //   ];
+
+      //   const userSelectedIds = new Set(
+      //     [
+      //       ...toSafeArray(resolvePath(contextData, 'addons') ?? getNestedValue(contextData, 'addons')),
+      //       ...toSafeArray(resolvePath(contextData, 'coverages') ?? getNestedValue(contextData, 'coverages')),
+      //       ...toSafeArray(resolvePath(contextData, 'discounts') ?? getNestedValue(contextData, 'discounts')),
+      //     ].map((i: any) => i?.id)
+      //   );
+      //   // ── 3. Meta maps ──
+      //   const gInsurerId =
+      //     resolvePath(contextData, 'gInsurerId') ??
+      //     getNestedValue(contextData, 'gInsurerId');
+
+      //   const getMetaMap = (byInsurerKey: string, fallbackKey: string) => {
+      //     const byInsurer =
+      //       resolvePath(contextData, byInsurerKey) ??
+      //       getNestedValue(contextData, byInsurerKey) ??
+      //       {};
+      //     const list =
+      //       (gInsurerId && byInsurer[gInsurerId]) ||
+      //       resolvePath(contextData, fallbackKey) ||
+      //       getNestedValue(contextData, fallbackKey) ||
+      //       [];
+      //     return new Map(list.map((x: any) => [x.id, x.isAvailable]));
+      //   };
+
+      //   const coverageMetaMap = getMetaMap('coverageMetaByInsurer', 'resolvedCoverageMeta');
+      //   const addonMetaMap = getMetaMap('addonMetaByInsurer', 'resolvedAddonMeta');
+      //   const discountMetaMap = getMetaMap('discountMetaByInsurer', 'resolvedDiscountMeta');
+      //   const getAvailability = (id: string) => {
+      //     if (coverageMetaMap.has(id)) return coverageMetaMap.get(id)!;
+      //     if (addonMetaMap.has(id)) return addonMetaMap.get(id)!;
+      //     if (discountMetaMap.has(id)) return discountMetaMap.get(id)!;
+      //     return true;
+      //   };
+
+      //   // ── 4. Premium extractor ──
+      //   const getPremium = async (entry: any) => {
+      //     try {
+      //       let raw: any = null;
+      //       if (entry.resolver) {
+      //         raw = await resolveBySourceType(
+      //           null,
+      //           entry.resolver,
+      //           grpc,
+      //           validator,
+      //           `${fieldPath}.${entry.name}`,
+      //           contextData,
+      //           fileUploadService,
+      //         );
+      //       } else {
+      //         raw =
+      //           resolvePath(contextData, entry.premiumField || entry.sourcePath) ??
+      //           getNestedValue(contextData, entry.premiumField || entry.sourcePath);
+      //       }
+      //       if (!raw && raw !== 0) return null;
+      //       const num =
+      //         typeof raw === 'string'
+      //           ? Number(raw.replace(/[^0-9.-]+/g, ''))
+      //           : Number(raw);
+      //       return isNaN(num) ? null : num;
+      //     } catch {
+      //       return null;
+      //     }
+      //   };
+
+      //   // ── 5. Map fields and resolve ──
+      //   const results = await Promise.all(
+      //     fields.map(async (entry: any) => {
+      //       // If no id, always include (don't gate on userSelectedIds)
+      //       const hasId = entry.id !== undefined && entry.id !== null;
+
+      //       if (hasId && !userSelectedIds.has(entry.id)) return null;
+
+      //       let isAvailable = hasId ? getAvailability(entry.id) : true;
+
+      //       const premium = isAvailable ? await getPremium(entry) : null;
+
+      //       if (!premium || premium === 0) {
+      //         isAvailable = false;
+      //       }
+
+      //       if (!hasId && isAvailable === false) {
+      //         return null;
+      //       } else {
+      //         return {
+      //           ...(hasId && { id: entry.id }),
+      //           name: entry.name,
+      //           premium,
+      //           isAvailable,
+      //           ...(entry.status !== undefined && { status: entry.status }),
+      //         };
+      //       }
+      //     })
+      //   );
+
+      //   resolvedValue = results.filter(Boolean);
+      //   break;
+      // }
+      //       if (formula === 'buildAddonsArray') {
+      //   // ── 1. Merge all fields (addon + coverage) ──
+      //   const toSafeArray = (val: any): any[] => (Array.isArray(val) ? val : []);
+
+      //   const fields = [
+      //     ...(config.addonFields ?? []),
+      //     ...(config.coverageFields ?? []),
+      //     ...(config.discountFields ?? []),
+      //   ];
+
+      //   const userSelectedIds = new Set(
+      //     [
+      //       ...toSafeArray(resolvePath(contextData, 'addons') ?? getNestedValue(contextData, 'addons')),
+      //       ...toSafeArray(resolvePath(contextData, 'coverages') ?? getNestedValue(contextData, 'coverages')),
+      //       ...toSafeArray(resolvePath(contextData, 'discounts') ?? getNestedValue(contextData, 'discounts')),
+      //     ].map((i: any) => i?.id).filter(Boolean)
+      //   );
+
+      //   // ── 3. Meta maps ──
+      //   const gInsurerId =
+      //     resolvePath(contextData, 'gInsurerId') ??
+      //     getNestedValue(contextData, 'gInsurerId');
+
+      //   const getMetaMap = (byInsurerKey: string, fallbackKey: string) => {
+      //     const byInsurer =
+      //       resolvePath(contextData, byInsurerKey) ??
+      //       getNestedValue(contextData, byInsurerKey) ??
+      //       {};
+      //     const list =
+      //       (gInsurerId && byInsurer[gInsurerId]) ||
+      //       resolvePath(contextData, fallbackKey) ||
+      //       getNestedValue(contextData, fallbackKey) ||
+      //       [];
+      //     return new Map(list.map((x: any) => [x.id, x.isAvailable]));
+      //   };
+
+      //   const coverageMetaMap = getMetaMap('coverageMetaByInsurer', 'resolvedCoverageMeta');
+      //   const addonMetaMap = getMetaMap('addonMetaByInsurer', 'resolvedAddonMeta');
+      //   const discountMetaMap = getMetaMap('discountMetaByInsurer', 'resolvedDiscountMeta');
+
+      //   const getAvailability = (id: string) => {
+      //     if (coverageMetaMap.has(id)) return coverageMetaMap.get(id)!;
+      //     if (addonMetaMap.has(id)) return addonMetaMap.get(id)!;
+      //     if (discountMetaMap.has(id)) return discountMetaMap.get(id)!;
+      //     return true;
+      //   };
+
+      //   // ── 4. Premium extractor ──
+      //   const getPremium = async (entry: any) => {
+      //     try {
+      //       let raw: any = null;
+      //       if (entry.resolver) {
+      //         raw = await resolveBySourceType(
+      //           null,
+      //           entry.resolver,
+      //           grpc,
+      //           validator,
+      //           `${fieldPath}.${entry.name}`,
+      //           contextData,
+      //           fileUploadService,
+      //         );
+      //       } else {
+      //         raw =
+      //           resolvePath(contextData, entry.premiumField || entry.sourcePath) ??
+      //           getNestedValue(contextData, entry.premiumField || entry.sourcePath);
+      //       }
+      //       if (!raw && raw !== 0) return null;
+      //       const num =
+      //         typeof raw === 'string'
+      //           ? Number(raw.replace(/[^0-9.-]+/g, ''))
+      //           : Number(raw);
+      //       return isNaN(num) ? null : num;
+      //     } catch {
+      //       return null;
+      //     }
+      //   };
+
+      //   // ── 5. Map fields and resolve ──
+      //   const results = await Promise.all(
+      //     fields.map(async (entry: any) => {
+      //       // ── HANDLE CONDITIONAL_LOGIC ──
+      //       if (entry.sourceType === 'CONDITIONAL_LOGIC' && entry.conditions) {
+      //         let result: any = null;
+
+      //         for (const condition of entry.conditions) {
+      //           let conditionMet = false;
+
+      //           if (condition.when === 'EQUALS') {
+      //             // Try multiple ways to resolve the field value
+      //             let fieldValue = resolvePath(contextData, condition.field);
+      //             if (fieldValue === undefined) {
+      //               fieldValue = getNestedValue(contextData, condition.field);
+      //             }
+      //             // Try without "contract." prefix
+      //             if (fieldValue === undefined) {
+      //               const altPath = condition.field.replace(/^contract\./, '');
+      //               fieldValue = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
+      //             }
+      //             // Try with "insurerResponse." prefix
+      //             if (fieldValue === undefined) {
+      //               const altPath = `insurerResponse.${condition.field}`;
+      //               fieldValue = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
+      //             }
+
+      //             // Compare values
+      //             if (typeof fieldValue === 'boolean' && typeof condition.equals === 'boolean') {
+      //               conditionMet = fieldValue === condition.equals;
+      //             } else if (typeof fieldValue === 'string' && typeof condition.equals === 'string') {
+      //               conditionMet = fieldValue.trim() === condition.equals.trim();
+      //             } else {
+      //               conditionMet = fieldValue === condition.equals;
+      //             }
+      //           } else if (condition.when === 'DEFAULT') {
+      //             conditionMet = true;
+      //           }
+
+      //           if (conditionMet && condition.then) {
+      //             const thenConfig = condition.then;
+
+      //             if (thenConfig.sourcePath) {
+      //               // Get premium from sourcePath
+      //               const premium = await getPremium({ sourcePath: thenConfig.sourcePath });
+      //               const isAvailable = thenConfig.isAvailable !== undefined ? thenConfig.isAvailable : true;
+
+      //               if (premium !== null && premium > 0 && isAvailable) {
+      //                 result = {
+      //                   name: entry.name,
+      //                   premium: premium,
+      //                   isAvailable: true,
+      //                 };
+      //               } else {
+      //                 result = null;
+      //               }
+      //             } else if (thenConfig.value !== undefined) {
+      //               // Direct value provided
+      //               result = {
+      //                 name: entry.name,
+      //                 premium: thenConfig.value,
+      //                 isAvailable: thenConfig.isAvailable !== undefined ? thenConfig.isAvailable : false,
+      //               };
+      //             }
+      //             break;
+      //           }
+      //         }
+
+      //         // Return the result if it has a premium > 0 and is available
+      //         if (result && result.isAvailable && result.premium !== null && result.premium !== undefined && result.premium > 0) {
+      //           return result;
+      //         }
+      //         return null;
+      //       }
+
+      //       // ── HANDLE REGULAR ENTRIES ──
+      //       const hasId = entry.id !== undefined && entry.id !== null;
+
+      //       // Skip if has ID and not selected by user
+      //       if (hasId && !userSelectedIds.has(entry.id)) return null;
+
+      //       let isAvailable = hasId ? getAvailability(entry.id) : true;
+
+      //       const premium = isAvailable ? await getPremium(entry) : null;
+
+      //       if (!premium || premium === 0) {
+      //         isAvailable = false;
+      //       }
+
+      //       if (!hasId && isAvailable === false) {
+      //         return null;
+      //       } else {
+      //         return {
+      //           ...(hasId && { id: entry.id }),
+      //           name: entry.name,
+      //           premium,
+      //           isAvailable,
+      //           ...(entry.status !== undefined && { status: entry.status }),
+      //         };
+      //       }
+      //     })
+      //   );
+
+      //   // Filter out null/undefined and entries with no valid premium
+      //   resolvedValue = results.filter((item): item is any =>
+      //     item !== null &&
+      //     item !== undefined &&
+      //     item.premium !== null &&
+      //     item.premium !== undefined &&
+      //     item.premium > 0
+      //   );
+      //   break;
+      // }
       if (formula === "buildAddonsArray") {
         // ── 1. Merge all fields (addon + coverage) ──
         const toSafeArray = (val: any): any[] =>
@@ -4109,10 +4394,7 @@ function applyTransformFn(
     }
     case "regex_replace": {
       if (typeof value !== "string") return value;
-      const pattern = new RegExp(
-        transformFn.pattern ?? "",
-        transformFn.flags ?? "g",
-      );
+      const pattern = new RegExp(transformFn.pattern ?? "", transformFn.flags ?? "g");
       return value.replace(pattern, transformFn.replacement ?? "");
     }
     case "date_format":
