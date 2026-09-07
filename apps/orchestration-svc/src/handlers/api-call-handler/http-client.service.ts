@@ -1180,6 +1180,7 @@ export class HttpClientService {
             `[REQUEST HEADERS]:`,
             JSON.stringify(config.headers, null, 2),
           );
+          debugger;
           console.log(
             `[REQUEST BODY]:`,
             typeof config.data === "object"
@@ -1229,7 +1230,6 @@ export class HttpClientService {
               : config.data,
           );
 
-          // Generate and log curl command
           const curlHeaders = config.headers || {};
           const curlParts = [
             "curl",
@@ -1269,7 +1269,53 @@ export class HttpClientService {
         try {
           response = await axios(config);
         } catch (axiosErr: any) {
+          if (
+            isGalaxyApi ||
+            url.includes("galaxy") ||
+            url.includes("quickQuote")
+          ) {
+            console.error(
+              "\n=======================================================",
+            );
+            console.error(`🚨 [GALAXY API AXIOS ERROR]: ${axiosErr.message}`);
+            console.error(`Status:`, axiosErr.response?.status);
+            console.error(
+              `Response Headers:`,
+              JSON.stringify(axiosErr.response?.headers, null, 2),
+            );
+            console.error(
+              `Response Data:`,
+              JSON.stringify(axiosErr.response?.data, null, 2),
+            );
+            console.error(
+              "=======================================================\n",
+            );
+            debugger;
+          }
           throw axiosErr;
+        }
+
+        if (isGalaxyApi) {
+          console.log(
+            "\n=======================================================",
+          );
+          console.log(
+            `🌌 [GALAXY API RAW RESPONSE] Status: ${response.status}`,
+          );
+          console.log(
+            `[RESPONSE HEADERS]:`,
+            JSON.stringify(response.headers, null, 2),
+          );
+          console.log(
+            `[RESPONSE BODY]:`,
+            typeof response.data === "object"
+              ? JSON.stringify(response.data, null, 2)
+              : response.data,
+          );
+          console.log(
+            "=======================================================\n",
+          );
+          debugger;
         }
 
         const encryptedPayload =
@@ -1335,7 +1381,6 @@ export class HttpClientService {
             });
           }
         }
-
         const encryptedApiKey =
           response.headers?.["apikey"] ?? response.headers?.["apiKey"];
         const checkSum =
@@ -1353,17 +1398,17 @@ export class HttpClientService {
             checkSum,
           );
 
-          console.log(
-            "\n=======================================================",
-          );
-          console.log(
-            `🔓 [DECRYPTED RESPONSE BODY RECEIVED] (Status: ${response.status}):`,
-          );
-          console.log(JSON.stringify(decryptedBody, null, 2));
-          console.dir(decryptedBody, { depth: null, colors: true });
-          console.log(
-            "=======================================================\n",
-          );
+          if (isGalaxyApi) {
+            console.log(
+              "\n=======================================================",
+            );
+            console.log(`🔓 [GALAXY API DECRYPTED BODY]:`);
+            console.dir(decryptedBody, { depth: null, colors: true });
+            console.log(
+              "=======================================================\n",
+            );
+            debugger;
+          }
 
           return {
             statusCode: response.status,
