@@ -1,8 +1,8 @@
-QuickQuoteNumber,"{""sourceType"":""INTERNAL_GENERATION"",""generationType"":""UUID_V4""}"
-IsFullQuote,"{""sourceType"":""STATIC_VALUE"",""value"":false}"
-TPSourceName,"{""sourceType"":""STATIC_VALUE"",""value"":""TPservice""}"
-IMDNumber,"{""sourceType"":""STATIC_VALUE"",""value"":""TPservice""}"
-AgentCode,"{""sourceType"":""STATIC_VALUE"",""value"":""TPservice""}"
+QuickQuoteNumber,"{""sourceType"":""INTERNAL_GENERATION"",""generationType"":""UUID_V4""}",,,
+IsFullQuote,"{""sourceType"":""STATIC_VALUE"",""value"":false}",,,
+TPSourceName,"{""sourceType"":""STATIC_VALUE"",""value"":""TPservice""}",,,
+IMDNumber,"{""sourceType"":""STATIC_VALUE"",""value"":""TPservice""}",,,
+AgentCode,"{""sourceType"":""STATIC_VALUE"",""value"":""TPservice""}",,,
 ProductCode,"{
   ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
