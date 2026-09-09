@@ -159,4 +159,133 @@ export class ProposalService {
       throw error;
     }
   }
+
+  async getJourneyDomainDetails(entityIds: string[], meta?: any) {
+    if (!entityIds || !entityIds.length) {
+      return { items: [], success: true, message: 'No entityIds provided' };
+    }
+
+    try {
+      const [leads, proposals, payments, leadContacts, statuses] = await Promise.all([
+        this.repo.findAll<any>('lead', {
+          where: { id: { in: entityIds }, isDeleted: false },
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            statusId: true,
+            gProductId: true,
+            gSubProductId: true,
+            premiumAmount: true,
+            createdBy: true,
+          },
+        }),
+        this.repo.findAll<any>('proposalTransaction', {
+          where: {
+            OR: [
+              { entityId: { in: entityIds } },
+              { instanceKey: { in: entityIds } },
+              { transactionId: { in: entityIds } },
+              { orderId: { in: entityIds } },
+            ],
+            isDeleted: false,
+          },
+          orderBy: { createdAt: 'desc' },
+        }),
+        this.repo.findAll<any>('paymentTransaction', {
+          where: {
+            OR: [
+              { entityId: { in: entityIds } },
+              { instanceKey: { in: entityIds } },
+              { transactionId: { in: entityIds } },
+              { orderId: { in: entityIds } },
+            ],
+            isDeleted: false,
+          },
+          orderBy: { createdAt: 'desc' },
+        }),
+        this.repo.findAll<any>('contact', {
+          where: { entityId: { in: entityIds }, isDeleted: false },
+        }),
+        this.repo.findAll<any>('keyValueStore', {
+          where: { isDeleted: false },
+          select: { id: true, keyName: true },
+        }),
+      ]);
+
+      const statusMap = new Map((statuses || []).map((s: any) => [s.id, s.keyName]));
+
+      const items = entityIds.map((entityId) => {
+        const lead = (leads || []).find((l: any) => l.id === entityId);
+        const entityContacts = (leadContacts || []).filter((c: any) => c.entityId === entityId);
+        const mobileContact = entityContacts.find(
+          (c: any) => c.contactType === 'mobile' || c.contactType === 'phone',
+        );
+        const emailContact = entityContacts.find((c: any) => c.contactType === 'email');
+
+        const entityProposals = (proposals || [])
+          .filter(
+            (p: any) =>
+              p.entityId === entityId ||
+              p.instanceKey === entityId ||
+              p.transactionId === entityId ||
+              p.orderId === entityId,
+          )
+          .map((p: any) => this.mapToResponse(p));
+
+        const entityPayments = (payments || [])
+          .filter(
+            (pm: any) =>
+              pm.entityId === entityId ||
+              pm.instanceKey === entityId ||
+              pm.transactionId === entityId ||
+              pm.orderId === entityId,
+          )
+          .map((pm: any) => ({
+            id: pm.id,
+            orderId: pm.orderId || '',
+            transactionId: pm.transactionId || undefined,
+            amount: pm.amount ? Number(pm.amount) : 0,
+            paymentStatus: pm.paymentStatus || 'INITIATED',
+            gateway: pm.paymentGateway || undefined,
+            metadata: pm.metadata ? JSON.stringify(pm.metadata) : undefined,
+            createdAt: pm.createdAt ? pm.createdAt.toISOString() : '',
+            updatedAt: pm.updatedAt ? pm.updatedAt.toISOString() : '',
+            success: true,
+            message: 'Success',
+          }));
+
+        return {
+          entityId,
+          lead: lead
+            ? {
+                id: lead.id,
+                firstName: lead.firstName,
+                lastName: lead.lastName,
+                mobile: mobileContact?.value || undefined,
+                email: emailContact?.value || undefined,
+                statusName: lead.statusId ? statusMap.get(lead.statusId) : undefined,
+                gProductId: lead.gProductId || undefined,
+                gSubProductId: lead.gSubProductId || undefined,
+                gSubProductName: lead.gSubProductId ? statusMap.get(lead.gSubProductId) : undefined,
+                premiumAmount: lead.premiumAmount ? Number(lead.premiumAmount) : undefined,
+                createdBy: lead.createdBy || undefined,
+                agentName: lead.createdBy || undefined,
+                user_name: lead.createdBy || undefined,
+              }
+            : undefined,
+          proposals: entityProposals,
+          payments: entityPayments,
+        };
+      });
+
+      return { items, success: true, message: 'Journey domain details fetched successfully' };
+    } catch (error) {
+      this.logger.error(
+        { action: 'GET_JOURNEY_DOMAIN_DETAILS_ERROR', error: error.message },
+        'Failed to fetch journey domain details',
+      );
+      return { items: [], success: false, message: error.message };
+    }
+  }
 }

@@ -44,6 +44,7 @@ service InsurelogistService  {
   rpc CreateProposalTransaction(ProposalTransactionRequest) returns (ProposalTransactionResponse);
   rpc GetProposalTransaction(GetProposalTransactionRequest) returns (ProposalTransactionResponse);
   rpc UpdateProposalTransactionStatus(UpdateProposalTransactionStatusRequest) returns (ProposalTransactionResponse);
+  rpc GetJourneyDomainDetails(GetJourneyDomainDetailsRequest) returns (GetJourneyDomainDetailsResponse);
 }
 
 
@@ -803,3 +804,43 @@ message UpdateProposalTransactionStatusRequest {
   optional string metadata = 11;
   RequestMetadata meta = 12;
 }
+
+// ============================================================================
+// GetJourneyDomainDetails Messages
+// ============================================================================
+
+message GetJourneyDomainDetailsRequest {
+  repeated string entityIds = 1;
+  RequestMetadata meta = 2;
+}
+
+message GetJourneyDomainDetailsResponse {
+  repeated JourneyDomainDetail items = 1;
+  bool success = 2;
+  string message = 3;
+}
+
+message JourneyDomainDetail {
+  string entityId = 1;
+  optional JourneyLeadSummary lead = 2;
+  repeated ProposalTransactionResponse proposals = 3;
+  repeated PaymentTransactionResponse payments = 4;
+}
+
+message JourneyLeadSummary {
+  string id = 1;
+  string firstName = 2;
+  string lastName = 3;
+  optional string mobile = 4;
+  optional string email = 5;
+  optional string statusName = 6;
+  optional string gProductId = 7;
+  optional string gSubProductId = 8;
+  optional double premiumAmount = 9;
+  optional string createdBy = 10;
+  optional string agentName = 11;
+  optional string user_name = 12;
+  optional string gSubProductName = 13;
+}
+
+

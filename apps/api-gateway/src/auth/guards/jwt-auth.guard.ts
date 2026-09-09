@@ -1,12 +1,8 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  Injectable,
-} from '@nestjs/common';
-import { HttpService } from '@nestjs/axios';
-import { lastValueFrom } from 'rxjs';
-import { ConfigService } from '@nestjs/config';
-import { ResponseFactory } from '@app/shared';
+import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
+import { HttpService } from "@nestjs/axios";
+import { lastValueFrom } from "rxjs";
+import { ConfigService } from "@nestjs/config";
+import { ResponseFactory } from "@app/shared";
 
 @Injectable()
 export class JwtTokenGuard implements CanActivate {
@@ -17,19 +13,19 @@ export class JwtTokenGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
-    const authHeader = request.headers['authorization'];
+    const authHeader = request.headers["authorization"];
 
-    if (!authHeader?.startsWith('Bearer ')) {
-      return ResponseFactory.forbidden('Authorization token missing');
+    if (!authHeader?.startsWith("Bearer ")) {
+      return ResponseFactory.forbidden("Authorization token missing");
     }
 
-    const token = authHeader.split(' ')[1];
+    const token = authHeader.split(" ")[1];
 
     const validateTokenUrl =
-      this.configService.get<string>('VALIDATE_TOKEN_API');
+      this.configService.get<string>("VALIDATE_TOKEN_API");
 
     if (!validateTokenUrl) {
-      return ResponseFactory.notFound('VALIDATE_TOKEN_API not configured');
+      return ResponseFactory.notFound("VALIDATE_TOKEN_API not configured");
     }
 
     try {
@@ -39,14 +35,13 @@ export class JwtTokenGuard implements CanActivate {
             Authorization: `Bearer ${token}`,
           },
         }),
-      );
-
+      );      
       request.user = response.data;
       request.token = token;
 
       return true;
     } catch {
-      return ResponseFactory.unauthorized('Invalid or expired token');
+      return ResponseFactory.unauthorized("Invalid or expired token");
     }
   }
 }

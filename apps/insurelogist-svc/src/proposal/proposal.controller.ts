@@ -41,4 +41,10 @@ export class ProposalController {
     };
     return this.proposalService.updateStatus(data.id, updateDto, meta);
   }
+
+  @GrpcMethod('InsurelogistService', 'GetJourneyDomainDetails')
+  async getJourneyDomainDetails(data: any) {
+    const entityIds: string[] = Array.isArray(data.entityIds) ? data.entityIds : [];
+    return this.proposalService.getJourneyDomainDetails(entityIds, data.meta);
+  }
 }
