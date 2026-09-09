@@ -1520,3 +1520,5 @@ d31e3925-9c1f-4efa-9b48-1ac2c31b52a4,d926f065-f77d-4272-9b3a-072d16a9d475,NATION
   ],
   ""mandatory"": true
 }",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
+7a1b2c3d-4e5f-4a6b-8c7d-step00000001,7b1c3d4e-8f9a-4c2b-b1e3-5a7d9c1f2e34,GHI_SEARCH_DOCUMENT_API_CALL,GHI Search Document API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,FALSE,FALSE,"{""persistFields"":[""documentId"",""documentName"",""docId""]}",,TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",
+7a1b2c3d-4e5f-4a6b-8c7d-step00000002,7b1c3d4e-8f9a-4c2b-b1e3-5a7d9c1f2e34,GHI_DOWNLOAD_DOCUMENT_API_CALL,GHI Download Document API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,"{""persistFields"":[""base64Content"",""fileName"",""documentType""]}",,TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",

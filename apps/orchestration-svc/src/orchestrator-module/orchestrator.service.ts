@@ -204,7 +204,10 @@ export class WorkflowOrchestratorService {
       const workflowInstance = await this.createWorkflowInstance(
         workflowDefinition.id,
         request.insurerRegistryId,
-        request.workFlowInPut,
+        {
+          ...(request.insurerId ? { insurerId: request.insurerId } : {}),
+          ...request.workFlowInPut,
+        },
         request.metadata,
         request.entityTypeId,
         request.entityId,
@@ -825,15 +828,31 @@ export class WorkflowOrchestratorService {
       workFlowInPut?.proposalId ||
       undefined;
 
+    // Resolve user ID and user_name from metadata (or workFlowInPut.metadata)
+    const meta = metadata || workFlowInPut?.metadata;
+    const userId = String(meta?.createdBy || workFlowInPut?.userId || "system");
+    const userName = meta?.username || workFlowInPut?.user_name;
+
     return await this.prisma.workflowInstance.create({
       data: {
         workflowDictionaryId,
         iRegistryId: insurerRegistryId,
         workflowStatus: "running",
-        contextData: { ...workFlowInPut, metadata },
+        contextData: {
+          ...workFlowInPut,
+          metadata: {
+            ...meta,
+            createdBy: userId,
+            updatedBy: userId,
+            ...(userName ? { username: userName } : {}),
+          },
+          ...(userName ? { user_name: userName } : {}),
+        },
         entityTypeId: entityTypeIdId,
         entityId,
         instanceKey,
+        startedBy: userId,
+        createdBy: userId,
         startedAt: new Date(),
       },
     });
@@ -1094,5 +1113,306 @@ export class WorkflowOrchestratorService {
     }
 
     return null;
+  }
+
+  /**
+   * Helper to extract proposer name from workflow context
+   */
+  private extractProposerNameFromContext(ctx: any): string {
+    if (!ctx) return "";
+    const p = ctx.proposer || ctx.workFlowInPut?.proposer;
+    if (p) {
+      const first = (p.firstName || "").trim();
+      const last = (p.lastName || "").trim();
+      const name = `${first} ${last}`.trim();
+      if (name) return name;
+      if (p.fullName?.trim()) return p.fullName.trim();
+    }
+    const rootFirst = (ctx.firstName || ctx.workFlowInPut?.firstName || "").trim();
+    const rootLast = (ctx.lastName || ctx.workFlowInPut?.lastName || "").trim();
+    return `${rootFirst} ${rootLast}`.trim();
+  }
+
+  /**
+   * List journey workflows grouped by entityId and userId
+   */
+  async listJourneyWorkflows(query: {
+    entityId?: string;
+    userId?: string;
+    page?: number;
+    limit?: number;
+    status?: string;
+    gProductId?: string;
+  }): Promise<{
+    items: any[];
+    total: number;
+    page: number;
+    limit: number;
+    success: boolean;
+    message: string;
+  }> {
+    try {
+      const { entityId, userId, page = 1, limit = 10, status, gProductId } = query;
+
+      const where: any = {
+        isDeleted: false,
+        entityId: { not: null },
+      };
+
+      if (entityId) where.entityId = entityId;
+      if (userId) where.createdBy = userId;
+      if (status) where.workflowStatus = status;
+      if (gProductId) {
+        where.workflowDefinition = { gProductId };
+      }
+
+      const instances = await this.prisma.workflowInstance.findMany({
+        where,
+        include: {
+          workflowDefinition: {
+            select: {
+              code: true,
+              name: true,
+              gProductId: true,
+              gSubProductId: true,
+            },
+          },
+          stepInstances: {
+            select: {
+              id: true,
+              stepStatus: true,
+              errorMessage: true,
+              startedAt: true,
+              completedAt: true,
+              step: {
+                select: {
+                  stepCode: true,
+                  stepName: true,
+                },
+              },
+            },
+            orderBy: { startedAt: "asc" },
+          },
+        },
+        orderBy: { startedAt: "desc" },
+      });
+
+      const journeyMap = new Map<string, any>();
+
+      for (const wf of instances) {
+        const journeyKey = `${wf.entityId}:::${wf.createdBy || "system"}`;
+        const ctx = (wf.contextData as any) || {};
+        const meta = ctx.metadata || {};
+        const userName =
+          meta.username ||
+          meta.user?.username ||
+          ctx.user_name ||
+          (wf.createdBy && wf.createdBy !== "system" ? wf.createdBy : "") ||
+          "system";
+
+        // User requirement: lastStepStatus represents the latest workflow code executed for that entity
+        const lastWorkflowCode = wf.workflowDefinition?.code || "";
+
+        const inputData = ctx.workFlowInPut || {};
+        const extractedProposer = this.extractProposerNameFromContext(ctx);
+        const extractedVariant = ctx.variantName || inputData.variantName || ctx.planName || inputData.planName || "";
+        const extractedSubProduct =
+          ctx.gSubProductName ||
+          inputData.gSubProductName ||
+          ctx.subProductName ||
+          inputData.subProductName ||
+          ctx.planName ||
+          inputData.planName ||
+          ctx.productName ||
+          inputData.productName ||
+          "";
+        const extractedCompany = ctx.companyName || inputData.companyName || ctx.insurerName || inputData.insurerName || "";
+        const extractedProposalNo = ctx.proposalNumber || inputData.proposalNumber || "";
+        const extractedPolicyNo = ctx.policyNumber || inputData.policyNumber || "";
+        const extractedTransactionId = ctx.transactionId || inputData.transactionId || wf.instanceKey || "";
+        const extractedInsurerId = ctx.insurerId || inputData.insurerId || ctx.insurerCode || inputData.insurerCode || wf.iRegistryId || "";
+        const extractedPaymentAmount =
+          Number(
+            ctx.paymentAmount ??
+            inputData.paymentAmount ??
+            ctx.amount ??
+            inputData.amount ??
+            ctx.finalPremium ??
+            inputData.finalPremium ??
+            ctx.totalPremium ??
+            inputData.totalPremium ??
+            ctx.grossPremium ??
+            inputData.grossPremium ??
+            ctx.premiumAmount ??
+            inputData.premiumAmount ??
+            ctx.netPremium ??
+            inputData.netPremium ??
+            ctx.premium ??
+            inputData.premium ??
+            0,
+          ) || 0;
+
+        if (!journeyMap.has(journeyKey)) {
+          journeyMap.set(journeyKey, {
+            entityId: wf.entityId,
+            userId: wf.createdBy || "system",
+            user_name: userName,
+            userName,
+            agentName: userName,
+            startedAt: (wf.startedAt || wf.createdAt || new Date()).toISOString(),
+            updatedAt: (wf.completedAt || wf.updatedAt || new Date()).toISOString(),
+            latestStatus: wf.workflowStatus,
+            lastStepStatus: lastWorkflowCode,
+            gProductId: wf.workflowDefinition?.gProductId || undefined,
+            gSubProductId: wf.workflowDefinition?.gSubProductId || undefined,
+            gSubProductName: extractedSubProduct,
+            variantName: extractedVariant,
+            companyName: extractedCompany,
+            insurerId: extractedInsurerId,
+            proposalNumber: extractedProposalNo,
+            policyNumber: extractedPolicyNo,
+            transactionId: extractedTransactionId,
+            proposerName: extractedProposer,
+            iRegistryId: wf.iRegistryId || undefined,
+            paymentAmount: extractedPaymentAmount,
+            workflows: [],
+          });
+        }
+
+        const group = journeyMap.get(journeyKey);
+        if (group.user_name === "system" && userName !== "system") {
+          group.user_name = userName;
+          group.userName = userName;
+          group.agentName = userName;
+        }
+
+        if (!group.lastStepStatus && lastWorkflowCode) {
+          group.lastStepStatus = lastWorkflowCode;
+        }
+        if (!group.paymentAmount && extractedPaymentAmount) {
+          group.paymentAmount = extractedPaymentAmount;
+        }
+        if (!group.proposerName && extractedProposer) {
+          group.proposerName = extractedProposer;
+        }
+        if (!group.variantName && extractedVariant) {
+          group.variantName = extractedVariant;
+        }
+        if (!group.gSubProductName && extractedSubProduct) {
+          group.gSubProductName = extractedSubProduct;
+        }
+        if (!group.companyName && extractedCompany) {
+          group.companyName = extractedCompany;
+        }
+        if (!group.proposalNumber && extractedProposalNo) {
+          group.proposalNumber = extractedProposalNo;
+        }
+        if (!group.policyNumber && extractedPolicyNo) {
+          group.policyNumber = extractedPolicyNo;
+        }
+        if (!group.transactionId && extractedTransactionId) {
+          group.transactionId = extractedTransactionId;
+        }
+        if (!group.insurerId && extractedInsurerId) {
+          group.insurerId = extractedInsurerId;
+        }
+        if (!group.iRegistryId && wf.iRegistryId) {
+          group.iRegistryId = wf.iRegistryId;
+        }
+
+        const wfStartedAt = wf.startedAt || wf.createdAt;
+        const wfUpdatedAt = wf.completedAt || wf.updatedAt;
+
+        if (wfStartedAt && new Date(wfStartedAt) < new Date(group.startedAt)) {
+          group.startedAt = wfStartedAt.toISOString();
+        }
+        if (wfUpdatedAt && new Date(wfUpdatedAt) > new Date(group.updatedAt)) {
+          group.updatedAt = wfUpdatedAt.toISOString();
+        }
+
+        group.workflows.push({
+          workflowInstanceId: wf.id,
+          workflowCode: wf.workflowDefinition?.code || "",
+          workflowName: wf.workflowDefinition?.name || "",
+          status: wf.workflowStatus,
+          instanceKey: wf.instanceKey || undefined,
+          startedAt: (wfStartedAt || new Date()).toISOString(),
+          completedAt: wf.completedAt ? wf.completedAt.toISOString() : undefined,
+          errorMessage: wf.errorMessage || undefined,
+          steps: (wf.stepInstances || []).map((si: any) => ({
+            stepInstanceId: si.id,
+            stepCode: si.step?.stepCode || "",
+            stepName: si.step?.stepName || "",
+            status: si.stepStatus,
+            startedAt: si.startedAt ? si.startedAt.toISOString() : undefined,
+            completedAt: si.completedAt ? si.completedAt.toISOString() : undefined,
+            errorMessage: si.errorMessage || undefined,
+          })),
+        });
+      }
+
+      // Dedicated health proposer and fallback resolution for journey groups
+      for (const group of journeyMap.values()) {
+        if (!group.proposerName) {
+          try {
+            const latestHealthWf = await this.prisma.workflowInstance.findFirst({
+              where: {
+                entityId: group.entityId,
+                isDeleted: false,
+                OR: [
+                  { workflowDictionaryId: "d9b33167-8a66-469b-b7c3-c2cd769f2f36" },
+                  { workflowDefinition: { code: { startsWith: "HLTH_" } } },
+                ],
+              },
+              orderBy: { startedAt: "desc" },
+              select: { contextData: true },
+            });
+            if (latestHealthWf?.contextData) {
+              const pName = this.extractProposerNameFromContext(latestHealthWf.contextData);
+              if (pName) {
+                group.proposerName = pName;
+              }
+            }
+          } catch (lookupErr: any) {
+            this.logger.warn(`Failed to resolve health proposerName for entity ${group.entityId}: ${lookupErr?.message}`);
+          }
+        }
+        group.proposerName = group.proposerName || "";
+        group.lastStepStatus = group.lastStepStatus || group.latestStatus || "";
+        group.gSubProductName = group.gSubProductName || "";
+        group.variantName = group.variantName || "";
+        group.companyName = group.companyName || "";
+        group.proposalNumber = group.proposalNumber || "";
+        group.policyNumber = group.policyNumber || "";
+        group.transactionId = group.transactionId || "";
+        group.insurerId = group.insurerId || "";
+        group.paymentAmount = group.paymentAmount || 0;
+      }
+
+      const allGroups = Array.from(journeyMap.values());
+      const total = allGroups.length;
+      const pageNum = Number(page) || 1;
+      const limitNum = Number(limit) || 10;
+      const paginatedGroups = allGroups.slice((pageNum - 1) * limitNum, pageNum * limitNum);
+
+      return {
+        items: paginatedGroups,
+        total,
+        page: pageNum,
+        limit: limitNum,
+        success: true,
+        message: "Journey workflows fetched successfully",
+      };
+    } catch (error) {
+      this.logger.error("Failed to list journey workflows", { error: error.message });
+      return {
+        items: [],
+        total: 0,
+        page: Number(query.page) || 1,
+        limit: Number(query.limit) || 10,
+        success: false,
+        message: error.message,
+      };
+    }
   }
 }

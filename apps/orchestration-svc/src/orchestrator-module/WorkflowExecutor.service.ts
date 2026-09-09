@@ -158,6 +158,7 @@ export class WorkflowExecutorService {
                 workflowStepId: step.id,
                 stepStatus: "pending",
                 retryCount: 0,
+                createdBy: workflowInstance.createdBy || "system",
               },
             });
           }
@@ -769,6 +770,11 @@ export class WorkflowExecutorService {
         });
       }
 
+      const wf = await this.prisma.workflowInstance.findUnique({
+        where: { id: workflowInstanceId },
+        select: { createdBy: true },
+      });
+
       return await this.prisma.workflowStepInstance.create({
         data: {
           workflowInstanceId,
@@ -776,6 +782,7 @@ export class WorkflowExecutorService {
           stepStatus: "pending",
           retryCount: 0,
           startedAt: new Date(),
+          createdBy: wf?.createdBy || "system",
         },
       });
     } catch (error) {
@@ -860,8 +867,18 @@ export class WorkflowExecutorService {
   private async cascadeFailureToDependentSteps(
     workflowInstanceId: string,
     failedStepId: string,
+    createdBy?: string,
   ): Promise<void> {
     try {
+      let userId = createdBy;
+      if (!userId) {
+        const wf = await this.prisma.workflowInstance.findUnique({
+          where: { id: workflowInstanceId },
+          select: { createdBy: true },
+        });
+        userId = wf?.createdBy || "system";
+      }
+
       // Find all step definitions that depend on the failed step
       const dependentStepDefs =
         await this.prisma.workflowStepDependency.findMany({
@@ -936,6 +953,7 @@ export class WorkflowExecutorService {
               errorMessage: `Skipped - dependency step failed`,
               startedAt: new Date(),
               completedAt: new Date(),
+              createdBy: userId,
             },
             select: {
               id: true,
@@ -949,6 +967,7 @@ export class WorkflowExecutorService {
         await this.cascadeFailureToDependentSteps(
           workflowInstanceId,
           dependentInstance.workflowStepId,
+          userId,
         );
       }
     } catch (error) {

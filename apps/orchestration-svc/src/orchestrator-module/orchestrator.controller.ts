@@ -411,4 +411,41 @@ export class WorkflowOrchestratorGrpcController {
       };
     }
   }
+
+  @GrpcMethod("OrchestrationService", "ListJourneyWorkflows")
+  async listJourneyWorkflows(data: any) {
+    try {
+      this.logger.log("gRPC: Received ListJourneyWorkflows request", {
+        entityId: data.entityId,
+        userId: data.userId,
+        page: data.page,
+        limit: data.limit,
+      });
+
+      const result = await this.workflowOrchestratorService.listJourneyWorkflows({
+        entityId: data.entityId,
+        userId: data.userId,
+        page: data.page,
+        limit: data.limit,
+        status: data.status,
+        gProductId: data.gProductId,
+      });
+
+      return result;
+    } catch (error) {
+      this.logger.error("gRPC: ListJourneyWorkflows failed", { error: error.message });
+      return {
+        items: [],
+        total: 0,
+        page: Number(data.page) || 1,
+        limit: Number(data.limit) || 10,
+        success: false,
+        message: error.message,
+        error: {
+          code: "LIST_JOURNEY_WORKFLOWS_ERROR",
+          message: error.message,
+        },
+      };
+    }
+  }
 }

@@ -6,19 +6,17 @@ import { ResponseMessages } from "@app/shared/utils/response-messages";
 import { buildQueryOptions } from "@app/shared/utils/query-utils";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { safe } from "@app/shared/utils/safe-execute";
-import type { Logger } from 'pino';
+import type { Logger } from "pino";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 
 @Injectable()
 export class SchemaService {
-
   constructor(
     private readonly repo: RepositoryService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
-    @Inject('LOGGER') private readonly logger: Logger,
-
-  ) { }
+    @Inject("LOGGER") private readonly logger: Logger,
+  ) {}
 
   private schemaResponse(item) {
     return {
@@ -36,28 +34,38 @@ export class SchemaService {
       isActive: item?.isActive,
       createdAt: item?.createdAt,
       updatedAt: item?.updatedAt,
-      apiCategory: item?.apiCategory ? {
-        id: item?.apiCategory?.id,
-        keyName: item?.apiCategory?.keyName
-      } : null,
-      product: item?.product ? {
-        id: item?.product?.id,
-        keyName: item?.product?.keyName
-      } : null,
-      compatibilityMode: item?.compatibilityMode ? {
-        id: item?.compatibilityMode?.id,
-        keyName: item?.compatibilityMode?.keyName
-      } : null,
-      schemaType: item?.schemaType ? {
-        id: item?.schemaType?.id,
-        keyName: item?.schemaType?.keyName
-      } : null,
+      apiCategory: item?.apiCategory
+        ? {
+            id: item?.apiCategory?.id,
+            keyName: item?.apiCategory?.keyName,
+          }
+        : null,
+      product: item?.product
+        ? {
+            id: item?.product?.id,
+            keyName: item?.product?.keyName,
+          }
+        : null,
+      compatibilityMode: item?.compatibilityMode
+        ? {
+            id: item?.compatibilityMode?.id,
+            keyName: item?.compatibilityMode?.keyName,
+          }
+        : null,
+      schemaType: item?.schemaType
+        ? {
+            id: item?.schemaType?.id,
+            keyName: item?.schemaType?.keyName,
+          }
+        : null,
       gSubProductId: item?.gSubProductId,
-      subproduct: item?.subproduct ? {
-        id: item?.subproduct?.id,
-        keyName: item?.subproduct?.keyName
-      } : null,
-    }
+      subproduct: item?.subproduct
+        ? {
+            id: item?.subproduct?.id,
+            keyName: item?.subproduct?.keyName,
+          }
+        : null,
+    };
   }
 
   async createSchema(payload: { meta?: any } & CreateSchemaDto): Promise<any> {
@@ -68,7 +76,7 @@ export class SchemaService {
         new Date(dto.effectiveTo) <= new Date(dto.effectiveFrom)
       ) {
         return ResponseFactory.badRequest(
-          "Effective To date must be after Effective From date"
+          "Effective To date must be after Effective From date",
         );
       }
       const product = await this.grpcValidator.verify(
@@ -76,7 +84,7 @@ export class SchemaService {
         "GetGeneralKeyValueStore",
         { id: dto.gProductId },
         "general product type",
-        { returnData: true }
+        { returnData: true },
       );
       if (dto.gSubProductId) {
         const subproduct = await this.grpcValidator.verify(
@@ -84,7 +92,7 @@ export class SchemaService {
           "GetGeneralKeyValueStore",
           { id: dto.gSubProductId },
           "general product type",
-          { returnData: true }
+          { returnData: true },
         );
         if (!subproduct) {
           return ResponseFactory.notFound("Invalid gProductId.");
@@ -105,7 +113,7 @@ export class SchemaService {
           "Schema already exists",
         );
         return ResponseFactory.conflict(
-          "A schema with the same combination already exists."
+          "A schema with the same combination already exists.",
         );
       }
       const [schemaType, apiCategory, compatibilityMode] = await Promise.all([
@@ -115,15 +123,15 @@ export class SchemaService {
         }),
         dto.apiCategoryId
           ? this.repo.findFirst("apiEngineKeyValueStore", {
-            id: dto.apiCategoryId,
-            isDeleted: false,
-          })
+              id: dto.apiCategoryId,
+              isDeleted: false,
+            })
           : Promise.resolve(true),
         dto.compatibilityModeId
           ? this.repo.findFirst("apiEngineKeyValueStore", {
-            id: dto.compatibilityModeId,
-            isDeleted: false,
-          })
+              id: dto.compatibilityModeId,
+              isDeleted: false,
+            })
           : Promise.resolve(true),
       ]);
 
@@ -145,7 +153,7 @@ export class SchemaService {
         return ResponseFactory.notFound("Invalid apiCategoryId.");
       }
 
-      const newSchema = await this.repo.create("schema", {
+      const newSchema = (await this.repo.create("schema", {
         name: dto.name,
         apiCategoryId: dto.apiCategoryId ?? null,
         gProductId: dto.gProductId,
@@ -157,106 +165,19 @@ export class SchemaService {
         effectiveFrom: new Date(dto.effectiveFrom),
         effectiveTo: dto.effectiveTo ? new Date(dto.effectiveTo) : null,
         isActive: dto.isActive ?? true,
-      }) as any;
+      })) as any;
       this.logger.info(
         { schemaId: newSchema.id },
         "Schema created successfully",
       );
-      await this.auditHelper.log({
-        entityTypeId: 'schema',
-        entityId: newSchema.id,
-        actionDesc: 'CREATE',
-        sourceService: 'api-engine-svc',
-        severity: 'INFO',
-        deltaData: newSchema,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-
-      return this.schemaResponse(newSchema);
-    } catch (error) {
-      this.logger.error({ action: 'CREATE_SCHEMA_ERROR', error: error.message, stack: error.stack });
-      await this.auditHelper.log({
-        entityTypeId: 'schema',
-        actionDesc: 'CREATE',
-        sourceService: 'api-engine-svc',
-        severity: 'ERROR',
-        fullBeforeData: null,
-        fullAfterData: null,
-        requestId: meta?.requestId,
-        metadata: { error: error.message, stack: error.stack },
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-
-
-      throw error;
-    }
-  }
-
-  async getSchema(id: string, meta?: any) {
-    try {
-      const field = await this.repo.findActiveById<any>("schema",
-        id,
-        undefined,
-        { apiCategory: true, compatibilityMode: true, schemaType: true }
-      );
-
-      if (!field) {
-        this.logger.warn(`Schema not found: ${id}`);
-        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
-      }
-
-      const [product, subproduct] = await Promise.all([
-        field.gProductId ? safe(this.grpcValidator.verify(
-          "masters",
-          "GetGeneralKeyValueStore",
-          { id: field.gProductId },
-          "general product",
-          { returnData: true }
-        )) : null,
-
-        field.gSubProductId ? safe(this.grpcValidator.verify(
-          "masters",
-          "GetGeneralKeyValueStore",
-          { id: field.gSubProductId },
-          "general sub product",
-          { returnData: true }
-        )) : null,
-      ]);
-
-      if (field.gProductId && !product) {
-        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
-
-      }
-      if (field.gSubProductId && !subproduct) {
-        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
-
-      }
-      const result = {
-        ...field,
-        product,
-        subproduct,
-
-      };
-      this.logger.info({ schemaId: id }, "Schema fetched successfully");
-      if (meta?.authorization) {
-        await this.auditHelper.log({
+      await this.auditHelper
+        .log({
           entityTypeId: "schema",
-          entityId: id,
-          actionDesc: "VIEW",
+          entityId: newSchema.id,
+          actionDesc: "CREATE",
           sourceService: "api-engine-svc",
           severity: "INFO",
-          deltaData: field,
+          deltaData: newSchema,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
@@ -264,17 +185,22 @@ export class SchemaService {
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
           eventCategory: "DOMAIN",
-        }).catch((err) => this.logger.error("Audit log failed", err));
-      }
-      return this.schemaResponse(result);
+        })
+        .catch((err) => console.error("Audit log failed", err));
+
+      return this.schemaResponse(newSchema);
     } catch (error) {
-      this.logger.error({ action: 'CREATE_SCHEMA_ERROR', error: error.message, stack: error.stack });
-      if (meta?.authorization) {
-        await this.auditHelper.log({
+      this.logger.error({
+        action: "CREATE_SCHEMA_ERROR",
+        error: error.message,
+        stack: error.stack,
+      });
+      await this.auditHelper
+        .log({
           entityTypeId: "schema",
-          actionDesc: 'CREATE',
-          sourceService: 'api-engine-svc',
-          severity: 'ERROR',
+          actionDesc: "CREATE",
+          sourceService: "api-engine-svc",
+          severity: "ERROR",
           fullBeforeData: null,
           fullAfterData: null,
           requestId: meta?.requestId,
@@ -284,9 +210,111 @@ export class SchemaService {
           userAgent: meta?.userAgent,
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
-        }).catch(err => console.error('Audit log failed', err));
+          eventCategory: "DOMAIN",
+        })
+        .catch((err) => console.error("Audit log failed", err));
 
+      throw error;
+    }
+  }
+
+  async getSchema(id: string, meta?: any) {
+    try {
+      const field = await this.repo.findActiveById<any>(
+        "schema",
+        id,
+        undefined,
+        { apiCategory: true, compatibilityMode: true, schemaType: true },
+      );
+
+      if (!field) {
+        this.logger.warn(`Schema not found: ${id}`);
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+      }
+
+      const [product, subproduct] = await Promise.all([
+        field.gProductId
+          ? safe(
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralKeyValueStore",
+                { id: field.gProductId },
+                "general product",
+                { returnData: true },
+              ),
+            )
+          : null,
+
+        field.gSubProductId
+          ? safe(
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralKeyValueStore",
+                { id: field.gSubProductId },
+                "general sub product",
+                { returnData: true },
+              ),
+            )
+          : null,
+      ]);
+
+      if (field.gProductId && !product) {
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+      }
+      if (field.gSubProductId && !subproduct) {
+        return ResponseFactory.notFound(ResponseMessages.SCHEMA.NOT_FOUND);
+      }
+      const result = {
+        ...field,
+        product,
+        subproduct,
+      };
+      this.logger.info({ schemaId: id }, "Schema fetched successfully");
+      if (meta?.authorization) {
+        await this.auditHelper
+          .log({
+            entityTypeId: "schema",
+            entityId: id,
+            actionDesc: "VIEW",
+            sourceService: "api-engine-svc",
+            severity: "INFO",
+            deltaData: field,
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: "DOMAIN",
+          })
+          .catch((err) => this.logger.error("Audit log failed", err));
+      }
+      return this.schemaResponse(result);
+    } catch (error) {
+      this.logger.error({
+        action: "CREATE_SCHEMA_ERROR",
+        error: error.message,
+        stack: error.stack,
+      });
+      if (meta?.authorization) {
+        await this.auditHelper
+          .log({
+            entityTypeId: "schema",
+            actionDesc: "CREATE",
+            sourceService: "api-engine-svc",
+            severity: "ERROR",
+            fullBeforeData: null,
+            fullAfterData: null,
+            requestId: meta?.requestId,
+            metadata: { error: error.message, stack: error.stack },
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: "DOMAIN",
+          })
+          .catch((err) => console.error("Audit log failed", err));
       }
       throw error;
     }
@@ -305,25 +333,25 @@ export class SchemaService {
       }
       const apiCategory = field.apiCategoryId
         ? await this.repo.findFirst<any>("apiEngineKeyValueStore", {
-          id: field.apiCategoryId,
-          isDeleted: false,
-        })
+            id: field.apiCategoryId,
+            isDeleted: false,
+          })
         : null;
       const compatibilityMode = field.compatibilityModeId
         ? await this.repo.findFirst<any>("apiEngineKeyValueStore", {
-          id: field.compatibilityModeId,
-          isDeleted: false,
-        })
+            id: field.compatibilityModeId,
+            isDeleted: false,
+          })
         : null;
 
       const product = field.gProductId
         ? await this.grpcValidator.verify(
-          "masters",
-          "GetGeneralKeyValueStore",
-          { id: field.gProductId },
-          "general product",
-          { returnData: true }
-        )
+            "masters",
+            "GetGeneralKeyValueStore",
+            { id: field.gProductId },
+            "general product",
+            { returnData: true },
+          )
         : null;
 
       const result = {
@@ -339,7 +367,11 @@ export class SchemaService {
     }
   }
 
-  async updateSchema(id: string, dto: Partial<UpdateSchemaDto>, meta?: any): Promise<any> {
+  async updateSchema(
+    id: string,
+    dto: Partial<UpdateSchemaDto>,
+    meta?: any,
+  ): Promise<any> {
     try {
       const existing = await this.repo.findFirst<any>("schema", {
         id,
@@ -352,7 +384,7 @@ export class SchemaService {
       if (dto.apiCategoryId) {
         const apiCategoryExists = await this.repo.findFirst<any>(
           "apiEngineKeyValueStore",
-          { id: dto.apiCategoryId, isDeleted: false }
+          { id: dto.apiCategoryId, isDeleted: false },
         );
 
         if (!apiCategoryExists) {
@@ -362,7 +394,7 @@ export class SchemaService {
       if (dto.compatibilityModeId) {
         const compatibilityMode = await this.repo.findFirst<any>(
           "apiEngineKeyValueStore",
-          { id: dto.compatibilityModeId, isDeleted: false }
+          { id: dto.compatibilityModeId, isDeleted: false },
         );
 
         if (!compatibilityMode) {
@@ -374,7 +406,7 @@ export class SchemaService {
             "GetGeneralKeyValueStore",
             { id: dto.gProductId },
             "general product",
-            { returnData: true }
+            { returnData: true },
           );
 
           if (!product) {
@@ -388,7 +420,7 @@ export class SchemaService {
             "GetGeneralKeyValueStore",
             { id: dto.gSubProductId },
             "general sub product",
-            { returnData: true }
+            { returnData: true },
           );
 
           if (!subProduct) {
@@ -416,7 +448,7 @@ export class SchemaService {
             ? new Date(dto.effectiveTo)
             : existing.effectiveTo,
           isActive: dto.isActive ?? existing.isActive,
-        }
+        },
       );
       this.logger.info({ schemaId: id }, "Schema updated successfully");
       await this.auditHelper.log({
@@ -438,25 +470,30 @@ export class SchemaService {
 
       return this.schemaResponse(updated);
     } catch (error) {
-      this.logger.error({ action: 'CREATE_SCHEMA_ERROR', error: error.message, stack: error.stack });
+      this.logger.error({
+        action: "CREATE_SCHEMA_ERROR",
+        error: error.message,
+        stack: error.stack,
+      });
 
-      await this.auditHelper.log({
-        entityTypeId: "schema",
-        actionDesc: 'CREATE',
-        sourceService: 'api-engine-svc',
-        severity: 'ERROR',
-        fullBeforeData: null,
-        fullAfterData: null,
-        requestId: meta?.requestId,
-        metadata: { error: error.message, stack: error.stack },
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-
+      await this.auditHelper
+        .log({
+          entityTypeId: "schema",
+          actionDesc: "CREATE",
+          sourceService: "api-engine-svc",
+          severity: "ERROR",
+          fullBeforeData: null,
+          fullAfterData: null,
+          requestId: meta?.requestId,
+          metadata: { error: error.message, stack: error.stack },
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: "DOMAIN",
+        })
+        .catch((err) => console.error("Audit log failed", err));
 
       throw error;
     }
@@ -467,9 +504,9 @@ export class SchemaService {
       const idArray = Array.isArray(ids)
         ? ids.filter(Boolean)
         : ids
-          .split(",")
-          .map((id) => id.trim())
-          .filter(Boolean);
+            .split(",")
+            .map((id) => id.trim())
+            .filter(Boolean);
 
       const existing = await this.repo.findAll<any>("schema", {
         where: { id: { in: idArray }, isDeleted: false },
@@ -480,11 +517,11 @@ export class SchemaService {
 
       if (notFoundIds.length > 0) {
         this.logger.warn(
-          { action: 'DELETE_SCHEMA_NOT_FOUND', notFoundIds },
-          'Some Schema IDs not found or already deleted'
+          { action: "DELETE_SCHEMA_NOT_FOUND", notFoundIds },
+          "Some Schema IDs not found or already deleted",
         );
         return ResponseFactory.notFound(
-          `Schema with IDs ${notFoundIds.join(", ")} not found or already deleted.`
+          `Schema with IDs ${notFoundIds.join(", ")} not found or already deleted.`,
         );
       }
 
@@ -493,16 +530,16 @@ export class SchemaService {
           this.repo.update(
             "schema",
             { id },
-            { isDeleted: true, updatedAt: new Date() }
-          )
-        )
+            { isDeleted: true, updatedAt: new Date() },
+          ),
+        ),
       );
       await this.auditHelper.log({
-        entityTypeId: 'schema',
-        entityId: foundIds.join(','),
-        actionDesc: 'DELETE',
-        sourceService: 'api-engine-svc',
-        severity: 'INFO',
+        entityTypeId: "schema",
+        entityId: foundIds.join(","),
+        actionDesc: "DELETE",
+        sourceService: "api-engine-svc",
+        severity: "INFO",
         deltaData: { deletedIds: foundIds },
         requestId: meta?.requestId,
         correlationId: meta?.correlationId,
@@ -510,36 +547,43 @@ export class SchemaService {
         userAgent: meta?.userAgent,
         performedByName: meta?.username,
         performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
+        eventCategory: "DOMAIN",
       });
 
       this.logger.info(
-        { action: 'DELETE_SCHEMA_SUCCESS', deletedIds: foundIds },
-        `Deleted ${foundIds.length} Schema successfully`
+        { action: "DELETE_SCHEMA_SUCCESS", deletedIds: foundIds },
+        `Deleted ${foundIds.length} Schema successfully`,
       );
     } catch (error) {
       this.logger.error(
-        { action: 'DELETE_SCHEMA_ERROR', ids, error: error.message, stack: error.stack },
-        'Error occurred while deleting Schema'
+        {
+          action: "DELETE_SCHEMA_ERROR",
+          ids,
+          error: error.message,
+          stack: error.stack,
+        },
+        "Error occurred while deleting Schema",
       );
 
-      await this.auditHelper.log({
-        entityTypeId: 'schema',
-        entityId: Array.isArray(ids) ? ids.join(',') : ids,
-        actionDesc: 'DELETE',
-        sourceService: 'api-engine-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err =>
-        this.logger.error({ action: 'AUDIT_LOG_FAILED', error: err.message })
-      );
+      await this.auditHelper
+        .log({
+          entityTypeId: "schema",
+          entityId: Array.isArray(ids) ? ids.join(",") : ids,
+          actionDesc: "DELETE",
+          sourceService: "api-engine-svc",
+          severity: "ERROR",
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: "DOMAIN",
+        })
+        .catch((err) =>
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
+        );
 
       throw error;
     }
@@ -586,7 +630,6 @@ export class SchemaService {
         ...(skip !== undefined && { skip }),
       };
 
-
       if (dropdown) {
         if (select && Object.keys(select).length > 0) {
           query.select = select;
@@ -604,7 +647,6 @@ export class SchemaService {
         this.repo.count<any>("schema", where),
       ]);
 
-
       const validatedItems = (
         await Promise.all(
           items.map(async (item: any) => {
@@ -618,7 +660,7 @@ export class SchemaService {
                   "GetGeneralKeyValueStore",
                   { id: item.gProductId },
                   "product",
-                  { returnData: true }
+                  { returnData: true },
                 );
               }
 
@@ -628,7 +670,7 @@ export class SchemaService {
                   "GetGeneralKeyValueStore",
                   { id: item.gSubProductId },
                   "subproduct",
-                  { returnData: true }
+                  { returnData: true },
                 );
               }
             } catch {
@@ -638,20 +680,18 @@ export class SchemaService {
             if (
               (item.gProductId && !product) ||
               (item.gSubProductId && !subproduct)
-
             ) {
               return null;
             }
 
-          return this.schemaResponse({
-            ...item,
-            product,
-            subproduct,
-          });
-        })
+            return this.schemaResponse({
+              ...item,
+              product,
+              subproduct,
+            });
+          }),
         )
       ).filter(Boolean);
-
 
       if (dropdown) {
         return {
@@ -662,7 +702,6 @@ export class SchemaService {
           limit: validatedItems.length,
         };
       }
-
 
       return {
         items: validatedItems,
@@ -677,14 +716,11 @@ export class SchemaService {
           action: "LIST_SCHEMA_ERROR",
           error: error.message,
           stack: error.stack,
-
         },
-        "Error occurred while listing schema"
+        "Error occurred while listing schema",
       );
 
       throw error;
     }
   }
-
-
 }

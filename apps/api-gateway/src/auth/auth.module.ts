@@ -6,6 +6,6 @@ import { JwtTokenGuard } from './guards/jwt-auth.guard';
 @Module({
   imports: [HttpModule],
   providers: [JwtTokenGuard],
-  exports: [JwtTokenGuard],
+  exports: [JwtTokenGuard, HttpModule],
 })
 export class AuthModule {}

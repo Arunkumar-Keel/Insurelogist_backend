@@ -11,6 +11,7 @@ service OrchestrationService  {
   rpc GetHealthQuoteComparison (GetHealthQuoteComparisonRequest) returns (GetHealthQuoteComparisonResponse);
   rpc ListWorkflows (ListWorkflowsRequest) returns (ListWorkflowsResponse);
   rpc ListWorkflowInstancesByEntity (ListWorkflowInstancesByEntityRequest) returns (ListWorkflowInstancesResponse);
+  rpc ListJourneyWorkflows (ListJourneyWorkflowsRequest) returns (ListJourneyWorkflowsResponse);
   rpc CancelWorkflow (CancelWorkflowRequest) returns (CancelWorkflowResponse);
   rpc RetryWorkflowStep (RetryWorkflowStepRequest) returns (RetryWorkflowStepResponse);
 
@@ -1587,3 +1588,74 @@ message DeleteWorkflowJourneyResponse {
   bool success = 1;
   string message = 2;
 }
+
+// ============================================================================
+// ListJourneyWorkflows Messages
+// ============================================================================
+
+message ListJourneyWorkflowsRequest {
+  optional string entityId = 1;
+  optional string userId = 2;
+  int32 page = 3;
+  int32 limit = 4;
+  optional string status = 5;
+  optional string gProductId = 6;
+  optional string searchTerm = 7;
+  RequestMetadata meta = 8;
+}
+
+message ListJourneyWorkflowsResponse {
+  repeated JourneyWorkflowGroup items = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 limit = 4;
+  bool success = 5;
+  string message = 6;
+  Error error = 7;
+}
+
+message JourneyWorkflowGroup {
+  string entityId = 1;
+  string userId = 2;
+  string startedAt = 3;
+  string updatedAt = 4;
+  string latestStatus = 5;
+  optional string gProductId = 6;
+  optional string gSubProductId = 7;
+  repeated WorkflowInstanceDetail workflows = 8;
+  optional string agentName = 9;
+  optional string user_name = 10;
+  optional string proposerName = 11;
+  optional string lastStepStatus = 12;
+  optional string gSubProductName = 13;
+  optional string variantName = 14;
+  optional string companyName = 15;
+  optional string insurerId = 16;
+  optional string proposalNumber = 17;
+  optional string policyNumber = 18;
+  optional string transactionId = 19;
+  optional string iRegistryId = 20;
+  optional double paymentAmount = 21;
+}
+
+message WorkflowInstanceDetail {
+  string workflowInstanceId = 1;
+  string workflowCode = 2;
+  string workflowName = 3;
+  string status = 4;
+  optional string instanceKey = 5;
+  string startedAt = 6;
+  optional string completedAt = 7;
+  optional string errorMessage = 8;
+  repeated WorkflowStepInstanceSummary steps = 9;
+}
+
+message WorkflowStepInstanceSummary {
+  string stepInstanceId = 1;
+  string stepCode = 2;
+  string stepName = 3;
+  string status = 4;
+  optional string startedAt = 5;
+  optional string completedAt = 6;
+  optional string errorMessage = 7;
+}

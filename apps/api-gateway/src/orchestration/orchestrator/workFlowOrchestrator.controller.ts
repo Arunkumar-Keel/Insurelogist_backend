@@ -1,12 +1,16 @@
-import { Controller, Post, Body, ValidationPipe, Get, Param, UseInterceptors, UploadedFile } from '@nestjs/common';
-import { ApiConsumes, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Post, Body, ValidationPipe, Get, Param, Query, UseInterceptors, UploadedFile, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { BaseResponse, ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
+import { extractMeta } from '@app/shared/utils/request-meta.util';
 import { OrchestratorService } from './workFlowOrchestrator.service';
 import { CreateWorkflowDto, GetGhiDomainDto } from './dto/Orchestrator.dto';
+import { JwtTokenGuard } from '../../auth/guards/jwt-auth.guard';
 
 @ApiTags('Orchestrator')
+@ApiBearerAuth('access-token')
+@UseGuards(JwtTokenGuard)
 @Controller('orchestrator')
 export class OrchestratorController {
   constructor(private readonly workFlowOrchestratorSvc: OrchestratorService) { }
@@ -34,7 +38,24 @@ export class OrchestratorController {
   async createWorkFlow(
     @Body(new ValidationPipe({ transform: true })) dto: CreateWorkflowDto,
     @UploadedFile() file?: Express.Multer.File,
+    @Req() req?: any,
   ): Promise<BaseResponse<any>> {
+    const meta = req ? extractMeta(req) : undefined;
+    const incomingMeta = dto.metadata || dto.workFlowInPut?.metadata;
+    const userId = (meta?.createdBy !== 'system' ? meta?.createdBy : incomingMeta?.createdBy) || 'system';
+    const username = (meta?.username !== 'system' ? meta?.username : incomingMeta?.username) || userId;
+
+    dto.metadata = {
+      ...(incomingMeta || {}),
+      ...(meta || {}),
+      createdBy: userId,
+      updatedBy: userId,
+      username,
+    };
+
+    if (dto.workFlowInPut) {
+      dto.workFlowInPut.metadata = dto.metadata;
+    }
     if (file) {
       if (!dto.workFlowInPut) {
         dto.workFlowInPut = {};
@@ -233,5 +254,22 @@ export class OrchestratorController {
     }
 
     return ResponseFactory.success(response.data, response.message || 'GHI Domain details retrieved');
+  }
+
+  @Get('journey-history')
+  @ApiOperation({
+    summary: 'List journey workflows grouped by entityId and userId',
+    description: 'Returns workflows and execution steps grouped by journey entityId and userId',
+  })
+  async listJourneyWorkflows(
+    @Query() query: any,
+    @Req() req?: any,
+  ): Promise<BaseResponse<any>> {
+    const meta = req ? extractMeta(req) : undefined;
+    const result = await this.workFlowOrchestratorSvc.listJourneyWorkflows({
+      ...query,
+      meta,
+    });
+    return ResponseFactory.success(result, 'Journey history fetched successfully');
   }
 }

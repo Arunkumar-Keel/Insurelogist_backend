@@ -183,6 +183,11 @@ export class StoreDomainRecordHandler implements OnModuleInit {
       }
     }
 
+    const refId =
+      workFlowInput.refId ||
+      workFlowInput.response?.refId ||
+      workFlowInput.data?.refId;
+
     const payload = {
       entityId: entityId || null,
       instanceKey:
@@ -190,10 +195,11 @@ export class StoreDomainRecordHandler implements OnModuleInit {
         workFlowInput.instanceKey ||
         workFlowInput.proposalId ||
         workFlowInput.quoteId,
+        
       transactionId:
-        proposalNumber ||
+        refId ||
         workFlowInput.transactionId ||
-        workFlowInput.referenceNo,
+        workFlowInput.referenceNo ,
       orderId: workFlowInput.orderId || null,
       proposalNumber,
       policyNumber: workFlowInput.policyNumber || workFlowInput.policyNo || null,
@@ -260,6 +266,7 @@ export class StoreDomainRecordHandler implements OnModuleInit {
       proposalTransactionId: result.id,
       proposalStatus: result.proposalStatus,
       proposalNumber: result.proposalNumber,
+      transactionId: result.transactionId,
     };
 
     return {
@@ -269,6 +276,7 @@ export class StoreDomainRecordHandler implements OnModuleInit {
         duration: Date.now() - startTime,
         proposalTransactionId: result.id,
         proposalStatus: result.proposalStatus,
+        transactionId: result.transactionId,
       },
     };
   }

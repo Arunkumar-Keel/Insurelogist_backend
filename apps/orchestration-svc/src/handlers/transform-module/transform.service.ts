@@ -1529,7 +1529,7 @@ export class TransformService {
                 if (typeof configObj === "string") {
                   try {
                     configObj = JSON.parse(configObj);
-                  } catch (_) { }
+                  } catch (_) {}
                 }
 
                 if (cover.selectedValue) {

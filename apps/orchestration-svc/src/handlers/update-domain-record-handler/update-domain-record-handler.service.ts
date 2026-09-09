@@ -142,6 +142,7 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     // GHI sends: referenceNo, policyNo, orderId, refId
     // Others might send: proposalNo, policyNo, orderId, etc.
     const searchId =
+      webhookPayload.refId ||
       webhookPayload.referenceNo ||
       webhookPayload.proposalNo ||
       webhookPayload.proposalNumber ||
