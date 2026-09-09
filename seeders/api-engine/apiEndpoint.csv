@@ -586,37 +586,4 @@ da449c16-f07a-41ed-b275-e7167ff6ee9c,f66b44cc-c994-43a4-81a9-4c640290ebbd,1f6160
 d1f6a8c2-3b94-4e7f-9c5a-2d0b8e6f1a55,b2af7736-1293-4213-9323-8641aae4139f,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api.brobotinsurance.com/smartzone-motor1/API/Service/CoverageDetailsForMotor,9d5ee598-416c-4f92-af26-43748ae22016,,,,,,,,15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",
 64682580-cf4b-4931-8d3e-f700018be723,3ccc5113-f55b-4979-b113-f02db2e195cb,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api.brobotinsurance.com/Verify_CKYC_Details,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 5ca5f397-e929-49a4-bd89-20b963a26f14,b2af7736-1293-4213-9323-8641aae4140f,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api.brobotinsurance.com/smartzone-motor1/API/Service/ProposalCreationForMotor,9d5ee598-416c-4f92-af26-43748ae22016,,,,,,,,60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
-34d9f1c2-7716-41ef-97d7-991ac7589f35,cdfdea84-e09e-4bb4-8103-5125f052d7fa,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://webuat.universalsompo.com/WebAggBlaze/Service1.svc?wsdl=null,73b0673b-877e-4cf0-8820-5e88679793c1,,,,,,,"{
-  ""body"": {
-    ""username"": ""nic.everguard"",
-    ""password"": ""nic.everguard@314265""
-  },
-  ""method"": ""POST"",
-  ""scheme"": ""Bearer"",
-  ""headers"": {
-    ""Content-Type"": ""application/json""
-  },
-  ""authMode"": ""HEADER"",
-  ""tokenUrl"": ""https://nic-sandbox-in.insuremo.com/cas/ebao/v2/json/tickets"",
-  ""tokenPath"": ""access_token"",
-  ""headerName"": ""Authorization"",
-  ""tokenSource"": ""OAUTH2"",
-  ""expiresInPath"": ""expiresIn""
-}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
-183e58c1-b4d8-483f-a81c-3232e13f44be,a70bd910-e3ae-4660-9421-0b881a183113,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://nic-sandbox-in.insuremo.com/api/nic/pa-bff-app/v1/customer/in/org/update,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
-  ""body"": {
-    ""username"": ""nic.everguard"",
-    ""password"": ""nic.everguard@314265""
-  },
-  ""method"": ""POST"",
-  ""scheme"": ""Bearer"",
-  ""headers"": {
-    ""Content-Type"": ""application/json""
-  },
-  ""authMode"": ""HEADER"",
-  ""tokenUrl"": ""https://nic-sandbox-in.insuremo.com/cas/ebao/v2/json/tickets"",
-  ""tokenPath"": ""access_token"",
-  ""headerName"": ""Authorization"",
-  ""tokenSource"": ""OAUTH2"",
-  ""expiresInPath"": ""expiresIn""
-}",60000,,,TRUE,FALSE,,,,"""2025-09-02 12:37:18.382""","""2025-09-02 12:37:18.382""",
+34d9f1c2-7716-41ef-97d7-991ac7589f35,cdfdea84-e09e-4bb4-8103-5125f052d7fa,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://uatapigw.universalsompo.com/WebAggBlaze/Service1.svc,73b0673b-877e-4cf0-8820-5e88679793c1,,,,,,,,60000,,,TRUE,FALSE,,,,"""2025-09-02 12:37:18.382""","""2025-09-02 12:37:18.382""",
