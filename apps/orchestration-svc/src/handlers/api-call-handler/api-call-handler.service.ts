@@ -171,6 +171,18 @@ export class ApiCallHandler implements IApiCallHandler {
       // }
 
       // Step 7: Execute API Call
+      const instance = workflowInstanceId
+        ? await this.repo.findActiveById<any>(
+            "workflowInstance",
+            workflowInstanceId,
+          )
+        : null;
+
+      const contextData =
+        typeof instance?.contextData === "string"
+          ? JSON.parse(instance.contextData)
+          : instance?.contextData || {};
+
       const response = await this.httpClient.executeRequest(
         apiEndpoint,
         apiOperation,
@@ -178,6 +190,7 @@ export class ApiCallHandler implements IApiCallHandler {
         apiEndpoint.retryPolicy,
         protocolName,
         authTypeName,
+        contextData,
       );
 
       retryCount = response.retryCount || 0;

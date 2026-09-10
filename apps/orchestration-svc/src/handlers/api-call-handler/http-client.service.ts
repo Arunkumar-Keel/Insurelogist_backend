@@ -160,6 +160,7 @@ export class HttpClientService {
     retryPolicy?: RetryPolicyConfig,
     protocolName?: string,
     authTypeName?: string,
+    contextData?: Record<string, any>,
   ): Promise<HttpResponse> {
     // Validate inputs
     this.validateRequestInputs(endpoint, operation, transformedData);
@@ -182,6 +183,7 @@ export class HttpClientService {
           retryPolicy,
           protocolName,
           authTypeName,
+          contextData,
         ),
       );
     } catch (error) {
@@ -244,6 +246,7 @@ export class HttpClientService {
     retryPolicy?: RetryPolicyConfig,
     protocolName?: string,
     authTypeName?: string,
+    contextData?: Record<string, any>,
   ): Promise<HttpResponse> {
     const protocol = (protocolName || "rest").toLowerCase();
     //  NEW: detect XML request
@@ -256,6 +259,7 @@ export class HttpClientService {
           data,
           retryPolicy,
           authTypeName,
+          contextData,
         );
       case "soap":
         return this.executeSoapRequest(
@@ -280,6 +284,7 @@ export class HttpClientService {
           data,
           retryPolicy,
           authTypeName,
+          contextData,
         );
       default:
         ResponseFactory.badRequest(`Unsupported protocol: ${protocol}`);
@@ -291,16 +296,14 @@ export class HttpClientService {
     data: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
     authTypeName?: string,
+    contextData?: Record<string, any>,
   ): Promise<HttpResponse> {
     const axios = require("axios");
     const startTime = Date.now();
 
     // ── [2] URL ────────────────────────────────────────────────────────────
-    const url = this.buildUrl(
-      endpoint.endpointUrl,
-      operation.pathTemplate,
-      data,
-    );
+    const url = this.buildUrl(endpoint.endpointUrl, operation.pathTemplate, data, contextData);
+
 
     // ── [3] HTTP METHOD ────────────────────────────────────────────────────
     const method = (
@@ -958,6 +961,7 @@ export class HttpClientService {
     data: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
     authTypeName?: string,
+    contextData?: Record<string, any>,
   ): Promise<HttpResponse> {
     const axios = require("axios");
     const startTime = Date.now();
@@ -966,6 +970,7 @@ export class HttpClientService {
       endpoint.endpointUrl,
       operation.pathTemplate,
       data,
+      contextData,
     );
     const method = (
       await this.resolveKeyValueName(operation.httpMethodId || "POST")
@@ -2511,27 +2516,32 @@ export class HttpClientService {
   ): string {
     if (!pathTemplate) return baseUrl;
 
-    let url = `${baseUrl}${pathTemplate}`;
+private buildUrl(
+  baseUrl: string,
+  pathTemplate?: string,
+  data?: Record<string, any>,
+  contextData?: Record<string, any>,
+): string {
+  if (!pathTemplate) return baseUrl;
 
     if (data) {
       // Helper: convert camelCase to snake_case
       const toSnakeCase = (str: string) =>
         str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 
-      // Build a snake_case lookup map from the data
-      const snakeMap: Record<string, any> = {};
-      for (const [key, value] of Object.entries(data)) {
-        snakeMap[toSnakeCase(key)] = value; // policyId → policy_id
-        snakeMap[key] = value; // keep original too
-      }
+  const source =
+    contextData && Object.keys(contextData).length > 0 ? contextData : data;
 
-      // Replace all {placeholder} patterns
-      url = url.replace(/\{(\w+)\}/g, (match, placeholder) => {
-        const resolved = snakeMap[placeholder];
-        return resolved !== undefined && resolved !== null
-          ? encodeURIComponent(String(resolved))
-          : match; // leave unreplaced if not found
-      });
+  if (source) {
+    // Helper: convert camelCase to snake_case
+    const toSnakeCase = (str: string) =>
+      str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+
+    // Build a snake_case lookup map from the source
+    const snakeMap: Record<string, any> = {};
+    for (const [key, value] of Object.entries(source)) {
+      snakeMap[toSnakeCase(key)] = value; // policyId → policy_id
+      snakeMap[key] = value;              // keep original too
     }
 
     return url;
