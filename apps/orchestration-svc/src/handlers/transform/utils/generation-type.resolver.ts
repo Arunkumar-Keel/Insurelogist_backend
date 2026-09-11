@@ -92,6 +92,16 @@ function resolveFinalKey(path: string): string {
 }
 
 /* =========================
+   BASE64 DOCUMENT GUARD
+   Cheap sanity check to stop short opaque tokens (e.g. GHI's docId,
+   which is sometimes ~100-200 chars and NOT the actual document)
+   from being mistaken for a real base64-encoded file.
+========================== */
+function isLikelyBase64Document(v: any): v is string {
+  return typeof v === "string" && v.trim().length > 500; // real documents are always >> this
+}
+
+/* =========================
    PARAM RESOLVER HELPER
    Resolves a single param entry against contextData / inputValue.
    param shape:
@@ -139,7 +149,17 @@ export async function resolveBySourceType(
   validator: ValidationHandler,
   fieldPath?: string,
   contextData?: any,
-  fileUploadService?: { readFileAsBuffer(storageKey: string): Promise<Buffer> },
+  fileUploadService?: {
+    readFileAsBuffer(storageKey: string): Promise<Buffer>;
+    uploadBuffer?(
+      buffer: Buffer,
+      filename: string,
+      mimetype?: string,
+      pathEnvKey?: string,
+      isPublic?: boolean,
+      exactFilename?: boolean,
+    ): Promise<any>;
+  },
 ): Promise<any> {
   let config: any;
   if (typeof mappingConfig === "string") {
@@ -573,6 +593,129 @@ export async function resolveBySourceType(
         );
         return null;
       }
+
+        if (formula === "uploadBase64Document" || formula === "uploadDocumentToS3") {
+
+        const firstElem =
+          Array.isArray(contextData) ? contextData[0] : (contextData?.[0] || contextData?.["0"]);
+
+        let rawBase64 =
+          (config.sourcePath
+            ? (resolvePath(contextData, config.sourcePath) ??
+              getNestedValue(contextData, config.sourcePath) ??
+              resolvePath(firstElem, config.sourcePath) ??
+              getNestedValue(firstElem, config.sourcePath))
+            : null) ?? inputValue;
+
+        if (!isLikelyBase64Document(rawBase64)) {
+          rawBase64 =
+            firstElem?.base64ByteArray ??
+            resolvePath(contextData, "[0].base64ByteArray") ??
+            getNestedValue(contextData, "[0].base64ByteArray") ??
+            resolvePath(contextData, "base64ByteArray") ??
+            getNestedValue(contextData, "base64ByteArray") ??
+            firstElem?.base64Content ??
+            resolvePath(contextData, "[0].base64Content") ??
+            getNestedValue(contextData, "[0].base64Content") ??
+            resolvePath(contextData, "base64Content") ??
+            getNestedValue(contextData, "base64Content") ??
+            firstElem?.docContent ??
+            firstElem?.documentContent ??
+            resolvePath(contextData, "[0].docContent") ??
+            resolvePath(contextData, "docContent") ??
+            resolvePath(contextData, "[0].documentContent") ??
+            resolvePath(contextData, "documentContent") ??
+            // GHI-specific: document returned as base64 token in docId field
+            firstElem?.docId ??
+            resolvePath(contextData, "[0].docId") ??
+            getNestedValue(contextData, "[0].docId") ??
+            resolvePath(contextData, "docId") ??
+            getNestedValue(contextData, "docId");
+        }
+
+        if (!isLikelyBase64Document(rawBase64)) {
+          console.warn(
+            `[uploadBase64Document] No usable base64 payload found for fieldPath="${fieldPath}" — skipping upload`,
+          );
+          resolvedValue = null;
+          break;
+        }
+
+        console.log(
+          `[uploadBase64Document] Resolved base64 payload for fieldPath="${fieldPath}", length=${rawBase64.trim().length} chars`,
+        );
+
+        if (!fileUploadService?.uploadBuffer) {
+          validator.addSimple(
+            ValidationStage.GENERATION,
+            "uploadBase64Document: fileUploadService.uploadBuffer not provided to resolver",
+            fieldPath,
+            config,
+          );
+          return null;
+        }
+
+        try {
+          const proposalNumber =
+            resolvePath(contextData, "proposalNumber") ??
+            getNestedValue(contextData, "proposalNumber") ??
+            resolvePath(contextData, "proposalNo") ??
+            getNestedValue(contextData, "proposalNo") ??
+            resolvePath(contextData, "policyNumber") ??
+            getNestedValue(contextData, "policyNumber") ??
+            resolvePath(contextData, "orderId") ??
+            getNestedValue(contextData, "orderId") ??
+            resolvePath(contextData, "transactionId") ??
+            getNestedValue(contextData, "transactionId");
+
+          const extension = config.extension || "pdf";
+          const filename = proposalNumber
+            ? `${proposalNumber}.${extension}`
+            : (config.fileName || `policy_${Date.now()}.${extension}`);
+          const pathEnvKey = config.pathEnvKey || "UPLOAD_INS_LEADS_POL_DOC";
+          const mimeType = config.mimeType || "application/pdf";
+
+          const cleanBase64 = rawBase64.includes(";base64,")
+            ? rawBase64.split(";base64,").pop()!
+            : rawBase64;
+          const buffer = Buffer.from(cleanBase64, "base64");
+
+          console.log(
+            `[uploadBase64Document] Uploading "${filename}" (${buffer.length} bytes, ${mimeType}) to pathEnvKey="${pathEnvKey}"`,
+          );
+
+          const uploadResult = await fileUploadService.uploadBuffer(
+            buffer,
+            filename,
+            mimeType,
+            pathEnvKey,
+            true,
+            true,
+          );
+
+          resolvedValue = uploadResult?.url || null;
+
+          if (resolvedValue) {
+            console.log(
+              `[uploadBase64Document] Upload succeeded for "${filename}" → ${resolvedValue}`,
+            );
+          } else {
+            console.warn(
+              `[uploadBase64Document] Upload call completed but returned no URL for "${filename}"`,
+            );
+          }
+        } catch (err: any) {
+          validator.addSimple(
+            ValidationStage.GENERATION,
+            `uploadBase64Document: failed to upload document: ${err.message}`,
+            fieldPath,
+            config,
+          );
+          resolvedValue = null;
+        }
+        break;
+      }
+
       if (formula === "deriveSalutation") {
         let gender =
           resolvePath(contextData, "gender") ??
@@ -887,6 +1030,94 @@ export async function resolveBySourceType(
           resolvedValue = Math.round(ft * 30.48 + inch * 2.54);
         } else if (currentItem?.heightCm || currentItem?.height) {
           resolvedValue = Number(currentItem.heightCm || currentItem.height);
+        } else {
+          resolvedValue = "";
+        }
+        break;
+      }
+
+      if (formula === "calculateBMI" || formula === "calculateBmi") {
+        const currentItem =
+          contextData._sourceItem ??
+          contextData._childItem ??
+          contextData._item ??
+          inputValue ??
+          contextData;
+
+        const ft = Number(
+          (config.heightFeetPath
+            ? (resolvePath(contextData, config.heightFeetPath) ??
+              getNestedValue(contextData, config.heightFeetPath))
+            : undefined) ??
+            currentItem?.heightFeet ??
+            currentItem?.heightFt ??
+            currentItem?.height_ft ??
+            currentItem?.feet ??
+            currentItem?.memberDetails?.heightFeet ??
+            contextData?.heightFeet ??
+            0,
+        );
+
+        const inch = Number(
+          (config.heightInchPath
+            ? (resolvePath(contextData, config.heightInchPath) ??
+              getNestedValue(contextData, config.heightInchPath))
+            : undefined) ??
+            currentItem?.heightInch ??
+            currentItem?.heightInches ??
+            currentItem?.height_in ??
+            currentItem?.inches ??
+            currentItem?.memberDetails?.heightInch ??
+            contextData?.heightInch ??
+            0,
+        );
+
+        let heightCm = 0;
+        if (ft > 0 || inch > 0) {
+          heightCm = ft * 30.48 + inch * 2.54;
+        } else {
+          heightCm = Number(
+            (config.heightCmPath
+              ? (resolvePath(contextData, config.heightCmPath) ??
+                getNestedValue(contextData, config.heightCmPath))
+              : undefined) ??
+              currentItem?.heightCm ??
+              currentItem?.heightOfTheInsuredInCms ??
+              currentItem?.height ??
+              currentItem?.memberDetails?.heightCm ??
+              currentItem?.memberDetails?.heightOfTheInsuredInCms ??
+              contextData?.heightCm ??
+              contextData?.height ??
+              0,
+          );
+        }
+
+        const weight = Number(
+          (config.weightPath
+            ? (resolvePath(contextData, config.weightPath) ??
+              getNestedValue(contextData, config.weightPath))
+            : undefined) ??
+            currentItem?.weightKg ??
+            currentItem?.weightInKgs ??
+            currentItem?.weight ??
+            currentItem?.weight_kg ??
+            currentItem?.memberDetails?.weightKg ??
+            currentItem?.memberDetails?.weightInKgs ??
+            currentItem?.memberDetails?.weight ??
+            contextData?.weightKg ??
+            contextData?.weightInKgs ??
+            contextData?.weight ??
+            0,
+        );
+
+        if (heightCm > 0 && weight > 0) {
+          const heightM = heightCm / 100;
+          const bmi = weight / (heightM * heightM);
+          const decimals =
+            config.decimalPlaces !== undefined ? config.decimalPlaces : 1;
+          resolvedValue = Number(bmi.toFixed(decimals));
+        } else if (currentItem?.bmi && Number(currentItem.bmi) > 0) {
+          resolvedValue = Number(currentItem.bmi);
         } else {
           resolvedValue = "";
         }
@@ -2867,7 +3098,7 @@ export async function resolveBySourceType(
         return null;
       }
 
-      if (!fileUploadService) {
+      if (!fileUploadService?.readFileAsBuffer) {
         validator.addSimple(
           ValidationStage.GENERATION,
           "FILE_TO_BASE64: fileUploadService not provided to resolver",

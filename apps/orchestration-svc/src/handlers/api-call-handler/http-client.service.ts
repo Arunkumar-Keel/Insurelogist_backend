@@ -1119,7 +1119,6 @@ export class HttpClientService {
             `[REQUEST HEADERS]:`,
             JSON.stringify(config.headers, null, 2),
           );
-          debugger;
           console.log(
             `[REQUEST BODY]:`,
             typeof config.data === "object"
@@ -1188,7 +1187,6 @@ export class HttpClientService {
             console.error(
               "=======================================================\n",
             );
-            debugger;
           }
           throw axiosErr;
         }
@@ -1213,7 +1211,6 @@ export class HttpClientService {
           console.log(
             "=======================================================\n",
           );
-          debugger;
         }
 
         const encryptedPayload =
