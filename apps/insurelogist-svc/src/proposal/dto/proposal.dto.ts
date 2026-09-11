@@ -12,6 +12,7 @@ export class CreateProposalTransactionDto {
   @IsOptional() @IsString() gProductId?: string;
   @IsOptional() @IsString() gSubProductId?: string;
   @IsOptional() @IsString() variantId?: string;
+  @IsOptional() @IsString() policyDocumentUrl?: string;
   @IsOptional() @IsString() uwDecision?: string;
   @IsOptional() @IsString() uwRemarks?: string;
   @IsOptional() @IsNumber() premiumAmount?: number;
@@ -20,11 +21,12 @@ export class CreateProposalTransactionDto {
 }
 
 export class UpdateProposalTransactionStatusDto {
-  @IsString() proposalStatus: string;
+  @IsOptional() @IsString() proposalStatus?: string;
   @IsOptional() @IsString() policyNumber?: string;
   @IsOptional() @IsString() proposalNumber?: string;
   @IsOptional() @IsString() transactionId?: string;
   @IsOptional() @IsString() orderId?: string;
+  @IsOptional() @IsString() policyDocumentUrl?: string;
   @IsOptional() @IsString() uwDecision?: string;
   @IsOptional() @IsString() uwRemarks?: string;
   @IsOptional() @IsNumber() premiumAmount?: number;

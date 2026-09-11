@@ -758,6 +758,7 @@ message ProposalTransactionRequest {
   optional double loadingAmount = 15;
   optional string metadata = 16; // JSON string
   RequestMetadata meta = 17;
+  optional string policyDocumentUrl = 18;
 }
 
 message ProposalTransactionResponse {
@@ -782,6 +783,7 @@ message ProposalTransactionResponse {
   string updatedAt = 19;
   bool success = 20;
   string message = 21;
+  optional string policyDocumentUrl = 22;
 }
 
 message GetProposalTransactionRequest {
@@ -792,7 +794,7 @@ message GetProposalTransactionRequest {
 
 message UpdateProposalTransactionStatusRequest {
   string id = 1;
-  string proposalStatus = 2;
+  optional string proposalStatus = 2;
   optional string policyNumber = 3;
   optional string proposalNumber = 4;
   optional string transactionId = 5;
@@ -803,6 +805,7 @@ message UpdateProposalTransactionStatusRequest {
   optional double loadingAmount = 10;
   optional string metadata = 11;
   RequestMetadata meta = 12;
+  optional string policyDocumentUrl = 13;
 }
 
 // ============================================================================

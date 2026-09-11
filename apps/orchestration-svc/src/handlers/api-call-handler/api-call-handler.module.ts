@@ -10,14 +10,18 @@ import { PrismaModule } from "../../prisma/prisma.module";
 import { HybridEncryptionModule } from "../../auth/hybrid-encryption/hybrid-encryption.module";
 
 @Module({
-  imports: [GrpcValidationModule,
-     forwardRef(() => TransformModule) ,
-      AuditModule, PrismaModule, HybridEncryptionModule],
+  imports: [
+    GrpcValidationModule,
+    forwardRef(() => TransformModule),
+    AuditModule,
+    PrismaModule,
+    HybridEncryptionModule,
+  ],
   providers: [
     ApiCallHandler,
     FieldMappingService,
     HttpClientService,
-    DynamicGrpcValidationService,    
+    DynamicGrpcValidationService,
   ],
   exports: [ApiCallHandler, FieldMappingService, HttpClientService],
 })

@@ -16,7 +16,17 @@ export class MappingHandler {
     private readonly dataTransformer: DataTransformerService,
     private readonly grpcService: DynamicGrpcValidationService,
     private readonly validator: ValidationHandler,
-    private readonly fileUploadService?: { readFileAsBuffer(storageKey: string): Promise<Buffer> },
+    private readonly fileUploadService?: {
+      readFileAsBuffer(storageKey: string): Promise<Buffer>;
+      uploadBuffer?(
+        buffer: Buffer,
+        filename: string,
+        mimetype?: string,
+        pathEnvKey?: string,
+        isPublic?: boolean,
+        exactFilename?: boolean,
+      ): Promise<any>;
+    },
   ) {}
 
 

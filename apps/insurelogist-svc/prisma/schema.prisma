@@ -524,7 +524,8 @@ model ProposalTransaction {
   gProductId         String?   @map("g_product_id")          // Health, Motor, etc.
   gSubProductId      String?   @map("g_sub_product")         // Sub-product
   variantId          String?   @map("variant_id")            // Motor Vehicle Variant / Health Plan Variant
-  
+  policyDocumentUrl  String?   @map("policy_document_url")   // URL to the policy document
+
   // Underwriting & Financial Details (Health & Motor Break-in)
   uwDecision         String?   @map("uw_decision")           // Underwriter Decision
   uwRemarks          String?   @map("uw_remarks")            // Underwriter / Callback Remarks

@@ -31,6 +31,7 @@ export class ProposalService {
       premiumAmount: item?.premiumAmount ? Number(item.premiumAmount) : 0,
       loadingAmount: item?.loadingAmount ? Number(item.loadingAmount) : 0,
       metadata: item?.metadata ? JSON.stringify(item.metadata) : null,
+      policyDocumentUrl: item?.policyDocumentUrl,
       createdAt: item?.createdAt ? item.createdAt.toISOString() : null,
       updatedAt: item?.updatedAt ? item.updatedAt.toISOString() : null,
       success,
@@ -123,6 +124,7 @@ export class ProposalService {
             { instanceKey: id },
             { orderId: id },
             { proposalNumber: id },
+            { policyNumber: id },
             { entityId: id },
           ],
         });
@@ -141,12 +143,13 @@ export class ProposalService {
           proposalNumber: dto.proposalNumber || existing.proposalNumber,
           orderId: dto.orderId || existing.orderId,
           transactionId: dto.transactionId || existing.transactionId,
+          policyDocumentUrl: dto.policyDocumentUrl !== undefined ? dto.policyDocumentUrl : existing.policyDocumentUrl,
           uwDecision: dto.uwDecision || existing.uwDecision,
           uwRemarks: dto.uwRemarks || existing.uwRemarks,
           premiumAmount: dto.premiumAmount !== undefined && dto.premiumAmount !== null ? dto.premiumAmount : existing.premiumAmount,
           loadingAmount: dto.loadingAmount !== undefined && dto.loadingAmount !== null ? dto.loadingAmount : existing.loadingAmount,
           metadata: dto.metadata ? { ...existing.metadata, ...dto.metadata } : existing.metadata,
-          updatedBy: meta?.createdBy || 'system_webhook',
+          updatedBy: meta?.updatedBy || meta?.createdBy || 'system',
         },
       );
 

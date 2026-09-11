@@ -642,6 +642,13 @@ async function processNestedLoopGroup(
             setPath(childOutput, itemPath, value);
           }
 
+          if (
+            childKey === "covers" &&
+            (!childOutput.coverCode || String(childOutput.coverCode).trim() === "")
+          ) {
+            continue;
+          }
+
           parentOutput[childKey].push(childOutput);
         }
       }
@@ -1543,8 +1550,19 @@ export class TransformService {
                 }
 
                 if (isAvailable) {
+                  const resolvedCode =
+                    insurerAddonRes?.code ??
+                    insurerAddonRes?.addonCode ??
+                    insurerAddonRes?.benefitCode ??
+                    configObj?.benefitCode ??
+                    cover.coverCode ??
+                    cover.code ??
+                    null;
+
                   validCovers.push({
                     ...cover,
+                    coverCode: resolvedCode,
+                    code: resolvedCode,
                     isAvailable: true,
                   });
                 }

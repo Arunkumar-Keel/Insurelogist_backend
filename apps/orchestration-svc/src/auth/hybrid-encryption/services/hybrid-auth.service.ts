@@ -363,7 +363,15 @@ export class HybridAuthService {
       console.log(
         `🔓 [HYBRID-AUTH SERVICE DECRYPTED PAYLOAD] (${authConfig.insurerName}):`,
       );
-      console.log(decryptedPayload);
+      try {
+        const parsed =
+          typeof decryptedPayload === "string"
+            ? JSON.parse(decryptedPayload)
+            : decryptedPayload;
+        console.log(JSON.stringify(parsed, null, 2));
+      } catch {
+        console.dir(decryptedPayload, { depth: null, colors: true });
+      }
       console.log("=======================================================\n");
 
       debugger;

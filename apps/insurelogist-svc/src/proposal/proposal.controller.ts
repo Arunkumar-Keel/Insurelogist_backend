@@ -33,6 +33,7 @@ export class ProposalController {
       proposalNumber: data.proposalNumber,
       transactionId: data.transactionId,
       orderId: data.orderId,
+      policyDocumentUrl: data.policyDocumentUrl,
       uwDecision: data.uwDecision,
       uwRemarks: data.uwRemarks,
       premiumAmount: data.premiumAmount !== undefined && data.premiumAmount !== null ? Number(data.premiumAmount) : undefined,

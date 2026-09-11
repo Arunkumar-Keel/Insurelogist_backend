@@ -32,6 +32,7 @@ interface ProposalTransactionResponse {
   proposalNumber?: string;
   policyNumber?: string;
   proposalStatus?: string;
+  policyDocumentUrl?: string;
   insurerCode?: string;
   gProductId?: string;
   gSubProductId?: string;
@@ -149,6 +150,9 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       webhookPayload.orderId ||
       webhookPayload.policyNo ||
       webhookPayload.policyNumber ||
+      workFlowInput.proposalNumber ||
+      workFlowInput.proposalNo ||
+      workFlowInput.policyNumber ||
       workFlowInput.orderId ||
       workFlowInput.transactionId ||
       workFlowInput.entityId;
@@ -165,9 +169,9 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     );
 
     let txId: string;
-    const policyNumber = webhookPayload.policyNo || webhookPayload.policyNumber || existingTx?.policyNumber;
-    const proposalNumber = webhookPayload.proposalNo || webhookPayload.proposalNumber || webhookPayload.referenceNo || existingTx?.proposalNumber;
-    const proposalStatus = webhookPayload.status || webhookPayload.proposalStatus || (policyNumber ? 'CONVERTED_TO_POLICY' : 'SUBMITTED');
+    const policyNumber = webhookPayload.policyNo || webhookPayload.policyNumber || workFlowInput.policyNumber || existingTx?.policyNumber;
+    const proposalNumber = webhookPayload.proposalNo || webhookPayload.proposalNumber || webhookPayload.referenceNo || workFlowInput.proposalNumber || existingTx?.proposalNumber;
+    const proposalStatus = webhookPayload.status || webhookPayload.proposalStatus || workFlowInput.proposalStatus || existingTx?.proposalStatus || (policyNumber ? 'CONVERTED_TO_POLICY' : 'SUBMITTED');
 
     if (!existingTx || !existingTx.success || !existingTx.id) {
       this.logger.warn(`No proposal transaction found for ${searchId}. Creating a new record from webhook callback.`);
@@ -225,6 +229,10 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         }),
         meta: { createdBy: 'system_webhook' },
       };
+
+      if (webhookPayload.policyDocumentUrl || workFlowInput.policyDocumentUrl) {
+        updatePayload.policyDocumentUrl = webhookPayload.policyDocumentUrl || workFlowInput.policyDocumentUrl;
+      }
 
       if (webhookPayload.premiumAmount || webhookPayload.premium) {
         const p = parseFloat(webhookPayload.premiumAmount || webhookPayload.premium);
