@@ -361,12 +361,11 @@ export class ScheduledJobService {
    */
   public calculateNextRun(cronExpression: string): Date {
     const now = new Date();
-    const nextRun = new Date(now);
-
     // Parse cron expression (assuming format: "minute hour * * *")
     const parts = cronExpression.split(" ");
     if (parts.length < 5) {
       // Invalid cron, default to tomorrow at same time
+      const nextRun = new Date(now);
       nextRun.setDate(nextRun.getDate() + 1);
       return nextRun;
     }
@@ -375,16 +374,22 @@ export class ScheduledJobService {
     const hourNum = parseInt(hour, 10);
     const minuteNum = parseInt(minute, 10);
 
-    // Set to specified time today
-    // We treat the hour/minute as Indian Standard Time (IST) 
-    // IST is UTC+5:30, so we subtract 5 hours and 30 minutes to convert to UTC
-    nextRun.setUTCHours(hourNum - 5, minuteNum - 30, 0, 0);
-
-    // If the time has already passed today, schedule for tomorrow
+    // 1. Convert current UTC to IST by adding 5.5 hours
+    const istOffsetMs = (5 * 60 + 30) * 60 * 1000;
+    const nowIST = new Date(now.getTime() + istOffsetMs);
+    
+    // 2. Construct the target IST time for *today* 
+    const targetIST = new Date(nowIST);
+    targetIST.setUTCHours(hourNum, minuteNum, 0, 0);
+    
+    // 3. Convert target IST back to UTC
+    let nextRun = new Date(targetIST.getTime() - istOffsetMs);
+    
+    // 4. If that time has already passed today, schedule for tomorrow
     if (nextRun.getTime() <= now.getTime()) {
-      nextRun.setDate(nextRun.getDate() + 1);
+      nextRun = new Date(nextRun.getTime() + 24 * 60 * 60 * 1000);
     }
-
+    
     return nextRun;
   }
 }
