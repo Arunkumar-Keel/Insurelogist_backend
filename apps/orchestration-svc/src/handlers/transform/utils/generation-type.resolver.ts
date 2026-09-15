@@ -1947,7 +1947,7 @@ export async function resolveBySourceType(
         break;
       }
 
-      
+
       if (formula === 'resolvePolicyStartDate') {
         const fmt = config.format ?? 'DD/MM/YYYY';
         console.log(contextData, "contexttt")
@@ -2061,8 +2061,8 @@ export async function resolveBySourceType(
         }
 
         const isPast = expiryMoment.clone().startOf('day').isBefore(moment().startOf('day'));
-   console.log({ expiryRaw, isPast, todayFormatted: moment().format(fmt) });
-       if (isPast) {
+        console.log({ expiryRaw, isPast, todayFormatted: moment().format(fmt) });
+        if (isPast) {
           // Expiry genuinely in the past: current date + 1 year - 1 day
           resolvedValue = moment().add(1, 'years').subtract(1, 'days').format(fmt);
         } else {
@@ -2658,7 +2658,17 @@ export async function resolveBySourceType(
               for (const baseCode of groupConfigObj.baseCodes) {
                 const baseBenefit: any = { ProductElementCode: baseCode };
                 if (baseCode === "B00811") {
-                  baseBenefit.NumberOfYears = "1";
+                  const cpaYear = resolvePath(contextData, "cpaYear") ?? 1;
+                  baseBenefit.NumberOfYears = String(cpaYear);
+
+                  // Inject Nominee details directly into the PA benefit
+                  const nomineeName = resolvePath(contextData, "nomineeFirstName") ?? resolvePath(contextData, "nomineeName");
+                  const nomineeAge = resolvePath(contextData, "nomineeAge");
+                  const nomineeRel = resolvePath(contextData, "nomineeRelationship");
+
+                  baseBenefit.NomineeName = nomineeName || "Nominee";
+                  baseBenefit.NomineeAge = nomineeAge ? String(nomineeAge) : "30";
+                  baseBenefit.NomineeRelToProposer = "60"; // Hardcoded for NIC
                 }
                 benefits.push(baseBenefit);
               }
@@ -2685,6 +2695,18 @@ export async function resolveBySourceType(
 
                   if (["B00820", "B00821", "B00822"].includes(mappedCodeStr)) {
                     benefitPayload.SumInsured = cov.value ? Number(cov.value) : undefined;
+                  }
+
+                  if (mappedCodeStr === "B00820") {
+                    const nomineeName = resolvePath(contextData, "nomineeFirstName") ?? resolvePath(contextData, "nomineeName");
+                    const nomineeAge = resolvePath(contextData, "nomineeAge");
+                    benefitPayload.NomineeName = nomineeName || "Nominee"; // Fallback
+                    benefitPayload.NomineeAge = nomineeAge ? String(nomineeAge) : "30"; // Fallback
+                    benefitPayload.NomineeRelToProposer = "60"; // Hardcoded as requested
+
+                    // Optional PA Named also needs Name and Age of the named person
+                    benefitPayload.Name = resolvePath(contextData, "firstName") ?? "Insured";
+                    benefitPayload.Age = resolvePath(contextData, "age") ?? 30;
                   }
 
                   benefits.push(benefitPayload);
@@ -2714,6 +2736,57 @@ export async function resolveBySourceType(
         }
 
         resolvedValue = coveragesResult;
+        break;
+      }
+
+      if (formula === "injectNomineeInCoverages") {
+        let coverages = resolvePath(contextData, "PolicyCoverageList") ?? getNestedValue(contextData, "PolicyCoverageList");
+
+        // If not found at root, try to find it nested in PolicyObject
+        if (!coverages) {
+          const policyRiskList = getNestedValue(contextData, "PolicyObject.PolicyLobList[0].PolicyRiskList");
+          if (Array.isArray(policyRiskList) && policyRiskList.length > 0) {
+            coverages = policyRiskList[0].PolicyCoverageList;
+          }
+        }
+
+        if (!Array.isArray(coverages)) {
+          resolvedValue = coverages;
+          break;
+        }
+
+        const nomineeName = resolvePath(contextData, "nomineeFirstName") ?? resolvePath(contextData, "nomineeName");
+        const nomineeAge = resolvePath(contextData, "nomineeAge");
+        const nomineeRel = resolvePath(contextData, "nomineeRelationship");
+
+        const updatedCoverages = coverages.map(cov => {
+          if (!cov.PolicyBenefitList || !Array.isArray(cov.PolicyBenefitList)) return cov;
+
+          const newBenefits = cov.PolicyBenefitList.map(benefit => {
+            if (benefit.ProductElementCode === "B00811" || benefit.ProductElementCode === "B00820") {
+              const updatedBenefit = { ...benefit };
+              updatedBenefit.NomineeName = nomineeName || "Nominee"; // Fallback
+              updatedBenefit.NomineeAge = nomineeAge ? String(nomineeAge) : "30"; // Fallback
+              updatedBenefit.NomineeRelToProposer = "60"; // Hardcoded as requested
+
+              if (benefit.ProductElementCode === "B00820") {
+                const name = resolvePath(contextData, "firstName") ?? "Insured";
+                const age = resolvePath(contextData, "age") ?? 30;
+                updatedBenefit.Name = name;
+                updatedBenefit.Age = age;
+              }
+              return updatedBenefit;
+            }
+            return benefit;
+          });
+
+          return {
+            ...cov,
+            PolicyBenefitList: newBenefits
+          };
+        });
+
+        resolvedValue = updatedCoverages;
         break;
       }
       try {

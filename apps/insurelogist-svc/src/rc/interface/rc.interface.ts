@@ -94,5 +94,6 @@ export interface RcVehicle {
   mModelId?: string;
   mVariantId?: string;
   rawRc?: RawRC; // relation to raw RC data
+  gFincancerId?:string;
 }
 

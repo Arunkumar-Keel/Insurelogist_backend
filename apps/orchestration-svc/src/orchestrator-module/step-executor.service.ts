@@ -737,27 +737,24 @@ export class StepExecutorService {
    * Evaluate condition expression
    * IMPORTANT: In production, use a safe expression evaluator library
    */
-  private evaluateCondition(
+  public evaluateCondition(
     condition: string,
     context: Record<string, any>
   ): boolean {
-    // Simple string replacement for basic conditions
-    // Example: "premium > 1000" or "status === 'approved'"
+    if (!condition || condition === 'true') {
+      return true;
+    }
 
     try {
-      // Replace context variables
-      let evaluableCondition = condition;
-      for (const [key, value] of Object.entries(context)) {
-        const regex = new RegExp(`\\b${key}\\b`, 'g');
-        evaluableCondition = evaluableCondition.replace(
-          regex,
-          JSON.stringify(value)
-        );
-      }
+      // Filter context to only valid JS identifiers to avoid SyntaxError in new Function
+      const validIdentifierRegex = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/;
+      const validContextKeys = Object.keys(context).filter(key => validIdentifierRegex.test(key));
+      const validContextValues = validContextKeys.map(key => context[key]);
 
-      // WARNING: eval is dangerous - use a proper expression evaluator in production
-      // Consider libraries like: expr-eval, jexl, or jsonlogic
-      return new Function(`return ${evaluableCondition}`)();
+      // Create a function with the valid context keys as arguments
+      const evaluator = new Function(...validContextKeys, `return ${condition};`);
+      
+      return Boolean(evaluator(...validContextValues));
     } catch (error) {
       this.logger.error('Failed to evaluate condition', {
         condition,
