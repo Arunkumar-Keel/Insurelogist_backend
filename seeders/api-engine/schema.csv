@@ -5612,7 +5612,6 @@ RS-SCH-7d18-42a0-b63e-42d62b583b2f,RS_UPDATE_VEHICLE,683ce302-7eae-404c-ae21-210
           ""type"": ""string"",
           ""description"": ""A Model Name of vehicle"",
      ","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-,,,,,,,,,,,,,,,,,,
 83d5a8e8-f1ee-40c3-9f8f-24bf65262bca,RS_GENERATE_OTP,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
   ""$schema"": ""https://json-schema.org/draft/2020-12/schema"",
   ""title"": ""Motor Quote Request"",
@@ -5637,16 +5636,7 @@ RS-SCH-7d18-42a0-b63e-42d62b583b2f,RS_UPDATE_VEHICLE,683ce302-7eae-404c-ae21-210
     ""requestType"": {
       ""type"": ""string""
     }
-  },
-  ""required"": [
-    ""customerName"",
-    ""emailId"",
-    ""mobileNo"",
-    ""product"",
-    ""quoteId"",
-    ""requestType""
-  ],
-  ""additionalProperties"": false
+  }
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
 02f13b92-2892-466e-9241-b8ed5abf872e,RS_VALIDATE_OTP,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
   ""$schema"": ""https://json-schema.org/draft/2020-12/schema"",
@@ -5668,13 +5658,118 @@ RS-SCH-7d18-42a0-b63e-42d62b583b2f,RS_UPDATE_VEHICLE,683ce302-7eae-404c-ae21-210
     ""requestType"": {
       ""type"": ""string""
     }
-  },
+  }
+ }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+00a8f493-a0f4-415c-aa6b-0529194cc7d6,RS_GPROPOSAL,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
+  ""$schema"": ""https://json-schema.org/draft/2020-12/schema"",
+  ""title"": ""Authentication Details"",
+  ""type"": ""object"",
+  ""properties"": {
+    ""authenticationDetails"": {
+      ""type"": ""object"",
+      ""properties"": {
+        ""agentId"": {
+          ""type"": ""string""
+        },
+        ""apiKey"": {
+          ""type"": ""string""
+        },
+        ""apikey"": {
+          ""type"": ""string""
+        },
+        ""cKycNumber"": {
+          ""type"": ""string""
+        },
+        ""isOTPVerified"": {
+          ""type"": ""string"",
+          ""enum"": [
+            ""Yes"",
+            ""No""
+          ]
+        },
+        ""premium"": {
+          ""type"": ""string""
+        },
+        ""quoteId"": {
+          ""type"": ""string""
+        },
+        ""strEmail"": {
+          ""type"": ""string""
+        },
+        ""uniqueId"": {
+          ""type"": ""string""
+        }
+      }
+    }
+  }
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+s1010001-7eae-404c-ae21-21059d07a001,RS_PAYMENT_REQUEST,683ce302-7eae-404c-ae21-21059d07a283,18bce86c-8fe9-4413-ac40-3fb55d7a60a4,"""1.0""","{
+  ""type"": ""object"",
+  ""title"": ""RS_PAYMENT_REQUEST"",
   ""required"": [
-    ""message"",
-    ""mobileNo"",
-    ""product"",
+    ""reqType"",
+    ""process"",
+    ""apikey"",
+    ""agentId"",
+    ""premium"",
     ""quoteId"",
-    ""requestType""
+    ""version_no"",
+    ""strFirstName"",
+    ""strEmail"",
+    ""strMobileNo"",
+    ""isQuickRenew"",
+    ""returnUrl"",
+    ""vehicleSubLine"",
+    ""paymentType""
   ],
-  ""additionalProperties"": false
+  ""properties"": {
+    ""reqType"": {
+      ""type"": ""string""
+    },
+    ""process"": {
+      ""type"": ""string""
+    },
+    ""apikey"": {
+      ""type"": ""string""
+    },
+    ""agentId"": {
+      ""type"": ""string""
+    },
+    ""premium"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""quoteId"": {
+      ""type"": ""string""
+    },
+    ""version_no"": {
+      ""type"": ""string""
+    },
+    ""strFirstName"": {
+      ""type"": ""string""
+    },
+    ""strEmail"": {
+      ""type"": ""string""
+    },
+    ""strMobileNo"": {
+      ""type"": ""string""
+    },
+    ""isQuickRenew"": {
+      ""type"": ""string""
+    },
+    ""returnUrl"": {
+      ""type"": ""string""
+    },
+    ""vehicleSubLine"": {
+      ""type"": ""string""
+    },
+    ""elc_value"": {
+      ""type"": ""string""
+    },
+    ""nonelc_value"": {
+      ""type"": ""string""
+    },
+    ""paymentType"": {
+      ""type"": ""string""
+    }
+  }
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
