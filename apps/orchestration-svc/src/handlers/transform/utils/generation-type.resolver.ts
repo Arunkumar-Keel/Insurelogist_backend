@@ -847,6 +847,36 @@ export async function resolveBySourceType(
         break;
       }
 
+      if (formula === "calculateAge" || formula === "age") {
+        const currentItem =
+          contextData._sourceItem ??
+          contextData._childItem ??
+          contextData._item ??
+          inputValue ??
+          contextData;
+
+        let dobStr =
+          (config.sourcePath
+            ? (resolvePath(contextData, config.sourcePath) ??
+              getNestedValue(contextData, config.sourcePath))
+            : undefined) ??
+          currentItem?.dateOfBirth ??
+          currentItem?.memberDetails?.dateOfBirth ??
+          contextData?.dateOfBirth;
+
+        if (dobStr) {
+          const dob = moment(dobStr, ["DD/MM/YYYY", "YYYY-MM-DD", "YYYY-MM-DDTHH:mm:ss"]);
+          if (dob.isValid()) {
+            resolvedValue = moment().diff(dob, 'years').toString();
+          } else {
+            resolvedValue = "";
+          }
+        } else {
+          resolvedValue = "";
+        }
+        break;
+      }
+
       if (formula === "minDOBFromMembers") {
         const members =
           resolvePath(contextData, "members") ??
@@ -3354,6 +3384,16 @@ function applyTransformFn(
   },
 ): any {
   if (!transformFn) return value;
+
+  if (transformFn.type === "calculateAge" || transformFn.type === "age") {
+    if (value) {
+      const dob = moment(value, ["DD/MM/YYYY", "YYYY-MM-DD", "YYYY-MM-DDTHH:mm:ss"]);
+      if (dob.isValid()) {
+        return moment().diff(dob, 'years').toString();
+      }
+    }
+    return "";
+  }
 
   // to_array must run even for null/undefined so it can still produce [""]
   if (transformFn.type === "to_array") {

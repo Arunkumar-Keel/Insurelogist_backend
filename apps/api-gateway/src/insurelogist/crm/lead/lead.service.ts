@@ -32,6 +32,11 @@ interface InsurelogistGrpc {
     entityIds: string[];
     meta?: any;
   }): Observable<any>;
+  GetProposalTransaction(data: {
+    id?: string;
+    transactionId?: string;
+    meta?: any;
+  }): Observable<any>;
 }
 
 interface OrchestrationGrpc {
@@ -407,11 +412,27 @@ export class LeadService implements OnModuleInit {
       gProductId?: string;
       page?: number;
       limit?: number;
+      proposalNumber?: string;
     },
     meta?: any,
   ): Promise<any> {
     const page = Number(query.page) || 1;
     const limit = Number(query.limit) || 10;
+
+    if (query.proposalNumber) {
+      try {
+        const propRes: any = await firstValueFrom(
+          this.grpcService.GetProposalTransaction({ id: "", transactionId: query.proposalNumber, meta }),
+        );
+        if (propRes?.success && propRes.entityId) {
+          query.entityId = propRes.entityId;
+        } else {
+          return { items: [], total: 0, page, limit };
+        }
+      } catch (err) {
+        return { items: [], total: 0, page, limit };
+      }
+    }
 
     // 1. Fetch journey workflow groups from orchestration-svc
     const workflowRes = await firstValueFrom(
