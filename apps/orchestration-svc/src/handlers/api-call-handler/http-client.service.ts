@@ -302,8 +302,12 @@ export class HttpClientService {
     const startTime = Date.now();
 
     // ── [2] URL ────────────────────────────────────────────────────────────
-    const url = this.buildUrl(endpoint.endpointUrl, operation.pathTemplate, data, contextData);
-
+    const url = this.buildUrl(
+      endpoint.endpointUrl,
+      operation.pathTemplate,
+      data,
+      contextData,
+    );
 
     // ── [3] HTTP METHOD ────────────────────────────────────────────────────
     const method = (
@@ -1074,7 +1078,8 @@ export class HttpClientService {
     };
 
     if (["POST", "PUT", "PATCH"].includes(method)) {
-      const contentType = config.headers["Content-Type"] || config.headers["content-type"] || "";
+      const contentType =
+        config.headers["Content-Type"] || config.headers["content-type"] || "";
       if (contentType.includes("multipart/form-data")) {
         const FormData = require("form-data");
         const formData = new FormData();
@@ -1091,7 +1096,7 @@ export class HttpClientService {
           } else {
             formData.append(
               key,
-              typeof value === "object" ? JSON.stringify(value) : String(value)
+              typeof value === "object" ? JSON.stringify(value) : String(value),
             );
           }
         }
@@ -2513,35 +2518,29 @@ export class HttpClientService {
     baseUrl: string,
     pathTemplate?: string,
     data?: Record<string, any>,
+    contextData?: Record<string, any>,
   ): string {
     if (!pathTemplate) return baseUrl;
 
-private buildUrl(
-  baseUrl: string,
-  pathTemplate?: string,
-  data?: Record<string, any>,
-  contextData?: Record<string, any>,
-): string {
-  if (!pathTemplate) return baseUrl;
+    let url = `${baseUrl}${pathTemplate}`;
+    const mergedData = { ...contextData, ...data };
 
-    if (data) {
-      // Helper: convert camelCase to snake_case
+    if (mergedData && Object.keys(mergedData).length > 0) {
       const toSnakeCase = (str: string) =>
         str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 
-  const source =
-    contextData && Object.keys(contextData).length > 0 ? contextData : data;
+      const snakeMap: Record<string, any> = {};
+      for (const [key, value] of Object.entries(mergedData)) {
+        snakeMap[toSnakeCase(key)] = value;
+        snakeMap[key] = value;
+      }
 
-  if (source) {
-    // Helper: convert camelCase to snake_case
-    const toSnakeCase = (str: string) =>
-      str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
-
-    // Build a snake_case lookup map from the source
-    const snakeMap: Record<string, any> = {};
-    for (const [key, value] of Object.entries(source)) {
-      snakeMap[toSnakeCase(key)] = value; // policyId → policy_id
-      snakeMap[key] = value;              // keep original too
+      url = url.replace(/\{(\w+)\}/g, (match, placeholder) => {
+        const resolved = snakeMap[placeholder];
+        return resolved !== undefined && resolved !== null
+          ? encodeURIComponent(String(resolved))
+          : match;
+      });
     }
 
     return url;
