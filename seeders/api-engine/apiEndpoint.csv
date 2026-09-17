@@ -407,3 +407,17 @@ b10c2dbe-fc67-4037-9fb1-8a9cca6b861f,f86e334b-601d-40d7-8616-6b132a8ef30c,1f6160
   ""tokenSource"": ""OAUTH2"",
   ""expiresInPath"": ""expiresIn""
 }",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+9644c297-117c-47ac-89b2-08859cd09a92,cb9f4a97-65a1-4646-9ce0-fe628152009d,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://devapi.sbigeneral.in/cld/v1/quickquote,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""tokenSource"": ""OAUTH2"",
+  ""tokenUrl"": ""https://devapi.sbigeneral.in/cld/v1/token"",
+  ""method"": ""GET"",
+  ""headers"": {
+    ""Content-Type"": ""application/json"",
+    ""X-IBM-Client-Id"": ""d4c3d02ca529ac78a4b452e3f30dece7"",
+    ""X-IBM-Client-Secret"": ""e244594846a8612f90e88fa7d8bb2fe9""
+  },
+  ""body"": {},
+  ""tokenPath"": ""access_token"",
+  ""scheme"": ""Bearer"",
+  ""headerName"": ""Authorization""
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",

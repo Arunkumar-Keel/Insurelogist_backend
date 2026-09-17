@@ -302,8 +302,8 @@ export async function resolveBySourceType(
               typeof param === "object"
                 ? param.key
                 : payloadKeys?.[paramPath] ||
-                  payloadKeyOverride ||
-                  resolveFinalKey(paramPath);
+                payloadKeyOverride ||
+                resolveFinalKey(paramPath);
 
             let val =
               resolvePath(contextData, paramPath) ??
@@ -381,12 +381,12 @@ export async function resolveBySourceType(
           for (const source of config.sources) {
             const rows = Array.isArray(source.resolver.params)
               ? buildParamRows(
-                  source.resolver.params,
-                  source.resolver.payloadKeys,
-                  source.resolver.payloadKey,
-                  contextData,
-                  inputValue,
-                )
+                source.resolver.params,
+                source.resolver.payloadKeys,
+                source.resolver.payloadKey,
+                contextData,
+                inputValue,
+              )
               : [{}];
 
             const rowResults: any[] = [];
@@ -454,12 +454,12 @@ export async function resolveBySourceType(
         // -------------------------------------------------------
         const rows = Array.isArray(resolver.params)
           ? buildParamRows(
-              resolver.params,
-              resolver.payloadKeys,
-              resolver.payloadKey,
-              contextData,
-              inputValue,
-            )
+            resolver.params,
+            resolver.payloadKeys,
+            resolver.payloadKey,
+            contextData,
+            inputValue,
+          )
           : [{}];
 
         const rowResults: any[] = [];
@@ -612,13 +612,10 @@ export async function resolveBySourceType(
         return null;
       }
 
-      if (
-        formula === "uploadBase64Document" ||
-        formula === "uploadDocumentToS3"
-      ) {
-        const firstElem = Array.isArray(contextData)
-          ? contextData[0]
-          : contextData?.[0] || contextData?.["0"];
+      if (formula === "uploadBase64Document" || formula === "uploadDocumentToS3") {
+
+        const firstElem =
+          Array.isArray(contextData) ? contextData[0] : (contextData?.[0] || contextData?.["0"]);
 
         let rawBase64 =
           (config.sourcePath
@@ -916,8 +913,8 @@ export async function resolveBySourceType(
             .map((d: string) => new Date(d));
           resolvedValue = dates.length
             ? new Date(Math.min(...dates.map((d) => d.getTime())))
-                .toISOString()
-                .split("T")[0]
+              .toISOString()
+              .split("T")[0]
             : null;
         }
         break;
@@ -1059,7 +1056,7 @@ export async function resolveBySourceType(
           if (typeof configObj === "string") {
             try {
               configObj = JSON.parse(configObj);
-            } catch (_) {}
+            } catch (_) { }
           }
 
           if (
@@ -1110,7 +1107,7 @@ export async function resolveBySourceType(
           if (typeof configObj === "string") {
             try {
               configObj = JSON.parse(configObj);
-            } catch (_) {}
+            } catch (_) { }
           }
 
           const mappedVal =
@@ -1192,7 +1189,7 @@ export async function resolveBySourceType(
             if (typeof configObj === "string") {
               try {
                 configObj = JSON.parse(configObj);
-              } catch (_) {}
+              } catch (_) { }
             }
 
             if (configObj?.coverageGroup && configObj?.benefitCode) {
@@ -1297,17 +1294,17 @@ export async function resolveBySourceType(
 
         const ft = Number(
           currentItem?.heightFeet ??
-            currentItem?.heightFt ??
-            currentItem?.height_ft ??
-            currentItem?.feet ??
-            0,
+          currentItem?.heightFt ??
+          currentItem?.height_ft ??
+          currentItem?.feet ??
+          0,
         );
         const inch = Number(
           currentItem?.heightInch ??
-            currentItem?.heightInches ??
-            currentItem?.height_in ??
-            currentItem?.inches ??
-            0,
+          currentItem?.heightInches ??
+          currentItem?.height_in ??
+          currentItem?.inches ??
+          0,
         );
 
         if (ft > 0 || inch > 0) {
@@ -1333,13 +1330,13 @@ export async function resolveBySourceType(
             ? (resolvePath(contextData, config.heightFeetPath) ??
               getNestedValue(contextData, config.heightFeetPath))
             : undefined) ??
-            currentItem?.heightFeet ??
-            currentItem?.heightFt ??
-            currentItem?.height_ft ??
-            currentItem?.feet ??
-            currentItem?.memberDetails?.heightFeet ??
-            contextData?.heightFeet ??
-            0,
+          currentItem?.heightFeet ??
+          currentItem?.heightFt ??
+          currentItem?.height_ft ??
+          currentItem?.feet ??
+          currentItem?.memberDetails?.heightFeet ??
+          contextData?.heightFeet ??
+          0,
         );
 
         const inch = Number(
@@ -1347,13 +1344,13 @@ export async function resolveBySourceType(
             ? (resolvePath(contextData, config.heightInchPath) ??
               getNestedValue(contextData, config.heightInchPath))
             : undefined) ??
-            currentItem?.heightInch ??
-            currentItem?.heightInches ??
-            currentItem?.height_in ??
-            currentItem?.inches ??
-            currentItem?.memberDetails?.heightInch ??
-            contextData?.heightInch ??
-            0,
+          currentItem?.heightInch ??
+          currentItem?.heightInches ??
+          currentItem?.height_in ??
+          currentItem?.inches ??
+          currentItem?.memberDetails?.heightInch ??
+          contextData?.heightInch ??
+          0,
         );
 
         let heightCm = 0;
@@ -1365,14 +1362,14 @@ export async function resolveBySourceType(
               ? (resolvePath(contextData, config.heightCmPath) ??
                 getNestedValue(contextData, config.heightCmPath))
               : undefined) ??
-              currentItem?.heightCm ??
-              currentItem?.heightOfTheInsuredInCms ??
-              currentItem?.height ??
-              currentItem?.memberDetails?.heightCm ??
-              currentItem?.memberDetails?.heightOfTheInsuredInCms ??
-              contextData?.heightCm ??
-              contextData?.height ??
-              0,
+            currentItem?.heightCm ??
+            currentItem?.heightOfTheInsuredInCms ??
+            currentItem?.height ??
+            currentItem?.memberDetails?.heightCm ??
+            currentItem?.memberDetails?.heightOfTheInsuredInCms ??
+            contextData?.heightCm ??
+            contextData?.height ??
+            0,
           );
         }
 
@@ -1381,17 +1378,17 @@ export async function resolveBySourceType(
             ? (resolvePath(contextData, config.weightPath) ??
               getNestedValue(contextData, config.weightPath))
             : undefined) ??
-            currentItem?.weightKg ??
-            currentItem?.weightInKgs ??
-            currentItem?.weight ??
-            currentItem?.weight_kg ??
-            currentItem?.memberDetails?.weightKg ??
-            currentItem?.memberDetails?.weightInKgs ??
-            currentItem?.memberDetails?.weight ??
-            contextData?.weightKg ??
-            contextData?.weightInKgs ??
-            contextData?.weight ??
-            0,
+          currentItem?.weightKg ??
+          currentItem?.weightInKgs ??
+          currentItem?.weight ??
+          currentItem?.weight_kg ??
+          currentItem?.memberDetails?.weightKg ??
+          currentItem?.memberDetails?.weightInKgs ??
+          currentItem?.memberDetails?.weight ??
+          contextData?.weightKg ??
+          contextData?.weightInKgs ??
+          contextData?.weight ??
+          0,
         );
 
         if (heightCm > 0 && weight > 0) {
@@ -1918,8 +1915,8 @@ export async function resolveBySourceType(
           return {
             sumInsured: String(
               contextData.sumInsuredValue ??
-                contextData?.basicDetails?.applicableSumInsured ??
-                "",
+              contextData?.basicDetails?.applicableSumInsured ??
+              "",
             ),
             premiumFrequency: contextData.premiumFrequency ?? opt.frequency,
             policyTenure:
@@ -2233,10 +2230,8 @@ export async function resolveBySourceType(
       if (formula === "buildGHIPolicyTenure") {
         const rawTenure = String(
           resolvePath(contextData, "resolvedPolicyTenure") ??
-            getNestedValue(contextData, "resolvedPolicyTenure") ??
-            contextData?.policyTenure ??
-            contextData?.basicDetails?.policyTenure ??
-            "1",
+          getNestedValue(contextData, "resolvedPolicyTenure") ??
+          "1",
         );
         const match = rawTenure.match(/\d+/);
         const years = match ? parseInt(match[0], 10) : 1;
@@ -2695,15 +2690,15 @@ export async function resolveBySourceType(
           [
             ...toSafeArray(
               resolvePath(contextData, "addons") ??
-                getNestedValue(contextData, "addons"),
+              getNestedValue(contextData, "addons"),
             ),
             ...toSafeArray(
               resolvePath(contextData, "coverages") ??
-                getNestedValue(contextData, "coverages"),
+              getNestedValue(contextData, "coverages"),
             ),
             ...toSafeArray(
               resolvePath(contextData, "discounts") ??
-                getNestedValue(contextData, "discounts"),
+              getNestedValue(contextData, "discounts"),
             ),
           ]
             .map((i: any) => i?.id)
@@ -3077,6 +3072,182 @@ export async function resolveBySourceType(
         resolvedValue = coveragesResult;
         break;
       }
+      if (formula === "resolveSBIPolicyType") {
+        const businessType =
+          resolvePath(contextData, "businessKeyName") ??
+          getNestedValue(contextData, "businessKeyName");
+
+        if (businessType === "New Business") {
+          resolvedValue = "6"; // Bundled Product
+          break;
+        }
+
+        const policyType =
+          resolvePath(contextData, "policyTypeKeyName") ??
+          getNestedValue(contextData, "policyTypeKeyName");
+        const coverCode =
+          resolvePath(contextData, "coverCode") ??
+          resolvePath(contextData, "cover") ??
+          getNestedValue(contextData, "coverCode") ??
+          getNestedValue(contextData, "cover");
+
+        if (policyType === "Standalone Own Damage" || coverCode === "SAOD") {
+          resolvedValue = "9"; // Stand-alone OD
+        } else if (policyType === "Third Party Liability") {
+          resolvedValue = "2"; // Liability Only
+        } else {
+          resolvedValue = "1"; // Comprehensive renewal → Package
+        }
+        break;
+      }
+
+      if (formula === "buildSBIGroupedCoverages") {
+        const businessType =
+          resolvePath(contextData, "businessKeyName") ??
+          getNestedValue(contextData, "businessKeyName");
+
+        const isBundled = businessType === "New Business";
+
+        const policyType =
+          resolvePath(contextData, "policyTypeKeyName") ??
+          getNestedValue(contextData, "policyTypeKeyName");
+        const coverCode =
+          resolvePath(contextData, "coverCode") ??
+          resolvePath(contextData, "cover") ??
+          getNestedValue(contextData, "coverCode") ??
+          getNestedValue(contextData, "cover");
+
+        const isSAOD = policyType === "Standalone Own Damage" || coverCode === "SAOD";
+        const isSATP = policyType === "Third Party Liability" && !isBundled;
+
+        let effectiveMoment: moment.Moment;
+
+        if (isBundled) {
+          // New Business — base effective date off registrationDate, as before
+          const reg =
+            resolvePath(contextData, "registrationDate") ??
+            getNestedValue(contextData, "registrationDate");
+
+          effectiveMoment = moment(reg, ["DD/MM/YYYY", "YYYY-MM-DD", "YYYY-MM-DDTHH:mm:ss"]);
+          if (!effectiveMoment.isValid()) {
+            effectiveMoment = moment().startOf("day");
+          }
+        } else {
+          // Renewal — base effective date off odExpiryDate/tpExpiryDate depending on policy type
+          console.log(coverCode, "coverrrr");
+          console.log(contextData, "contextDatacontextData");
+
+          const sourcePath = isSAOD ? "odExpiryDate" : "tpExpiryDate";
+          console.log(sourcePath, "sourcePathhhh");
+
+          const expiryRaw =
+            resolvePath(contextData, sourcePath) ??
+            getNestedValue(contextData, sourcePath);
+
+          if (expiryRaw) {
+            const expiryMoment = moment(expiryRaw, [
+              "DD/MM/YYYY",
+              "YYYY-MM-DD",
+              "YYYY-MM-DDTHH:mm:ss",
+            ]);
+            if (expiryMoment.isValid()) {
+              const isPast = expiryMoment.clone().startOf("day").isBefore(moment().startOf("day"));
+              effectiveMoment = isPast
+                ? moment().add(0, "days").startOf("day")
+                : expiryMoment.clone().add(1, "days").startOf("day");
+            } else {
+              effectiveMoment = moment().add(1, "days").startOf("day");
+            }
+          } else {
+            effectiveMoment = moment().add(1, "days").startOf("day");
+          }
+        }
+
+        const effectiveDateStr = effectiveMoment.format("YYYY-MM-DDTHH:mm:ss");
+
+        // Expiry Dates
+        // OD is always a 1-year term, regardless of business type
+        const odExpiryDateStr = effectiveMoment.clone().add(1, "years").subtract(1, "days")
+          .format("YYYY-MM-DDT23:59:59");
+
+        // TP: 3 years for a new bundled policy, 1 year for a renewal — not 0
+        const durationYears = isBundled ? 3 : 1;
+        const tpExpiryDateStr = effectiveMoment.clone().add(durationYears, "years").subtract(1, "days")
+          .format("YYYY-MM-DDT23:59:59");
+
+        // Ex Showroom Price
+        const exShowroomPrice =
+          resolvePath(contextData, "vehicleDetails.exShowroomPrice") ??
+          getNestedValue(contextData, "vehicleDetails.exShowroomPrice") ??
+          resolvePath(contextData, "exShowroomPrice") ??
+          getNestedValue(contextData, "exShowroomPrice") ??
+          "0";
+
+        // Nominee Details
+        const nomineeName = resolvePath(contextData, "nomineeFirstName") ?? resolvePath(contextData, "nomineeName") ?? "";
+        const nomineeAge = resolvePath(contextData, "nomineeAge") ?? "";
+        const nomineeDOB = resolvePath(contextData, "nomineeDOB") ?? "";
+        const nomineeRel = resolvePath(contextData, "nomineeRelationship") ?? "";
+
+        const coveragesResult: any[] = [];
+
+        // 1) Own Damage C101064 — never for SATP (Third Party Liability renewal)
+        if (!isSATP) {
+          coveragesResult.push({
+            ProductElementCode: "C101064",
+            EffectiveDate: effectiveDateStr,
+            ExpiryDate: odExpiryDateStr,
+            PolicyBenefitList: [
+              { ProductElementCode: "B00002" }
+            ]
+          });
+        }
+
+        // 2) Third Party C101065 — never for pure SAOD
+        if (!isSAOD) {
+          coveragesResult.push({
+            ProductElementCode: "C101065",
+            EffectiveDate: effectiveDateStr,
+            ExpiryDate: tpExpiryDateStr,
+            PolicyBenefitList: [
+              { ProductElementCode: "B00009", SumInsured: 750000 },
+              { ProductElementCode: "B00008", SumInsured: 9999999 },
+              { ProductElementCode: "B00013" }
+            ]
+          });
+        }
+
+        // 3) PA Cover C101066 — NOT applicable to Stand-alone OD (per SBIG-PA-Validation-B1053:
+        // "Only OD & Selected Addon Covers are Applicable for Policy Type-Stand-alone OD")
+        if (!isSAOD) {
+          coveragesResult.push({
+            ProductElementCode: "C101066",
+            EffectiveDate: effectiveDateStr,
+            ExpiryDate: tpExpiryDateStr,
+            PolicyBenefitList: [
+              {
+                ProductElementCode: "B00015",
+                SumInsured: 1500000,
+                NomineeName: nomineeName,
+                NomineeRelToProposer: String(nomineeRel),
+                NomineeDOB: nomineeDOB,
+                NomineeAge: Number(nomineeAge)
+              },
+              {
+                ProductElementCode: "B00016",
+                SumInsuredPerUnit: Number(
+                  resolvePath(contextData, "vehicleDetails.unnamedPassengerPaAmount") ??
+                  getNestedValue(contextData, "vehicleDetails.unnamedPassengerPaAmount") ??
+                  10000
+                )
+              }
+            ]
+          });
+        }
+
+        resolvedValue = coveragesResult;
+        break;
+      }
 
       if (formula === "injectNomineeInCoverages") {
         let coverages = resolvePath(contextData, "PolicyCoverageList") ?? getNestedValue(contextData, "PolicyCoverageList");
@@ -3364,7 +3535,7 @@ export async function resolveBySourceType(
         } else if (matches.length > 1) {
           item = matches.reduce((best: any, curr: any) =>
             Number(curr?.[config.returnField] ?? 0) >
-            Number(best?.[config.returnField] ?? 0)
+              Number(best?.[config.returnField] ?? 0)
               ? curr
               : best,
           );

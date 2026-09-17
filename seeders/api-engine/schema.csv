@@ -3527,3 +3527,223 @@ dc2706d5-7c6d-452d-8e41-804f1aa85e8f,NATIONAL_PROPOSAL_REQ,683ce302-7eae-404c-ae
   },
   ""additionalProperties"": false
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+bc9cee90-cab3-4a2e-a627-1faaacfe745e,SBI_QUOTE_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
+  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
+  ""title"": ""SBI_QUICKQUOTE_REQUEST"",
+  ""type"": ""object"",
+  ""required"": [""RequestHeader"", ""RequestBody""],
+  ""properties"": {
+    ""RequestHeader"": {
+      ""type"": ""object"",
+      ""required"": [""requestID"", ""action"", ""channel"", ""transactionTimestamp""],
+      ""properties"": {
+        ""requestID"": { ""type"": ""string"" },
+        ""action"": { ""type"": ""string"" },
+        ""channel"": { ""type"": ""string"" },
+        ""transactionTimestamp"": { ""type"": ""string"" }
+      },
+      ""additionalProperties"": false
+    },
+    ""RequestBody"": {
+      ""type"": ""object"",
+      ""required"": [
+        ""AgreementCode"",
+        ""BusinessType"",
+        ""EffectiveDate"",
+        ""ExpiryDate"",
+        ""ProductCode"",
+        ""PolicyCustomerList"",
+        ""PolicyLobList""
+      ],
+      ""properties"": {
+        ""ActiveLiabilityPolicyNo"": { ""type"": [""string"", ""null""] },
+        ""ActiveLiabilityPolicyEffDate"": { ""type"": [""string"", ""null""] },
+        ""ActiveLiabilityPolicyExpDate"": { ""type"": [""string"", ""null""] },
+        ""ActiveLiabilityPolicyInsurer"": { ""type"": [""string"", ""null""] },
+        ""AdditonalCompDeductible"": { ""type"": [""string"", ""null""] },
+        ""AgreementCode"": { ""type"": ""string"" },
+        ""SourceType"": { ""type"": [""string"", ""null""] },
+        ""AlternatePolicyNo"": { ""type"": [""string"", ""null""] },
+        ""BusinessSubType"": { ""type"": [""string"", ""null""] },
+        ""BusinessType"": { ""type"": ""string"" },
+        ""ChannelType"": { ""type"": [""string"", ""null""] },
+        ""CustomerGSTINNo"": { ""type"": [""string"", ""null""] },
+        ""CustomerSegment"": { ""type"": [""string"", ""null""] },
+        ""EffectiveDate"": { ""type"": ""string"" },
+        ""ExpiryDate"": { ""type"": ""string"" },
+        ""HasPrePolicy"": { ""type"": [""string"", ""null""] },
+        ""InspectionComment"": { ""type"": [""string"", ""null""] },
+        ""InspectionDoneBy"": { ""type"": [""string"", ""null""] },
+        ""InspectionLeadNo"": { ""type"": [""string"", ""null""] },
+        ""IntermediaryCode"": { ""type"": [""string"", ""null""] },
+        ""IssuingBranchCode"": { ""type"": [""string"", ""null""] },
+        ""IssuingBranchGSTN"": { ""type"": [""string"", ""null""] },
+        ""KindofPolicy"": { ""type"": [""string"", ""null""] },
+        ""NewBizClassification"": { ""type"": [""string"", ""null""] },
+
+        ""PolicyCustomerList"": {
+          ""type"": ""array"",
+          ""minItems"": 1,
+          ""items"": {
+            ""type"": ""object"",
+            ""required"": [""PartyStatus"", ""State""],
+            ""properties"": {
+              ""PartyStatus"": { ""type"": ""string"" },
+              ""State"": { ""type"": ""string"" }
+            },
+            ""additionalProperties"": true
+          }
+        },
+
+        ""PolicyLobList"": {
+          ""type"": ""array"",
+          ""minItems"": 1,
+          ""items"": {
+            ""type"": ""object"",
+            ""required"": [""ProductCode"", ""PolicyType"", ""PolicyRiskList""],
+            ""properties"": {
+              ""ProductCode"": { ""type"": ""string"" },
+              ""PolicyType"": { ""type"": ""string"" },
+              ""BranchInfo"": { ""type"": [""string"", ""null""] },
+
+              ""PolicyRiskList"": {
+                ""type"": ""array"",
+                ""minItems"": 1,
+                ""items"": {
+                  ""type"": ""object"",
+                  ""required"": [
+                    ""ChassisNo"",
+                    ""EngineNo"",
+                    ""FEVehicleRegNo"",
+                    ""RegistrationNo"",
+                    ""RegistrationDate"",
+                    ""RTONameCode"",
+                    ""Variant"",
+                    ""VehicleMake"",
+                    ""VehicleModel"",
+                    ""PolicyCoverageList""
+                  ],
+                  ""properties"": {
+                    ""AAMemberExpiryDate"": { ""type"": [""string"", ""null""] },
+                    ""AAMemberNo"": { ""type"": [""string"", ""null""] },
+                    ""AntiTheftAlarmSystem"": { ""type"": [""string"", ""null""] },
+                    ""BodyStyle"": { ""type"": [""string"", ""null""] },
+                    ""BodyType"": { ""type"": [""string"", ""null""] },
+                    ""ChassisNo"": { ""type"": ""string"" },
+                    ""EmployeeCount"": { ""type"": [""number"", ""null""] },
+                    ""EngineCapacity"": { ""type"": [""string"", ""null""] },
+                    ""EngineNo"": { ""type"": ""string"" },
+                    ""FEVehicleRegNo"": { ""type"": ""string"" },
+                    ""FNName"": { ""type"": [""string"", ""null""] },
+                    ""FNBranchName"": { ""type"": [""string"", ""null""] },
+                    ""FNType"": { ""type"": [""string"", ""null""] },
+                    ""FuelType"": { ""type"": [""string"", ""null""] },
+                    ""GeoExtnBangladesh"": { ""type"": [""string"", ""null""] },
+                    ""GeoExtnBhutan"": { ""type"": [""string"", ""null""] },
+                    ""GeoExtnMaldives"": { ""type"": [""string"", ""null""] },
+                    ""GeoExtnNepal"": { ""type"": [""string"", ""null""] },
+                    ""GeoExtnPakistan"": { ""type"": [""string"", ""null""] },
+                    ""GeoExtnSriLanka"": { ""type"": [""string"", ""null""] },
+                    ""IsCertifiedVintageCar"": { ""type"": [""string"", ""null""] },
+                    ""IsConfinedOwnPremises"": { ""type"": [""string"", ""null""] },
+                    ""IsDrivingTuitionsUse"": { ""type"": [""string"", ""null""] },
+                    ""IsFEVehicle"": { ""type"": [""string"", ""null""] },
+                    ""IsFGFT"": { ""type"": [""string"", ""null""] },
+                    ""IDV_User"": { ""type"": [""string"", ""number"", ""null""] },
+                    ""IsGeographicalExtension"": { ""type"": [""string"", ""null""] },
+                    ""IsHandicappedMod"": { ""type"": [""string"", ""null""] },
+                    ""IsImportedWithoutDuty"": { ""type"": [""string"", ""null""] },
+                    ""IsNCB"": { ""type"": [""string"", ""null""] },
+                    ""IsNewVehicle"": { ""type"": [""string"", ""null""] },
+                    ""LoanAccountNumber"": { ""type"": [""string"", ""null""] },
+                    ""ManufactureYear"": { ""type"": [""string"", ""null""] },
+                    ""NCB"": { ""type"": [""string"", ""number"", ""null""] },
+                    ""PaidDriverCount"": { ""type"": [""number"", ""null""] },
+                    ""ProductElementCode"": { ""type"": [""string"", ""null""] },
+                    ""RTOCityDistric"": { ""type"": [""string"", ""null""] },
+                    ""RTOCluster"": { ""type"": [""string"", ""null""] },
+                    ""RTOLocation"": { ""type"": [""string"", ""null""] },
+                    ""RTOLocationID"": { ""type"": [""string"", ""null""] },
+                    ""RTONameCode"": { ""type"": ""string"" },
+                    ""RTORegion"": { ""type"": [""string"", ""null""] },
+                    ""RegistrationDate"": { ""type"": ""string"" },
+                    ""RegistrationNo"": { ""type"": ""string"" },
+                    ""RoadType"": { ""type"": [""string"", ""null""] },
+                    ""SeatingCapacity"": { ""type"": [""string"", ""null""] },
+                    ""Variant"": { ""type"": ""string"" },
+                    ""TrailerCount"": { ""type"": [""number"", ""null""] },
+                    ""VehicleMake"": { ""type"": ""string"" },
+                    ""VehicleModel"": { ""type"": ""string"" },
+                    ""VehicleSegment"": { ""type"": [""string"", ""null""] },
+                    ""VoluntaryDeductible"": { ""type"": [""number"", ""null""] },
+                    ""WheelNum"": { ""type"": [""number"", ""null""] },
+                    ""Zone"": { ""type"": [""string"", ""null""] },
+
+                    ""PolicyCoverageList"": {
+                      ""type"": ""array"",
+                      ""minItems"": 1,
+                      ""items"": {
+                        ""type"": ""object"",
+                        ""required"": [""ProductElementCode""],
+                        ""properties"": {
+                          ""ProductElementCode"": { ""type"": ""string"" },
+                          ""SumInsured"": { ""type"": [""number"", ""string"", ""null""] },
+                          ""NoClaimDiscount"": { ""type"": [""string"", ""number"", ""null""] },
+                          ""EffectiveDate"": { ""type"": [""string"", ""null""] },
+                          ""ExpiryDate"": { ""type"": [""string"", ""null""] },
+
+                          ""PolicyBenefitList"": {
+                            ""type"": [""array"", ""null""],
+                            ""items"": {
+                              ""type"": ""object"",
+                              ""required"": [""ProductElementCode""],
+                              ""properties"": {
+                                ""ProductElementCode"": { ""type"": ""string"" },
+                                ""SumInsured"": { ""type"": [""number"", ""string"", ""null""] },
+                                ""Description"": { ""type"": [""string"", ""null""] },
+                                ""SumInsuredPerUnit"": { ""type"": [""number"", ""string"", ""null""] },
+                                ""TotalSumInsured"": { ""type"": [""number"", ""string"", ""null""] },
+                                ""NomineeName"": { ""type"": [""string"", ""null""] },
+                                ""NomineeRelToProposer"": { ""type"": [""string"", ""null""] },
+                                ""NomineeDOB"": { ""type"": [""string"", ""null""] },
+                                ""NomineeAge"": { ""type"": [""string"", ""number"", ""null""] },
+                                ""AppointeeName"": { ""type"": [""string"", ""null""] },
+                                ""AppointeeRelToNominee"": { ""type"": [""string"", ""null""] }
+                              },
+                              ""additionalProperties"": true
+                            }
+                          }
+                        },
+                        ""additionalProperties"": true
+                      }
+                    }
+                  },
+                  ""additionalProperties"": true
+                }
+              }
+            },
+            ""additionalProperties"": true
+          }
+        },
+
+        ""PreInsuranceComName"": { ""type"": [""string"", ""null""] },
+        ""PreInsuranceComAddr"": { ""type"": [""string"", ""null""] },
+        ""PrePolicyEndDate"": { ""type"": [""string"", ""null""] },
+        ""PrePolicyNo"": { ""type"": [""string"", ""null""] },
+        ""PrePolicyStartDate"": { ""type"": [""string"", ""null""] },
+        ""PremiumCurrencyCode"": { ""type"": [""string"", ""null""] },
+        ""PremiumLocalExchangeRate"": { ""type"": [""number"", ""null""] },
+        ""ProductCode"": { ""type"": ""string"" },
+        ""ProductVersion"": { ""type"": [""string"", ""null""] },
+        ""ProposalDate"": { ""type"": [""string"", ""null""] },
+        ""QuoteValidTo"": { ""type"": [""string"", ""null""] },
+        ""SBIGBranchStateCode"": { ""type"": [""string"", ""null""] },
+        ""SiCurrencyCode"": { ""type"": [""string"", ""null""] },
+        ""SimFlowId"": { ""type"": [""string"", ""null""] },
+        ""TransactionInitiatedBy"": { ""type"": [""string"", ""null""] }
+      },
+      ""additionalProperties"": true
+    }
+  },
+  ""additionalProperties"": false
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
