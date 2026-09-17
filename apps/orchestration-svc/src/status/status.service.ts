@@ -36,7 +36,7 @@ export class StatusService {
     private readonly workflowExecutor: WorkflowExecutorService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly quoteComparisonHandler: QuoteComparisonHandler,
-  ) { }
+  ) {}
 
   // async getStatus(instanceId: string, meta: any) {
   //   try {
@@ -296,8 +296,8 @@ export class StatusService {
 
       const upcomingStep = currentStepDetail
         ? (steps.find(
-          (s: any) => s.stepOrder === currentStepDetail.stepOrder + 1,
-        ) ?? null)
+            (s: any) => s.stepOrder === currentStepDetail.stepOrder + 1,
+          ) ?? null)
         : null;
 
       // ── Progress & timing ─────────────────────────────────────────────────
@@ -452,7 +452,7 @@ export class StatusService {
         },
         orderBy: { stepOrder: "asc" },
       });
-      
+
       // Filter out internal steps that shouldn't be shown to the frontend
       steps = steps.filter((s: any) => s.stepCode !== "VAAHAN_FETCH");
 
@@ -498,7 +498,7 @@ export class StatusService {
       // Parse inputData if string
       const inputData =
         currentStepInstance?.inputData &&
-          typeof currentStepInstance.inputData === "string"
+        typeof currentStepInstance.inputData === "string"
           ? JSON.parse(currentStepInstance.inputData)
           : currentStepInstance?.inputData;
 
@@ -506,16 +506,16 @@ export class StatusService {
         workflowInstanceId: instanceId,
         Step: currentStep
           ? {
-            stepCode: currentStep.stepCode,
-            stepName: currentStep.stepName,
-            stepOrder: currentStep.stepOrder,
-            config: currentStep.config,
-            stepStatus: currentStepInstance?.stepStatus ?? null,
-            elapsedTime: elapsedMs,
-            estimatedTime: estimatedRemainingMs,
-            inputData,
-            retryCount: currentStepInstance?.retryCount ?? 0,
-          }
+              stepCode: currentStep.stepCode,
+              stepName: currentStep.stepName,
+              stepOrder: currentStep.stepOrder,
+              config: currentStep.config,
+              stepStatus: currentStepInstance?.stepStatus ?? null,
+              elapsedTime: elapsedMs,
+              estimatedTime: estimatedRemainingMs,
+              inputData,
+              retryCount: currentStepInstance?.retryCount ?? 0,
+            }
           : null,
         totalSteps,
         steps,
@@ -573,7 +573,7 @@ export class StatusService {
 
   async workflowPause(payload: { meta?: any } & WorkflowPause) {
     const { meta, ...dto } = payload;
-    console.log("payloaddd", payload)
+    console.log("payloaddd", payload);
     try {
       const instance = await this.repo.findActiveById<any>(
         "workflowInstance",
@@ -648,8 +648,10 @@ export class StatusService {
       const incomingAddons = (dto as any)?.addons;
       const incomingCoverages = (dto as any)?.coverages;
       const incomingdiscounts = (dto as any)?.discounts;
-const incomingCpaCoverWithInternalAgent = (dto as any)?.cpaCoverWithInternalAgent;
-      const incomingNoEffectiveDrivingLicense = (dto as any)?.noEffectiveDrivingLicense;
+      const incomingCpaCoverWithInternalAgent = (dto as any)
+        ?.cpaCoverWithInternalAgent;
+      const incomingNoEffectiveDrivingLicense = (dto as any)
+        ?.noEffectiveDrivingLicense;
       const incomingStandalonePAPolicy = (dto as any)?.standalonePAPolicy;
       /**
        * Context patch object
@@ -660,10 +662,12 @@ const incomingCpaCoverWithInternalAgent = (dto as any)?.cpaCoverWithInternalAgen
         contextPatch.CPACover = CPACover;
       }
       if (incomingCpaCoverWithInternalAgent !== undefined) {
-        contextPatch.cpaCoverWithInternalAgent = incomingCpaCoverWithInternalAgent;
+        contextPatch.cpaCoverWithInternalAgent =
+          incomingCpaCoverWithInternalAgent;
       }
       if (incomingNoEffectiveDrivingLicense !== undefined) {
-        contextPatch.noEffectiveDrivingLicense = incomingNoEffectiveDrivingLicense;
+        contextPatch.noEffectiveDrivingLicense =
+          incomingNoEffectiveDrivingLicense;
       }
       if (incomingStandalonePAPolicy !== undefined) {
         contextPatch.standalonePAPolicy = incomingStandalonePAPolicy;
@@ -973,7 +977,9 @@ const incomingCpaCoverWithInternalAgent = (dto as any)?.cpaCoverWithInternalAgen
         "Resuming workflow - skipping completed steps and continuing from first pending step",
       );
 
-      const hasParallelSteps = allStepsToExecute.some((step: any) => step.isParallel);
+      const hasParallelSteps = allStepsToExecute.some(
+        (step: any) => step.isParallel,
+      );
 
       if (hasParallelSteps) {
         await this.repo.update(
@@ -984,35 +990,38 @@ const incomingCpaCoverWithInternalAgent = (dto as any)?.cpaCoverWithInternalAgen
           },
         );
 
-        this.workflowExecutor.executeWorkflow(
-          instance,
-          { ...workflowDefinition, steps: allStepsToExecute },
-          mergedContext,
-        ).then(async (executionResult: any) => {
-          if (executionResult?.metadata?.mode !== "async") {
-            const isPaused = executionResult?.metadata?.paused;
-            await this.repo.update(
-              "workflowInstance",
-              { id: dto.id },
+        this.workflowExecutor
+          .executeWorkflow(
+            instance,
+            { ...workflowDefinition, steps: allStepsToExecute },
+            mergedContext,
+          )
+          .then(async (executionResult: any) => {
+            if (executionResult?.metadata?.mode !== "async") {
+              const isPaused = executionResult?.metadata?.paused;
+              await this.repo.update(
+                "workflowInstance",
+                { id: dto.id },
+                {
+                  workflowStatus: isPaused
+                    ? "paused"
+                    : executionResult.success
+                      ? "completed"
+                      : "failed",
+                },
+              );
+            }
+          })
+          .catch((err) => {
+            this.logger.error(
               {
-                workflowStatus: isPaused
-                  ? "paused"
-                  : executionResult.success
-                    ? "completed"
-                    : "failed",
+                workflowInstanceId: dto.id,
+                error: err.message,
+                stack: err.stack,
               },
+              "Background workflow resume execution failed",
             );
-          }
-        }).catch(err => {
-          this.logger.error(
-            {
-              workflowInstanceId: dto.id,
-              error: err.message,
-              stack: err.stack,
-            },
-            "Background workflow resume execution failed"
-          );
-        });
+          });
 
         const stepCodes = allStepsToExecute.map((s: any) => s.stepCode);
 
@@ -1410,25 +1419,32 @@ const incomingCpaCoverWithInternalAgent = (dto as any)?.cpaCoverWithInternalAgen
    * the first non-null/non-empty value found, so the most complete data wins
    * regardless of which insurer step ran first.
    */
-  private extractCommonRiskDetails(stepInstances: any[]): Record<string, any> | null {
+  private extractCommonRiskDetails(
+    stepInstances: any[],
+  ): Record<string, any> | null {
     const riskDetailsList: any[] = stepInstances
       .map((si) => {
         const output =
-          typeof si.outputData === 'string'
+          typeof si.outputData === "string"
             ? this.safeJsonParse(si.outputData)
             : si.outputData;
         return output?.riskDetails;
       })
-      .filter((rd) => rd !== null && rd !== undefined && typeof rd === 'object');
+      .filter(
+        (rd) => rd !== null && rd !== undefined && typeof rd === "object",
+      );
 
     if (riskDetailsList.length === 0) return null;
 
     const isEmpty = (val: any): boolean =>
       val === null ||
       val === undefined ||
-      val === '' ||
-      (typeof val === 'object' && !Array.isArray(val) &&
-        Object.values(val).every((v) => v === null || v === undefined || v === ''));
+      val === "" ||
+      (typeof val === "object" &&
+        !Array.isArray(val) &&
+        Object.values(val).every(
+          (v) => v === null || v === undefined || v === "",
+        ));
 
     const merged: Record<string, any> = {};
 
@@ -1638,7 +1654,8 @@ const incomingCpaCoverWithInternalAgent = (dto as any)?.cpaCoverWithInternalAgen
 
                 if (applicableFeatures && applicableFeatures.length > 0) {
                   // Fetch GeneralFeatureMaster for feature titles
-                  const staticGProductId = "286e0c4f-47b5-41e6-a841-d780cf7c1edd";
+                  const staticGProductId =
+                    "286e0c4f-47b5-41e6-a841-d780cf7c1edd";
                   const generalFeatureMap = new Map<string, any>();
                   try {
                     const masterRes: any = await this.grpcValidator.execute(
@@ -1650,24 +1667,35 @@ const incomingCpaCoverWithInternalAgent = (dto as any)?.cpaCoverWithInternalAgen
                       generalFeatureMap.set(feat.id, feat);
                     }
                   } catch (err) {
-                    this.logger.error("Failed to fetch GeneralFeatureMaster", err);
+                    this.logger.error(
+                      "Failed to fetch GeneralFeatureMaster",
+                      err,
+                    );
                   }
 
                   const enrichedFeatures = applicableFeatures.map((f: any) => {
-                    const masterFeat = generalFeatureMap.get(f.gFeatureId) || {};
+                    const masterFeat =
+                      generalFeatureMap.get(f.gFeatureId) || {};
                     return {
                       featureId: f.gFeatureId || f.id,
-                      featureTitle: masterFeat.featureName || f.featureText || "Feature",
-                      featureShortText: masterFeat.featureName || f.featureText || "Feature",
-                      featureText: f.featureText || masterFeat.featureName || "Feature",
-                      featureCrispValue: f.featureCrispValue || f.featureText || "Covered",
-                      featureScore: f.scoreOverride || masterFeat.defaultScore || 0,
-                      featureOrder: f.orderOverride || masterFeat.defaultOrder || 0,
+                      featureTitle:
+                        masterFeat.featureName || f.featureText || "Feature",
+                      featureShortText:
+                        masterFeat.featureName || f.featureText || "Feature",
+                      featureText:
+                        f.featureText || masterFeat.featureName || "Feature",
+                      featureCrispValue:
+                        f.featureCrispValue || f.featureText || "Covered",
+                      featureScore:
+                        f.scoreOverride || masterFeat.defaultScore || 0,
+                      featureOrder:
+                        f.orderOverride || masterFeat.defaultOrder || 0,
                     };
                   });
 
                   const sortedFeatures = enrichedFeatures.sort(
-                    (a: any, b: any) => (a.featureOrder || 0) - (b.featureOrder || 0),
+                    (a: any, b: any) =>
+                      (a.featureOrder || 0) - (b.featureOrder || 0),
                   );
 
                   const topFeatures = sortedFeatures.slice(0, 3);
@@ -1704,6 +1732,7 @@ const incomingCpaCoverWithInternalAgent = (dto as any)?.cpaCoverWithInternalAgen
           stepCode === "CHOLA_IDV_CALC" ||
           stepCode === "CHOLA_PREMIUM_CALC" ||
           stepCode === "CHOLA_PAYMENT" ||
+          stepCode === "RS_GET_KYC_STATUS_RESULTS" ||
           stepCode?.startsWith("PREP")
         ) {
           return false;
@@ -2027,26 +2056,33 @@ const incomingCpaCoverWithInternalAgent = (dto as any)?.cpaCoverWithInternalAgen
    * fields (e.g. GoDigit's policyStartDate/policyEndDate are null) while
    * others return fully resolved values — first non-empty value per field wins.
    */
-  private extractCommonPolicyDetails(stepInstances: any[]): Record<string, any> | null {
+  private extractCommonPolicyDetails(
+    stepInstances: any[],
+  ): Record<string, any> | null {
     const policyDetailsList: any[] = stepInstances
       .map((si) => {
         const output =
-          typeof si.outputData === 'string'
+          typeof si.outputData === "string"
             ? this.safeJsonParse(si.outputData)
             : si.outputData;
         return output?.policyDetails;
       })
-      .filter((pd) => pd !== null && pd !== undefined && typeof pd === 'object');
+      .filter(
+        (pd) => pd !== null && pd !== undefined && typeof pd === "object",
+      );
 
     if (policyDetailsList.length === 0) return null;
 
     const isEmpty = (val: any): boolean =>
       val === null ||
       val === undefined ||
-      val === '' ||
+      val === "" ||
       val === 0 || // treat 0 as "unset" for fields like ncbPercent/lowerIdv where 0 means no data yet
-      (typeof val === 'object' && !Array.isArray(val) &&
-        Object.values(val).every((v) => v === null || v === undefined || v === ''));
+      (typeof val === "object" &&
+        !Array.isArray(val) &&
+        Object.values(val).every(
+          (v) => v === null || v === undefined || v === "",
+        ));
 
     const merged: Record<string, any> = {};
 
@@ -2063,21 +2099,24 @@ const incomingCpaCoverWithInternalAgent = (dto as any)?.cpaCoverWithInternalAgen
     return merged;
   }
   /**
- * Extracts a single "common" NCB percent across all terminal quote step outputs.
- * NCB is a property of the vehicle/proposer, not the insurer, so all quotes
- * *should* agree — this picks the most frequently occurring non-zero value
- * as a safety net against any single insurer returning a bad/default 0.
- */
+   * Extracts a single "common" NCB percent across all terminal quote step outputs.
+   * NCB is a property of the vehicle/proposer, not the insurer, so all quotes
+   * *should* agree — this picks the most frequently occurring non-zero value
+   * as a safety net against any single insurer returning a bad/default 0.
+   */
   private extractCommonNcbPercent(stepInstances: any[]): number | null {
     const ncbValues: number[] = stepInstances
       .map((si) => {
         const output =
-          typeof si.outputData === 'string'
+          typeof si.outputData === "string"
             ? this.safeJsonParse(si.outputData)
             : si.outputData;
         return output?.policyDetails?.ncbPercent;
       })
-      .filter((val: any) => val !== null && val !== undefined && typeof val === 'number');
+      .filter(
+        (val: any) =>
+          val !== null && val !== undefined && typeof val === "number",
+      );
 
     if (ncbValues.length === 0) return null;
 
@@ -2128,10 +2167,11 @@ const incomingCpaCoverWithInternalAgent = (dto as any)?.cpaCoverWithInternalAgen
 
       // ── Only include terminal step outputs ──
       const completedStepOutputs = stepInstances
-        .filter((si) =>
-          terminalStepCodes.has(si.step?.stepCode) &&
-          (si.stepStatus === 'completed' || si.stepStatus === 'failed') &&
-          (si.outputData != null || si.stepStatus === 'failed')
+        .filter(
+          (si) =>
+            terminalStepCodes.has(si.step?.stepCode) &&
+            (si.stepStatus === "completed" || si.stepStatus === "failed") &&
+            (si.outputData != null || si.stepStatus === "failed"),
         )
         .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
         .map((si) => ({
@@ -2142,7 +2182,7 @@ const incomingCpaCoverWithInternalAgent = (dto as any)?.cpaCoverWithInternalAgen
           stepStatus: si.stepStatus, // ✅ shows 'failed' or 'completed'
           instanceKey: si.instanceKey ?? null,
           outputData: si.outputData ?? null,
-          errorMessage: si.errorMessage ?? null, 
+          errorMessage: si.errorMessage ?? null,
         }));
       const response: GetWorkflowResultResponse = {
         workflowInstanceId: workflowInstance.id,
@@ -2531,14 +2571,14 @@ const incomingCpaCoverWithInternalAgent = (dto as any)?.cpaCoverWithInternalAgen
         },
         error: stepInstance.errorMessage
           ? {
-            errorMessage: stepInstance.errorMessage,
-            errorCode: this.errorMapper.extractErrorCode(
-              stepInstance.errorMessage,
-            ),
-            userFriendlyMessage: this.errorMapper.getUserFriendlyMessage(
-              this.errorMapper.extractErrorCode(stepInstance.errorMessage),
-            ),
-          }
+              errorMessage: stepInstance.errorMessage,
+              errorCode: this.errorMapper.extractErrorCode(
+                stepInstance.errorMessage,
+              ),
+              userFriendlyMessage: this.errorMapper.getUserFriendlyMessage(
+                this.errorMapper.extractErrorCode(stepInstance.errorMessage),
+              ),
+            }
           : null,
         metadata: {
           createdAt: stepInstance.createdAt?.toISOString() ?? null,
