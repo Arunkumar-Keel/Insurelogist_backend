@@ -1870,7 +1870,7 @@ d6f51c09-2c3d-40f0-b4f7-7aee51fa139e,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,RS_GET
       ""from"": ""vehicleDetails.claimsMadeInPreviousPolicy""
     },
     {
-+I67      ""to"": ""vehicleDetails.claimsReported"",I68
+      ""to"": ""vehicleDetails.claimsReported"",
       ""from"": ""vehicleDetails.claimsReported""
     },
     {
@@ -2495,9 +2495,19 @@ dab1b290-e45c-4841-bcb1-8dead55a64dd,559a9908-6018-4dc2-ac7d-508d94a802b3,PREP_R
       ""mandatory"": true,
       ""sourceType"": ""context"",
       ""workflowCode"": ""MTOR_PROPOSAL_WF""
+    },
+    {
+      ""stepCode"": ""RS_UPDATE_VEHICLE_DETAILS"",
+      ""mandatory"": true,
+      ""sourceType"": ""input"",
+      ""workflowCode"": ""MTOR_PROPOSAL_WF""
     }
   ],
   ""mappings"": [
+    {
+      ""to"": ""Email"",
+      ""from"": ""Email""
+    },
     {
       ""to"": ""mobileNo"",
       ""from"": ""proposerDetails.strMobileNo""
@@ -2510,7 +2520,6 @@ dab1b290-e45c-4841-bcb1-8dead55a64dd,559a9908-6018-4dc2-ac7d-508d94a802b3,PREP_R
       ""to"": ""quoteId"",
       ""from"": ""quote_Id""
     }
-
   ],
   ""mandatory"": true
 }",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",

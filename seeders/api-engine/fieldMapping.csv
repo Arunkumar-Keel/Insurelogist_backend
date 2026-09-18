@@ -3154,6 +3154,25 @@ a1e0d774-06a4-47f2-82a7-15720b85b385,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d45a4
 ,,,,,,,,,,,,,,,,,,,,,
 0d5c24be-28c3-49af-bc13-59821a345752,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,4ee5df2d-3db9-4402-83e3-22ed74292e6e,QUOTE_ID,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""OTPRESULT.DATA.QUOTE_ID""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 30b85233-2fb8-47b3-bbd9-dcbec07fb3b1,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,4ee5df2d-3db9-4402-83e3-22ed74292e6e,Message,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""STATUS.Message""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+f0d76146-99a2-4b5f-bc5c-395bec6d054f,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,4ee5df2d-3db9-4402-83e3-22ed74292e6e,ErrorMessage,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":{
+  ""conditions"": [
+    {
+      ""then"": """",
+      ""when"": ""EQUALS"",
+      ""field"": ""OTPRESULT.STATUS.Message"",
+      ""equals"": ""OTP validataion successfully. Please proceed to View Summary.""
+    },
+    {
+      ""then"": {
+        ""default"": """",
+        ""sourcePath"": ""OTPRESULT.STATUS.Message"",
+        ""sourceType"": ""USER_INPUT""
+      },
+      ""when"": ""DEFAULT""
+    }
+  ],
+  ""sourceType"": ""CONDITIONAL_LOGIC""
+}""USER_INPUT"",""sourcePath"":""OTPRESULT.STATUS.Message""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 ,,,,,,,,,,,,,,,,,,,,,
 10bffbe2-5104-4005-94b1-da8d443f4157,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,a79bee69-b791-4793-9fd0-0c2f927883ef,authenticationDetails.agentId,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""STATIC_VALUE"",
