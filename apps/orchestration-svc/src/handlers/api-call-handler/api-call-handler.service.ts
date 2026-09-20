@@ -162,7 +162,7 @@ export class ApiCallHandler implements IApiCallHandler {
         workflowInstanceId,
       });
 
-      // // Step 6: Validate Request Schema (if defined)
+      // Step 6: Validate Request Schema (if defined)
       // if (apiOperation.requestSchemaId) {
       //   await this.validateRequestSchema(
       //     apiOperation.requestSchemaId,
@@ -774,5 +774,48 @@ export class ApiCallHandler implements IApiCallHandler {
         `Failed to resolve configuration: ${error.message}`,
       );
     }
+  }
+
+  public async getMappedRequest(
+    workflowStepInstance: WorkflowStepInstance,
+    workflowStep: WorkflowStep,
+    workFlowInPut: Record<string, any>,
+    workflowInstanceId?: string,
+  ): Promise<Record<string, any>> {
+    this.logger.log(`Executing mapping logic for step: ${workflowStep.stepCode}`);
+
+    const binding = await this.loadWorkflowBinding(workflowStep.id);
+    const apiOperation: any = await this.loadApiOperationFromBinding(binding);
+    const apiEndpoint = await this.loadApiEndpoint(apiOperation.apiEndpointId);
+
+    let apiRegistryData: any;
+    if (apiEndpoint.apiRegistryId) {
+      apiRegistryData = await this.grpcValidation.verify(
+        "api_engine",
+        "GetApiRegistry",
+        { id: apiEndpoint.apiRegistryId },
+        "API registry",
+        { returnData: true },
+      );
+    }
+
+    const hasRequestSchema = !!apiOperation.requestSchemaId?.trim();
+    let transformedRequest: Record<string, any>;
+
+    if (!hasRequestSchema) {
+      this.logger.debug("Skipping request transformation");
+      transformedRequest = workFlowInPut;
+    } else {
+      transformedRequest = await this.fieldMappingService.transformRequest(
+        workFlowInPut,
+        apiOperation?.apiRegistry?.iRegistryId,
+        apiOperation.apiCategoryId,
+        apiOperation.requestSchemaId as string,
+        workflowInstanceId as string,
+        apiRegistryData?.gSubProductId,
+      );
+    }
+    
+    return transformedRequest;
   }
 }
