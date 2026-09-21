@@ -284,8 +284,8 @@ export async function resolveBySourceType(
               typeof param === "object"
                 ? param.key
                 : payloadKeys?.[paramPath] ||
-                payloadKeyOverride ||
-                resolveFinalKey(paramPath);
+                  payloadKeyOverride ||
+                  resolveFinalKey(paramPath);
 
             let val =
               resolvePath(contextData, paramPath) ??
@@ -363,12 +363,12 @@ export async function resolveBySourceType(
           for (const source of config.sources) {
             const rows = Array.isArray(source.resolver.params)
               ? buildParamRows(
-                source.resolver.params,
-                source.resolver.payloadKeys,
-                source.resolver.payloadKey,
-                contextData,
-                inputValue,
-              )
+                  source.resolver.params,
+                  source.resolver.payloadKeys,
+                  source.resolver.payloadKey,
+                  contextData,
+                  inputValue,
+                )
               : [{}];
 
             const rowResults: any[] = [];
@@ -436,12 +436,12 @@ export async function resolveBySourceType(
         // -------------------------------------------------------
         const rows = Array.isArray(resolver.params)
           ? buildParamRows(
-            resolver.params,
-            resolver.payloadKeys,
-            resolver.payloadKey,
-            contextData,
-            inputValue,
-          )
+              resolver.params,
+              resolver.payloadKeys,
+              resolver.payloadKey,
+              contextData,
+              inputValue,
+            )
           : [{}];
 
         const rowResults: any[] = [];
@@ -594,10 +594,13 @@ export async function resolveBySourceType(
         return null;
       }
 
-        if (formula === "uploadBase64Document" || formula === "uploadDocumentToS3") {
-
-        const firstElem =
-          Array.isArray(contextData) ? contextData[0] : (contextData?.[0] || contextData?.["0"]);
+      if (
+        formula === "uploadBase64Document" ||
+        formula === "uploadDocumentToS3"
+      ) {
+        const firstElem = Array.isArray(contextData)
+          ? contextData[0]
+          : contextData?.[0] || contextData?.["0"];
 
         let rawBase64 =
           (config.sourcePath
@@ -671,7 +674,7 @@ export async function resolveBySourceType(
           const extension = config.extension || "pdf";
           const filename = proposalNumber
             ? `${proposalNumber}.${extension}`
-            : (config.fileName || `policy_${Date.now()}.${extension}`);
+            : config.fileName || `policy_${Date.now()}.${extension}`;
           const pathEnvKey = config.pathEnvKey || "UPLOAD_INS_LEADS_POL_DOC";
           const mimeType = config.mimeType || "application/pdf";
 
@@ -865,9 +868,13 @@ export async function resolveBySourceType(
           contextData?.dateOfBirth;
 
         if (dobStr) {
-          const dob = moment(dobStr, ["DD/MM/YYYY", "YYYY-MM-DD", "YYYY-MM-DDTHH:mm:ss"]);
+          const dob = moment(dobStr, [
+            "DD/MM/YYYY",
+            "YYYY-MM-DD",
+            "YYYY-MM-DDTHH:mm:ss",
+          ]);
           if (dob.isValid()) {
-            resolvedValue = moment().diff(dob, 'years').toString();
+            resolvedValue = moment().diff(dob, "years").toString();
           } else {
             resolvedValue = "";
           }
@@ -891,8 +898,8 @@ export async function resolveBySourceType(
             .map((d: string) => new Date(d));
           resolvedValue = dates.length
             ? new Date(Math.min(...dates.map((d) => d.getTime())))
-              .toISOString()
-              .split("T")[0]
+                .toISOString()
+                .split("T")[0]
             : null;
         }
         break;
@@ -952,6 +959,99 @@ export async function resolveBySourceType(
         break;
       }
 
+      if (formula === "getAddonValue") {
+        const addonId = config.addonId;
+        const gInsurerId =
+          contextData?.gInsurerId ??
+          contextData?.quoteRequest?.gInsurerId ??
+          contextData?.workFlowInPut?.gInsurerId;
+
+        let coversArray: any[] = [];
+        if (Array.isArray(contextData?.covers)) {
+          coversArray = coversArray.concat(contextData.covers);
+        }
+        if (Array.isArray(contextData?.workFlowInPut?.covers)) {
+          coversArray = coversArray.concat(contextData.workFlowInPut.covers);
+        }
+        if (Array.isArray(contextData?.quoteRequest?.covers)) {
+          coversArray = coversArray.concat(contextData.quoteRequest.covers);
+        }
+
+        const membersLists = [
+          contextData?.members,
+          contextData?.workFlowInPut?.members,
+          contextData?.quoteRequest?.members,
+        ];
+        for (const members of membersLists) {
+          if (Array.isArray(members)) {
+            for (const member of members) {
+              if (Array.isArray(member?.covers)) {
+                coversArray = coversArray.concat(member.covers);
+              }
+            }
+          }
+        }
+
+        const selectedCover = coversArray.find(
+          (c: any) => c?.addonId === addonId || c?.gAddonId === addonId,
+        );
+
+        const fallbackValue = config.defaultValue ?? null;
+
+        if (!selectedCover) {
+          resolvedValue = fallbackValue;
+          break;
+        }
+
+        if (!gInsurerId || !grpc) {
+          resolvedValue =
+            selectedCover.selectedValue !== undefined
+              ? String(selectedCover.selectedValue)
+              : fallbackValue;
+          break;
+        }
+
+        try {
+          const insurerAddonRes: any = await grpc
+            .verify(
+              "motor_insurer",
+              "GetInsurerAddons",
+              { gAddonId: addonId, gInsurerId },
+              "GetInsurerAddons",
+              { returnData: true },
+            )
+            .catch(() => null);
+
+          let configObj: any = insurerAddonRes?.config;
+          if (typeof configObj === "string") {
+            try {
+              configObj = JSON.parse(configObj);
+            } catch (_) {}
+          }
+
+          if (
+            selectedCover.selectedValue !== undefined &&
+            configObj?.valueMapping?.[selectedCover.selectedValue] !== undefined
+          ) {
+            resolvedValue = String(
+              configObj.valueMapping[selectedCover.selectedValue],
+            );
+          } else if (selectedCover.selectedValue !== undefined) {
+            resolvedValue = String(selectedCover.selectedValue);
+          } else if (configObj?.benefitCode) {
+            resolvedValue = String(configObj.benefitCode);
+          } else if (configObj?.defaultValue !== undefined) {
+            resolvedValue = String(configObj.defaultValue);
+          } else {
+            resolvedValue = fallbackValue ?? "Y";
+          }
+        } catch (err) {
+          console.error("[getAddonValue GRPC failed]", err);
+          resolvedValue = fallbackValue;
+        }
+        break;
+      }
+
       if (formula === "buildCoverAttributes") {
         const item = contextData._childItem ?? inputValue ?? contextData;
         const addonId = item?.addonId;
@@ -977,7 +1077,7 @@ export async function resolveBySourceType(
           if (typeof configObj === "string") {
             try {
               configObj = JSON.parse(configObj);
-            } catch (_) { }
+            } catch (_) {}
           }
 
           const mappedVal =
@@ -999,6 +1099,118 @@ export async function resolveBySourceType(
           }
         } catch (err) {
           console.error("[buildCoverAttributes GRPC failed]", err);
+          resolvedValue = null;
+        }
+        break;
+      }
+
+      if (formula === "buildSbiAlphaCoverageList") {
+        const coversArray = Array.isArray(contextData?.covers)
+          ? contextData.covers
+          : [];
+        const gInsurerId =
+          contextData?.gInsurerId ?? contextData?.quoteRequest?.gInsurerId;
+
+        if (!gInsurerId || !grpc) {
+          resolvedValue = null;
+          break;
+        }
+
+        try {
+          // Resolve the member's base sum insured dynamically
+          let memberSI = "0";
+          const siUuid = contextData?.memberDetails?.applicableSumInsured;
+          if (siUuid && grpc) {
+            try {
+              const siRes = await grpc.verify(
+                "motor_insurer",
+                "GetInsurerKeyValueByPolicy",
+                { baseKvsId: siUuid, gInsurerId },
+                "GetInsurerKeyValueByPolicy",
+                { returnData: true },
+              );
+              if (siRes?.code) {
+                memberSI = String(siRes.code).replace(/,/g, "");
+              }
+            } catch (err) {
+              console.warn(
+                "Failed to resolve applicableSumInsured for SBI",
+                err,
+              );
+            }
+          }
+
+          const coverageMap = new Map<
+            string,
+            { benefits: any[]; siField?: string }
+          >();
+
+          for (const item of coversArray) {
+            const addonId = item.addonId;
+            const insurerAddonRes = await grpc.verify(
+              "motor_insurer",
+              "GetInsurerAddons",
+              { gAddonId: addonId, gInsurerId },
+              "GetInsurerAddons",
+              { returnData: true },
+            );
+
+            let configObj: any = insurerAddonRes?.config;
+            if (typeof configObj === "string") {
+              try {
+                configObj = JSON.parse(configObj);
+              } catch (_) {}
+            }
+
+            if (configObj?.coverageGroup && configObj?.benefitCode) {
+              const group = configObj.coverageGroup;
+              const benefit = configObj.benefitCode;
+              const siField = configObj.sumInsuredField; // Configurable SI field (e.g., DIYHospizSI)
+
+              if (!coverageMap.has(group)) {
+                coverageMap.set(group, { benefits: [], siField });
+              }
+              coverageMap
+                .get(group)!
+                .benefits.push({ ProductElementCode: benefit });
+            }
+          }
+
+          // Ensure default HOSPIZ benefits are always present
+          if (!coverageMap.has("HOSPIZ")) {
+            coverageMap.set("HOSPIZ", {
+              benefits: [
+                { ProductElementCode: "AME_BEN" },
+                { ProductElementCode: "NHV_PRHO" },
+                { ProductElementCode: "NHV_POHO" },
+                { ProductElementCode: "NHV_DCT" },
+                { ProductElementCode: "ASAN_B04" },
+                { ProductElementCode: "NHV_DH" },
+                { ProductElementCode: "CBONUS" },
+                { ProductElementCode: "BA_SURGERY" },
+              ],
+              siField: "DIYHospizSI",
+            });
+          }
+
+          const coverageList: any[] = [];
+          for (const [group, data] of coverageMap.entries()) {
+            const coverageObj: any = {
+              ProductElementCode: group,
+              PolicyBenefitList: data.benefits,
+            };
+
+            // Dynamically inject the SI field if the addon config specifies it
+            if (data.siField) {
+              coverageObj[data.siField] = memberSI;
+            }
+
+            coverageList.push(coverageObj);
+          }
+
+          resolvedValue = coverageList.length > 0 ? coverageList : null;
+        } catch (err) {
+          console.error("[buildSbiAlphaCoverageList GRPC failed]", err);
           resolvedValue = null;
         }
         break;
@@ -1027,6 +1239,15 @@ export async function resolveBySourceType(
         const ts = Date.now().toString(36).toUpperCase(); // base36 timestamp, ~8 chars
         const random = Math.random().toString(36).slice(2, 8).toUpperCase(); // 6 chars random
         resolvedValue = `${prefix}${ts}${random}`.slice(0, 25);
+        break;
+      }
+      if (formula === "generateRandomReference") {
+        resolvedValue = uuidv4();
+        break;
+      }
+      if (formula === "currentDate") {
+        const format = config.params?.format || "YYYY-MM-DD HH:mm:ss";
+        resolvedValue = moment().utcOffset(330).format(format); // IST timezone
         break;
       }
 
@@ -1540,13 +1761,15 @@ export async function resolveBySourceType(
       }
 
       if (formula === "buildErrorMessage") {
-
         const messagesPath = config.messagesArrayPath ?? "messages";
         const structuredMessages =
           resolvePath(contextData, messagesPath) ??
           getNestedValue(contextData, messagesPath);
 
-        if (Array.isArray(structuredMessages) && structuredMessages.length > 0) {
+        if (
+          Array.isArray(structuredMessages) &&
+          structuredMessages.length > 0
+        ) {
           const joined = structuredMessages
             .map((m: any) => (typeof m === "string" ? m : m?.message))
             .filter((m: any) => typeof m === "string" && m.trim() !== "")
@@ -1562,7 +1785,10 @@ export async function resolveBySourceType(
           resolvePath(contextData, "error.validationMessages") ??
           getNestedValue(contextData, "error.validationMessages");
 
-        if (Array.isArray(validationMessages) && validationMessages.length > 0) {
+        if (
+          Array.isArray(validationMessages) &&
+          validationMessages.length > 0
+        ) {
           resolvedValue = validationMessages
             .filter((m: any) => typeof m === "string" && m.trim() !== "")
             .join("; ");
@@ -1657,8 +1883,8 @@ export async function resolveBySourceType(
           return {
             sumInsured: String(
               contextData.sumInsuredValue ??
-              contextData?.basicDetails?.applicableSumInsured ??
-              "",
+                contextData?.basicDetails?.applicableSumInsured ??
+                "",
             ),
             premiumFrequency: contextData.premiumFrequency ?? opt.frequency,
             policyTenure:
@@ -1968,8 +2194,8 @@ export async function resolveBySourceType(
       if (formula === "buildGHIPolicyTenure") {
         const requestedTenure = String(
           resolvePath(contextData, "resolvedPolicyTenure") ??
-          getNestedValue(contextData, "resolvedPolicyTenure") ??
-          "1",
+            getNestedValue(contextData, "resolvedPolicyTenure") ??
+            "1",
         );
         resolvedValue = requestedTenure.toLowerCase().includes("year")
           ? requestedTenure
@@ -1977,12 +2203,12 @@ export async function resolveBySourceType(
         break;
       }
 
-      
-      if (formula === 'resolvePolicyStartDate') {
-        const fmt = config.format ?? 'DD/MM/YYYY';
-        console.log(contextData, "contexttt")
-        const businessKeyName = resolvePath(contextData, 'businessKeyName')
-          ?? getNestedValue(contextData, 'businessKeyName');
+      if (formula === "resolvePolicyStartDate") {
+        const fmt = config.format ?? "DD/MM/YYYY";
+        console.log(contextData, "contexttt");
+        const businessKeyName =
+          resolvePath(contextData, "businessKeyName") ??
+          getNestedValue(contextData, "businessKeyName");
 
         if (businessKeyName === "New Business") {
           const reg =
@@ -2024,7 +2250,10 @@ export async function resolveBySourceType(
           break;
         }
 
-        const isPast = expiryMoment.clone().startOf('day').isBefore(moment().startOf('day'));
+        const isPast = expiryMoment
+          .clone()
+          .startOf("day")
+          .isBefore(moment().startOf("day"));
         resolvedValue = isPast
           ? moment().format(fmt)
           : expiryMoment.add(1, "days").format(fmt);
@@ -2090,14 +2319,24 @@ export async function resolveBySourceType(
           break;
         }
 
-        const isPast = expiryMoment.clone().startOf('day').isBefore(moment().startOf('day'));
-   console.log({ expiryRaw, isPast, todayFormatted: moment().format(fmt) });
-       if (isPast) {
+        const isPast = expiryMoment
+          .clone()
+          .startOf("day")
+          .isBefore(moment().startOf("day"));
+        console.log({
+          expiryRaw,
+          isPast,
+          todayFormatted: moment().format(fmt),
+        });
+        if (isPast) {
           // Expiry genuinely in the past: current date + 1 year - 1 day
-          resolvedValue = moment().add(1, 'years').subtract(1, 'days').format(fmt);
+          resolvedValue = moment()
+            .add(1, "years")
+            .subtract(1, "days")
+            .format(fmt);
         } else {
           // Expiry is today or in the future: expiry date + 1 year
-          resolvedValue = expiryMoment.add(1, 'years').format(fmt);
+          resolvedValue = expiryMoment.add(1, "years").format(fmt);
         }
         break;
       }
@@ -2415,15 +2654,15 @@ export async function resolveBySourceType(
           [
             ...toSafeArray(
               resolvePath(contextData, "addons") ??
-              getNestedValue(contextData, "addons"),
+                getNestedValue(contextData, "addons"),
             ),
             ...toSafeArray(
               resolvePath(contextData, "coverages") ??
-              getNestedValue(contextData, "coverages"),
+                getNestedValue(contextData, "coverages"),
             ),
             ...toSafeArray(
               resolvePath(contextData, "discounts") ??
-              getNestedValue(contextData, "discounts"),
+                getNestedValue(contextData, "discounts"),
             ),
           ]
             .map((i: any) => i?.id)
@@ -2651,24 +2890,33 @@ export async function resolveBySourceType(
         }
 
         if (config.groups) {
-          for (const [parentCode, groupConfig] of Object.entries(config.groups)) {
+          for (const [parentCode, groupConfig] of Object.entries(
+            config.groups,
+          )) {
             const groupConfigObj = groupConfig as any;
             const benefits: any[] = [];
             let applies = false;
-            if (groupConfigObj.condition === "Comprehensive OR Standalone Own Damage") {
+            if (
+              groupConfigObj.condition ===
+              "Comprehensive OR Standalone Own Damage"
+            ) {
               applies =
                 policyType === "Comprehensive" ||
                 policyType === "Standalone Own Damage" ||
                 businessType === "New Business";
             } else if (
-              groupConfigObj.condition === "Comprehensive OR Third Party Liability"
+              groupConfigObj.condition ===
+              "Comprehensive OR Third Party Liability"
             ) {
               applies =
                 policyType === "Comprehensive" ||
                 policyType === "Third Party Liability" ||
                 businessType === "New Business";
             } else {
-              if (parentCode === "C0003008" && policyType === "Standalone Own Damage") {
+              if (
+                parentCode === "C0003008" &&
+                policyType === "Standalone Own Damage"
+              ) {
                 applies = false;
               } else {
                 applies = true;
@@ -2678,7 +2926,10 @@ export async function resolveBySourceType(
             if (!applies) continue;
 
             if (parentCode === "C0003008") {
-              const cpaCover = resolvePath(contextData, "cpaCover") ?? resolvePath(contextData, "isCpaCover") ?? resolvePath(contextData, "CPACover");
+              const cpaCover =
+                resolvePath(contextData, "cpaCover") ??
+                resolvePath(contextData, "isCpaCover") ??
+                resolvePath(contextData, "CPACover");
               if (cpaCover === false || cpaCover === "false") {
                 continue;
               }
@@ -2695,7 +2946,9 @@ export async function resolveBySourceType(
             }
 
             if (groupConfigObj.benefitsMap) {
-              for (const [uuid, mappedCode] of Object.entries(groupConfigObj.benefitsMap)) {
+              for (const [uuid, mappedCode] of Object.entries(
+                groupConfigObj.benefitsMap,
+              )) {
                 if (selectedCovMap.has(uuid)) {
                   const cov = selectedCovMap.get(uuid);
                   const mappedCodeStr = mappedCode as string;
@@ -2704,17 +2957,30 @@ export async function resolveBySourceType(
                     ProductElementCode: mappedCodeStr,
                   };
 
-                  if (["B00813", "B00814", "B00815", "B00816", "B00800"].includes(mappedCodeStr)) {
-                    benefitPayload.ManufactureYear = resolvePath(contextData, "registrationDate") || undefined;
-                    benefitPayload.ManufacturerSellingPrice = cov.value ? Number(cov.value) : undefined;
+                  if (
+                    ["B00813", "B00814", "B00815", "B00816", "B00800"].includes(
+                      mappedCodeStr,
+                    )
+                  ) {
+                    benefitPayload.ManufactureYear =
+                      resolvePath(contextData, "registrationDate") || undefined;
+                    benefitPayload.ManufacturerSellingPrice = cov.value
+                      ? Number(cov.value)
+                      : undefined;
                   }
 
-                  if (["B00817", "B00818", "B00821", "B00822"].includes(mappedCodeStr)) {
+                  if (
+                    ["B00817", "B00818", "B00821", "B00822"].includes(
+                      mappedCodeStr,
+                    )
+                  ) {
                     benefitPayload.CountCCC = 1;
                   }
 
                   if (["B00820", "B00821", "B00822"].includes(mappedCodeStr)) {
-                    benefitPayload.SumInsured = cov.value ? Number(cov.value) : undefined;
+                    benefitPayload.SumInsured = cov.value
+                      ? Number(cov.value)
+                      : undefined;
                   }
 
                   benefits.push(benefitPayload);
@@ -2731,12 +2997,14 @@ export async function resolveBySourceType(
           }
 
           if (config.standaloneMap) {
-            for (const [uuid, mappedCode] of Object.entries(config.standaloneMap)) {
+            for (const [uuid, mappedCode] of Object.entries(
+              config.standaloneMap,
+            )) {
               if (selectedCovMap.has(uuid)) {
                 const cov = selectedCovMap.get(uuid);
                 coveragesResult.push({
                   ProductElementCode: mappedCode,
-                  SumInsured: cov.value ? Number(cov.value) : undefined
+                  SumInsured: cov.value ? Number(cov.value) : undefined,
                 });
               }
             }
@@ -2957,7 +3225,9 @@ export async function resolveBySourceType(
         // ARRAY_FILTER always expects a flat array of filterable objects,
         // so flatten fully and drop any empty/undefined slots left behind.
         if (arr.some((el: any) => Array.isArray(el))) {
-          arr = arr.flat(Infinity).filter((el: any) => el !== undefined && el !== null);
+          arr = arr
+            .flat(Infinity)
+            .filter((el: any) => el !== undefined && el !== null);
         }
         // ─────────────────────────────────────────────────────────────
 
@@ -2980,7 +3250,7 @@ export async function resolveBySourceType(
         } else if (matches.length > 1) {
           item = matches.reduce((best: any, curr: any) =>
             Number(curr?.[config.returnField] ?? 0) >
-              Number(best?.[config.returnField] ?? 0)
+            Number(best?.[config.returnField] ?? 0)
               ? curr
               : best,
           );
@@ -3068,7 +3338,9 @@ export async function resolveBySourceType(
         // crosses PolicyCoverageList[3 items].PolicyBenefitList), producing
         // an array-of-arrays instead of a flat list of filterable objects.
         if (arr.some((el: any) => Array.isArray(el))) {
-          arr = arr.flat(Infinity).filter((el: any) => el !== undefined && el !== null);
+          arr = arr
+            .flat(Infinity)
+            .filter((el: any) => el !== undefined && el !== null);
         }
         // ─────────────────────────────────────────────────────────────
 
@@ -3260,7 +3532,7 @@ function resolveConditionalLogic(
       });
     }
 
-    if (when === "EXISTS") {
+    if (when === "EXISTS" || when === "NOT_EMPTY") {
       const val = field
         ? (resolvePath(contextData, field) ??
           getNestedValue(contextData, field))
@@ -3387,9 +3659,13 @@ function applyTransformFn(
 
   if (transformFn.type === "calculateAge" || transformFn.type === "age") {
     if (value) {
-      const dob = moment(value, ["DD/MM/YYYY", "YYYY-MM-DD", "YYYY-MM-DDTHH:mm:ss"]);
+      const dob = moment(value, [
+        "DD/MM/YYYY",
+        "YYYY-MM-DD",
+        "YYYY-MM-DDTHH:mm:ss",
+      ]);
       if (dob.isValid()) {
-        return moment().diff(dob, 'years').toString();
+        return moment().diff(dob, "years").toString();
       }
     }
     return "";
@@ -3427,7 +3703,10 @@ function applyTransformFn(
     }
     case "regex_replace": {
       if (typeof value !== "string") return value;
-      const pattern = new RegExp(transformFn.pattern ?? "", transformFn.flags ?? "g");
+      const pattern = new RegExp(
+        transformFn.pattern ?? "",
+        transformFn.flags ?? "g",
+      );
       return value.replace(pattern, transformFn.replacement ?? "");
     }
     case "date_format":

@@ -850,7 +850,6 @@ export class WorkflowOrchestratorService {
         },
         entityTypeId: entityTypeIdId,
         entityId,
-        instanceKey,
         startedBy: userId,
         createdBy: userId,
         startedAt: new Date(),
