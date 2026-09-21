@@ -856,7 +856,7 @@ export class WorkflowExecutorService {
           stepStatus: isSuccess ? "completed" : "failed",
           outputData: result.outputData ?? undefined,
           inputData: transformedRequest ?? undefined,
-          instanceKey: instanceKey ?? undefined,
+          instanceKey: instanceKey != null ? String(instanceKey) : undefined,
           errorMessage: !isSuccess
             ? (result?.error?.message ?? result?.outputData?.message ?? null)
             : null,
@@ -1055,7 +1055,7 @@ export class WorkflowExecutorService {
       if (current) return String(current);
     }
 
-    return (
+    const fallbackKey =
       outputData?.quoteResponse?.quoteId ||
       outputData?.proposalResponse?.proposalNumber ||
       outputData?.proposalResponse?.proposalNo ||
@@ -1074,8 +1074,9 @@ export class WorkflowExecutorService {
       outputData?.proposalId ||
       outputData?.insurerProposalId ||
       outputData?.transactionId ||
-      null
-    );
+      null;
+
+    return fallbackKey != null ? String(fallbackKey) : null;
   }
 
   private attachInstanceKeyToOutput(

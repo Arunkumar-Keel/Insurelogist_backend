@@ -137,15 +137,13 @@ export class StoreDomainRecordHandler implements OnModuleInit {
     startTime: number,
   ): Promise<any> {
     const proposalNumber =
-      workFlowInput.proposalNumber ||
-      workFlowInput.proposalNo ||
-      workFlowInput.referenceNo ||
-      workFlowInput.applicationNumber ||
-      workFlowInput.instanceKey ||
-      workFlowInput.response?.proposalNumber ||
-      workFlowInput.response?.proposalNo ||
-      workFlowInput.data?.proposalNumber ||
-      workFlowInput.data?.proposalNo;
+  workFlowInput.response?.proposalNumber ||
+  workFlowInput.response?.proposalNo ||
+  workFlowInput.data?.proposalNumber ||
+  workFlowInput.data?.proposalNo ||
+  workFlowInput.proposalNumber ||
+  workFlowInput.proposalNo ||
+  null;
 
     // Automatically resolve entityId, gProductId, gSubProductId from workflowInstance / workflowDictionary if not in workFlowInput
     let entityId = workFlowInput.entityId;
