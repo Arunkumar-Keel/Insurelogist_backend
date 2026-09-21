@@ -322,4 +322,88 @@ fc5036bf-0a3b-4164-9b2a-7716521ce9d7,137abd70-6234-4386-a577-22f0f82d3398,1f6160
 b10c2dbe-fc67-4037-9fb1-8a9cca6b861f,f86e334b-601d-40d7-8616-6b132a8ef30c,1f61604e-26d2-41ad-806f-41361b4f4cc5,http://niclapiuat.nic.co.in:5567/insurance/nicws/ckyc/validateckyc,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 62caa883-a088-4342-bf01-06d33a995dce,88e836dd-4a72-4026-90aa-ea1cff21660c,1f61604e-26d2-41ad-806f-41361b4f4cc5,http://niclapiuat.nic.co.in:5567/insurance/nicws/ckyc/ovddetails,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 1a59b6b6-d54c-42fb-a8e5-f7ad36e5f9b9,88e836dd-4a72-4026-90aa-ea1cff21660c,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://preproduction-persist.signzy.tech/api/files/upload,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
-735f8630-0aa7-4289-8df7-db1132131df9,a70bd910-e3ae-4660-9421-0b881a183113,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://nic-sandbox-in.insuremo.com/api/nic/pa-bff-app/v1/policy/calculateWithUW,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+735f8630-0aa7-4289-8df7-db1132131df9,a70bd910-e3ae-4660-9421-0b881a183113,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://nic-sandbox-in.insuremo.com/api/nic/pa-bff-app/v1/policy/calculateWithUW,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""body"": {
+    ""username"": ""nic.everguard"",
+    ""password"": ""nic.everguard@314265""
+  },
+  ""method"": ""POST"",
+  ""scheme"": ""Bearer"",
+  ""headers"": {
+    ""Content-Type"": ""application/json""
+  },
+  ""authMode"": ""HEADER"",
+  ""tokenUrl"": ""https://nic-sandbox-in.insuremo.com/cas/ebao/v2/json/tickets"",
+  ""tokenPath"": ""access_token"",
+  ""headerName"": ""Authorization"",
+  ""tokenSource"": ""OAUTH2"",
+  ""expiresInPath"": ""expiresIn""
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+05e64c5f-0e9e-4e86-a7cb-97d4ff980b62,a70bd910-e3ae-4660-9421-0b881a183113,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://nic-sandbox-in.insuremo.com/api/nic/pa-bff-app/v1/customer/in/indi/create,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""body"": {
+    ""username"": ""nic.everguard"",
+    ""password"": ""nic.everguard@314265""
+  },
+  ""method"": ""POST"",
+  ""scheme"": ""Bearer"",
+  ""headers"": {
+    ""Content-Type"": ""application/json""
+  },
+  ""authMode"": ""HEADER"",
+  ""tokenUrl"": ""https://nic-sandbox-in.insuremo.com/cas/ebao/v2/json/tickets"",
+  ""tokenPath"": ""access_token"",
+  ""headerName"": ""Authorization"",
+  ""tokenSource"": ""OAUTH2"",
+  ""expiresInPath"": ""expiresIn""
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+18129a82-ed62-4790-b1cf-53032fb59fae,a70bd910-e3ae-4660-9421-0b881a183113,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://nic-sandbox-in.insuremo.com/api/nic/pa-bff-app/v1/customer/in/indi/update,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""body"": {
+    ""username"": ""nic.everguard"",
+    ""password"": ""nic.everguard@314265""
+  },
+  ""method"": ""POST"",
+  ""scheme"": ""Bearer"",
+  ""headers"": {
+    ""Content-Type"": ""application/json""
+  },
+  ""authMode"": ""HEADER"",
+  ""tokenUrl"": ""https://nic-sandbox-in.insuremo.com/cas/ebao/v2/json/tickets"",
+  ""tokenPath"": ""access_token"",
+  ""headerName"": ""Authorization"",
+  ""tokenSource"": ""OAUTH2"",
+  ""expiresInPath"": ""expiresIn""
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+02a271c4-5360-4b0f-8ec1-cee8e929620c,a70bd910-e3ae-4660-9421-0b881a183113,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://nic-sandbox-in.insuremo.com/api/nic/pa-bff-app/v1/customer/in/org/create,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""body"": {
+    ""username"": ""nic.everguard"",
+    ""password"": ""nic.everguard@314265""
+  },
+  ""method"": ""POST"",
+  ""scheme"": ""Bearer"",
+  ""headers"": {
+    ""Content-Type"": ""application/json""
+  },
+  ""authMode"": ""HEADER"",
+  ""tokenUrl"": ""https://nic-sandbox-in.insuremo.com/cas/ebao/v2/json/tickets"",
+  ""tokenPath"": ""access_token"",
+  ""headerName"": ""Authorization"",
+  ""tokenSource"": ""OAUTH2"",
+  ""expiresInPath"": ""expiresIn""
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+183e58c1-b4d8-483f-a81c-3232e13f44be,a70bd910-e3ae-4660-9421-0b881a183113,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://nic-sandbox-in.insuremo.com/api/nic/pa-bff-app/v1/customer/in/org/update,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""body"": {
+    ""username"": ""nic.everguard"",
+    ""password"": ""nic.everguard@314265""
+  },
+  ""method"": ""POST"",
+  ""scheme"": ""Bearer"",
+  ""headers"": {
+    ""Content-Type"": ""application/json""
+  },
+  ""authMode"": ""HEADER"",
+  ""tokenUrl"": ""https://nic-sandbox-in.insuremo.com/cas/ebao/v2/json/tickets"",
+  ""tokenPath"": ""access_token"",
+  ""headerName"": ""Authorization"",
+  ""tokenSource"": ""OAUTH2"",
+  ""expiresInPath"": ""expiresIn""
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",

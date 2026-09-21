@@ -26,7 +26,7 @@ export class ApiCallHandler implements IApiCallHandler {
     private readonly httpClient: HttpClientService,
     private readonly grpcValidation: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
-  ) {}
+  ) { }
 
   async execute(
     workflowStepInstance: WorkflowStepInstance,
@@ -208,9 +208,41 @@ export class ApiCallHandler implements IApiCallHandler {
         typeof workflowStep.config === "string"
           ? JSON.parse(workflowStep.config || "{}")
           : workflowStep.config || {};
-      // Step 9: Transform Response
-      const transformedResponse =
-        await this.fieldMappingService.transformResponse(
+      const skipResponseMapping = stepConfig?.skipResponseMapping === true;
+      let transformedResponse;
+
+      if (skipResponseMapping) {
+        this.logger.debug('Skipping response mapping due to step config');
+        try {
+          transformedResponse = typeof response.body === 'string'
+            ? JSON.parse(response.body)
+            : response.body;
+
+          // Manually process persistFields when skipping response mapping
+          if (stepConfig?.persistFields && Array.isArray(stepConfig.persistFields)) {
+            for (const field of stepConfig.persistFields) {
+              if (typeof field === 'object' && field.from && field.to) {
+                let val = transformedResponse?.[field.from];
+                if (field.regex && typeof val === 'string') {
+                  const match = val.match(new RegExp(field.regex, 'i'));
+                  if (match && match[1]) {
+                    transformedResponse[field.to] = match[1];
+                  }
+                } else if (!field.regex && val !== undefined) {
+                  transformedResponse[field.to] = val;
+                }
+              } else if (typeof field === 'string') {
+                // If it's just a string, we don't strictly need to do anything
+                // because it's already in transformedResponse at that key.
+              }
+            }
+          }
+        } catch (e) {
+          transformedResponse = response.body;
+        }
+      } else {
+        // Step 9: Transform Response
+        transformedResponse = await this.fieldMappingService.transformResponse(
           response.body,
           insurerRegistryId,
           apiOperation.apiCategoryId,
@@ -221,6 +253,7 @@ export class ApiCallHandler implements IApiCallHandler {
           apiRegistryData?.variantId,
           stepConfig?.persistFields ?? [],
         );
+      }
 
       this.logger.debug(`Transformed response`, {
         responseKeys: Object.keys(response.body),

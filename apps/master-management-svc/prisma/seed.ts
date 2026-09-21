@@ -39,27 +39,28 @@ async function main() {
 
   const modules = [
     'generalCountry', 'generalState', 'generalDistrict', 'generalCity',
-    'generalPincode','generalAddress','generalEntityType','generalAddressMapping', 'generalBank','generalBankBranch', 'generalKeyValueCategory','generalCategoryRelation', 'generalFinancierList',
-    'generalInsurer','generalContact', 'generalKeyValueStore', 'generalAddon', 'generalCoverage',
-    'generalDiscount','generalProductCoverageMap','generalProductAddonMap','generalProductDiscountMap', 'motorBodyType', 'motorBodyStyle', 'motorMake',
-    'motorModel','motorCategoryRelation', 'motorKeyValueCategory', 'motorKeyValueStore', 'motorVariant',
-     'motorRto', 'healthKeyValueCategory', 'healthKeyValueStore', 'GeneralFeatureCategory', 'GeneralFeatureMaster'
+    'generalPincode', 'generalAddress', 'generalEntityType', 'generalAddressMapping', 'generalBank', 'generalBankBranch', 'generalKeyValueCategory', 'generalCategoryRelation', 'generalFinancerList',
+    'generalInsurer', 'generalContact', 'generalKeyValueStore', 'generalAddon', 'generalCoverage',
+    'generalDiscount', 'generalProductCoverageMap', 'generalProductAddonMap', 'generalProductDiscountMap', 'motorBodyType', 'motorBodyStyle', 'motorMake',
+    'motorModel', 'motorCategoryRelation', 'motorKeyValueCategory', 'motorKeyValueStore', 'motorVariant',
+    'motorRto', 'healthKeyValueCategory', 'healthKeyValueStore', 'generalFeatureCategory', 'generalFeatureMaster'
   ];
 
-const excelDir = path.join(__dirname, "..", "..", "..", "seeders", "master-management");  
+  const excelDir = path.join(__dirname, "..", "..", "..", "seeders", "master-management");
 
   if (fs.existsSync(excelDir)) {
     const files = fs.readdirSync(excelDir);
-  } 
+  }
 
   for (const moduleName of modules) {
     try {
       console.log(`\nRunning seeder for ${moduleName}...`);
 
       const filePath = path.join(excelDir, moduleName);
-      const rows = readFileWithoutExt(filePath); 
+      const rows = readFileWithoutExt(filePath);
 
-      const result = await seeder.seedModule(moduleName, rows);
+      const tableName = moduleName === 'generalFinancierList' ? 'generalFinancerList' : moduleName;
+      const result = await seeder.seedModule(tableName, rows);
       console.log(`${moduleName} → inserted: ${result.inserted}, skipped: ${result.skipped}\n`);
     } catch (err) {
       console.error(`Failed to seed module: ${moduleName}`, err.message);
