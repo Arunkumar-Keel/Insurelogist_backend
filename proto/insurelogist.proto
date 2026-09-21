@@ -484,10 +484,15 @@ variant variant=57;
   variant model=59;
   variant make=60;
   variant insurer=61;
-
+  string gFincancerId=62;
+  Financer financer = 63;
 
 }
 
+message Financer {
+  string id = 1;
+  string name = 2;
+}
 message variant{
   string id=1;
   string name=2;

@@ -239,8 +239,17 @@ function injectSourcePathIfNeeded(
 
   const fullPath = meta.genericItemPath as string;
   const leafKey = fullPath.split(".").pop() ?? fullPath;
-  const sourcePath =
+  let sourcePath =
     getPath(itemContext, fullPath) !== undefined ? fullPath : leafKey;
+
+  if (sourcePath === leafKey && itemContext[leafKey] === undefined) {
+    const exactKey = Object.keys(itemContext).find(
+      (k) => k.toLowerCase() === leafKey.toLowerCase()
+    );
+    if (exactKey) {
+      sourcePath = exactKey;
+    }
+  }
 
   return {
     ...fm,
@@ -702,10 +711,6 @@ async function processMotorArrayMappings(
         meta?.genericArrayPath === "__root_array"
           ? "__root_array"
           : resolveSourceArrayPath(arrayKey, meta, mappingContext);
-
-      if (isNested && genericArrayPath !== "__root_array") {
-        genericArrayPath = "__root_array";
-      }
 
       groups.set(groupKey, {
         arrayKey,
@@ -1722,7 +1727,7 @@ export class TransformService {
 
     // ── Step 2: Persist fields via unified persistFields
 
-    const persistFields: Array<string | { from: string; to: string }> =
+    const persistFields: Array<string | { from: string; to: string; regex?: string }> =
       mappings?.persistFields ?? [];
 
     const combinedPatch: Record<string, any> = {};
@@ -1734,9 +1739,19 @@ export class TransformService {
           combinedPatch[field] = val;
         }
       } else {
-        const val = getPath(internalData, field.from);
+        let val = getPath(internalData, field.from);
         if (val !== undefined && val !== null) {
-          combinedPatch[field.to] = val;
+          if (field.regex && typeof val === 'string') {
+            const match = val.match(new RegExp(field.regex, 'i'));
+            if (match && match[1]) {
+              val = match[1];
+            } else {
+              val = undefined;
+            }
+          }
+          if (val !== undefined && val !== null) {
+            combinedPatch[field.to] = val;
+          }
         }
       }
     }

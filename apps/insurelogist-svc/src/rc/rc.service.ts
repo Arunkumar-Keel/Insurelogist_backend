@@ -18,7 +18,7 @@ export class RcService {
 
   ) { }
 
-  
+
 
   private mapToGrpc(vehicle: any) {
     return {
@@ -71,31 +71,34 @@ export class RcService {
     };
   }
   private formatDate(date: Date | string | null | undefined): string {
-  if (!date) return '';
-  const d = new Date(date);
-  if (isNaN(d.getTime())) return '';
-  return d.toISOString().split('T')[0];
-}
-private async enrichRcVehicle(vehicle: any) {
-  const [make, model, variant, rto, insurer] = await Promise.allSettled([
+    if (!date) return '';
+    const d = new Date(date);
+    if (isNaN(d.getTime())) return '';
+    return d.toISOString().split('T')[0];
+  }
+  private async enrichRcVehicle(vehicle: any) {
+  const [make, model, variant, rto, insurer, financerList] = await Promise.allSettled([
     vehicle.mMakeId
       ? this.grpcValidator.verify('masters', 'GetMake', { id: vehicle.mMakeId }, 'motor make', { returnData: true })
       : Promise.resolve(null),
-
     vehicle.mModelId
       ? this.grpcValidator.verify('masters', 'GetModel', { id: vehicle.mModelId }, 'motor model', { returnData: true })
       : Promise.resolve(null),
-
     vehicle.mVariantId
       ? this.grpcValidator.verify('masters', 'GetVariant', { id: vehicle.mVariantId }, 'motor variant', { returnData: true })
       : Promise.resolve(null),
-
     vehicle.mRtoId
       ? this.grpcValidator.verify('masters', 'GetRTO', { id: vehicle.mRtoId }, 'motor rto', { returnData: true })
       : Promise.resolve(null),
-
     vehicle.gPrevInsuranceId
       ? this.grpcValidator.verify('masters', 'GetInsurer', { id: vehicle.gPrevInsuranceId }, 'general insurer', { returnData: true })
+      : Promise.resolve(null),
+    vehicle.gFincancerId
+      ? this.grpcValidator.verify(
+          'masters', 'ListGeneralFinancerListMaster',
+          { filters: { isActive: true }, dropdown: true },
+          'general financer list', { returnData: true }
+        )
       : Promise.resolve(null),
   ]);
 
@@ -106,30 +109,41 @@ private async enrichRcVehicle(vehicle: any) {
     return null;
   };
 
+  // financer needs special handling — response is a list, not a single record
+  let financer: { id: string; name: string | null } | null = null;
+  if (vehicle.gFincancerId && financerList.status === 'fulfilled') {
+    const match = financerList.value?.items?.find((f: any) => f.id === vehicle.gFincancerId);
+    financer = match ? { id: match.id, name: match.name ?? null } : { id: vehicle.gFincancerId, name: null };
+  }
+
   return {
     ...vehicle,
-    registrationDate:    this.formatDate(vehicle.registrationDate),
+    registrationDate: this.formatDate(vehicle.registrationDate),
     insuranceExpiryDate: this.formatDate(vehicle.insuranceExpiryDate),
-    rcExpiryDate:        this.formatDate(vehicle.rcExpiryDate),
-    rcFitUpto:           this.formatDate(vehicle.rcFitUpto),
-    pucExpiryDate:       this.formatDate(vehicle.pucExpiryDate),
-    createdAt:           this.formatDate(vehicle.createdAt),
-    updatedAt:           this.formatDate(vehicle.updatedAt),
-    deletedAt:           this.formatDate(vehicle.deletedAt),
-    make:    resolve(make,    vehicle.mMakeId),
-    model:   resolve(model,   vehicle.mModelId),
+    rcExpiryDate: this.formatDate(vehicle.rcExpiryDate),
+    rcFitUpto: this.formatDate(vehicle.rcFitUpto),
+    pucExpiryDate: this.formatDate(vehicle.pucExpiryDate),
+    createdAt: this.formatDate(vehicle.createdAt),
+    updatedAt: this.formatDate(vehicle.updatedAt),
+    deletedAt: this.formatDate(vehicle.deletedAt),
+    make: resolve(make, vehicle.mMakeId),
+    model: resolve(model, vehicle.mModelId),
     variant: resolve(variant, vehicle.mVariantId),
-    rto:     resolve(rto,     vehicle.mRtoId),
+    rto: resolve(rto, vehicle.mRtoId),
     insurer: resolve(insurer, vehicle.gPrevInsuranceId, 'companyName'),
+    financer,
   };
 }
   private normalizeInsuranceName(name: string): string {
-    return (name || '')
-      .toLowerCase()
-      .replace(/\b(ltd|limited|pvt|private|inc|corp|corporation|co|company|general|insurance|llp|the)\b/g, '')
-      .replace(/[^a-z0-9 ]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
+    let cleaned = (name || '').toLowerCase();
+    cleaned = cleaned.replace(/&/g, ' and ');
+    cleaned = cleaned.replace(/\bfin\b/g, 'finance');
+    cleaned = cleaned.replace(/\bfinancial\b/g, 'finance');
+    cleaned = cleaned.replace(/\bser\b/g, 'services');
+    cleaned = cleaned.replace(/\b(ltd|limited|pvt|private|inc|corp|corporation|co|company|general|insurance|llp|the)\b/g, '');
+    cleaned = cleaned.replace(/[^a-z0-9 ]/g, '');
+    cleaned = cleaned.replace(/\s+/g, ' ').trim();
+    return cleaned;
   }
 
   private scoreInsuranceMatch(vahanName: string, masterName: string): number {
@@ -212,8 +226,70 @@ private async enrichRcVehicle(vehicle: any) {
       return undefined;
     }
   }
- 
-  
+
+  private async resolveFinancerId(financerName?: string): Promise<string | undefined> {
+  if (!financerName?.trim()) return undefined;
+  try {
+    const response = await this.grpcValidator.verify(
+      'masters',
+      'ListGeneralFinancerListMaster',
+      {
+        filters: { isActive: true },
+        dropdown: true, 
+      },
+      'general financer list',
+      { returnData: true }
+    );
+
+      const allFinancers: any[] = response?.items ?? [];
+      if (!allFinancers.length) return undefined;
+      console.log(allFinancers,"allFinancers")
+
+      const normalizedInput = this.normalizeInsuranceName(financerName);
+            console.log(normalizedInput,"normalizedInputnormalizedInput")
+
+      let bestMatch: { id: string; score: number } | null = null;
+
+      for (const financer of allFinancers) {
+        const normalizedMaster = this.normalizeInsuranceName(financer.name);
+
+        if (normalizedMaster === normalizedInput) {
+          return financer.id;
+        }
+
+        const score = this.scoreInsuranceMatch(financerName, financer.name);
+        if (score > 0.5 && (!bestMatch || score > bestMatch.score)) {
+          bestMatch = { id: financer.id, score };
+        }
+      }
+
+      if (bestMatch) {
+        this.logger.info({
+          action: 'FINANCER_FUZZY_MATCH',
+          vahanName: financerName,
+          score: bestMatch.score,
+          matchedId: bestMatch.id,
+        });
+        return bestMatch.id;
+      }
+
+      this.logger.warn({
+        action: 'FINANCER_MATCH_NOT_FOUND',
+        vahanName: financerName,
+      });
+      return undefined;
+
+    } catch (error) {
+      this.logger.warn({
+        action: 'RESOLVE_FINANCER_FAILED',
+        financerName,
+        error: error.message,
+      });
+      return undefined;
+    }
+  }
+
+
   private extractModelAndVariant(modelRaw?: string): {
     model?: string;
     variant?: string;
@@ -385,14 +461,15 @@ private async enrichRcVehicle(vehicle: any) {
         { registrationNo: dto.registrationNo }
       );
 
-       if (existingVehicle) {
-      this.logger.info({
-        action: 'RC_ALREADY_EXISTS_RETURNING',
-        registrationNo: dto.registrationNo,
-        vehicleId: existingVehicle.id,
-      });
-const enriched = await this.enrichRcVehicle(existingVehicle);
-  return { vehicle: enriched };    }
+      if (existingVehicle) {
+        this.logger.info({
+          action: 'RC_ALREADY_EXISTS_RETURNING',
+          registrationNo: dto.registrationNo,
+          vehicleId: existingVehicle.id,
+        });
+        const enriched = await this.enrichRcVehicle(existingVehicle);
+        return { vehicle: enriched };
+      }
       const rcResponse = await this.externalRcApiService.fetchRc(dto.registrationNo);
       const rcData = rcResponse?.data ?? {};
       // const rcData =
@@ -469,6 +546,7 @@ const enriched = await this.enrichRcVehicle(existingVehicle);
           : dto.registrationNo?.substring(0, 4);
       let mRtoId = await this.resolveRtoIdByCode(rtoCode);
       let gPrevInsuranceId = await this.resolveInsurerId(rcData.insurance_company);
+      let gFincancerId = await this.resolveFinancerId(rcData.financer);
       const alias = await this.resolveAlias(rcData.maker_model);
       const variantInfo = await this.fetchVariantById(alias?.mVariantId);
       if (!alias) {
@@ -549,6 +627,7 @@ const enriched = await this.enrichRcVehicle(existingVehicle);
         rcStatus: rcData.rc_status,
         normsDescription: rcData.norms_type,
         financerName: rcData.financer,
+        gFincancerId,
 
         extra: {
           clientId: rcData.client_id,
@@ -589,7 +668,7 @@ const enriched = await this.enrichRcVehicle(existingVehicle);
 
 
       const createdVehicle = await this.repo.create<RcVehicle, Partial<RcVehicle>>('RcVehicle', vehicleData);
-const enriched = await this.enrichRcVehicle(createdVehicle);
+      const enriched = await this.enrichRcVehicle(createdVehicle);
       this.logger.info({
         action: 'CREATE_RTO_SUCCESS',
         registrationNo: dto.registrationNo,
@@ -629,7 +708,7 @@ const enriched = await this.enrichRcVehicle(createdVehicle);
             error: err.message,
           })
         );
-     return { vehicle: enriched };
+      return { vehicle: enriched };
 
 
     } catch (error) {

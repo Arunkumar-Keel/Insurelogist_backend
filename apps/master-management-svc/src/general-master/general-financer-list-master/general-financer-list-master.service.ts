@@ -18,7 +18,7 @@ export class GeneralFinancerListMasterService {
         private readonly auditHelper: AuditPublisher,
         @Inject('LOGGER') private readonly logger: Logger,
         private readonly fileUploadService: FileUploadService,
-    ) {}
+    ) { }
 
     private buildFinancerLogoUrl(logoFilename?: string): string | undefined {
         return logoFilename

@@ -2956,7 +2956,7 @@ f0ba7894-79bf-4005-a33b-3218b0ca58ca,NATIONAL_KYC_OVD_REQ,683ce302-7eae-404c-ae2
   },
   ""additionalProperties"": false
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-dc2706d5-7c6d-452d-8e41-804f1aa85e8f,NATIONAL_PROPOSAL_REQ,683ce302-7eae-404c-ae21-21059d07a283,a1de4162-4e4f-4c2f-aa4e-de42b683bd35,"""1.0""","{
+dc2706d5-7c6d-452d-8e41-804f1aa85e8f,NATIONAL_PROPOSAL_REQ,683ce302-7eae-404c-ae21-21059d07a283,9ba281ae-45e5-48b4-b93f-dd981461cf7d,"""1.0""","{
   ""$schema"": ""http://json-schema.org/draft-07/schema#"",
   ""title"": ""NATIONAL_PROPOSAL_REQUEST"",
   ""type"": ""object"",
@@ -3185,3 +3185,345 @@ dc2706d5-7c6d-452d-8e41-804f1aa85e8f,NATIONAL_PROPOSAL_REQ,683ce302-7eae-404c-ae
 9c1a2b3c-4d5e-4f6a-8b7c-schm00000002,GHI_SEARCH_DOCUMENT_RES,286e0c4f-47b5-41e6-a841-d780cf7c1edd,f610044f-82b0-45c7-a444-2ff15c390661,"""1.0""","{""$schema"":""http://json-schema.org/draft-07/schema#"",""title"":""GHI_SEARCH_DOCUMENT_RESPONSE"",""type"":""object"",""properties"":{""documentId"":{""type"":[""string"",""null""]},""documentName"":{""type"":[""string"",""null""]},""docId"":{""type"":[""string"",""null""]},""documents"":{""type"":""array""}}}","""2026-09-08 12:00:00.000""",,TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",,,f964791f-e795-41f2-8ca9-2635bd2b1c80,
 9c1a2b3c-4d5e-4f6a-8b7c-schm00000003,GHI_DOWNLOAD_DOCUMENT_REQ,286e0c4f-47b5-41e6-a841-d780cf7c1edd,f610044f-82b0-45c7-a444-2ff15c390660,"""1.0""","{""$schema"":""http://json-schema.org/draft-07/schema#"",""title"":""GHI_DOWNLOAD_DOCUMENT_REQUEST"",""type"":""object"",""properties"":{""documentId"":{""type"":""string""},""partyCode"":{""type"":[""string"",""null""]}},""required"":[""documentId""]}","""2026-09-08 12:00:00.000""",,TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
 9c1a2b3c-4d5e-4f6a-8b7c-schm00000004,GHI_DOWNLOAD_DOCUMENT_RES,286e0c4f-47b5-41e6-a841-d780cf7c1edd,f610044f-82b0-45c7-a444-2ff15c390660,"""1.0""","{""$schema"":""http://json-schema.org/draft-07/schema#"",""title"":""GHI_DOWNLOAD_DOCUMENT_RESPONSE"",""type"":""object"",""properties"":{""policyDocumentUrl"":{""type"":[""string"",""null""]},""base64Content"":{""type"":[""string"",""null""]},""fileName"":{""type"":[""string"",""null""]},""documentType"":{""type"":[""string"",""null""]},""documentSubType"":{""type"":[""string"",""null""]}}}","""2026-09-08 12:00:00.000""",,TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",,,f964791f-e795-41f2-8ca9-2635bd2b1c80,
+75ec247a-bb92-41dc-9f07-355a5aa4081e,NATIONAL_CREATE_CUSTOMER_CREATE_PROPOSAL_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8299,"""1.0""","{
+  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
+  ""title"": ""NATIONAL_CREATE_CUSTOMER_PROPOSAL_REQ"",
+  ""type"": ""object"",
+  ""required"": [
+    ""CustomerType"",
+    ""IdType"",
+    ""IdNumber"",
+    ""Title"",
+    ""FirstName"",
+    ""LastName"",
+    ""PartyStatus"",
+    ""Gender"",
+    ""Mobile"",
+    ""Email"",
+    ""OccupationType"",
+    ""Address"",
+    ""District"",
+    ""City"",
+    ""State"",
+    ""PostCode"",
+    ""PinSINo"",
+    ""Country"",
+    ""Creator"",
+    ""MerchantId"",
+    ""AddressType""
+  ],
+  ""properties"": {
+    ""CustomerType"": {
+      ""type"": ""string"",
+      ""enum"": [""IndiCustomer"", ""OrgCustomer""],
+      ""description"": ""Customer Type""
+    },
+    ""IdType"": {
+      ""type"": ""string"",
+      ""description"": ""Pass as it is""
+    },
+    ""IdNumber"": {
+      ""type"": ""string"",
+      ""description"": ""Signzy ID returned from KYC call""
+    },
+    ""Title"": {
+      ""type"": ""string"",
+      ""description"": ""Valid value from Title Master [T_NIC_TITLE_TYPE]""
+    },
+    ""FirstName"": {
+      ""type"": ""string""
+    },
+    ""MiddleName"": {
+      ""type"": ""string""
+    },
+    ""LastName"": {
+      ""type"": ""string""
+    },
+    ""DateOfBirth"": {
+      ""type"": ""string"",
+      ""format"": ""date"",
+      ""description"": ""YYYY-MM-DD format""
+    },
+    ""LanguagePreferred"": {
+      ""type"": ""string""
+    },
+    ""IsHandicappedMod"": {
+      ""type"": ""string""
+    },
+    ""PartyStatus"": {
+      ""type"": ""string""
+    },
+    ""Territory"": {
+      ""type"": ""string""
+    },
+    ""AadharNumber"": {
+      ""type"": ""string""
+    },
+    ""CustomerGSTINNo"": {
+      ""type"": ""string""
+    },
+    ""Sector"": {
+      ""type"": ""string""
+    },
+    ""Gender"": {
+      ""type"": [""string"", ""number""],
+      ""description"": ""Valid value from Gender Master [T_NIC_GENDER]""
+    },
+    ""Mobile"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[0-9]{10}$""
+    },
+    ""Email"": {
+      ""type"": ""string"",
+      ""format"": ""email""
+    },
+    ""ConsentEmail"": {
+      ""type"": ""string""
+    },
+    ""OccupationType"": {
+      ""type"": ""string"",
+      ""description"": ""Valid value from Occupation Master [T_NIC_OCCUPATION]""
+    },
+    ""Address"": {
+      ""type"": ""string"",
+      ""description"": ""Address line""
+    },
+    ""District"": {
+      ""type"": ""string"",
+      ""description"": ""Auto-populated from T_NIC_PINCODE, as per PinSINo""
+    },
+    ""City"": {
+      ""type"": ""string"",
+      ""description"": ""Auto-populated from T_NIC_PINCODE, as per PinSINo""
+    },
+    ""State"": {
+      ""type"": ""string"",
+      ""description"": ""Auto-populated from T_NIC_PINCODE, as per PinSINo""
+    },
+    ""PostCode"": {
+      ""type"": ""string"",
+      ""description"": ""Auto-populated, same value as PinSINo""
+    },
+    ""PinSINo"": {
+      ""type"": ""string"",
+      ""description"": ""Valid value from Postcode master [T_NIC_PINCODE] - pass PinSl_no""
+    },
+    ""BeatCode"": {
+      ""type"": ""string"",
+      ""description"": ""Auto-populated, same value as PinSINo""
+    },
+    ""Country"": {
+      ""type"": ""string"",
+      ""description"": ""91 for India""
+    },
+    ""PANNumber"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[A-Z]{5}[0-9]{4}[A-Z]{1}$"",
+      ""description"": ""Mandatory when JourneyType = PAN""
+    },
+    ""TrackingNo"": {
+      ""type"": ""string"",
+      ""description"": ""KYC-related info returned from KYC service call""
+    },
+    ""Creator"": {
+      ""type"": ""string"",
+      ""description"": ""KYC-related info returned from KYC service call""
+    },
+    ""MerchantId"": {
+      ""type"": ""string"",
+      ""description"": ""KYC-related info returned from KYC service call""
+    },
+    ""JourneyType"": {
+      ""type"": ""string"",
+      ""description"": ""KYC-related info returned from KYC service call - e.g. PAN""
+    },
+    ""PANStatusCode"": {
+      ""type"": ""string"",
+      ""description"": ""KYC-related info returned from KYC service call""
+    },
+    ""CKYCNo"": {
+      ""type"": ""string"",
+      ""description"": ""KYC-related info returned from KYC service call""
+    },
+    ""AddressType"": {
+      ""type"": ""string"",
+      ""description"": ""Valid value from Address Type master [T_NIC_ADDRESS_TYPE]""
+    },
+    ""ConsentData"": {
+      ""type"": ""string"",
+      ""description"": ""Y/N consent flag""
+    }
+  },
+  ""additionalProperties"": false
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+4e2e05be-1cad-4962-bba8-01d12d86da7a,NATIONAL_UPDATE_CUSTOMER_PROPOSAL_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8299,"""1.0""","{
+  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
+  ""title"": ""NATIONAL_UPDATE_CUSTOMER_PROPOSAL_REQ"",
+  ""type"": ""object"",
+  ""required"": [
+    ""CustomerType"",
+    ""IdType"",
+    ""IdNumber"",
+    ""Title"",
+    ""FirstName"",
+    ""LastName"",
+    ""PartyStatus"",
+    ""Gender"",
+    ""Mobile"",
+    ""Email"",
+    ""OccupationType"",
+    ""Address"",
+    ""District"",
+    ""City"",
+    ""State"",
+    ""PostCode"",
+    ""PinSINo"",
+    ""Country"",
+    ""Creator"",
+    ""MerchantId"",
+    ""AddressType""
+  ],
+  ""properties"": {
+    ""CustomerType"": {
+      ""type"": ""string"",
+      ""enum"": [""IndiCustomer"", ""OrgCustomer""],
+      ""description"": ""Customer Type""
+    },
+    ""IdType"": {
+      ""type"": ""string"",
+      ""description"": ""Pass as it is""
+    },
+    ""IdNumber"": {
+      ""type"": ""string"",
+      ""description"": ""Signzy ID returned from KYC call""
+    },
+    ""Title"": {
+      ""type"": ""string"",
+      ""description"": ""Valid value from Title Master [T_NIC_TITLE_TYPE]""
+    },
+    ""FirstName"": {
+      ""type"": ""string""
+    },
+    ""MiddleName"": {
+      ""type"": ""string""
+    },
+    ""LastName"": {
+      ""type"": ""string""
+    },
+    ""DateOfBirth"": {
+      ""type"": ""string"",
+      ""format"": ""date"",
+      ""description"": ""YYYY-MM-DD format""
+    },
+    ""LanguagePreferred"": {
+      ""type"": ""string""
+    },
+    ""IsHandicappedMod"": {
+      ""type"": ""string""
+    },
+    ""PartyStatus"": {
+      ""type"": ""string""
+    },
+    ""Territory"": {
+      ""type"": ""string""
+    },
+    ""AadharNumber"": {
+      ""type"": ""string""
+    },
+    ""CustomerGSTINNo"": {
+      ""type"": ""string""
+    },
+    ""Sector"": {
+      ""type"": ""string""
+    },
+    ""Gender"": {
+      ""type"": [""string"", ""number""],
+      ""description"": ""Valid value from Gender Master [T_NIC_GENDER]""
+    },
+    ""Mobile"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[0-9]{10}$""
+    },
+    ""Email"": {
+      ""type"": ""string"",
+      ""format"": ""email""
+    },
+    ""ConsentEmail"": {
+      ""type"": ""string""
+    },
+    ""OccupationType"": {
+      ""type"": ""string"",
+      ""description"": ""Valid value from Occupation Master [T_NIC_OCCUPATION]""
+    },
+    ""Address"": {
+      ""type"": ""string"",
+      ""description"": ""Address line""
+    },
+    ""District"": {
+      ""type"": ""string"",
+      ""description"": ""Auto-populated from T_NIC_PINCODE, as per PinSINo""
+    },
+    ""City"": {
+      ""type"": ""string"",
+      ""description"": ""Auto-populated from T_NIC_PINCODE, as per PinSINo""
+    },
+    ""State"": {
+      ""type"": ""string"",
+      ""description"": ""Auto-populated from T_NIC_PINCODE, as per PinSINo""
+    },
+    ""PostCode"": {
+      ""type"": ""string"",
+      ""description"": ""Auto-populated, same value as PinSINo""
+    },
+    ""PinSINo"": {
+      ""type"": ""string"",
+      ""description"": ""Valid value from Postcode master [T_NIC_PINCODE] - pass PinSl_no""
+    },
+    ""BeatCode"": {
+      ""type"": ""string"",
+      ""description"": ""Auto-populated, same value as PinSINo""
+    },
+    ""Country"": {
+      ""type"": ""string"",
+      ""description"": ""91 for India""
+    },
+    ""PANNumber"": {
+      ""type"": ""string"",
+      ""pattern"": ""^[A-Z]{5}[0-9]{4}[A-Z]{1}$"",
+      ""description"": ""Mandatory when JourneyType = PAN""
+    },
+    ""TrackingNo"": {
+      ""type"": ""string"",
+      ""description"": ""KYC-related info returned from KYC service call""
+    },
+    ""Creator"": {
+      ""type"": ""string"",
+      ""description"": ""KYC-related info returned from KYC service call""
+    },
+    ""MerchantId"": {
+      ""type"": ""string"",
+      ""description"": ""KYC-related info returned from KYC service call""
+    },
+    ""JourneyType"": {
+      ""type"": ""string"",
+      ""description"": ""KYC-related info returned from KYC service call - e.g. PAN""
+    },
+    ""PANStatusCode"": {
+      ""type"": ""string"",
+      ""description"": ""KYC-related info returned from KYC service call""
+    },
+    ""CKYCNo"": {
+      ""type"": ""string"",
+      ""description"": ""KYC-related info returned from KYC service call""
+    },
+    ""AddressType"": {
+      ""type"": ""string"",
+      ""description"": ""Valid value from Address Type master [T_NIC_ADDRESS_TYPE]""
+    },
+    ""ConsentData"": {
+      ""type"": ""string"",
+      ""description"": ""Y/N consent flag""
+    }
+  },
+  ""additionalProperties"": false
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
