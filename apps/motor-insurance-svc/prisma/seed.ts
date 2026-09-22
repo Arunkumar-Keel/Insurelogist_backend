@@ -11,32 +11,43 @@ async function main() {
     const seeder = app.get(MotorInsuranceSeederService);
 
     const modules = [
-        'insurerBodyType',
-        'insurerBodyStyle',
-        'insurerMake',
-        'insurerModel',
-        'insurerVariant',
-        'insurerCountry',
-        'insurerState',
-        'insurerDistrict',
-        'insurerCity',
-        'insurerPinCode',
-        'insurerRto',
-        'insurerBank',
-        'insurerBankBranch',
-        'insurerFinancer',
+        // Level 1: Standalone Root Masters (No FKs)
         'insurerKeyValueCategory',
-        'insurerCategoryRelation',
-        'insurerKeyValueStore',
+        'insurerCountry',
+        'insurerMake',
+        'insurerBodyType',
+        'insurerFinancer',
         'insurerPreviousInsurer',
         'insurerAddon',
         'insurerCoverage',
         'insurerDiscount',
-        'insurerAddonMap',
-        'insurerCoverageMap',
-        'insurerDiscountMap',
         'insurerSubProductVariant',
-        'insurerFeature'
+
+        // Level 2: Direct children of Level 1
+        'insurerKeyValueStore',       // References insurerKeyValueCategory
+        'insurerState',               // References insurerCountry
+        'insurerModel',               // References insurerMake
+        'insurerBodyStyle',           // References insurerBodyType
+        'insurerFeature',             // References insurerSubProductVariant
+        'insurerAddonMap',            // References insurerAddon
+        'insurerCoverageMap',         // References insurerCoverage
+        'insurerDiscountMap',         // References insurerDiscount
+
+        // Level 3: Children of Level 2
+        'insurerDistrict',            // References insurerState
+        'insurerVariant',             // References insurerModel, insurerBodyType, insurerBodyStyle, insurerKeyValueStore
+
+        // Level 4: Children of Level 3
+        'insurerCity',                // References insurerDistrict
+
+        // Level 5: Children of Level 4 & Level 2
+        'insurerPinCode',             // References insurerCity
+        'insurerRto',                 // References insurerCity, insurerKeyValueStore
+
+        // Retained modules
+        'insurerBank',
+        'insurerBankBranch',
+        'insurerCategoryRelation'
     ];
 
     const excelDir = path.join(__dirname, "..", "..", "..", "seeders", "motor-insurance");
