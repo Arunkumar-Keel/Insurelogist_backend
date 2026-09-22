@@ -551,3 +551,23 @@ f4104d0d-5d7b-40a2-afa3-b4c7530183aa,5dc32739-f3d9-4b0e-b32a-765c3151e0d6,1f6160
   ""tokenSource"": ""OAUTH2"",
   ""expiresInPath"": ""expiresIn""
 }",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+33ec7b8a-77e8-4b3d-97b0-7667d2b40355,a2cfcb40-769d-4a3d-97e3-3fbb49766316,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://routetwo.royalsundaram.net/motor-partner/common/Services/Mailer/GenerateBase64Pdf,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""body"": {
+    ""scope"": ""api://6668e1a8-8a5e-4310-a725-2343c7c6cf5f/.default"",
+    ""client_id"": ""6668e1a8-8a5e-4310-a725-2343c7c6cf5f"",
+    ""grant_type"": ""client_credentials"",
+    ""client_secret"": ""gwM8Q~YYwRPuGT9xb3MFlCq7_~OEwcrMgl6zvavY""
+  },
+  ""method"": ""POST"",
+  ""scheme"": ""Bearer"",
+  ""headers"": {
+    ""Cookie"": ""x-ms-gateway-slice=estsfd; stsservicecookie=estsfd; fpc=AvfUPCiF9ANMlpvbE9Lt_XFh4wj0AQAAAFvNUeAOAAAA"",
+    ""Content-Type"": ""application/x-www-form-urlencoded""
+  },
+  ""authMode"": ""BODY"",
+  ""tokenUrl"": ""https://routeone.royalsundaram.net/oauth2/token"",
+  ""tokenPath"": ""access_token"",
+  ""headerName"": ""Authorization"",
+  ""tokenSource"": ""OAUTH2"",
+  ""expiresInPath"": ""expiresIn""
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
