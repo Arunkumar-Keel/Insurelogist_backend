@@ -4903,7 +4903,8 @@ RS-SCH-7d18-42a0-b63e-42d62b583b2f,RS_UPDATE_VEHICLE,683ce302-7eae-404c-ae21-210
         ""modelName"": {
           ""type"": ""string"",
           ""description"": ""A Model Name of vehicle"",
-     ","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+     ",,,,,,,,,,,,,
+,"""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,,,,
 83d5a8e8-f1ee-40c3-9f8f-24bf65262bca,RS_GENERATE_OTP,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
   ""$schema"": ""https://json-schema.org/draft/2020-12/schema"",
   ""title"": ""Motor Quote Request"",
