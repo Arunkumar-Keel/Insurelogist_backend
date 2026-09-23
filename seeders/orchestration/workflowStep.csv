@@ -2635,11 +2635,4 @@ b1010002-7bb8-4f2e-8c84-e88dc4395502,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,RS_PAY
   ],
   ""mandatory"": true
 }",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
-d3b79069-e666-4275-b0eb-3d2e8c9b8ce5,59638b80-d35d-4a3e-beea-82981aacff0a,RS_GENERATEBASE64PDF,RS Generate Base64 Pdf,9a1b2c44-4d11-4b0b-a111-3eab90102021,19,FALSE,FALSE,"{
-  ""actionUrl"": ""https://api.royalsundaram.net/web/test/paymentgateway"",
-  ""method"": ""post"",
-  ""iRegistryId"": ""fb2170e5-d318-4ef3-83dc-b5baa44a7a1d"",
-  ""apiCategoryId"": ""18bce86c-8fe9-4413-ac40-3fb55d7a60a4"",
-  
-  ""dataDirection"": ""response""
-}",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
+d3b79069-e666-4275-b0eb-3d2e8c9b8ce5,59638b80-d35d-4a3e-beea-82981aacff0a,RS_GENERATEBASE64PDF,RS Generate Base64 Pdf,9a1b2c44-4d11-4b0b-a111-3eab90102021,19,FALSE,FALSE,,,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",

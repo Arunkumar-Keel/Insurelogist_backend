@@ -122,6 +122,36 @@ export class WorkflowOrchestratorService {
         hasInsurerOverride: !!request.insurerRegistryId,
       });
 
+      // Filter steps applicable to this insurer
+      const applicableSteps = (workflowDefinition.steps || []).filter(
+        (step: any) => {
+          if (!step.iRegistryId) return true;
+          return step.iRegistryId === request.insurerRegistryId;
+        },
+      );
+
+      // If no steps exist for this insurer in a callback workflow, acknowledge without error
+      if (!applicableSteps.length && request.workflowCode?.includes("CALLBACK")) {
+        this.logger.log(
+          `No callback steps configured for workflow: ${request.workflowCode} and insurer: ${request.insurerId || "generic"}. Acknowledging callback without execution.`,
+        );
+        return ResponseFactory.success(
+          {
+            workflowInstanceId: null,
+            entityId: request.entityId || "N/A",
+            entityTypeId: request.entityTypeId || null,
+            instanceKey: null,
+            nextWorkflowCode: null,
+            status: "completed",
+            mode: "sync",
+            success: true,
+            outputData: null,
+            error: null,
+          },
+          "Callback acknowledged - no steps to execute",
+        );
+      }
+
       // Extract entityId from workFlowInPut if missing at top level
       if (!request.entityId && request.workFlowInPut?.entityId) {
         request.entityId = request.workFlowInPut.entityId;
@@ -236,12 +266,7 @@ export class WorkflowOrchestratorService {
       });
 
       // Check if workflow has any parallel steps for this insurer config
-      const filteredStepsForCheck = (workflowDefinition.steps || []).filter(
-        (step: any) => {
-          if (!step.iRegistryId) return true;
-          return step.iRegistryId === request.insurerRegistryId;
-        },
-      );
+      const filteredStepsForCheck = applicableSteps;
       const hasParallelSteps = filteredStepsForCheck.some(
         (step: any) => step.isParallel,
       );
