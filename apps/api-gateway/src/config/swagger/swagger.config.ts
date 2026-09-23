@@ -59,7 +59,11 @@ export class SwaggerDocumentationConfig {
     builder
       .addServer(configService.get('SWAGGER_LOCAL_URL'), 'Local Development')
       .addServer(configService.get('SWAGGER_DEV_URL'), 'Development')
-      .addServer(configService.get('SWAGGER_TEST_URL'), 'Testing');
+      .addServer(configService.get('SWAGGER_TEST_URL'), 'Testing')
+      .addServer(
+        configService.get('SWAGGER_UAT_URL'),
+        'UAT'
+      );
   }
 
   static setupSwagger(
