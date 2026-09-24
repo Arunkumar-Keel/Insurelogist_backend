@@ -4904,8 +4904,6 @@ RS-SCH-7d18-42a0-b63e-42d62b583b2f,RS_UPDATE_VEHICLE,683ce302-7eae-404c-ae21-210
           ""type"": ""string"",
           ""description"": ""A Model Name of vehicle"",
      ","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
-,,,,,,,,,,,,,,,,,,
-,,,,,,,,,,,,,,,,,,
 83d5a8e8-f1ee-40c3-9f8f-24bf65262bca,RS_GENERATE_OTP,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
   ""$schema"": ""https://json-schema.org/draft/2020-12/schema"",
   ""title"": ""Motor Quote Request"",
@@ -5110,5 +5108,34 @@ f4c119c8-dcfc-48fc-a9e1-2b26c78e7f74,RS_GENERATEBASE64PDF,683ce302-7eae-404c-ae2
     ""lineOfBusiness"",
     ""policyNumber"",
     ""tinyURL""
+  ]
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+ec9d2ac8-8575-40b2-8549-4e53bd27a2ac,RS_GET_QUOTE_DETAILS,683ce302-7eae-404c-ae21-21059d07a283,665efdbc-ee89-4002-aa7e-77897a2083cf,"""1.0""","{
+  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
+  ""title"": ""Generated schema for Root"",
+  ""type"": ""object"",
+  ""properties"": {
+    ""authenticationDetails"": {
+      ""type"": ""object"",
+      ""properties"": {
+        ""agentId"": {
+          ""type"": ""string""
+        },
+        ""apikey"": {
+          ""type"": ""string""
+        }
+      },
+      ""required"": [
+        ""agentId"",
+        ""apikey""
+      ]
+    },
+    ""quoteId"": {
+      ""type"": ""string""
+    }
+  },
+  ""required"": [
+    ""authenticationDetails"",
+    ""quoteId""
   ]
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
