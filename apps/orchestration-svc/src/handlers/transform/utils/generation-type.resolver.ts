@@ -3605,7 +3605,12 @@ function resolveConditionalLogic(
       const normalised =
         typeof compareValue === "string" ? Number(compareValue) : compareValue;
 
-      matches = compareValue === equals || normalised === equals;
+      matches =
+        compareValue === equals ||
+        normalised === equals ||
+        (typeof compareValue === "string" &&
+          typeof equals === "string" &&
+          compareValue.trim().toLowerCase() === equals.trim().toLowerCase());
     }
     if (when === "IN_ARRAY") {
       const compareValue = field
@@ -3752,6 +3757,10 @@ function applyTransformFn(
     pattern?: string;
     flags?: string;
     replacement?: string;
+    start?: number;
+    end?: number;
+    limit?: number;
+    length?: number;
   },
 ): any {
   if (!transformFn) return value;
@@ -3781,6 +3790,17 @@ function applyTransformFn(
       return typeof value === "string" ? value.toLowerCase() : value;
     case "trim":
       return typeof value === "string" ? value.trim() : value;
+    case "slice":
+    case "substring": {
+      if (value === undefined || value === null) return value;
+      const strVal = String(value);
+      const start = transformFn.start ?? 0;
+      const end =
+        transformFn.end ??
+        transformFn.limit ??
+        transformFn.length;
+      return end !== undefined ? strVal.slice(start, end) : strVal.slice(start);
+    }
     case "number":
       return Number(value);
     case "string":
