@@ -126,7 +126,9 @@ ${hiddenInputs}  <input type="submit" class="btn-view-summary" value="Submit" ti
       return {
         success: true,
         outputData: {
-          paymentFormHtml: htmlForm
+          paymentFormHtml: htmlForm,
+          premium: inputData?.premium || workFlowInPut?.premium,
+          Transaction_ID: inputData?.Transaction_ID || workFlowInPut?.Transaction_ID
         },
       };
     } catch (error) {
