@@ -102,6 +102,24 @@ function isLikelyBase64Document(v: any): v is string {
 }
 
 /* =========================
+   TENURE MATCHER HELPER
+   Matches policy tenure across different representations:
+   e.g. "3Y", "3", "3 Years", "3 Year"
+========================== */
+function isTenureMatch(optTenure: any, reqTenure: any): boolean {
+  if (!optTenure || !reqTenure) return false;
+  const optStr = String(optTenure).trim().toLowerCase();
+  const reqStr = String(reqTenure).trim().toLowerCase();
+  if (optStr === reqStr) return true;
+
+  const optNum = optStr.match(/\d+/)?.[0];
+  const reqNum = reqStr.match(/\d+/)?.[0];
+  if (optNum && reqNum && optNum === reqNum) return true;
+
+  return false;
+}
+
+/* =========================
    PARAM RESOLVER HELPER
    Resolves a single param entry against contextData / inputValue.
    param shape:
@@ -1821,7 +1839,9 @@ export async function resolveBySourceType(
 
         const requestedTenure =
           resolvePath(contextData, "resolvedPolicyTenure") ??
-          getNestedValue(contextData, "resolvedPolicyTenure");
+          getNestedValue(contextData, "resolvedPolicyTenure") ??
+          contextData?.policyTenure ??
+          contextData?.basicDetails?.policyTenure;
 
         const tenureOptions =
           resolvePath(
@@ -1846,7 +1866,7 @@ export async function resolveBySourceType(
         }
 
         let matchedTenure = tenureOptions.find(
-          (t: any) => t.policyTenure === requestedTenure,
+          (t: any) => isTenureMatch(t.policyTenure, requestedTenure),
         );
 
         // Robust Fallback: If no exact match (likely UUID vs standard code), use first available
@@ -1927,7 +1947,9 @@ export async function resolveBySourceType(
 
         const requestedTenure =
           resolvePath(contextData, "resolvedPolicyTenure") ??
-          getNestedValue(contextData, "resolvedPolicyTenure");
+          getNestedValue(contextData, "resolvedPolicyTenure") ??
+          contextData?.policyTenure ??
+          contextData?.basicDetails?.policyTenure;
 
         const tenureOptions =
           resolvePath(
@@ -1960,7 +1982,7 @@ export async function resolveBySourceType(
         }
 
         let matchedTenure = tenureOptions.find(
-          (t: any) => t.policyTenure === requestedTenure,
+          (t: any) => isTenureMatch(t.policyTenure, requestedTenure),
         );
 
         if (!matchedTenure && tenureOptions.length > 0) {
@@ -2016,7 +2038,9 @@ export async function resolveBySourceType(
 
         const requestedTenure =
           resolvePath(contextData, "resolvedPolicyTenure") ??
-          getNestedValue(contextData, "resolvedPolicyTenure");
+          getNestedValue(contextData, "resolvedPolicyTenure") ??
+          contextData?.policyTenure ??
+          contextData?.basicDetails?.policyTenure;
 
         const tenureOptions =
           resolvePath(
@@ -2035,7 +2059,7 @@ export async function resolveBySourceType(
         }
 
         let matchedTenure = tenureOptions.find(
-          (t: any) => t.policyTenure === requestedTenure,
+          (t: any) => isTenureMatch(t.policyTenure, requestedTenure),
         );
 
         if (!matchedTenure && tenureOptions.length > 0) {
@@ -2192,14 +2216,16 @@ export async function resolveBySourceType(
       }
 
       if (formula === "buildGHIPolicyTenure") {
-        const requestedTenure = String(
+        const rawTenure = String(
           resolvePath(contextData, "resolvedPolicyTenure") ??
             getNestedValue(contextData, "resolvedPolicyTenure") ??
+            contextData?.policyTenure ??
+            contextData?.basicDetails?.policyTenure ??
             "1",
         );
-        resolvedValue = requestedTenure.toLowerCase().includes("year")
-          ? requestedTenure
-          : `${requestedTenure} Year`;
+        const match = rawTenure.match(/\d+/);
+        const years = match ? parseInt(match[0], 10) : 1;
+        resolvedValue = years > 1 ? `${years} Years` : "1 Year";
         break;
       }
 
