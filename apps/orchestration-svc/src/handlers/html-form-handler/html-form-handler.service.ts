@@ -10,8 +10,8 @@ export class HtmlFormGeneratorHandler {
 
   constructor(
     private readonly fieldMappingService: FieldMappingService,
-    private readonly grpc: DynamicGrpcValidationService
-  ) { }
+    private readonly grpc: DynamicGrpcValidationService,
+  ) {}
 
   /**
    * Execute HTML Form Generation logic
@@ -24,28 +24,33 @@ export class HtmlFormGeneratorHandler {
   ): Promise<any> {
     const startTime = Date.now();
     try {
-      this.logger.log(`Executing HTML_FORM_GENERATION for step: ${workflowStep.stepCode}`, {
-        stepInstanceId: workflowStepInstance.id,
-      });
+      this.logger.log(
+        `Executing HTML_FORM_GENERATION for step: ${workflowStep.stepCode}`,
+        {
+          stepInstanceId: workflowStepInstance.id,
+        },
+      );
 
       const config =
         typeof workflowStep.config === "string"
           ? JSON.parse(workflowStep.config)
           : workflowStep.config || {};
-      console.log(config, "bhhbbhhbhb")
+      console.log(config, "bhhbbhhbhb");
       const actionUrl = config.actionUrl;
       const method = config.method;
 
       let mappedData: Record<string, any> = {};
 
-      console.log('--- RAW WORKFLOW INPUT RECEIVED BY FORM GENERATOR ---');
+      console.log("--- RAW WORKFLOW INPUT RECEIVED BY FORM GENERATOR ---");
       console.log(JSON.stringify(workFlowInPut, null, 2));
-      console.log('---------------------------------------------------');
+      console.log("---------------------------------------------------");
 
       // If config explicitly defines the registry details, execute manual field mapping directly to avoid ApiSchema requirement
       if (config.apiCategoryId && config.iRegistryId) {
         try {
-          this.logger.debug(`Executing raw field mapping extraction for HTML form`);
+          this.logger.debug(
+            `Executing raw field mapping extraction for HTML form`,
+          );
 
           // Bypass TransformService and fetch fields directly to avoid API Operation validation!
           const mappingRes: any = await this.grpc.verify(
@@ -54,19 +59,23 @@ export class HtmlFormGeneratorHandler {
             {
               iRegistryId: config.iRegistryId,
               apiCategoryId: config.apiCategoryId,
-              dataDirectionId: undefined // Intentionally undefined to fetch all fields for this category!
+              dataDirectionId: undefined, // Intentionally undefined to fetch all fields for this category!
             },
             "getFieldMapping",
-            { returnData: true }
+            { returnData: true },
           );
 
-          if (mappingRes && mappingRes.items && Array.isArray(mappingRes.items)) {
+          if (
+            mappingRes &&
+            mappingRes.items &&
+            Array.isArray(mappingRes.items)
+          ) {
             for (const field of mappingRes.items) {
               const fieldName = field.externalFieldPath;
               if (!fieldName) continue;
 
               let mappingCfg = field.mappingConfig;
-              if (typeof mappingCfg === 'string') {
+              if (typeof mappingCfg === "string") {
                 try {
                   mappingCfg = JSON.parse(mappingCfg);
                 } catch (e) {
@@ -82,39 +91,45 @@ export class HtmlFormGeneratorHandler {
                 this.grpc,
                 new ValidationHandler(),
                 fieldName,
-                workFlowInPut
+                workFlowInPut,
               );
-              
-              mappedData[fieldName] = (val !== undefined && val !== null) ? val : '';
+              mappedData[fieldName] =
+                val !== undefined && val !== null ? val : "";
             }
           }
         } catch (err) {
-          this.logger.warn(`Failed to execute direct field mapping, falling back to raw input: ${err.message}`);
+          this.logger.warn(
+            `Failed to execute direct field mapping, falling back to raw input: ${err.message}`,
+          );
         }
       }
 
       // Allow overriding which object key to use for inputs, or default to the root workFlowInPut
-      const inputData = config.inputKey ? mappedData[config.inputKey] : mappedData;
+      const inputData = config.inputKey
+        ? mappedData[config.inputKey]
+        : mappedData;
 
-      if (!inputData || typeof inputData !== 'object') {
-        this.logger.warn(`Invalid input data for HTML generation in step: ${workflowStep.stepCode}`);
+      if (!inputData || typeof inputData !== "object") {
+        this.logger.warn(
+          `Invalid input data for HTML generation in step: ${workflowStep.stepCode}`,
+        );
       }
 
-      let hiddenInputs = '';
+      let hiddenInputs = "";
       if (inputData) {
         for (const [key, value] of Object.entries(inputData)) {
           // Avoid serializing huge or complex nested objects directly into value attributes if they shouldn't be there
-          if (typeof value !== 'object' && value !== undefined) {
-            hiddenInputs += `  <input type="hidden" name="${key}" id="${key}" value="${value !== null ? value : ''}">\n`;
+          if (typeof value !== "object" && value !== undefined) {
+            hiddenInputs += `  <input type="hidden" name="${key}" id="${key}" value="${value !== null ? value : ""}">\n`;
           }
         }
       }
 
       const htmlForm = `<html> 
 <body> 
- <form id="PostForm" name="PostForm" autocomplete="off" action="${actionUrl}" method="${method}"> 
+<form id="PostForm" name="PostForm" autocomplete="off" action="${actionUrl}" method="${method}"> 
 ${hiddenInputs}  <input type="submit" class="btn-view-summary" value="Submit" title="Submit"> 
- </form> 
+</form> 
 </body> 
 </html>`;
 
@@ -128,7 +143,8 @@ ${hiddenInputs}  <input type="submit" class="btn-view-summary" value="Submit" ti
         outputData: {
           paymentFormHtml: htmlForm,
           premium: inputData?.premium || workFlowInPut?.premium,
-          Transaction_ID: inputData?.Transaction_ID || workFlowInPut?.Transaction_ID
+          Transaction_ID:
+            inputData?.Transaction_ID || workFlowInPut?.Transaction_ID,
         },
       };
     } catch (error) {
