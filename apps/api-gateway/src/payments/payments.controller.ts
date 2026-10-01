@@ -133,9 +133,9 @@ export class PaymentsController {
     let rawAmount = query.amount || "";
     let rawCurrency = query.currency || "INR";
     let rawBankRefNo = query.bankReferenceNo || query.bank_ref_no || "";
+    let paymentDate = query.paymentDate || query.datetime || "";
     const paymentType = query.paymentType || "";
     const pgName = query.pgName || "";
-    const paymentDate = query.paymentDate || query.datetime || "";
     const functionCode = query.functionCode || "";
     const channelId = query.channelId || "";
 
@@ -146,6 +146,7 @@ export class PaymentsController {
       if (rawOrderId) rawOrderId = this.decryptGhiParam(rawOrderId);
       if (rawRefNo) rawRefNo = this.decryptGhiParam(rawRefNo);
       if (rawBankRefNo) rawBankRefNo = this.decryptGhiParam(rawBankRefNo);
+      if (paymentDate) paymentDate = this.decryptGhiParam(paymentDate);
     }
 
     // Map GHI status to standard status (CHARGED -> SUCCESS, PENDING_VBV -> PENDING, etc.)

@@ -61,7 +61,7 @@ export class OrchestratorController {
         dto.workFlowInPut = {};
       }
       dto.workFlowInPut.fileBase64 = file.buffer.toString('base64');
-      dto.workFlowInPut.fileName = file.originalname;
+      dto.workFlowInPut.fileName = dto.workFlowInPut.fileName || file.originalname;
       dto.workFlowInPut.fileMimeType = file.mimetype;
     }
     if (dto.entityTypeId && !dto.entityId) {
