@@ -1466,7 +1466,6 @@ a3333333-3333-4333-a333-333333333333,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,NATION
   ]
 }",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 a4444444-4444-4444-a444-444444444444,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,NATIONAL_UPDATE_CUSTOMER_ORG,National Update Customer Org,9a1b2c44-4d11-4b0b-a111-3eab90102021,3,FALSE,FALSE,"{""condition"": ""customerType === 'Corporate' && NATIONAL_CREATE_CUSTOMER_ORG && (NATIONAL_CREATE_CUSTOMER_ORG.success === false || (NATIONAL_CREATE_CUSTOMER_ORG.message && NATIONAL_CREATE_CUSTOMER_ORG.message.includes('already exists')))"", ""skipResponseMapping"": true}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
-e5c0e4b1-5e5e-4e5e-9e5e-validation002,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,NATIONAL_CUSTOMER_UPSERT,National Customer Upsert,d4b0fbc1-7a22-44e2-8f33-0a9b7c301042,3,FALSE,FALSE,,,TRUE,FALSE,system,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 7091abcf-1fcd-4f83-b361-3670cce88766,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,LIBERTY_QUOTE_API_CALL,Liberty Quote API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,TRUE,FALSE,,,TRUE,FALSE,,,,"""2026-09-24 12:00:00.000""","""2026-09-24 12:00:00.000""",
 LGI-WS-d4d04a2e-a271-4268-b090-6aedc0fb33b8,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,LGI_QUICK_QUOTE,Liberty Quick Quote,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 9baec11b-15c7-4c49-83f4-602658f3b18e,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,RS_MOT_PREM_CALC,RS Motor Premium Calculation,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,"{
@@ -1508,115 +1507,6 @@ LGI-WS-d4d04a2e-a271-4268-b090-6aedc0fb33b8,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1
     {
       ""to"": ""quote_Id"",
       ""from"": ""quote_Id""
-    },
-    {
-      ""to"": ""firstName"",
-      ""from"": ""firstName""
-    }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,RS,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
-b88c8afe-8123-47d0-a13d-169db6ae6e43,5c9fadd1-5ab3-465e-85c5-6613b781e970,RS_SEARCH_DOWNLOAD_KYC_DETAILS,RS Search Download KYC Details,9a1b2c44-4d11-4b0b-a111-3eab90102021,5,FALSE,FALSE,"{
-  ""persistFields"": [
-    {
-      ""to"": ""uniqueId"",
-      ""from"": ""uniqueId""
-    },
-    {
-      ""to"": ""cKycNumber"",
-      ""from"": ""kycDetails.ckycNo""
-    }
-  ]
-}",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
-e5012384-6fb8-46fe-84d6-1841571220b2,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,PREP_GET_KYC_STATUS_RESULTS,Prepare RS KYC Status,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,6,FALSE,FALSE,"{
-  ""sources"": [
-    {
-      ""stepCode"": ""PREP_RS_KYC_CTX"",
-      ""mandatory"": true,
-      ""sourceType"": ""context"",
-      ""workflowCode"": ""MTOR_KYC_WF""
-    }
-  ],
-  ""mappings"": [
-    {
-      ""to"": ""uniqueId"",
-      ""from"": ""uniqueId""
-    }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
-d6f51c09-2c3d-40f0-b4f7-7aee51fa139e,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,RS_GET_KYC_STATUS_RESULTS,RS Get Kyc Status Results,9a1b2c44-4d11-4b0b-a111-3eab90102021,7,FALSE,FALSE,,,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
-257fb23e-b806-45be-8d1b-d96f9c3eab70,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,PREP_RS_PROPOSAL_CTX,Prepare RS Proposal Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,8,FALSE,FALSE,"{
-  ""sources"": [
-    {
-      ""stepCode"": ""RS_MOT_PREM_CALC"",
-      ""mandatory"": true,
-      ""sourceType"": ""context"",
-      ""workflowCode"": ""MTOR_QUOTE_WF""
-    },
-    {
-      ""stepCode"": ""RS_MOT_PREM_CALC"",
-      ""mandatory"": true,
-      ""sourceType"": ""input"",
-      ""workflowCode"": ""MTOR_QUOTE_WF""
-    }
-  ],
-  ""mappings"": [
-    {
-      ""to"": ""quote_Id"",
-      ""from"": ""quote_Id""
-    },
-    {
-      ""to"": ""variantId"",
-      ""from"": ""variantId""
-    },
-    {
-      ""to"": ""modelId"",
-      ""from"": ""modelId""
-    },
-    {
-      ""to"": ""makeId"",
-      ""from"": ""makeId""
-    },
-    {
-      ""to"": ""addons"",
-      ""from"": ""addons""
-    },
-    {
-      ""to"": ""coverages"",
-      ""from"": ""coverages""
-    },
-    {
-      ""to"": ""discounts"",
-      ""from"": ""discounts""
-    },
-    {
-      ""to"": ""subProductId"",
-      ""from"": ""subProductId""
-    },
-    {
-      ""to"": ""businessTypeId"",
-      ""from"": ""businessTypeId""
-    },
-    {
-      ""to"": ""makeId"",
-      ""from"": ""vaahanData.mMakeId""
-    },
-    {
-      ""to"": ""modelId"",
-      ""from"": ""vaahanData.mModelId""
-    },
-    {
-      ""to"": ""variantId"",
-      ""from"": ""vaahanData.mVariantId""
-    },
-    {
-      ""to"": ""registrationDate"",
-      ""from"": ""registrationDate""
-    },
-    {
-      ""to"": ""registrationNo"",
-      ""from"": ""vaahanData.registrationNo""
     },
     {
       ""to"": ""firstName"",
