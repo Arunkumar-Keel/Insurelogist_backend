@@ -298,13 +298,13 @@ export class StoreDomainRecordHandler implements OnModuleInit {
         workFlowInput.instanceKey ||
         workFlowInput.quoteId ||
         workFlowInput.proposalId,
-      transactionId: workFlowInput.transactionId,
+      transactionId: workFlowInput.transactionId || workFlowInput.orderId || null,
       orderId: workFlowInput.orderId || null,
       workflowInstanceId: workflowStepInstance.workflowInstanceId,
       paymentGateway: workFlowInput.paymentGateway || config.defaultGateway,
       paymentMode: workFlowInput.paymentMode,
       amount: parseFloat(
-        workFlowInput.amount || workFlowInput.premium || "0",
+        workFlowInput.amount || workFlowInput.totalPremium || workFlowInput.premium || "0",
       ),
       currency: workFlowInput.currency || "INR",
       paymentStatus: workFlowInput.paymentStatus || "INITIATED",

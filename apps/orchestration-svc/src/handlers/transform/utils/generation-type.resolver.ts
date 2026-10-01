@@ -984,35 +984,50 @@ export async function resolveBySourceType(
           contextData?.quoteRequest?.gInsurerId ??
           contextData?.workFlowInPut?.gInsurerId;
 
-        let coversArray: any[] = [];
-        if (Array.isArray(contextData?.covers)) {
-          coversArray = coversArray.concat(contextData.covers);
-        }
-        if (Array.isArray(contextData?.workFlowInPut?.covers)) {
-          coversArray = coversArray.concat(contextData.workFlowInPut.covers);
-        }
-        if (Array.isArray(contextData?.quoteRequest?.covers)) {
-          coversArray = coversArray.concat(contextData.quoteRequest.covers);
-        }
+        // ── FAST PATH: inside a nested-loop iteration the current child is
+        //    already injected as _childItem.  Use it directly when it matches
+        //    the configured addonId — this avoids the global coversArray scan
+        //    that can be stale if Promise.all has already mutated member.covers.
+        const childItemCandidate = contextData?._childItem;
+        let selectedCover: any =
+          childItemCandidate &&
+          (childItemCandidate?.addonId === addonId ||
+            childItemCandidate?.gAddonId === addonId)
+            ? childItemCandidate
+            : null;
 
-        const membersLists = [
-          contextData?.members,
-          contextData?.workFlowInPut?.members,
-          contextData?.quoteRequest?.members,
-        ];
-        for (const members of membersLists) {
-          if (Array.isArray(members)) {
-            for (const member of members) {
-              if (Array.isArray(member?.covers)) {
-                coversArray = coversArray.concat(member.covers);
+        if (!selectedCover) {
+          // ── FALLBACK: global scan across all covers in context ──────────
+          let coversArray: any[] = [];
+          if (Array.isArray(contextData?.covers)) {
+            coversArray = coversArray.concat(contextData.covers);
+          }
+          if (Array.isArray(contextData?.workFlowInPut?.covers)) {
+            coversArray = coversArray.concat(contextData.workFlowInPut.covers);
+          }
+          if (Array.isArray(contextData?.quoteRequest?.covers)) {
+            coversArray = coversArray.concat(contextData.quoteRequest.covers);
+          }
+
+          const membersLists = [
+            contextData?.members,
+            contextData?.workFlowInPut?.members,
+            contextData?.quoteRequest?.members,
+          ];
+          for (const members of membersLists) {
+            if (Array.isArray(members)) {
+              for (const member of members) {
+                if (Array.isArray(member?.covers)) {
+                  coversArray = coversArray.concat(member.covers);
+                }
               }
             }
           }
-        }
 
-        const selectedCover = coversArray.find(
-          (c: any) => c?.addonId === addonId || c?.gAddonId === addonId,
-        );
+          selectedCover = coversArray.find(
+            (c: any) => c?.addonId === addonId || c?.gAddonId === addonId,
+          ) ?? null;
+        }
 
         const fallbackValue = config.defaultValue ?? null;
 
