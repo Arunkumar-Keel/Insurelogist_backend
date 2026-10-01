@@ -1024,17 +1024,24 @@ message GetStepResponse {
   StepStatus Step=2;
 }
 
-message WorkflowPauseRequest{
-  string id=1;
-  string pausedBy=2;
-  optional string IDV=3;
-  optional string pausedReason=4;
-  RequestMetadata meta = 5;
- repeated Addon addons = 6;
-  repeated Coverage coverages = 7;
-    repeated Coverage discounts = 8;
-    optional bool CPACover=9;
+message WorkflowPauseRequest {
+  string id = 1;
+  string pausedBy = 2;
 
+  optional string IDV = 3;
+  optional string pausedReason = 4;
+
+  RequestMetadata meta = 5;
+
+  repeated Addon addons = 6;
+  repeated Coverage coverages = 7;
+  repeated Coverage discounts = 8;
+
+  optional bool CPACover = 9;
+
+  optional bool cpaCoverWithInternalAgent = 10;
+  optional bool noEffectiveDrivingLicense = 11;
+  optional bool standalonePAPolicy = 12;
 }
 
 message Addon {
@@ -1658,4 +1665,4 @@ message WorkflowStepInstanceSummary {
   optional string startedAt = 5;
   optional string completedAt = 6;
   optional string errorMessage = 7;
-}
+}

@@ -231,9 +231,33 @@ a895bf9e-c29b-4953-9da6-bd4cbd2ff875,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
 
 ","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 9942f525-879e-41f4-bd25-3418b9ff2428,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,contract.startDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""sourceType"": ""COMPUTED_FIELD"",
-  ""formula"": ""resolvePolicyStartDate"",
-  ""format"": ""YYYY-MM-DD""
+  ""conditions"": [
+    {
+      ""then"": {
+        ""unit"": ""days"",
+        ""amount"": 0,
+        ""format"": ""YYYY-MM-DD"",
+        ""operation"": ""add"",
+        ""sourcePath"": ""registrationDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      },
+      ""when"": ""EQUALS"",
+      ""field"": ""businessKeyName"",
+      ""equals"": ""New Business""
+    },
+    {
+      ""then"": {
+        ""unit"": ""days"",
+        ""amount"": 1,
+        ""format"": ""YYYY-MM-DD"",
+        ""operation"": ""add"",
+        ""sourcePath"": ""tpExpiryDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      },
+      ""when"": ""DEFAULT""
+    }
+  ],
+  ""sourceType"": ""CONDITIONAL_LOGIC""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 71dd6e63-6ef3-4a81-962e-256ee637e72d,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,contract.endDate,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 64be4df6-cf40-4441-b08b-d09f11d11b25,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,contract.policyHolderType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
@@ -976,16 +1000,11 @@ a9fe4715-b7f7-4ddc-b8db-c69f16002f94,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
     }
   }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 8e7deadb-dd39-46d5-b62f-fbb49c3970df,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,premium.ncbdiscount,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
-  ""filters"": {
-    ""discountType"": ""NCB_DISCOUNT""
-  },
-  ""arrayPath"": ""insurerDiscountsRaw.otherDiscounts"",
   ""sourceType"": ""ARRAY_FILTER"",
+  ""arrayPath"": ""discounts.otherDiscounts"",
+  ""filters"": { ""discountType"": ""NCB_DISCOUNT"" },
   ""returnField"": ""discountAmount"",
-  ""transformFn"": {
-    ""type"": ""currency_to_number"",
-    ""decimals"": 0
-  }
+  ""transformFn"": { ""type"": ""currency_to_number"", ""decimals"": 0 }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 47359811-3924-4640-8c2a-57cbe974d998,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,premium.otherdiscount,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""USER_INPUT"",
@@ -1314,10 +1333,10 @@ c03b96a5-422e-443e-8ffe-d467c7c4aa39,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
   ""conditions"": [
     {
       ""then"": {
-        ""unit"": ""years"",
+        ""unit"": ""days"",
         ""amount"": 1,
         ""format"": ""YYYY-MM-DD"",
-        ""operation"": ""subtract"",
+        ""operation"": ""add"",
         ""sourcePath"": ""tpExpiryDate"",
         ""sourceType"": ""DATE_ARITHMETIC""
       },
@@ -1325,7 +1344,8 @@ c03b96a5-422e-443e-8ffe-d467c7c4aa39,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
     }
   ],
   ""sourceType"": ""CONDITIONAL_LOGIC""
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+}
+","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 c03b96a5-422e-443e-8ffe-d467c7c4aa40,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,previousInsurer.currentThirdPartyPolicy.currentThirdPartyPolicyNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
 
   ""sourceType"": ""USER_INPUT"",
@@ -1469,8 +1489,8 @@ b5f148b8-481c-42d3-93eb-86a0adad46e5,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,2a51b
   ""transformFn"": { ""type"": ""to_array"" }
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 7ac1cab7-3d53-410c-9d4f-3c7557497b05,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,2a51ba57-0a91-4b08-a4b1-6baeac70605f,gender,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-ab3b3e3b-47ef-485d-9a57-43a566ca7fd8,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,2a51ba57-0a91-4b08-a4b1-6baeac70605f,successReturnURL,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""URL_TEMPLATE"", ""template"": """", ""envKey"": ""PROPOSAL_RETURN_URL""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-b309e6be-40c7-44ab-80d7-497462ded6c0,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,2a51ba57-0a91-4b08-a4b1-6baeac70605f,failureReturnURL,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""URL_TEMPLATE"", ""template"": """", ""envKey"": ""KYC_URL""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+ab3b3e3b-47ef-485d-9a57-43a566ca7fd8,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,2a51ba57-0a91-4b08-a4b1-6baeac70605f,successReturnURL,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+b309e6be-40c7-44ab-80d7-497462ded6c0,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,2a51ba57-0a91-4b08-a4b1-6baeac70605f,failureReturnURL,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
 "4688b25f-afa4-4193-bb3d-2a16f8270202
 
 ",,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,2a51ba57-0a91-4b08-a4b1-6baeac70605f,Transaction_ID,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
@@ -2054,7 +2074,7 @@ c3079515-8184-4cad-9f5a-b170edb6eaa4,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
       ""sourceType"": ""USER_INPUT""
     },
     {
-      ""id"": ""f6c786b8-619a-4901-bfcd-e05acdc568fe"",
+      ""id"": ""1a03baac-6c76-43bf-aa8a-712a4cc5af6c"",
       ""name"": ""Accidental Hospitalization"",
       ""sourcePath"": ""contract.coverages.addons.Accidental.netPremium"",
       ""sourceType"": ""USER_INPUT""
@@ -2066,11 +2086,13 @@ c3079515-8184-4cad-9f5a-b170edb6eaa4,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
       ""sourceType"": ""USER_INPUT""
     },
     {
+      ""id"": ""compulsory_personal_accident"",
       ""name"": ""Compulsory Personal Accident"",
       ""conditions"": [
         {
           ""then"": {
-            ""exclude"": true
+            ""value"": 0,
+            ""isAvailable"": false
           },
           ""when"": ""EQUALS"",
           ""field"": ""contract.coverages.personalAccident.selection"",
@@ -2224,7 +2246,7 @@ ed8be2fc-49c7-4381-bd31-65d7682313c0,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
     ""responseKey"": ""mVariantId""
   },
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+}",1,TRUE,FALSE,,,,01:38.3,01:38.3,,FALSE,
 9f4b3653-ab57-4629-92df-e411bc7a8962,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,riskDetails.variant.name,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""resolver"": {
     ""type"": ""GRPC"",
@@ -2238,24 +2260,4 @@ ed8be2fc-49c7-4381-bd31-65d7682313c0,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283f
     ""responseKey"": ""mVariantName""
   },
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-90331994-8810-4e32-b29f-ab5f53d19883,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,d283fa5d-2809-498a-8f13-d92085ff8288,vehicle.registrationAuthority,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
-  ""resolver"": {
-    ""type"": ""GRPC"",
-    ""method"": ""GetByInsurerAndRto"",
-    ""params"": [
-      ""gInsurerId"",
-      ""rtoId""
-    ],
-    ""service"": ""motor_insurer"",
-    ""description"": ""Fetch vehicle rto code from id"",
-    ""responseKey"": ""rtoCode""
-  },
-  ""sourceType"": ""MASTER_TABLE_LOOKUP""
-}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-abb54494-1b6f-46c6-ab27-4d83a933347f,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,previousInsurer.currentThirdPartyPolicy.isCurrentThirdPartyPolicyActive,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-dd976b1f-bed3-4f79-90fe-11dc1f4eaa53,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,previousInsurer.currentThirdPartyPolicy.currentThirdPartyPolicyExpiryDateTime,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-26e1c41a-ef52-4bdc-8cce-82a643ad1c7a,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,previousInsurer.currentThirdPartyPolicy.currentThirdPartyPolicyInsurerCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-f4692802-78bf-4c31-a519-5a2b71f8e350,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,previousInsurer.currentThirdPartyPolicy.currentThirdPartyPolicyStartDateTime,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-d1ac1734-f7fb-4e2b-a468-9b712c85163c,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,previousInsurer.currentThirdPartyPolicy.currentThirdPartyPolicyNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
-35e29960-021f-4deb-a955-d8b257e2c982,,45a8c1a0-7e2d-485f-aa2c-6066b59cdb6f,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicle.registrationAuthority,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"": ""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",,FALSE,
+}",1,TRUE,FALSE,,,,01:38.3,01:38.3,,FALSE,

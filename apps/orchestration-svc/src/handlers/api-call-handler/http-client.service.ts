@@ -160,6 +160,7 @@ export class HttpClientService {
     retryPolicy?: RetryPolicyConfig,
     protocolName?: string,
     authTypeName?: string,
+    contextData?: Record<string, any>,
   ): Promise<HttpResponse> {
     // Validate inputs
     this.validateRequestInputs(endpoint, operation, transformedData);
@@ -182,6 +183,7 @@ export class HttpClientService {
           retryPolicy,
           protocolName,
           authTypeName,
+          contextData,
         ),
       );
     } catch (error) {
@@ -244,6 +246,7 @@ export class HttpClientService {
     retryPolicy?: RetryPolicyConfig,
     protocolName?: string,
     authTypeName?: string,
+    contextData?: Record<string, any>,
   ): Promise<HttpResponse> {
     const protocol = (protocolName || "rest").toLowerCase();
     //  NEW: detect XML request
@@ -256,6 +259,7 @@ export class HttpClientService {
           data,
           retryPolicy,
           authTypeName,
+          contextData,
         );
       case "soap":
         return this.executeSoapRequest(
@@ -280,6 +284,7 @@ export class HttpClientService {
           data,
           retryPolicy,
           authTypeName,
+          contextData,
         );
       default:
         ResponseFactory.badRequest(`Unsupported protocol: ${protocol}`);
@@ -291,6 +296,7 @@ export class HttpClientService {
     data: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
     authTypeName?: string,
+    contextData?: Record<string, any>,
   ): Promise<HttpResponse> {
     const axios = require("axios");
     const startTime = Date.now();
@@ -300,6 +306,7 @@ export class HttpClientService {
       endpoint.endpointUrl,
       operation.pathTemplate,
       data,
+      contextData,
     );
 
     // ── [3] HTTP METHOD ────────────────────────────────────────────────────
@@ -958,6 +965,7 @@ export class HttpClientService {
     data: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
     authTypeName?: string,
+    contextData?: Record<string, any>,
   ): Promise<HttpResponse> {
     const axios = require("axios");
     const startTime = Date.now();
@@ -966,6 +974,7 @@ export class HttpClientService {
       endpoint.endpointUrl,
       operation.pathTemplate,
       data,
+      contextData,
     );
     const method = (
       await this.resolveKeyValueName(operation.httpMethodId || "POST")
@@ -1069,7 +1078,8 @@ export class HttpClientService {
     };
 
     if (["POST", "PUT", "PATCH"].includes(method)) {
-      const contentType = config.headers["Content-Type"] || config.headers["content-type"] || "";
+      const contentType =
+        config.headers["Content-Type"] || config.headers["content-type"] || "";
       if (contentType.includes("multipart/form-data")) {
         const FormData = require("form-data");
         const formData = new FormData();
@@ -1086,7 +1096,7 @@ export class HttpClientService {
           } else {
             formData.append(
               key,
-              typeof value === "object" ? JSON.stringify(value) : String(value)
+              typeof value === "object" ? JSON.stringify(value) : String(value),
             );
           }
         }
@@ -1223,6 +1233,10 @@ export class HttpClientService {
           (typeof response.data === "string" && response.data.length > 30
             ? response.data
             : null);
+        console.log(`[REST Response] URL: ${url} Status: ${response.status}`);
+        console.log('[REST Response Body]:', response.data);
+
+        console.log('=======>>>>>>', response.data.results)
 
         const encryptedApiKey =
           response.headers?.["apikey"] ?? response.headers?.["apiKey"];
@@ -2508,29 +2522,28 @@ export class HttpClientService {
     baseUrl: string,
     pathTemplate?: string,
     data?: Record<string, any>,
+    contextData?: Record<string, any>,
   ): string {
     if (!pathTemplate) return baseUrl;
 
     let url = `${baseUrl}${pathTemplate}`;
+    const mergedData = { ...contextData, ...data };
 
-    if (data) {
-      // Helper: convert camelCase to snake_case
+    if (mergedData && Object.keys(mergedData).length > 0) {
       const toSnakeCase = (str: string) =>
         str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 
-      // Build a snake_case lookup map from the data
       const snakeMap: Record<string, any> = {};
-      for (const [key, value] of Object.entries(data)) {
-        snakeMap[toSnakeCase(key)] = value; // policyId → policy_id
-        snakeMap[key] = value; // keep original too
+      for (const [key, value] of Object.entries(mergedData)) {
+        snakeMap[toSnakeCase(key)] = value;
+        snakeMap[key] = value;
       }
 
-      // Replace all {placeholder} patterns
       url = url.replace(/\{(\w+)\}/g, (match, placeholder) => {
         const resolved = snakeMap[placeholder];
         return resolved !== undefined && resolved !== null
           ? encodeURIComponent(String(resolved))
-          : match; // leave unreplaced if not found
+          : match;
       });
     }
 

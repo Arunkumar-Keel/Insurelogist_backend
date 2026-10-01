@@ -115,6 +115,30 @@ discounts?: DiscountDto[];
   @Type(() => CoverageDto)
   coverages?: CoverageDto[];
 
+  @ApiProperty({
+  example: false,
+  required: false,
+})
+@IsOptional()
+@IsBoolean()
+cpaCoverWithInternalAgent?: boolean;
+
+@ApiProperty({
+  example: false,
+  required: false,
+})
+@IsOptional()
+@IsBoolean()
+noEffectiveDrivingLicense?: boolean;
+
+@ApiProperty({
+  example: true,
+  required: false,
+})
+@IsOptional()
+@IsBoolean()
+standalonePAPolicy?: boolean;
+
 }
 
 export class WorkflowResumeDto {
