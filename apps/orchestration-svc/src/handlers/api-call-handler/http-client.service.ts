@@ -1180,7 +1180,48 @@ export class HttpClientService {
             `[REQUEST HEADERS]:`,
             JSON.stringify(config.headers, null, 2),
           );
-          debugger;
+          console.log(
+            `[REQUEST BODY]:`,
+            typeof config.data === "object"
+              ? JSON.stringify(config.data, null, 2)
+              : config.data,
+          );
+
+          // Generate and log curl command
+          const curlHeaders = config.headers || {};
+          const curlParts = [
+            "curl",
+            `-X ${method.toUpperCase()}`,
+            `"${url}"`,
+          ].concat(
+            Object.entries(curlHeaders).map(
+              ([key, value]) => `-H "${key}: ${value}"`,
+            ),
+          );
+          if (config.data) {
+            const bodyStr =
+              typeof config.data === "object"
+                ? JSON.stringify(config.data)
+                : String(config.data);
+            const escapedBody = bodyStr.replace(/'/g, "'\\''");
+            curlParts.push(`-d '${escapedBody}'`);
+          }
+          console.log(`[CURL COMMAND]:\n${curlParts.join(" \\\n  ")}`);
+          console.log(
+            "=======================================================\n",
+          );
+        }
+
+        if (isSbiApi) {
+          console.log(
+            "\n=======================================================",
+          );
+          console.log(`🏦 [SBI API OUTBOUND REQUEST] URL: ${url}`);
+          console.log(`[METHOD]: ${method}`);
+          console.log(
+            `[REQUEST HEADERS]:`,
+            JSON.stringify(config.headers, null, 2),
+          );
           console.log(
             `[REQUEST BODY]:`,
             typeof config.data === "object"
@@ -1269,53 +1310,7 @@ export class HttpClientService {
         try {
           response = await axios(config);
         } catch (axiosErr: any) {
-          if (
-            isGalaxyApi ||
-            url.includes("galaxy") ||
-            url.includes("quickQuote")
-          ) {
-            console.error(
-              "\n=======================================================",
-            );
-            console.error(`🚨 [GALAXY API AXIOS ERROR]: ${axiosErr.message}`);
-            console.error(`Status:`, axiosErr.response?.status);
-            console.error(
-              `Response Headers:`,
-              JSON.stringify(axiosErr.response?.headers, null, 2),
-            );
-            console.error(
-              `Response Data:`,
-              JSON.stringify(axiosErr.response?.data, null, 2),
-            );
-            console.error(
-              "=======================================================\n",
-            );
-            debugger;
-          }
           throw axiosErr;
-        }
-
-        if (isGalaxyApi) {
-          console.log(
-            "\n=======================================================",
-          );
-          console.log(
-            `🌌 [GALAXY API RAW RESPONSE] Status: ${response.status}`,
-          );
-          console.log(
-            `[RESPONSE HEADERS]:`,
-            JSON.stringify(response.headers, null, 2),
-          );
-          console.log(
-            `[RESPONSE BODY]:`,
-            typeof response.data === "object"
-              ? JSON.stringify(response.data, null, 2)
-              : response.data,
-          );
-          console.log(
-            "=======================================================\n",
-          );
-          debugger;
         }
 
         const encryptedPayload =
@@ -1326,9 +1321,6 @@ export class HttpClientService {
           (typeof response.data === "string" && response.data.length > 30
             ? response.data
             : null);
-        console.log(`[REST Response] URL: ${url} Status: ${response.status}`);
-        console.log("[REST Response Body]:", response.data);
-
         console.log("=======>>>>>>", response.data.results);
 
         let payloadKey = "ciphertext";
