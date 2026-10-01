@@ -404,6 +404,18 @@ b10c2dbe-fc67-4037-9fb1-8a9cca6b861f,f86e334b-601d-40d7-8616-6b132a8ef30c,1f6160
   ""tokenSource"": ""OAUTH2"",
   ""expiresInPath"": ""expiresIn""
 }",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+c94be18b-1e39-4a92-a35d-912fa7fd9681,1fb8294f-c51d-4acd-9547-1d3cef1efd8b,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api-uat.libertyinsurance.in/motor/API/IMDTPService/PostPremiumDetails,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{""tokenSource"":""NONE"",
+""method"":""POST"",
+""authMode"":""HEADER"",
+""headers"":{
+  ""Cache-Control"":""no-cache"",
+  ""Content-Type"":""application/json"",
+  ""Accept-Encoding"":""gzip, deflate, br"",
+  ""Connection"":""keep-alive"",
+  ""Authorization"":""e760e3484e7cfdf8580c3f35b4165a58dc4b9dafc592ed9511dca3ba0a389f5f""
+},
+""headerName"":""Authorization"",
+""scheme"":""""}",60000,,,TRUE,FALSE,,,,"""2025-09-23 12:37:18.382""","""2026-09-23 12:37:18.382""",
 LGI-AE-96a4b511-f639-4051-a1cb-0866a6a4f0ff,LGI-AR-c2dc0214-af71-43c0-8e41-7aa4b42fc2dc,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api-uat.libertyinsurance.in/motor/API/IMDTPService/PostPremiumDetails,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 24834cf1-6f10-462a-af9b-c95fd1464770,e80e2a72-777d-449f-9f0e-37ed2c4c69f0,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://routetwo.royalsundaram.net/kyc/eKycServices/ekyc/generateKYCToken,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""body"": {
