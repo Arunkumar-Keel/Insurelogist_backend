@@ -1054,7 +1054,7 @@ export class HttpClientService {
           `Failed to encrypt request: ${error.message}`,
         );
       }
-    } else if (operation.requiresEncryption === true || authType === "aes_256_gcm") {
+    } else if (operation.requiresEncryption === true) {
       try {
         const crypto = require("crypto");
         const secretKey = process.env.COMMON_ENCRYPTION_KEY || "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
@@ -1136,7 +1136,7 @@ export class HttpClientService {
         delete config.headers["content-type"];
         Object.assign(config.headers, formData.getHeaders());
       } else {
-        config.data = requestBody;
+        config.data = isHybridAuth ? requestBody : data;
       }
     } else if (method === "GET") {
       config.params = data;
