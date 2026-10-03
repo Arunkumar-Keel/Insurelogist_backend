@@ -13,6 +13,8 @@ export interface ApiOperationConfig {
   requestSchemaId?: string;
   responseSchemaId?: string;
   headersConfig?: Record<string, string>;
+  requiresEncryption?: boolean;
+  encryptionLayers?: string;
 }
 
 export interface ApiEndpointConfig {

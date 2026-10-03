@@ -47,7 +47,9 @@ export class ApiOperationService {
       responseSchemaId: item?.responseSchemaId,
       notificationSchemaId: item?.notificationSchemaId,
       headersConfig: item.headersConfig ? JSON.stringify(item.headersConfig) : null,
-      reqTemplate: item.reqTemplate ,
+      reqTemplate: item.reqTemplate,
+      requiresEncryption: item.requiresEncryption,
+      encryptionLayers: item.encryptionLayers ? (typeof item.encryptionLayers === 'object' ? JSON.stringify(item.encryptionLayers) : String(item.encryptionLayers)) : null,
 
 
       httpMethod: item.httpMethod

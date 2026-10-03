@@ -5359,3 +5359,158 @@ bc9cee90-cab3-4a2e-a627-1faaacfe745e,SBI_QUOTE_REQ,683ce302-7eae-404c-ae21-21059
   },
   ""additionalProperties"": false
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+9c62e18b-dd34-4731-9c8a-ffbe328bb0f4,SBI_KYC_REQ,683ce302-7eae-404c-ae21-21059d07a283,2a51ba57-0a91-4b08-a4b1-6baeac70605f,"""1.0""","
+{
+  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
+  ""title"": ""SBI_KYC_REQUEST"",
+  ""type"": ""object"",
+  ""required"": [
+    ""A99RequestData""
+  ],
+  ""properties"": {
+    ""A99RequestData"": {
+      ""type"": ""object"",
+      ""required"": [
+        ""LastName"",
+        ""MiddleName"",
+        ""MobileNumber"",
+        ""RequestId"",
+        ""ResultLimit"",
+        ""ReturnURL"",
+        ""Tags"",
+        ""AdditionalAction"",
+        ""ApplicationRefNumber"",
+        ""BirthYear"",
+        ""DateOfBirth"",
+        ""FirstName"",
+        ""Gender"",
+        ""GetRecordType"",
+        ""InputIdNo"",
+        ""InputIdType"",
+        ""photo"",
+        ""policyNumber"",
+        ""source""
+      ],
+      ""properties"": {
+        ""LastName"": {
+          ""type"": ""string""
+        },
+        ""MiddleName"": {
+          ""type"": ""string""
+        },
+        ""MobileNumber"": {
+          ""type"": ""string""
+        },
+        ""RequestId"": {
+          ""type"": ""string""
+        },
+        ""ResultLimit"": {
+          ""type"": ""string""
+        },
+        ""ReturnURL"": {
+          ""type"": ""string""
+        },
+        ""Tags"": {
+          ""type"": ""string""
+        },
+        ""AdditionalAction"": {
+          ""type"": ""string""
+        },
+        ""ApplicationRefNumber"": {
+          ""type"": ""string""
+        },
+        ""BirthYear"": {
+          ""type"": ""string""
+        },
+        ""DateOfBirth"": {
+          ""type"": ""string""
+        },
+        ""FirstName"": {
+          ""type"": ""string""
+        },
+        ""Gender"": {
+          ""type"": ""string""
+        },
+        ""GetRecordType"": {
+          ""type"": ""string""
+        },
+        ""InputIdNo"": {
+          ""type"": ""string""
+        },
+        ""InputIdType"": {
+          ""type"": ""string""
+        },
+        ""photo"": {
+          ""type"": ""string""
+        },
+        ""policyNumber"": {
+          ""type"": ""string""
+        },
+        ""source"": {
+          ""type"": ""string""
+        }
+      },
+      ""additionalProperties"": true
+    }
+  },
+  ""additionalProperties"": false
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+f33b9d8e-938e-4023-8542-e977370e8026,SBI_KYC_OTP_REQ,683ce302-7eae-404c-ae21-21059d07a283,2a51ba57-0a91-4b08-a4b1-6baeac70605f,"""1.0""","{
+  ""$schema"": ""http://json-schema.org/draft-07/schema#"",
+  ""title"": ""SBI_KYC_REQUEST"",
+  ""type"": ""object"",
+  ""required"": [
+    ""A99RequestData""
+  ],
+  ""properties"": {
+    ""A99RequestData"": {
+      ""type"": ""object"",
+      ""required"": [
+        ""ApplicationRefNumber"",
+        ""CKYCTransactionID"",
+        ""GetRecordType"",
+        ""IsResendOTP"",
+        ""OTP"",
+        ""ParentCompany"",
+        ""RequestId"",
+        ""ResultLimit"",
+        ""Tags"",
+        ""source""
+      ],
+      ""properties"": {
+        ""ApplicationRefNumber"": {
+          ""type"": ""string""
+        },
+        ""CKYCTransactionID"": {
+          ""type"": ""string""
+        },
+        ""GetRecordType"": {
+          ""type"": ""string""
+        },
+        ""IsResendOTP"": {
+          ""type"": ""string""
+        },
+        ""OTP"": {
+          ""type"": ""string""
+        },
+        ""ParentCompany"": {
+          ""type"": ""string""
+        },
+        ""RequestId"": {
+          ""type"": ""string""
+        },
+        ""ResultLimit"": {
+          ""type"": ""string""
+        },
+        ""Tags"": {
+          ""type"": ""string""
+        },
+        ""source"": {
+          ""type"": ""string""
+        }
+      },
+      ""additionalProperties"": true
+    }
+  },
+  ""additionalProperties"": false
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,

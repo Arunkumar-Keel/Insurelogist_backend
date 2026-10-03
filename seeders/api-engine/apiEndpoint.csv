@@ -604,3 +604,31 @@ f4104d0d-5d7b-40a2-afa3-b4c7530183aa,5dc32739-f3d9-4b0e-b32a-765c3151e0d6,1f6160
   ""scheme"": ""Bearer"",
   ""headerName"": ""Authorization""
 }",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+775af979-8af5-474c-a251-6632f258fa14,5c863bab-ca68-47ef-855e-c00217d16eb2,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://devapi.sbigeneral.in/cersai/A99/v3/SearchDownload,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""tokenSource"": ""OAUTH2"",
+  ""tokenUrl"": ""https://devapi.sbigeneral.in/cld/v1/token"",
+  ""method"": ""GET"",
+  ""headers"": {
+    ""Content-Type"": ""application/json"",
+    ""X-IBM-Client-Id"": ""d4c3d02ca529ac78a4b452e3f30dece7"",
+    ""X-IBM-Client-Secret"": ""e244594846a8612f90e88fa7d8bb2fe9""
+  },
+  ""body"": {},
+  ""tokenPath"": ""access_token"",
+  ""scheme"": ""Bearer"",
+  ""headerName"": ""Authorization""
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+8214885a-187d-4191-8dd5-9014a77635b6,fccc00b4-6d37-475c-85e9-18b5a69fd9d6,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://devapi.sbigeneral.in/cersai/A99/v3/fetchrecord,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""tokenSource"": ""OAUTH2"",
+  ""tokenUrl"": ""https://devapi.sbigeneral.in/cld/v1/token"",
+  ""method"": ""GET"",
+  ""headers"": {
+    ""Content-Type"": ""application/json"",
+    ""X-IBM-Client-Id"": ""d4c3d02ca529ac78a4b452e3f30dece7"",
+    ""X-IBM-Client-Secret"": ""e244594846a8612f90e88fa7d8bb2fe9""
+  },
+  ""body"": {},
+  ""tokenPath"": ""access_token"",
+  ""scheme"": ""Bearer"",
+  ""headerName"": ""Authorization""
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
