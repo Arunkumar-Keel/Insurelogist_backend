@@ -139,39 +139,89 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     webhookPayload: any,
     startTime: number
   ): Promise<any> {
-    // 1. Determine the search identifier from the callback payload
-    // GHI sends: referenceNo, policyNo, orderId, refId
-    // Others might send: proposalNo, policyNo, orderId, etc.
-    const searchId =
-      webhookPayload.refId ||
-      webhookPayload.referenceNo ||
-      webhookPayload.proposalNo ||
-      webhookPayload.proposalNumber ||
-      webhookPayload.orderId ||
-      webhookPayload.policyNo ||
-      webhookPayload.policyNumber ||
-      workFlowInput.proposalNumber ||
-      workFlowInput.proposalNo ||
-      workFlowInput.policyNumber ||
-      workFlowInput.orderId ||
-      workFlowInput.transactionId ||
-      workFlowInput.entityId;
+    // 1. Collect candidate identifiers to find the existing proposal transaction.
+    // Check orderId and proposal numbers first to match the exact transaction, avoiding creating duplicates.
+    const candidateIds = [
+      webhookPayload.orderId,
+      webhookPayload.proposalNo,
+      webhookPayload.proposalNumber,
+      webhookPayload.referenceNo,
+      webhookPayload.refId,
+      webhookPayload.policyNo,
+      webhookPayload.policyNumber,
+      workFlowInput.orderId,
+      workFlowInput.proposalNumber,
+      workFlowInput.proposalNo,
+      workFlowInput.policyNumber,
+      workFlowInput.transactionId,
+    ].filter(
+      (id): id is string =>
+        typeof id === "string" &&
+        id.trim().length > 0 &&
+        id !== "UNKNOWN_ORDER"
+    );
 
-    if (!searchId) {
+    const uniqueCandidates = [...new Set(candidateIds)];
+
+    if (uniqueCandidates.length === 0 && workFlowInput.entityId) {
+      uniqueCandidates.push(workFlowInput.entityId);
+    }
+
+    if (uniqueCandidates.length === 0) {
       throw new Error("Missing referenceNo/proposalNo/orderId to identify the proposal record");
     }
 
-    this.logger.debug("Fetching existing proposal transaction by identifier", { searchId });
+    this.logger.debug("Searching for existing proposal transaction across candidates", { uniqueCandidates });
 
-    // 2. Fetch existing transaction from insurelogist-svc
-    const existingTx = await firstValueFrom<ProposalTransactionResponse>(
-      this.insurelogistService.GetProposalTransaction({ transactionId: searchId })
+    // Query candidates concurrently to minimize latency
+    const lookupResults = await Promise.all(
+      uniqueCandidates.map(async (candidate) => {
+        try {
+          const tx = await firstValueFrom<ProposalTransactionResponse>(
+            this.insurelogistService.GetProposalTransaction({ transactionId: candidate })
+          );
+          if (tx && tx.success && tx.id) {
+            return { tx, candidate };
+          }
+        } catch (err: any) {
+          this.logger.debug(`Proposal candidate lookup failed for ${candidate}: ${err.message}`);
+        }
+        return null;
+      })
     );
 
+    const match = lookupResults.find((res) => res !== null);
+    const existingTx: ProposalTransactionResponse | null = match?.tx || null;
+    const matchedCandidate: string | null = match?.candidate || null;
+
+    if (existingTx) {
+      this.logger.debug("Found existing proposal transaction", { matchedCandidate, txId: existingTx.id });
+    }
+
+    const searchId = matchedCandidate || uniqueCandidates[0];
+
     let txId: string;
-    const policyNumber = webhookPayload.policyNo || webhookPayload.policyNumber || workFlowInput.policyNumber || existingTx?.policyNumber;
-    const proposalNumber = webhookPayload.proposalNo || webhookPayload.proposalNumber || webhookPayload.referenceNo || workFlowInput.proposalNumber || existingTx?.proposalNumber;
-    const proposalStatus = webhookPayload.status || webhookPayload.proposalStatus || workFlowInput.proposalStatus || existingTx?.proposalStatus || (policyNumber ? 'CONVERTED_TO_POLICY' : 'SUBMITTED');
+    const policyNumber =
+      webhookPayload.policyNo ||
+      webhookPayload.policyNumber ||
+      workFlowInput.policyNumber ||
+      existingTx?.policyNumber;
+
+    // Preserve existing proposalNumber if already found, rather than overwriting with referenceNo
+    const proposalNumber =
+      webhookPayload.proposalNo ||
+      webhookPayload.proposalNumber ||
+      existingTx?.proposalNumber ||
+      workFlowInput.proposalNumber ||
+      workFlowInput.proposalNo ||
+      webhookPayload.referenceNo;
+
+    const proposalStatus =
+      webhookPayload.status ||
+      webhookPayload.proposalStatus ||
+      workFlowInput.proposalStatus ||
+      existingTx?.proposalStatus ||
+      (policyNumber ? 'CONVERTED_TO_POLICY' : 'SUBMITTED');
 
     if (!existingTx || !existingTx.success || !existingTx.id) {
       this.logger.warn(`No proposal transaction found for ${searchId}. Creating a new record from webhook callback.`);
@@ -213,17 +263,29 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     } else {
       txId = existingTx.id;
 
+      let existingMetadata: any = {};
+      if (existingTx?.metadata) {
+        try {
+          existingMetadata =
+            typeof existingTx.metadata === 'string'
+              ? JSON.parse(existingTx.metadata)
+              : existingTx.metadata;
+        } catch (e) {
+          existingMetadata = { rawMetadata: existingTx.metadata };
+        }
+      }
+
       const updatePayload: any = {
         id: txId,
         proposalStatus,
         policyNumber,
         proposalNumber,
         orderId: webhookPayload.orderId || existingTx.orderId,
-        transactionId: webhookPayload.referenceNo || webhookPayload.refId || existingTx.transactionId,
+        transactionId: existingTx.transactionId || webhookPayload.referenceNo || webhookPayload.refId,
         uwDecision: webhookPayload.uwDecision || existingTx.uwDecision || (policyNumber ? 'APPROVED' : undefined),
         uwRemarks: webhookPayload.uwRemarks || webhookPayload.statusDescription || existingTx.uwRemarks,
         metadata: JSON.stringify({
-          ...(existingTx?.metadata ? JSON.parse(existingTx.metadata) : {}),
+          ...existingMetadata,
           webhookCallbackAt: new Date().toISOString(),
           webhookPayload,
         }),

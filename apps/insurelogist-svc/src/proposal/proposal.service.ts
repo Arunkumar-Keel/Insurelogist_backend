@@ -92,7 +92,10 @@ export class ProposalService {
         ];
       }
 
-      const transaction = await this.repo.findFirst<any>('proposalTransaction', where);
+      const transaction = await this.repo.getModel('proposalTransaction').findFirst({
+        where,
+        orderBy: { createdAt: 'desc' },
+      });
 
       if (!transaction) {
         return { success: false, message: 'Proposal transaction not found' };
@@ -110,28 +113,44 @@ export class ProposalService {
 
   async updateStatus(id: string, dto: UpdateProposalTransactionStatusDto, meta?: any) {
     try {
-      let existing = await this.repo.findFirst<any>('proposalTransaction', {
-        id,
-        isDeleted: false,
+      let existing = await this.repo.getModel('proposalTransaction').findFirst({
+        where: { id, isDeleted: false },
+        orderBy: { createdAt: 'desc' },
       });
 
       // Fallback search by transactionId / referenceNo / orderId if id lookup fails
       if (!existing && id) {
-        existing = await this.repo.findFirst<any>('proposalTransaction', {
-          isDeleted: false,
-          OR: [
-            { transactionId: id },
-            { instanceKey: id },
-            { orderId: id },
-            { proposalNumber: id },
-            { policyNumber: id },
-            { entityId: id },
-          ],
+        existing = await this.repo.getModel('proposalTransaction').findFirst({
+          where: {
+            isDeleted: false,
+            OR: [
+              { transactionId: id },
+              { instanceKey: id },
+              { orderId: id },
+              { proposalNumber: id },
+              { policyNumber: id },
+              { entityId: id },
+            ],
+          },
+          orderBy: { createdAt: 'desc' },
         });
       }
 
       if (!existing) {
         return { success: false, message: 'Proposal transaction not found' };
+      }
+
+      let existingMetadata: any = {};
+      if (existing.metadata) {
+        if (typeof existing.metadata === 'string') {
+          try {
+            existingMetadata = JSON.parse(existing.metadata);
+          } catch {
+            existingMetadata = { raw: existing.metadata };
+          }
+        } else if (typeof existing.metadata === 'object') {
+          existingMetadata = existing.metadata;
+        }
       }
 
       const updated = await this.repo.update<any, any>(
@@ -148,7 +167,7 @@ export class ProposalService {
           uwRemarks: dto.uwRemarks || existing.uwRemarks,
           premiumAmount: dto.premiumAmount !== undefined && dto.premiumAmount !== null ? dto.premiumAmount : existing.premiumAmount,
           loadingAmount: dto.loadingAmount !== undefined && dto.loadingAmount !== null ? dto.loadingAmount : existing.loadingAmount,
-          metadata: dto.metadata ? { ...existing.metadata, ...dto.metadata } : existing.metadata,
+          metadata: dto.metadata ? { ...existingMetadata, ...dto.metadata } : existing.metadata,
           updatedBy: meta?.updatedBy || meta?.createdBy || 'system',
         },
       );
