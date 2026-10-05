@@ -181,12 +181,14 @@ export class WebhookHandlerService {
       if (normalizedEvent === "PROPOSAL") entityTypeId = "proposal";
 
       const orderId =
-        payload.referenceNo ||
+        payload.orderId ||
         payload.proposalNo ||
+        payload.proposalNumber ||
+        payload.referenceNo ||
         payload.policyNo ||
+        payload.policyNumber ||
         payload.refNo ||
         payload.transactionId ||
-        payload.orderId ||
         payload.referenceId ||
         "UNKNOWN_ORDER";
 
@@ -227,12 +229,15 @@ export class WebhookHandlerService {
           triggeredAt: new Date().toISOString(),
           orderId: payload.orderId || orderId,
           transactionId:
+            payload.transactionId ||
             payload.referenceNo ||
             payload.refNo ||
-            payload.transactionId ||
             orderId,
-          proposalNumber: payload.proposalNo || payload.referenceNo,
-          policyNumber: payload.policyNo,
+          proposalNumber:
+            payload.proposalNo ||
+            payload.proposalNumber ||
+            (!payload.orderId ? payload.referenceNo : undefined),
+          policyNumber: payload.policyNo || payload.policyNumber,
         },
       });
       this.logger.log(
