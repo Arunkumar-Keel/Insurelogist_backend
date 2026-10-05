@@ -1054,6 +1054,37 @@ export class HttpClientService {
           `Failed to encrypt request: ${error.message}`,
         );
       }
+    } else if (operation.requiresEncryption === true) {
+      try {
+        const crypto = require("crypto");
+        const secretKey = process.env.COMMON_ENCRYPTION_KEY || "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
+        const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
+        const keyBuffer = Buffer.from(secretKey, "utf-8");
+        const ivBuffer = Buffer.from(iv, "utf-8");
+
+        const plainText = JSON.stringify(data);
+        const cipher = crypto.createCipheriv("aes-256-gcm", keyBuffer, ivBuffer);
+        const encrypted = Buffer.concat([
+          cipher.update(plainText, "utf8"),
+          cipher.final(),
+        ]);
+        const authTag = cipher.getAuthTag();
+        const encoded = Buffer.concat([encrypted, authTag]).toString("base64");
+
+        let payloadKey = "ciphertext";
+        if (typeof operation.encryptionLayers === "string" && operation.encryptionLayers.trim() !== "") {
+            payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
+        }
+        if (!payloadKey) payloadKey = "ciphertext";
+
+        headers = await this.buildHeaders(endpoint, operation);
+        requestBody = { [payloadKey]: encoded };
+
+        this.logger.debug(`Request encrypted successfully using payload key: ${payloadKey}`);
+      } catch (error) {
+        this.logger.error("Failed to encrypt request using common config", { error: error.message });
+        throw ResponseFactory.internalError(`Failed to encrypt request: ${error.message}`);
+      }
     } else {
       headers = await this.buildHeaders(endpoint, operation);
       requestBody = data;
@@ -1083,7 +1114,7 @@ export class HttpClientService {
       if (contentType.includes("multipart/form-data")) {
         const FormData = require("form-data");
         const formData = new FormData();
-        const payloadData = isHybridAuth ? requestBody : data;
+        const payloadData = requestBody;
 
         for (const [key, value] of Object.entries(payloadData)) {
           if (value && typeof value === "object" && (value as any).fileBase64) {
@@ -1238,6 +1269,39 @@ export class HttpClientService {
 
         console.log('=======>>>>>>', response.data.results)
 
+        let payloadKey = "ciphertext";
+        if (typeof operation.encryptionLayers === "string" && operation.encryptionLayers.trim() !== "") {
+            payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
+        }
+        if (!payloadKey) payloadKey = "ciphertext";
+
+        const isEncryptedResponse = (operation.requiresEncryption === true || authType === "aes_256_gcm") && response.data?.[payloadKey];
+        if (isEncryptedResponse) {
+          try {
+            const crypto = require("crypto");
+            const secretKey = process.env.COMMON_ENCRYPTION_KEY || "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
+            const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
+            const keyBuffer = Buffer.from(secretKey, "utf-8");
+            const ivBuffer = Buffer.from(iv, "utf-8");
+            const combined = Buffer.from(response.data[payloadKey], "base64");
+            const authTag = combined.slice(-16);
+            const encrypted = combined.slice(0, -16);
+            const decipher = crypto.createDecipheriv("aes-256-gcm", keyBuffer, ivBuffer);
+            decipher.setAuthTag(authTag);
+            const decrypted = Buffer.concat([
+              decipher.update(encrypted),
+              decipher.final(),
+            ]);
+            response.data = JSON.parse(decrypted.toString("utf8"));
+            console.log("\n=======================================================");
+            console.log(`🔓 [DECRYPTED RESPONSE BODY RECEIVED]:`);
+            console.dir(response.data, { depth: null, colors: true });
+            console.log("=======================================================\n");
+          } catch (e) {
+            this.logger.error("Failed to decrypt response", { error: e.message });
+          }
+        }
+
         const encryptedApiKey =
           response.headers?.["apikey"] ?? response.headers?.["apiKey"];
         const checkSum =
@@ -1351,8 +1415,8 @@ export class HttpClientService {
           if (retryResponse.status === 401) {
             throw new Error(
               retryResponse.data?.description ??
-                retryResponse.data?.message ??
-                "Authentication failed after token refresh",
+              retryResponse.data?.message ??
+              "Authentication failed after token refresh",
             );
           }
 
@@ -1372,8 +1436,8 @@ export class HttpClientService {
         if (response.data?.code === "900901") {
           throw new Error(
             response.data?.description ??
-              response.data?.message ??
-              "Invalid credentials",
+            response.data?.message ??
+            "Invalid credentials",
           );
         }
 
