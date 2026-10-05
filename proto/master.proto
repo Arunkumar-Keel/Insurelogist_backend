@@ -1061,6 +1061,8 @@ message GeneralInsurer {
   string createdAt = 10;
   string updatedAt = 11;
   string logo = 12;
+  bool isMotor = 13;
+  bool isHealth = 14;
 }
 
 // ---------------- Insurer Requests ----------------
@@ -1073,6 +1075,8 @@ message CreateInsurerRequest {
   bool isActive = 6;
  optional RequestMetadata meta =7;
  optional  string logo = 8;
+ optional bool isMotor = 9;
+ optional bool isHealth = 10;
 }
 
 message UpdateInsurerRequest {
@@ -1085,6 +1089,8 @@ optional  string companyName = 2;
  optional bool isActive = 7;
  optional RequestMetadata meta =8;
  optional string logo = 9;
+ optional bool isMotor = 10;
+ optional bool isHealth = 11;
 }
 
 message DeleteInsurerRequest { string ids = 1;  RequestMetadata meta =2;
@@ -1356,6 +1362,7 @@ message ListGeneralAddonsRequest {
  optional string searchTerm = 16;   
  optional string dropdown=17;    
  optional string motorCategoryId=18;    
+ optional bool isGeneral = 19;
 }
 
 
@@ -1392,8 +1399,11 @@ message GeneralAddons {
   repeated string policyTypeIds = 13;   // was: string policyTypeId
   repeated Product products = 14;       // was: Product product
   repeated PolicyType policyTypes = 15; // was: PolicyType policyType
-
-
+  optional string config = 16;
+  optional bool isGeneral = 17;
+  optional string categoryId = 18;
+  optional KeyValueNode category = 19;
+  optional string motorCategoryId = 20;
 }
 
 message Product {

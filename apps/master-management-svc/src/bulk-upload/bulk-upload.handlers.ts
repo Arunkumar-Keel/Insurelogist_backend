@@ -102,11 +102,20 @@ export async function createMotorKeyValue(prisma: PrismaService, row: any) {
  */
 
 export async function createGeneralCountry(prisma: PrismaService, row: any) {
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id = typeof rawId === 'string' ? rawId.trim() : rawId;
+  const hasId = Boolean(id);
+
   const existing = await prisma.generalCountry.findFirst({
     where: {
-      name: row.name,
-      code: row.code,
-      isDeleted: false,
+      OR: [
+        ...(hasId ? [{ id }] : []),
+        {
+          name: row.name,
+          code: row.code,
+          isDeleted: false,
+        },
+      ],
     },
   });
 
@@ -114,15 +123,17 @@ export async function createGeneralCountry(prisma: PrismaService, row: any) {
     return ResponseFactory.conflict(ResponseMessages.GENERAL_COUNTRY.ALREADY_EXISTS)
   }
 
-  const displayName = row.code
+  const displayName = row.displayName || (row.code
     ? `${row.name} (${row.code})`
-    : row.name;
+    : row.name);
 
   return prisma.generalCountry.create({
     data: {
+      ...(hasId ? { id } : {}),
       name: row.name,
       code: row.code,
       displayName,
+      ...(row.logo ? { logo: row.logo } : {}),
       isActive: row.isActive ?? true,
       isDeleted: row.isDeleted ?? false,
     },
@@ -140,15 +151,24 @@ export async function createGeneralState(prisma: PrismaService, row: any) {
   });
 
   if (!country) {
-  return  ResponseFactory.notFound(`Country not found = ${row.countryId}`);
+    return ResponseFactory.notFound(`Country not found = ${row.countryId}`);
   }
+
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id = typeof rawId === 'string' ? rawId.trim() : rawId;
+  const hasId = Boolean(id);
 
   const existing = await prisma.generalState.findFirst({
     where: {
-      countryId: row.countryId,
-      name: row.name,
-      code: row.code,
-      isDeleted: false,
+      OR: [
+        ...(hasId ? [{ id }] : []),
+        {
+          countryId: row.countryId,
+          name: row.name,
+          code: row.code,
+          isDeleted: false,
+        },
+      ],
     },
   });
 
@@ -158,10 +178,11 @@ export async function createGeneralState(prisma: PrismaService, row: any) {
     );
   }
 
-  const displayName = row.code ? `${row.name} (${row.code})` : row.name;
+  const displayName = row.displayName || (row.code ? `${row.name} (${row.code})` : row.name);
 
   return prisma.generalState.create({
     data: {
+      ...(hasId ? { id } : {}),
       countryId: row.countryId,
       name: row.name,
       code: row.code,
@@ -181,33 +202,42 @@ export async function createGeneralDistrict(prisma: PrismaService, row: any) {
   });
 
   if (!state) {
-     return ResponseFactory.notFound(`State not found for stateId=${row.stateId}`);
+    return ResponseFactory.notFound(`State not found for stateId=${row.stateId}`);
   }
+
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id = typeof rawId === 'string' ? rawId.trim() : rawId;
+  const hasId = Boolean(id);
 
   const existing = await prisma.generalDistrict.findFirst({
     where: {
-      stateId: row.stateId,
-      name: row.name,
-      isDeleted: false,
+      OR: [
+        ...(hasId ? [{ id }] : []),
+        {
+          stateId: row.stateId,
+          name: row.name,
+          isDeleted: false,
+        },
+      ],
     },
   });
 
   if (existing) {
-     return ResponseFactory.conflict(
+    return ResponseFactory.conflict(
       `District already exists: ${row.name} for state=${row.stateId}`,
     );
   }
 
-  const displayName = row.name;
+  const displayName = row.displayName || row.name;
 
   return prisma.generalDistrict.create({
     data: {
+      ...(hasId ? { id } : {}),
       stateId: row.stateId,
       name: row.name,
       displayName,
       isActive: row.isActive ?? true,
       isDeleted: row.isDeleted ?? false,
-
     },
   });
 }
@@ -222,27 +252,37 @@ export async function createGeneralCity(prisma: PrismaService, row: any) {
   });
 
   if (!district) {
-     return ResponseFactory.notFound(`District not found for districtId=${row.districtId}`);
+    return ResponseFactory.notFound(`District not found for districtId=${row.districtId}`);
   }
+
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id = typeof rawId === 'string' ? rawId.trim() : rawId;
+  const hasId = Boolean(id);
 
   const existing = await prisma.generalCity.findFirst({
     where: {
-      districtId: row.districtId,
-      name: row.name,
-      isDeleted: false,
+      OR: [
+        ...(hasId ? [{ id }] : []),
+        {
+          districtId: row.districtId,
+          name: row.name,
+          isDeleted: false,
+        },
+      ],
     },
   });
 
   if (existing) {
-     return ResponseFactory.conflict(
+    return ResponseFactory.conflict(
       `City already exists: ${row.name} for districtId=${row.districtId}`,
     );
   }
 
-  const displayName = row.name;
+  const displayName = row.displayName || row.name;
 
   return prisma.generalCity.create({
     data: {
+      ...(hasId ? { id } : {}),
       districtId: row.districtId,
       name: row.name,
       displayName,
@@ -271,8 +311,17 @@ export async function createGeneralPinCode(prisma: PrismaService, row: any) {
     return ResponseFactory.notFound(`Invalid pincode value for row: ${JSON.stringify(row)}`);
   }
 
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id = typeof rawId === 'string' ? rawId.trim() : rawId;
+  const hasId = Boolean(id);
+
   const existing = await prisma.generalPincode.findFirst({
-    where: { pincode, isDeleted: false },
+    where: {
+      OR: [
+        ...(hasId ? [{ id }] : []),
+        { pincode, isDeleted: false },
+      ],
+    },
   });
 
   if (existing) {
@@ -281,6 +330,7 @@ export async function createGeneralPinCode(prisma: PrismaService, row: any) {
 
   return prisma.generalPincode.create({
     data: {
+      ...(hasId ? { id } : {}),
       cityId: row.cityId,
       pincode,
       isActive: row.isActive ?? true,

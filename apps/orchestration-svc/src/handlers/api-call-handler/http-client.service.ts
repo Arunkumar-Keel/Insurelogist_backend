@@ -18,7 +18,8 @@ export class HttpClientService {
   private xmlParser: XMLParser;
   private xmlBuilder: XMLBuilder;
 
-  constructor(private readonly grpcValidation: DynamicGrpcValidationService,
+  constructor(
+    private readonly grpcValidation: DynamicGrpcValidationService,
     private readonly hybridAuthService: HybridAuthService,
   ) {
     // Initialize XML parser with optimized settings
@@ -75,7 +76,6 @@ export class HttpClientService {
     return null;
   }
 
-
   /**
    * cleanTemplate method - handles database-stored templates with various escape sequences
    */
@@ -127,7 +127,6 @@ export class HttpClientService {
       .split("\\r")
       .join("\r");
 
-
     cleaned = cleaned
       .replace(/\\ \n/g, "\n") // backslash + space + newline -> just newline
       .replace(/\\\n/g, "\n") // backslash + newline -> just newline
@@ -161,6 +160,7 @@ export class HttpClientService {
     retryPolicy?: RetryPolicyConfig,
     protocolName?: string,
     authTypeName?: string,
+    contextData?: Record<string, any>,
   ): Promise<HttpResponse> {
     // Validate inputs
     this.validateRequestInputs(endpoint, operation, transformedData);
@@ -183,6 +183,7 @@ export class HttpClientService {
           retryPolicy,
           protocolName,
           authTypeName,
+          contextData,
         ),
       );
     } catch (error) {
@@ -238,7 +239,6 @@ export class HttpClientService {
     }
   }
 
-
   private async makeRequest(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
@@ -246,11 +246,10 @@ export class HttpClientService {
     retryPolicy?: RetryPolicyConfig,
     protocolName?: string,
     authTypeName?: string,
+    contextData?: Record<string, any>,
   ): Promise<HttpResponse> {
     const protocol = (protocolName || "rest").toLowerCase();
     //  NEW: detect XML request
-
-
 
     switch (protocol) {
       case "rest":
@@ -260,6 +259,7 @@ export class HttpClientService {
           data,
           retryPolicy,
           authTypeName,
+          contextData,
         );
       case "soap":
         return this.executeSoapRequest(
@@ -284,6 +284,7 @@ export class HttpClientService {
           data,
           retryPolicy,
           authTypeName,
+          contextData,
         );
       default:
         ResponseFactory.badRequest(`Unsupported protocol: ${protocol}`);
@@ -295,15 +296,18 @@ export class HttpClientService {
     data: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
     authTypeName?: string,
+    contextData?: Record<string, any>,
   ): Promise<HttpResponse> {
     const axios = require("axios");
     const startTime = Date.now();
 
-
-
     // ── [2] URL ────────────────────────────────────────────────────────────
-    const url = this.buildUrl(endpoint.endpointUrl, operation.pathTemplate, data);
-
+    const url = this.buildUrl(
+      endpoint.endpointUrl,
+      operation.pathTemplate,
+      data,
+      contextData,
+    );
 
     // ── [3] HTTP METHOD ────────────────────────────────────────────────────
     const method = (
@@ -332,14 +336,18 @@ export class HttpClientService {
     if (operation.reqTemplate) {
       console.log("  strategy      : using reqTemplate");
       console.log("  template type :", typeof operation.reqTemplate);
-      console.log("  template preview (first 300):",
+      console.log(
+        "  template preview (first 300):",
         typeof operation.reqTemplate === "string"
           ? operation.reqTemplate.substring(0, 300)
-          : JSON.stringify(operation.reqTemplate).substring(0, 300)
+          : JSON.stringify(operation.reqTemplate).substring(0, 300),
       );
 
       try {
-        xmlBody = this.buildSoapEnvelopeFromTemplate(operation.reqTemplate, data);
+        xmlBody = this.buildSoapEnvelopeFromTemplate(
+          operation.reqTemplate,
+          data,
+        );
         console.log("  template build: SUCCESS");
       } catch (templateErr) {
         console.error("  template build: FAILED", templateErr.message);
@@ -388,15 +396,12 @@ export class HttpClientService {
       axiosConfig.params = data;
     }
 
-
-
     // ── [7] RETRY LOOP ─────────────────────────────────────────────────────
     let lastError: any;
     const maxRetries = retryPolicy?.maxRetries ?? 3;
     let retryCount = 0;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
-
       try {
         const response = await axios(axiosConfig);
         let body: any = response.data;
@@ -421,7 +426,10 @@ export class HttpClientService {
             try {
               body = this.parseHybridResponse(trimmed);
             } catch (hybridErr) {
-              console.warn("  hybrid parse failed, returning raw string:", hybridErr.message);
+              console.warn(
+                "  hybrid parse failed, returning raw string:",
+                hybridErr.message,
+              );
               body = trimmed;
             }
           }
@@ -441,20 +449,22 @@ export class HttpClientService {
             protocol: "rest_xml",
           },
         };
-
       } catch (error) {
         lastError = error;
         retryCount = attempt;
 
-
         if (attempt < maxRetries && this.isRetryableError(error)) {
           const delay = this.calculateBackoff(attempt, retryPolicy);
-          console.warn(`[XML REQUEST]    retrying in ${delay}ms (attempt ${attempt + 1}/${maxRetries})`);
+          console.warn(
+            `[XML REQUEST]    retrying in ${delay}ms (attempt ${attempt + 1}/${maxRetries})`,
+          );
           await this.sleep(delay);
           continue;
         }
 
-        console.error("[XML REQUEST] ── ALL RETRIES EXHAUSTED or non-retryable error");
+        console.error(
+          "[XML REQUEST] ── ALL RETRIES EXHAUSTED or non-retryable error",
+        );
         break;
       }
     }
@@ -550,7 +560,6 @@ export class HttpClientService {
   //   }
 
   //   // ═══════════════════════════════════════════════════════════════
-
 
   //   const config: any = {
   //     method,
@@ -662,7 +671,6 @@ export class HttpClientService {
   //           inputDataKeys: Object.keys(data),
   //         },
   //       };
-
 
   //     } catch (error) {
   //       lastError = error;
@@ -957,6 +965,7 @@ export class HttpClientService {
     data: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
     authTypeName?: string,
+    contextData?: Record<string, any>,
   ): Promise<HttpResponse> {
     const axios = require("axios");
     const startTime = Date.now();
@@ -965,6 +974,7 @@ export class HttpClientService {
       endpoint.endpointUrl,
       operation.pathTemplate,
       data,
+      contextData,
     );
     const method = (
       await this.resolveKeyValueName(operation.httpMethodId || "POST")
@@ -980,7 +990,7 @@ export class HttpClientService {
     // ═══════════════════════════════════════════════════════════════
     const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
     const tokenSource = authConfig?.tokenSource?.toUpperCase();
-    const hasAuth = !!(tokenSource && tokenSource !== 'NONE');
+    const hasAuth = !!(tokenSource && tokenSource !== "NONE");
 
     // ═══════════════════════════════════════════════════════════════
     // HYBRID AUTH HANDLING
@@ -995,18 +1005,25 @@ export class HttpClientService {
       this.logger.debug("Using RSA/AES hybrid authentication", {
         url,
         method,
-        authConfigId: endpoint.authConfig?.authConfigId
+        authConfigId: endpoint.authConfig?.authConfigId,
       });
 
       try {
-        const normalizedAuthConfig = this.normalizeAuthConfig(endpoint.authConfig);
+        const normalizedAuthConfig = this.normalizeAuthConfig(
+          endpoint.authConfig,
+        );
 
         const authConfigId = normalizedAuthConfig?.authConfigId;
 
         if (!authConfigId) {
           ResponseFactory.validationError(
-            [{ code: "AUTH_CONFIG_MISSING", message: "Auth config ID is required for hybrid auth" }],
-            "Invalid authentication configuration"
+            [
+              {
+                code: "AUTH_CONFIG_MISSING",
+                message: "Auth config ID is required for hybrid auth",
+              },
+            ],
+            "Invalid authentication configuration",
           );
         }
 
@@ -1037,6 +1054,37 @@ export class HttpClientService {
           `Failed to encrypt request: ${error.message}`,
         );
       }
+    } else if (operation.requiresEncryption === true) {
+      try {
+        const crypto = require("crypto");
+        const secretKey = process.env.COMMON_ENCRYPTION_KEY || "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
+        const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
+        const keyBuffer = Buffer.from(secretKey, "utf-8");
+        const ivBuffer = Buffer.from(iv, "utf-8");
+
+        const plainText = JSON.stringify(data);
+        const cipher = crypto.createCipheriv("aes-256-gcm", keyBuffer, ivBuffer);
+        const encrypted = Buffer.concat([
+          cipher.update(plainText, "utf8"),
+          cipher.final(),
+        ]);
+        const authTag = cipher.getAuthTag();
+        const encoded = Buffer.concat([encrypted, authTag]).toString("base64");
+
+        let payloadKey = "ciphertext";
+        if (typeof operation.encryptionLayers === "string" && operation.encryptionLayers.trim() !== "") {
+            payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
+        }
+        if (!payloadKey) payloadKey = "ciphertext";
+
+        headers = await this.buildHeaders(endpoint, operation);
+        requestBody = { [payloadKey]: encoded };
+
+        this.logger.debug(`Request encrypted successfully using payload key: ${payloadKey}`);
+      } catch (error) {
+        this.logger.error("Failed to encrypt request using common config", { error: error.message });
+        throw ResponseFactory.internalError(`Failed to encrypt request: ${error.message}`);
+      }
     } else {
       headers = await this.buildHeaders(endpoint, operation);
       requestBody = data;
@@ -1060,10 +1108,36 @@ export class HttpClientService {
       validateStatus: () => true,
     };
 
-
-
     if (["POST", "PUT", "PATCH"].includes(method)) {
-      config.data = isHybridAuth ? requestBody : data;
+      const contentType =
+        config.headers["Content-Type"] || config.headers["content-type"] || "";
+      if (contentType.includes("multipart/form-data")) {
+        const FormData = require("form-data");
+        const formData = new FormData();
+        const payloadData = requestBody;
+
+        for (const [key, value] of Object.entries(payloadData)) {
+          if (value && typeof value === "object" && (value as any).fileBase64) {
+            const fileData = value as any;
+            const buffer = Buffer.from(fileData.fileBase64, "base64");
+            formData.append(key, buffer, {
+              filename: fileData.fileName || "upload.bin",
+              contentType: fileData.fileMimeType || "application/octet-stream",
+            });
+          } else {
+            formData.append(
+              key,
+              typeof value === "object" ? JSON.stringify(value) : String(value),
+            );
+          }
+        }
+        config.data = formData;
+        delete config.headers["Content-Type"];
+        delete config.headers["content-type"];
+        Object.assign(config.headers, formData.getHeaders());
+      } else {
+        config.data = isHybridAuth ? requestBody : data;
+      }
     } else if (method === "GET") {
       config.params = data;
     }
@@ -1074,6 +1148,96 @@ export class HttpClientService {
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
+        const isGalaxyApi = url.includes("galaxy") || url.includes("cbosgx");
+        const isSbiApi =
+          url.includes("sbigeneral") ||
+          url.includes("sbi") ||
+          url.includes("devapi.sbigeneral.in");
+
+        if (isGalaxyApi) {
+          console.log(
+            "\n=======================================================",
+          );
+          console.log(`🌌 [GALAXY API OUTBOUND REQUEST] URL: ${url}`);
+          console.log(`[METHOD]: ${method}`);
+          console.log(
+            `[REQUEST HEADERS]:`,
+            JSON.stringify(config.headers, null, 2),
+          );
+          console.log(
+            `[REQUEST BODY]:`,
+            typeof config.data === "object"
+              ? JSON.stringify(config.data, null, 2)
+              : config.data,
+          );
+
+          // Generate and log curl command
+          const curlHeaders = config.headers || {};
+          const curlParts = [
+            "curl",
+            `-X ${method.toUpperCase()}`,
+            `"${url}"`,
+          ].concat(
+            Object.entries(curlHeaders).map(
+              ([key, value]) => `-H "${key}: ${value}"`,
+            ),
+          );
+          if (config.data) {
+            const bodyStr =
+              typeof config.data === "object"
+                ? JSON.stringify(config.data)
+                : String(config.data);
+            const escapedBody = bodyStr.replace(/'/g, "'\\''");
+            curlParts.push(`-d '${escapedBody}'`);
+          }
+          console.log(`[CURL COMMAND]:\n${curlParts.join(" \\\n  ")}`);
+          console.log(
+            "=======================================================\n",
+          );
+        }
+
+        if (isSbiApi) {
+          console.log(
+            "\n=======================================================",
+          );
+          console.log(`🏦 [SBI API OUTBOUND REQUEST] URL: ${url}`);
+          console.log(`[METHOD]: ${method}`);
+          console.log(
+            `[REQUEST HEADERS]:`,
+            JSON.stringify(config.headers, null, 2),
+          );
+          console.log(
+            `[REQUEST BODY]:`,
+            typeof config.data === "object"
+              ? JSON.stringify(config.data, null, 2)
+              : config.data,
+          );
+
+          // Generate and log curl command
+          const curlHeaders = config.headers || {};
+          const curlParts = [
+            "curl",
+            `-X ${method.toUpperCase()}`,
+            `"${url}"`,
+          ].concat(
+            Object.entries(curlHeaders).map(
+              ([key, value]) => `-H "${key}: ${value}"`,
+            ),
+          );
+          if (config.data) {
+            const bodyStr =
+              typeof config.data === "object"
+                ? JSON.stringify(config.data)
+                : String(config.data);
+            const escapedBody = bodyStr.replace(/'/g, "'\\''");
+            curlParts.push(`-d '${escapedBody}'`);
+          }
+          console.log(`[CURL COMMAND]:\n${curlParts.join(" \\\n  ")}`);
+          console.log(
+            "=======================================================\n",
+          );
+        }
+
         this.logger.debug(
           `Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`,
           {
@@ -1085,22 +1249,86 @@ export class HttpClientService {
           },
         );
 
-        const response = await axios(config);
+        let response: any;
+        try {
+          response = await axios(config);
+        } catch (axiosErr: any) {
+          throw axiosErr;
+        }
+
+        const encryptedPayload =
+          response.data?.results?.[0]?.encryptedData ??
+          response.data?.responseData?.encryptedData ??
+          response.data?.encryptedData ??
+          response.data?.data?.encryptedData ??
+          (typeof response.data === "string" && response.data.length > 30
+            ? response.data
+            : null);
+        console.log(`[REST Response] URL: ${url} Status: ${response.status}`);
+        console.log('[REST Response Body]:', response.data);
 
         console.log('=======>>>>>>', response.data.results)
 
-        if (isHybridAuth && response.data?.results?.[0]?.encryptedData) {
-          const encryptedApiKey = response.headers['apikey'];
-          const checkSum = response.headers['checksum'];
-          const encryptedPayload = response.data.results[0].encryptedData;
+        let payloadKey = "ciphertext";
+        if (typeof operation.encryptionLayers === "string" && operation.encryptionLayers.trim() !== "") {
+            payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
+        }
+        if (!payloadKey) payloadKey = "ciphertext";
 
-          const authConfigId = this.normalizeAuthConfig(endpoint.authConfig)?.authConfigId;
+        const isEncryptedResponse = (operation.requiresEncryption === true || authType === "aes_256_gcm") && response.data?.[payloadKey];
+        if (isEncryptedResponse) {
+          try {
+            const crypto = require("crypto");
+            const secretKey = process.env.COMMON_ENCRYPTION_KEY || "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
+            const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
+            const keyBuffer = Buffer.from(secretKey, "utf-8");
+            const ivBuffer = Buffer.from(iv, "utf-8");
+            const combined = Buffer.from(response.data[payloadKey], "base64");
+            const authTag = combined.slice(-16);
+            const encrypted = combined.slice(0, -16);
+            const decipher = crypto.createDecipheriv("aes-256-gcm", keyBuffer, ivBuffer);
+            decipher.setAuthTag(authTag);
+            const decrypted = Buffer.concat([
+              decipher.update(encrypted),
+              decipher.final(),
+            ]);
+            response.data = JSON.parse(decrypted.toString("utf8"));
+            console.log("\n=======================================================");
+            console.log(`🔓 [DECRYPTED RESPONSE BODY RECEIVED]:`);
+            console.dir(response.data, { depth: null, colors: true });
+            console.log("=======================================================\n");
+          } catch (e) {
+            this.logger.error("Failed to decrypt response", { error: e.message });
+          }
+        }
+
+        const encryptedApiKey =
+          response.headers?.["apikey"] ?? response.headers?.["apiKey"];
+        const checkSum =
+          response.headers?.["checksum"] ?? response.headers?.["checkSum"];
+
+        if (isHybridAuth && encryptedPayload) {
+          const authConfigId = this.normalizeAuthConfig(
+            endpoint.authConfig,
+          )?.authConfigId;
 
           const decryptedBody = await this.hybridAuthService.decryptResponse(
             authConfigId,
             encryptedApiKey,
             encryptedPayload,
             checkSum,
+          );
+
+          console.log(
+            "\n=======================================================",
+          );
+          console.log(
+            `🔓 [DECRYPTED RESPONSE BODY RECEIVED] (Status: ${response.status}):`,
+          );
+          console.log(JSON.stringify(decryptedBody, null, 2));
+          console.dir(decryptedBody, { depth: null, colors: true });
+          console.log(
+            "=======================================================\n",
           );
 
           return {
@@ -1121,11 +1349,14 @@ export class HttpClientService {
           attempt < maxRetries
         ) {
           const delay = 3000 + this.calculateBackoff(attempt, retryPolicy);
-          this.logger.warn(`Shriram returned Invalid Request — retrying in ${delay}ms`, {
-            attempt: attempt + 1,
-            maxRetries,
-            operationCode: operation.operationCode,
-          });
+          this.logger.warn(
+            `Shriram returned Invalid Request — retrying in ${delay}ms`,
+            {
+              attempt: attempt + 1,
+              maxRetries,
+              operationCode: operation.operationCode,
+            },
+          );
           await this.sleep(delay);
           continue;
         }
@@ -1133,17 +1364,22 @@ export class HttpClientService {
         // ✅ 2. Handle 401
         if (response.status === 401) {
           if (!hasAuth) {
-            this.logger.warn("Received 401 but no auth configured — returning response as-is", {
-              url,
-              operationCode: operation.operationCode,
-            });
+            this.logger.warn(
+              "Received 401 but no auth configured — returning response as-is",
+              {
+                url,
+                operationCode: operation.operationCode,
+              },
+            );
 
             let bodyData = response.data;
-            if (typeof bodyData === 'string') {
+            if (typeof bodyData === "string") {
               try {
                 bodyData = this.parseHybridResponse(bodyData);
               } catch (e) {
-                this.logger.error("Error parsing hybrid response", { error: e.message });
+                this.logger.error("Error parsing hybrid response", {
+                  error: e.message,
+                });
               }
             }
 
@@ -1180,7 +1416,7 @@ export class HttpClientService {
             throw new Error(
               retryResponse.data?.description ??
               retryResponse.data?.message ??
-              "Authentication failed after token refresh"
+              "Authentication failed after token refresh",
             );
           }
 
@@ -1201,7 +1437,7 @@ export class HttpClientService {
           throw new Error(
             response.data?.description ??
             response.data?.message ??
-            "Invalid credentials"
+            "Invalid credentials",
           );
         }
 
@@ -1217,13 +1453,26 @@ export class HttpClientService {
 
         let bodyData = response.data;
 
-
-        if (typeof bodyData === 'string') {
+        if (typeof bodyData === "string") {
           try {
             bodyData = this.parseHybridResponse(bodyData);
           } catch (e) {
-            this.logger.error("Error parsing hybrid response", { error: e.message });
+            this.logger.error("Error parsing hybrid response", {
+              error: e.message,
+            });
           }
+        }
+
+        if (isSbiApi) {
+          console.log(
+            "\n=======================================================",
+          );
+          console.log(`🏦 [SBI API RETURNED BODY]:`);
+          console.dir(bodyData, { depth: null, colors: true });
+          console.log(
+            "=======================================================\n",
+          );
+          debugger;
         }
 
         return {
@@ -1236,7 +1485,6 @@ export class HttpClientService {
             inputDataKeys: Object.keys(data),
           },
         };
-
       } catch (error) {
         lastError = error;
         retryCount = attempt;
@@ -1640,7 +1888,10 @@ export class HttpClientService {
     let xmlContent: string;
     const contentKeys = Object.keys(contentData);
 
-    if (contentKeys.length === 1 && typeof contentData[contentKeys[0]] === "object") {
+    if (
+      contentKeys.length === 1 &&
+      typeof contentData[contentKeys[0]] === "object"
+    ) {
       const rootKey = contentKeys[0];
       const rootData = contentData[rootKey];
       xmlContent = this.buildXmlContentFromData(rootData, rootKey);
@@ -1778,18 +2029,18 @@ export class HttpClientService {
       if (typeof obj === "object" && obj !== null && !Array.isArray(obj)) {
         for (const [key, value] of Object.entries(obj)) {
           // Special handling for IsExistingRGICustomer
-          if (key === "IsExistingRGICustomer" && (!value || value === "" || value === null)) {
+          if (
+            key === "IsExistingRGICustomer" &&
+            (!value || value === "" || value === null)
+          ) {
             xml += `${indent}<${key} xsi:nil="true"/>\n`;
-          }
-          else if (value === null || value === undefined || value === "") {
+          } else if (value === null || value === undefined || value === "") {
             xml += `${indent}<${key}/>\n`;
-          }
-          else if (typeof value === "object" && !Array.isArray(value)) {
+          } else if (typeof value === "object" && !Array.isArray(value)) {
             xml += `${indent}<${key}>\n`;
             xml += buildXmlNode(value, indentLevel + 1);
             xml += `${indent}</${key}>\n`;
-          }
-          else if (Array.isArray(value)) {
+          } else if (Array.isArray(value)) {
             value.forEach((item) => {
               xml += `${indent}<${key}>\n`;
               if (typeof item === "object") {
@@ -1799,8 +2050,7 @@ export class HttpClientService {
               }
               xml += `${indent}</${key}>\n`;
             });
-          }
-          else {
+          } else {
             xml += `${indent}<${key}>${value}</${key}>\n`;
           }
         }
@@ -1875,7 +2125,7 @@ export class HttpClientService {
    * Parse unusual Hybrid XML+JSON Responses that some APIs (like Reliance) return
    */
   private parseHybridResponse(data: any): any {
-    if (typeof data !== 'string') return data;
+    if (typeof data !== "string") return data;
 
     const trimmed = data.trim();
     if (!trimmed) return {};
@@ -1883,7 +2133,9 @@ export class HttpClientService {
     // Check for concatenated XML and JSON like: <PolicyDetails>...</PolicyDetails>{ "CoverageList": [...] }
     const match = trimmed.match(/(>)\s*([{\[])/);
     if (match) {
-      this.logger.warn("Detected concatenated XML+JSON response. Attempting to split and parse.");
+      this.logger.warn(
+        "Detected concatenated XML+JSON response. Attempting to split and parse.",
+      );
       const splitIndex = match.index! + 1;
       const xmlString = trimmed.substring(0, splitIndex).trim();
       const jsonString = trimmed.substring(splitIndex).trim();
@@ -1893,16 +2145,18 @@ export class HttpClientService {
         const parsedJson = JSON.parse(jsonString);
         return {
           ...parsedXml,
-          ...parsedJson
+          ...parsedJson,
         };
       } catch (e) {
-        this.logger.error("Failed to parse split XML+JSON response", { error: e.message });
+        this.logger.error("Failed to parse split XML+JSON response", {
+          error: e.message,
+        });
         return data;
       }
     }
 
     // Check if it's pure XML that Axios didn't parse
-    if (trimmed.startsWith('<') && trimmed.endsWith('>')) {
+    if (trimmed.startsWith("<") && trimmed.endsWith(">")) {
       try {
         const parsedXml = this.xmlParser.parse(trimmed);
         return this.cleanParsedXml(parsedXml);
@@ -1912,7 +2166,10 @@ export class HttpClientService {
     }
 
     // Check if it's pure JSON that Axios failed to parse
-    if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
+    if (
+      (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
+      (trimmed.startsWith("[") && trimmed.endsWith("]"))
+    ) {
       try {
         return JSON.parse(trimmed);
       } catch (e) {
@@ -2059,9 +2316,12 @@ export class HttpClientService {
     if (!xml) return {};
 
     if (typeof xml !== "string") {
-      this.logger.warn("parseSoapResponseToJson received non-string, cleaning directly", {
-        type: typeof xml,
-      });
+      this.logger.warn(
+        "parseSoapResponseToJson received non-string, cleaning directly",
+        {
+          type: typeof xml,
+        },
+      );
       const cleaned = this.cleanParsedXml(xml);
       return this.parseInnerXmlStrings(cleaned);
     }
@@ -2087,7 +2347,9 @@ export class HttpClientService {
         this.logger.error("SOAP envelope not found", {
           availableKeys: Object.keys(parsed),
         });
-        ResponseFactory.internalError("Invalid SOAP response: No envelope found");
+        ResponseFactory.internalError(
+          "Invalid SOAP response: No envelope found",
+        );
       }
 
       let body = null;
@@ -2206,7 +2468,10 @@ export class HttpClientService {
 
           return result;
         } catch (error) {
-          console.warn("⚠️ Failed to parse inner XML, returning as string:", error.message);
+          console.warn(
+            "⚠️ Failed to parse inner XML, returning as string:",
+            error.message,
+          );
           return obj; // Return original string if parsing fails
         }
       }
@@ -2249,7 +2514,6 @@ export class HttpClientService {
     return false;
   }
 
-
   /**
    * Decode HTML entities in a string
    */
@@ -2262,7 +2526,6 @@ export class HttpClientService {
       .replace(/&#39;/g, "'")
       .replace(/&apos;/g, "'");
   }
-
 
   /**
    * Clean parsed XML data by removing XML artifacts
@@ -2319,45 +2582,42 @@ export class HttpClientService {
     return obj;
   }
 
+  private buildUrl(
+    baseUrl: string,
+    pathTemplate?: string,
+    data?: Record<string, any>,
+    contextData?: Record<string, any>,
+  ): string {
+    if (!pathTemplate) return baseUrl;
 
-private buildUrl(
-  baseUrl: string,
-  pathTemplate?: string,
-  data?: Record<string, any>,
-): string {
-  if (!pathTemplate) return baseUrl;
+    let url = `${baseUrl}${pathTemplate}`;
+    const mergedData = { ...contextData, ...data };
 
-  let url = `${baseUrl}${pathTemplate}`;
+    if (mergedData && Object.keys(mergedData).length > 0) {
+      const toSnakeCase = (str: string) =>
+        str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 
-  if (data) {
-    // Helper: convert camelCase to snake_case
-    const toSnakeCase = (str: string) =>
-      str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+      const snakeMap: Record<string, any> = {};
+      for (const [key, value] of Object.entries(mergedData)) {
+        snakeMap[toSnakeCase(key)] = value;
+        snakeMap[key] = value;
+      }
 
-    // Build a snake_case lookup map from the data
-    const snakeMap: Record<string, any> = {};
-    for (const [key, value] of Object.entries(data)) {
-      snakeMap[toSnakeCase(key)] = value; // policyId → policy_id
-      snakeMap[key] = value;              // keep original too
+      url = url.replace(/\{(\w+)\}/g, (match, placeholder) => {
+        const resolved = snakeMap[placeholder];
+        return resolved !== undefined && resolved !== null
+          ? encodeURIComponent(String(resolved))
+          : match;
+      });
     }
 
-    // Replace all {placeholder} patterns
-    url = url.replace(/\{(\w+)\}/g, (match, placeholder) => {
-      const resolved = snakeMap[placeholder];
-      return resolved !== undefined && resolved !== null
-        ? encodeURIComponent(String(resolved))
-        : match; // leave unreplaced if not found
-    });
+    return url;
   }
 
-  return url;
-}
- 
   private async buildHeaders(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
   ): Promise<Record<string, string>> {
-
     let parsedHeaders: Record<string, string> = {};
 
     if (operation.headersConfig) {
@@ -2398,12 +2658,11 @@ private buildUrl(
   private async getAuthToken(
     endpoint: ApiEndpointConfig,
   ): Promise<Record<string, string> | null> {
-
     const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
     if (!authConfig) return null;
 
     const tokenSource = authConfig.tokenSource?.toUpperCase();
-    const hasAuth = tokenSource && tokenSource !== 'NONE';
+    const hasAuth = tokenSource && tokenSource !== "NONE";
     // ===== NONE =====
     if (!tokenSource || tokenSource === "NONE") {
       return null;
@@ -2423,7 +2682,6 @@ private buildUrl(
     let scheme = authConfig.scheme ?? "";
 
     switch (tokenSource) {
-
       // =====================
       // STATIC
       // =====================
@@ -2469,13 +2727,18 @@ private buildUrl(
       case "BASIC": {
         if (!authConfig.username || !authConfig.password) {
           ResponseFactory.validationError(
-            [{ code: "BASIC_CREDENTIALS_MISSING", message: "username/password required" }],
+            [
+              {
+                code: "BASIC_CREDENTIALS_MISSING",
+                message: "username/password required",
+              },
+            ],
             "Invalid BASIC configuration",
           );
         }
 
         const encoded = Buffer.from(
-          `${authConfig.username}:${authConfig.password}`
+          `${authConfig.username}:${authConfig.password}`,
         ).toString("base64");
 
         scheme = "Basic";
@@ -2503,104 +2766,113 @@ private buildUrl(
       // =====================
       // OAUTH2
       // =====================
- case "OAUTH2": {
-      const axios = require("axios");
+      case "OAUTH2": {
+        const axios = require("axios");
 
-      if (!authConfig.tokenUrl) {
-        ResponseFactory.validationError(
-          [{ code: "TOKEN_URL_MISSING", message: "tokenUrl required" }],
-          "Invalid OAuth2 configuration",
-        );
-      }
-
-      const tokenHeaders: Record<string, string> = {
-        ...(authConfig.headers || {}),
-      };
-
-      const tokenBody: Record<string, any> = {
-        grant_type: authConfig.grantType || "client_credentials",
-        ...(authConfig.body || {}),
-      };
-        // BASIC auth mode
-      if (authConfig.authMode === "BASIC") {
-        if (!authConfig.basicToken) {
+        if (!authConfig.tokenUrl) {
           ResponseFactory.validationError(
-            [{ code: "BASIC_TOKEN_MISSING", message: "basicToken required" }],
+            [{ code: "TOKEN_URL_MISSING", message: "tokenUrl required" }],
             "Invalid OAuth2 configuration",
           );
         }
-        tokenHeaders["Authorization"] = `Basic ${authConfig.basicToken}`;
+
+        const tokenHeaders: Record<string, string> = {
+          ...(authConfig.headers || {}),
+        };
+
+        const tokenBody: Record<string, any> = {
+          grant_type: authConfig.grantType || "client_credentials",
+          ...(authConfig.body || {}),
+        };
+        // BASIC auth mode
+        if (authConfig.authMode === "BASIC") {
+          if (!authConfig.basicToken) {
+            ResponseFactory.validationError(
+              [{ code: "BASIC_TOKEN_MISSING", message: "basicToken required" }],
+              "Invalid OAuth2 configuration",
+            );
+          }
+          tokenHeaders["Authorization"] = `Basic ${authConfig.basicToken}`;
+        }
+
+        if (authConfig.authMode === "BODY") {
+          if (authConfig.clientId) tokenBody.client_id = authConfig.clientId;
+          if (authConfig.clientSecret)
+            tokenBody.client_secret = authConfig.clientSecret;
+        }
+
+        const isForm =
+          tokenHeaders["Content-Type"] === "application/x-www-form-urlencoded";
+
+        let response;
+        try {
+          const method = (authConfig.method || "POST").toUpperCase();
+          const requestConfig: any = {
+            method,
+            url: authConfig.tokenUrl,
+            headers: tokenHeaders,
+            timeout: 10000,
+          };
+          if (method !== "GET") {
+            requestConfig.data = isForm
+              ? new URLSearchParams(tokenBody).toString()
+              : tokenBody;
+          }
+          response = await axios(requestConfig);
+
+          this.logger.debug("OAuth2 Token Response", {
+            status: response.status,
+            tokenPath: authConfig.tokenPath,
+          });
+        } catch (error) {
+          const errorData = error.response?.data;
+          this.logger.error("OAuth2 Token Request Failed", {
+            status: error.response?.status,
+            error: error.message,
+            errorDetails: errorData,
+            tokenUrl: authConfig.tokenUrl,
+            params: isForm ? "urlencoded" : "json",
+          });
+
+          ResponseFactory.error(
+            `Failed to fetch OAuth2 token: ${errorData?.error_description || errorData?.error || error.message}`,
+            [
+              {
+                code: "OAUTH2_TOKEN_FAILED",
+                message: error.message,
+                details: errorData,
+              },
+            ],
+            error.response?.status || 500,
+          );
+        }
+
+        const tokenPath = authConfig.tokenPath || "access_token";
+        const expiresPath = authConfig.expiresInPath;
+
+        token = this.getValueByPath(response.data, tokenPath);
+        if (expiresPath && expiresPath.trim() !== "") {
+          expiresIn = this.getValueByPath(response.data, expiresPath) || 3600;
+        } else {
+          expiresIn = 0;
+        }
+
+        if (!token) {
+          ResponseFactory.internalError(
+            `OAuth2 token not found at path '${tokenPath}'`,
+          );
+        }
+
+        scheme = authConfig.scheme ?? "";
+
+        break;
       }
-
-      if (authConfig.authMode === "BODY") {
-        if (authConfig.clientId) tokenBody.client_id = authConfig.clientId;
-        if (authConfig.clientSecret) tokenBody.client_secret = authConfig.clientSecret;
-      }
-
-      const isForm =
-        tokenHeaders["Content-Type"] === "application/x-www-form-urlencoded";
-
-      let response;
-      try {
-        response = await axios({
-          method: authConfig.method || "POST",
-          url: authConfig.tokenUrl,
-          headers: tokenHeaders,
-          data: isForm
-            ? new URLSearchParams(tokenBody).toString()
-            : tokenBody,
-          timeout: 10000,
-        });
-
-        this.logger.debug("OAuth2 Token Response", {
-          status: response.status,
-          tokenPath: authConfig.tokenPath,
-        });
-      } catch (error) {
-        const errorData = error.response?.data;
-        this.logger.error("OAuth2 Token Request Failed", {
-          status: error.response?.status,
-          error: error.message,
-          errorDetails: errorData,
-          tokenUrl: authConfig.tokenUrl,
-          params: isForm ? "urlencoded" : "json",
-        });
-
-        ResponseFactory.error(
-          `Failed to fetch OAuth2 token: ${errorData?.error_description || errorData?.error || error.message}`,
-          [{ code: "OAUTH2_TOKEN_FAILED", message: error.message, details: errorData }],
-          error.response?.status || 500
-        );
-      }
-
-      const tokenPath = authConfig.tokenPath || "access_token";
-      const expiresPath = authConfig.expiresInPath;
-
-      token = this.getValueByPath(response.data, tokenPath);
-      if (expiresPath && expiresPath.trim() !== "") {
-        expiresIn = this.getValueByPath(response.data, expiresPath) || 3600;
-      } else {
-        expiresIn = 0; 
-      }
-
-      if (!token) {
-        ResponseFactory.internalError(
-          `OAuth2 token not found at path '${tokenPath}'`,
-        );
-      }
-
-      scheme = authConfig.scheme ?? "";
-
-      break;
-    }
       default:
         this.logger.warn(`Unknown tokenSource: ${tokenSource}`);
         return null;
     }
 
-    const finalToken = scheme
-      ? `${scheme} ${token}`
-      : token;
+    const finalToken = scheme ? `${scheme} ${token}` : token;
     // Cache token (5 sec early expiry)
     this.tokenCache.set(cacheKey, {
       token: finalToken,

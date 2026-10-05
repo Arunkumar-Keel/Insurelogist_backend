@@ -260,7 +260,6 @@ export class InsurerVariantService {
       }
     );
     if (!variant) throw ResponseFactory.notFound(`Variant with ID ${variantId} not found`);
-
     const [insurer, masterVariant] = await Promise.all([
       variant.gInsurerId
         ? safe(
@@ -328,6 +327,7 @@ export class InsurerVariantService {
       mVariantName: masterVariant?.name || null,
       mseatCapacity:masterVariant?.seatCapacity||null,
       mcarryingCapacity:masterVariant?.carryingCapacity||null,
+      mFuelTypeId: masterVariant?.fuelTypeId || null,
       miibCode:masterVariant?.iibCode||null,
       mwheels:masterVariant?.wheels||null,
       mengineCapacity:masterVariant?.engineCapacity||null,

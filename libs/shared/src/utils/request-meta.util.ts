@@ -2,22 +2,38 @@ import { Request } from 'express';
 import { RequestIdUtil } from './request-id.util';
 
 export const extractMeta = (req: Request) => {
-  const user = (req as any).user ?? {};
+  const user = (req as any)?.user ?? {};
+  const userId =
+    (user?.id !== undefined && user?.id !== null ? String(user.id) : null) ||
+    (user?.employee_id !== undefined && user?.employee_id !== null ? String(user.employee_id) : null) ||
+    (req.headers?.['x-user-id'] as string) ||
+    (req.headers?.['user-id'] as string) ||
+    (req.headers?.['userid'] as string) ||
+    'system';
+
+  const username =
+    user?.username ||
+    user?.first_name ||
+    user?.email ||
+    (req.headers?.['x-user-name'] as string) ||
+    'system';
+
   return {
-    requestId: (req.headers['x-request-id'] as string) || RequestIdUtil.generate(),
-    correlationId: (req.headers['x-correlation-id'] as string) || RequestIdUtil.generate(),
-    ipAddress: (req.headers['x-forwarded-for'] as string) || req.socket?.remoteAddress || req.ip || 'unknown',
-    userAgent: req.headers['user-agent'] as string,
-    createdBy: req.headers['x-user-id'] as string || user?.id?.toString() || 'system',
-    updatedBy: req.headers['x-user-id'] as string || user?.id?.toString() || 'system',
-    authorization: (req.headers['authorization'] as string) || undefined,
-    username: req.headers['x-user-name'] as string || user?.username || user?.first_name || 'system',
+    requestId: (req.headers?.['x-request-id'] as string) || RequestIdUtil.generate(),
+    correlationId: (req.headers?.['x-correlation-id'] as string) || RequestIdUtil.generate(),
+    ipAddress: (req.headers?.['x-forwarded-for'] as string) || req.socket?.remoteAddress || req.ip || 'unknown',
+    userAgent: req.headers?.['user-agent'] as string,
+    createdBy: userId,
+    updatedBy: userId,
+    authorization: (req.headers?.['authorization'] as string) || undefined,
+    username,
     user: {
-      id: user?.id?.toString() ?? null,
-      role: user?.role_name ?? null,     // e.g. "Telecaller", "Cluster Manager"
-      roleName: user?.role_name ?? null, // alias for clarity
       ...user,
+      id: userId !== 'system' ? userId : null,
+      role: user?.role_name ?? user?.user_type ?? null,     // e.g. "Employee", "Telecaller"
+      roleName: user?.role_name ?? user?.user_type ?? null, // alias for clarity
     },
   };
 };
+
 

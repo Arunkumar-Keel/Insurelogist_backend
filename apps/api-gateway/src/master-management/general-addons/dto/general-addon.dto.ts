@@ -113,6 +113,17 @@ export class ListAddonsDto extends PaginationDto {
   @IsOptional()
   @IsUUID()
   motorCategoryId?: string;
+
+  @ApiProperty({ required: false, description: "Filter by category ID" })
+  @IsOptional()
+  @IsString()
+  categoryId?: string;
+
+  @ApiProperty({ required: false, description: "Filter by isGeneral status" })
+  @IsOptional()
+  @Transform(({ value }) => value === "true" || value === true ? true : value === "false" || value === false ? false : undefined)
+  @IsBoolean()
+  isGeneral?: boolean;
 }
 
 export class SearchAddonsDto {

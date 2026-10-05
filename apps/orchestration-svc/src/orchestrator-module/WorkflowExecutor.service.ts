@@ -26,6 +26,7 @@ export class WorkflowExecutorService {
   private async shouldSkipStep(
     step: any,
     currentStepInput: Record<string, any>,
+    executionContext: Record<string, any> = {},
   ): Promise<{ skip: boolean; reason?: string }> {
     const stepType = step.stepType?.code;
     const stepCode = step.stepCode;
@@ -100,6 +101,30 @@ export class WorkflowExecutorService {
       }
     }
 
+    // Evaluate dynamic configuration-based conditions
+    try {
+      if (stepType === 'API_CALL') {
+        const config = typeof step.config === 'string' ? JSON.parse(step.config) : (step.config || {});
+        if (config.condition) {
+          const evaluationContext = { ...currentStepInput, ...executionContext };
+          const conditionResult = this.stepExecutor.evaluateCondition(config.condition, evaluationContext);
+          
+          if (!conditionResult) {
+            this.logger.log(`Skipping step ${stepCode} due to dynamic condition`, {
+              stepCode,
+              condition: config.condition
+            });
+            return { skip: true, reason: `Condition not met: ${config.condition}` };
+          }
+        }
+      }
+    } catch (err) {
+      this.logger.warn(`Failed to parse or evaluate step config condition`, {
+        stepCode,
+        error: err.message
+      });
+    }
+
     return { skip: false };
   }
 
@@ -142,6 +167,29 @@ export class WorkflowExecutorService {
         return orderA - orderB;
       });
 
+      // Ensure step instances exist for all steps upfront in database
+      await Promise.all(
+        filteredSteps.map(async (step: any) => {
+          const existing = await this.prisma.workflowStepInstance.findFirst({
+            where: {
+              workflowInstanceId: workflowInstance.id,
+              workflowStepId: step.id,
+            },
+          });
+          if (!existing) {
+            await this.prisma.workflowStepInstance.create({
+              data: {
+                workflowInstanceId: workflowInstance.id,
+                workflowStepId: step.id,
+                stepStatus: "pending",
+                retryCount: 0,
+                createdBy: workflowInstance.createdBy || "system",
+              },
+            });
+          }
+        })
+      );
+
       const executionBatches =
         this.groupStepsForParallelExecution(orderedSteps);
 
@@ -149,7 +197,7 @@ export class WorkflowExecutorService {
         // =========================
         // 🔹 SINGLE STEP (SYNC)
         // =========================
-        if (batch.length === 1) {
+        if (batch.length === 1 && !batch[0].isParallel) {
           const step = batch[0];
 
           const depCheck = this.areDependenciesSatisfied(
@@ -163,6 +211,17 @@ export class WorkflowExecutorService {
               `Step ${step.stepCode} skipped - ${depCheck.reason}`,
             );
             failedSteps.add(step.stepCode);
+            
+            const existingInstance = await this.prisma.workflowStepInstance.findFirst({
+              where: { workflowInstanceId: workflowInstance.id, workflowStepId: step.id, isDeleted: false }
+            });
+            if (existingInstance) {
+              await this.prisma.workflowStepInstance.update({
+                where: { id: existingInstance.id },
+                data: { stepStatus: step.isOptional ? "skipped" : "failed", completedAt: new Date(), errorMessage: depCheck.reason }
+              });
+            }
+
             if (!step.isOptional) {
               lastError = {
                 code: "DEPENDENCY_FAILED",
@@ -422,11 +481,22 @@ export class WorkflowExecutorService {
       const validSteps = (
         await Promise.all(
           steps.map(async (step) => {
-            const skipCheck = await this.shouldSkipStep(step, currentStepInput);
+            const skipCheck = await this.shouldSkipStep(step, currentStepInput, executionContext);
             if (skipCheck.skip) {
               this.logger.warn(
                 `Skipping ${step.stepCode} - ${skipCheck.reason}`,
               );
+
+              const existingInstance = await this.prisma.workflowStepInstance.findFirst({
+                where: { workflowInstanceId: workflowInstanceId, workflowStepId: step.id, isDeleted: false }
+              });
+              if (existingInstance) {
+                await this.prisma.workflowStepInstance.update({
+                  where: { id: existingInstance.id },
+                  data: { stepStatus: "skipped", completedAt: new Date(), errorMessage: skipCheck.reason }
+                });
+              }
+
               return null;
             }
             return step;
@@ -553,12 +623,23 @@ export class WorkflowExecutorService {
       stepCode: step.stepCode,
       stepOrder: step.stepOrder,
     });
-    const skipCheck = await this.shouldSkipStep(step, currentStepInput);
+    const skipCheck = await this.shouldSkipStep(step, currentStepInput, executionContext);
     if (skipCheck.skip) {
       this.logger.log(`Skipping step ${step.stepCode} - ${skipCheck.reason}`, {
         stepCode: step.stepCode,
         stepType: step.stepType?.code,
       });
+
+      const existingInstance = await this.prisma.workflowStepInstance.findFirst({
+        where: { workflowInstanceId: workflowInstanceId, workflowStepId: step.id, isDeleted: false }
+      });
+      if (existingInstance) {
+        await this.prisma.workflowStepInstance.update({
+          where: { id: existingInstance.id },
+          data: { stepStatus: "skipped", completedAt: new Date(), errorMessage: skipCheck.reason }
+        });
+      }
+
       return { success: true, outputData: null, skipped: true };
     }
 
@@ -576,6 +657,16 @@ export class WorkflowExecutorService {
         reason: dependencyResult.reason,
         failedDependencies: dependencyResult.failedDependencies,
       });
+
+      const existingInstance = await this.prisma.workflowStepInstance.findFirst({
+        where: { workflowInstanceId: workflowInstanceId, workflowStepId: step.id, isDeleted: false }
+      });
+      if (existingInstance) {
+        await this.prisma.workflowStepInstance.update({
+          where: { id: existingInstance.id },
+          data: { stepStatus: step.isOptional ? "skipped" : "failed", completedAt: new Date(), errorMessage: dependencyResult.reason }
+        });
+      }
 
       if (!step.isOptional) {
         return {
@@ -704,6 +795,11 @@ export class WorkflowExecutorService {
         });
       }
 
+      const wf = await this.prisma.workflowInstance.findUnique({
+        where: { id: workflowInstanceId },
+        select: { createdBy: true },
+      });
+
       return await this.prisma.workflowStepInstance.create({
         data: {
           workflowInstanceId,
@@ -711,6 +807,7 @@ export class WorkflowExecutorService {
           stepStatus: "pending",
           retryCount: 0,
           startedAt: new Date(),
+          createdBy: wf?.createdBy || "system",
         },
       });
     } catch (error) {
@@ -759,7 +856,7 @@ export class WorkflowExecutorService {
           stepStatus: isSuccess ? "completed" : "failed",
           outputData: result.outputData ?? undefined,
           inputData: transformedRequest ?? undefined,
-          instanceKey: instanceKey ?? undefined,
+          instanceKey: instanceKey != null ? String(instanceKey) : undefined,
           errorMessage: !isSuccess
             ? (result?.error?.message ?? result?.outputData?.message ?? null)
             : null,
@@ -795,8 +892,18 @@ export class WorkflowExecutorService {
   private async cascadeFailureToDependentSteps(
     workflowInstanceId: string,
     failedStepId: string,
+    createdBy?: string,
   ): Promise<void> {
     try {
+      let userId = createdBy;
+      if (!userId) {
+        const wf = await this.prisma.workflowInstance.findUnique({
+          where: { id: workflowInstanceId },
+          select: { createdBy: true },
+        });
+        userId = wf?.createdBy || "system";
+      }
+
       // Find all step definitions that depend on the failed step
       const dependentStepDefs =
         await this.prisma.workflowStepDependency.findMany({
@@ -871,6 +978,7 @@ export class WorkflowExecutorService {
               errorMessage: `Skipped - dependency step failed`,
               startedAt: new Date(),
               completedAt: new Date(),
+              createdBy: userId,
             },
             select: {
               id: true,
@@ -884,6 +992,7 @@ export class WorkflowExecutorService {
         await this.cascadeFailureToDependentSteps(
           workflowInstanceId,
           dependentInstance.workflowStepId,
+          userId,
         );
       }
     } catch (error) {
@@ -946,19 +1055,28 @@ export class WorkflowExecutorService {
       if (current) return String(current);
     }
 
-    return (
+    const fallbackKey =
       outputData?.quoteResponse?.quoteId ||
+      outputData?.proposalResponse?.proposalNumber ||
+      outputData?.proposalResponse?.proposalNo ||
+      outputData?.proposalResponse?.quoteId ||
       outputData?.quoteNumber ||
       outputData?.proposalNumber ||
+      outputData?.proposalNo ||
+      outputData?.collResponse?.proposalNumber ||
       outputData?.policyNumber ||
       outputData?.paymentId ||
       outputData?.orderId ||
+      outputData?.paymentResponse?.paymentId ||
+      outputData?.paymentResponse?.orderId ||
+      outputData?.documentId ||
       outputData?.insurerQuoteId ||
       outputData?.proposalId ||
       outputData?.insurerProposalId ||
       outputData?.transactionId ||
-      null
-    );
+      null;
+
+    return fallbackKey != null ? String(fallbackKey) : null;
   }
 
   private attachInstanceKeyToOutput(

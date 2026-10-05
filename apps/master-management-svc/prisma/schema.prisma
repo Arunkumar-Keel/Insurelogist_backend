@@ -389,6 +389,8 @@ model GeneralInsurer {
   companyType String?   @map("company_type")
   logo        String?
   websiteUrl  String?   @map("website_url")
+  isMotor     Boolean   @default(false) @map("is_motor")
+  isHealth    Boolean   @default(false) @map("is_health")
   sortOrder   Int       @default(0) @map("sort_order")
   isActive    Boolean   @default(true) @map("is_active")
   isDeleted   Boolean   @default(false) @map("is_deleted")
@@ -464,27 +466,32 @@ model GeneralContact {
 }
 
 model GeneralAddon {
-  id          String    @id @default(uuid())
-  name        String
-  description String?
-  autoApply   Boolean   @default(false) @map("auto_apply")
-  mandatory   Boolean   @default(false)
-  isActive    Boolean   @default(true) @map("is_active")
-  isDeleted   Boolean   @default(false) @map("is_deleted")
-  createdBy   String?   @map("created_by")
-  updatedBy   String?   @map("updated_by")
-  deletedBy   String?   @map("deleted_by")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
-  deletedAt   DateTime? @map("deleted_at")
+  id               String    @id @default(uuid())
+  name             String
+  description      String?
+  autoApply        Boolean   @default(false) @map("auto_apply")
+  mandatory        Boolean   @default(false)
+  config           Json?     @map("config")
+  isActive         Boolean   @default(true) @map("is_active")
+  isDeleted        Boolean   @default(false) @map("is_deleted")
+  createdBy        String?   @map("created_by")
+  updatedBy        String?   @map("updated_by")
+  deletedBy        String?   @map("deleted_by")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
 
-  motorCategoryId  String   @map("motor_category_id")
-  isPreviousPolicy Boolean? @map("is_previous_policy")
+  motorCategoryId  String?   @map("motor_category_id")
+  isPreviousPolicy Boolean?  @map("is_previous_policy")
+  categoryId       String?   @map("category_id")
+  isGeneral        Boolean   @default(false) @map("is_general")
 
   productMappings GeneralProductAddonMap[] @relation("AddonProduct")
 
-  //@@unique([name,motorCategoryId, isDeleted])
+  //@@unique([name, motorCategoryId, isDeleted])
   @@index([motorCategoryId])
+  @@index([categoryId])
+  @@index([isGeneral])
   @@index([isPreviousPolicy])
   @@index([isActive])
   @@index([isDeleted])

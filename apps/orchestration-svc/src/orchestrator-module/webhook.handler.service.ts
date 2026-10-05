@@ -169,18 +169,26 @@ export class WebhookHandlerService {
 
     try {
       // 1. Resolve dynamic workflow code based on event type
-      const workflowCode = `${normalizedEvent}_CALLBACK_WF`;
+      let workflowCode = `${normalizedEvent}_CALLBACK_WF`;
+      if (normalizedEvent === "PROPOSAL")
+        workflowCode = "HLTH_PROPOSAL_CALLBACK_WF";
 
       // 2. Map Entity Type based on Event Type convention
       let entityTypeId = "order"; // fallback
       if (normalizedEvent === "KYC") entityTypeId = "proposal";
       if (normalizedEvent === "DOCUMENT") entityTypeId = "customer";
       if (normalizedEvent.includes("PAYMENT")) entityTypeId = "order";
+      if (normalizedEvent === "PROPOSAL") entityTypeId = "proposal";
 
       const orderId =
+        payload.orderId ||
+        payload.proposalNo ||
+        payload.proposalNumber ||
+        payload.referenceNo ||
+        payload.policyNo ||
+        payload.policyNumber ||
         payload.refNo ||
         payload.transactionId ||
-        payload.orderId ||
         payload.referenceId ||
         "UNKNOWN_ORDER";
 
@@ -192,15 +200,21 @@ export class WebhookHandlerService {
         "insurer search",
         { returnData: true },
       );
-      this.logger.debug(`Found ${insurerList?.items?.length} insurers in total.`);
+      this.logger.debug(
+        `Found ${insurerList?.items?.length} insurers in total.`,
+      );
       // The generic webhook controller already normalizes 'CHOLA' → 'CM' before calling here.
       // The master DB stores the Cholamandalam company code as 'CM'.
-      const insurer = insurerList?.items?.find((i: any) => i.companyCode === normalizedInsurer);
+      const insurer = insurerList?.items?.find(
+        (i: any) => i.companyCode === normalizedInsurer,
+      );
       this.logger.debug(`Resolved Insurer: ${JSON.stringify(insurer)}`);
       const actualInsurerId = insurer ? insurer.id : undefined;
 
       if (!actualInsurerId) {
-        this.logger.warn(`Could not resolve insurer UUID for code: ${normalizedInsurer}. Proceeding without insurer binding.`);
+        this.logger.warn(
+          `Could not resolve insurer UUID for code: ${normalizedInsurer}. Proceeding without insurer binding.`,
+        );
       }
 
       const response = await this.orchestratorService.createExecuteWorkFlow({
@@ -214,11 +228,21 @@ export class WebhookHandlerService {
           webhookPayload: payload,
           triggeredAt: new Date().toISOString(),
           orderId: payload.orderId || orderId,
-          transactionId: payload.refNo || orderId,
+          transactionId:
+            payload.transactionId ||
+            payload.referenceNo ||
+            payload.refNo ||
+            orderId,
+          proposalNumber:
+            payload.proposalNo ||
+            payload.proposalNumber ||
+            (!payload.orderId ? payload.referenceNo : undefined),
+          policyNumber: payload.policyNo || payload.policyNumber,
         },
       });
-      this.logger.log(`Webhook callback workflow response: ${JSON.stringify(response)}`);
-
+      this.logger.log(
+        `Webhook callback workflow response: ${JSON.stringify(response)}`,
+      );
 
       return {
         success: true,

@@ -68,6 +68,51 @@ function setPath(obj: Record<string, any>, path: string, value: any): void {
   }
 }
 
+/**
+ * Deep merge source into target.
+ * - Objects: merged key-by-key recursively.
+ * - Arrays: merged element-by-element by index.
+ * - Primitives: source overrides target.
+ */
+function deepMergeObjects(target: any, source: any): any {
+  if (source === null || source === undefined) return target;
+  if (target === null || target === undefined) return source;
+
+  if (Array.isArray(target) && Array.isArray(source)) {
+    const maxLength = Math.max(target.length, source.length);
+    const result: any[] = [];
+    for (let i = 0; i < maxLength; i++) {
+      if (i < target.length && i < source.length) {
+        result[i] = deepMergeObjects(target[i], source[i]);
+      } else if (i < source.length) {
+        result[i] = source[i];
+      } else {
+        result[i] = target[i];
+      }
+    }
+    return result;
+  }
+
+  if (
+    typeof target === "object" &&
+    typeof source === "object" &&
+    !Array.isArray(target) &&
+    !Array.isArray(source)
+  ) {
+    const result: Record<string, any> = { ...target };
+    for (const key of Object.keys(source)) {
+      if (key in target) {
+        result[key] = deepMergeObjects(target[key], source[key]);
+      } else {
+        result[key] = source[key];
+      }
+    }
+    return result;
+  }
+
+  return source;
+}
+
 /** Parse arrayMetadata — may be string JSON or object. Returns null if absent. */
 function parseArrayMeta(mapping: FieldMapping): Record<string, any> | null {
   try {
@@ -146,6 +191,43 @@ function injectSourcePathIfNeeded(
     return fm;
   }
 
+  // If sourcePath contains array wildcard (e.g. "members[*].heightCm"),
+  // strip the array prefix so it evaluates relative to the current itemContext:
+  if (
+    config.sourcePath &&
+    typeof config.sourcePath === "string" &&
+    config.sourcePath.includes("[*]")
+  ) {
+    const relativePath = config.sourcePath.replace(/^.*?\[\*\]\./, "");
+    config = { ...config, sourcePath: relativePath };
+    return {
+      ...fm,
+      mappingConfig: JSON.stringify(config),
+    } as any;
+  }
+
+  // Also strip array wildcard from MASTER_TABLE_LOOKUP resolver params if present
+  if (config.resolver?.params && Array.isArray(config.resolver.params)) {
+    let modified = false;
+    const newParams = config.resolver.params.map((p: any) => {
+      if (p.path && typeof p.path === "string" && p.path.includes("[*]")) {
+        modified = true;
+        return { ...p, path: p.path.replace(/^.*?\[\*\]\./, "") };
+      }
+      return p;
+    });
+    if (modified) {
+      config = {
+        ...config,
+        resolver: { ...config.resolver, params: newParams },
+      };
+      return {
+        ...fm,
+        mappingConfig: JSON.stringify(config),
+      } as any;
+    }
+  }
+
   if (config.sourceType !== "USER_INPUT" || config.sourcePath) {
     return fm;
   }
@@ -157,8 +239,17 @@ function injectSourcePathIfNeeded(
 
   const fullPath = meta.genericItemPath as string;
   const leafKey = fullPath.split(".").pop() ?? fullPath;
-  const sourcePath =
+  let sourcePath =
     getPath(itemContext, fullPath) !== undefined ? fullPath : leafKey;
+
+  if (sourcePath === leafKey && itemContext[leafKey] === undefined) {
+    const exactKey = Object.keys(itemContext).find(
+      (k) => k.toLowerCase() === leafKey.toLowerCase()
+    );
+    if (exactKey) {
+      sourcePath = exactKey;
+    }
+  }
 
   return {
     ...fm,
@@ -393,8 +484,8 @@ async function processGenericArrayMappings(
 
     console.log(
       `[ARRAY] Building "${group.arrayKey}" (${group.iterationType}) ` +
-      `from "${group.genericArrayPath}" — ` +
-      `${sourceArray.length} items, ${group.fieldMappings.length} fields`,
+        `from "${group.genericArrayPath}" — ` +
+        `${sourceArray.length} items, ${group.fieldMappings.length} fields`,
     );
 
     const useNested =
@@ -402,19 +493,19 @@ async function processGenericArrayMappings(
 
     const processedResult = useNested
       ? await processNestedLoopGroup(
-        group,
-        sourceArray,
-        mappingContext,
-        fieldDicts,
-        mappingHandler,
-      )
+          group,
+          sourceArray,
+          mappingContext,
+          fieldDicts,
+          mappingHandler,
+        )
       : await processFlatGroup(
-        group,
-        sourceArray,
-        mappingContext,
-        fieldDicts,
-        mappingHandler,
-      );
+          group,
+          sourceArray,
+          mappingContext,
+          fieldDicts,
+          mappingHandler,
+        );
     if (useNested) {
       if (!output[group.arrayKey]) {
         output[group.arrayKey] = processedResult;
@@ -560,6 +651,13 @@ async function processNestedLoopGroup(
             setPath(childOutput, itemPath, value);
           }
 
+          if (
+            childKey === "covers" &&
+            (!childOutput.coverCode || String(childOutput.coverCode).trim() === "")
+          ) {
+            continue;
+          }
+
           parentOutput[childKey].push(childOutput);
         }
       }
@@ -614,10 +712,6 @@ async function processMotorArrayMappings(
           ? "__root_array"
           : resolveSourceArrayPath(arrayKey, meta, mappingContext);
 
-      if (isNested && genericArrayPath !== "__root_array") {
-        genericArrayPath = "__root_array";
-      }
-
       groups.set(groupKey, {
         arrayKey,
         genericArrayPath,
@@ -657,19 +751,19 @@ async function processMotorArrayMappings(
 
     const processedResult = useNested
       ? await processMotorNestedLoopGroup(
-        group,
-        sourceArray,
-        mappingContext,
-        fieldDicts,
-        mappingHandler,
-      )
+          group,
+          sourceArray,
+          mappingContext,
+          fieldDicts,
+          mappingHandler,
+        )
       : await processMotorFlatGroup(
-        group,
-        sourceArray,
-        mappingContext,
-        fieldDicts,
-        mappingHandler,
-      );
+          group,
+          sourceArray,
+          mappingContext,
+          fieldDicts,
+          mappingHandler,
+        );
 
     if (useNested) {
       if (!output[group.arrayKey]) {
@@ -948,14 +1042,22 @@ export class TransformService {
     if (rtoId) contextData.rtoId = rtoId;
     if (variantId) contextData.variantId = variantId;
 
-    const getKvs = (baseKvsId: string) =>
-      this.grpc.verify(
-        "motor_insurer",
-        "GetInsurerKeyValueByPolicy",
-        { baseKvsId, gInsurerId },
-        "kvs",
-        { returnData: true },
-      );
+    const getKvs = async (baseKvsId: string) => {
+      try {
+        return await this.grpc.verify(
+          "motor_insurer",
+          "GetInsurerKeyValueByPolicy",
+          { baseKvsId, gInsurerId },
+          "kvs",
+          { returnData: true },
+        );
+      } catch (err) {
+        console.warn(
+          `[enrichMotorContext] Missing kvs for baseKvsId ${baseKvsId} and insurer ${gInsurerId}. Passing null.`,
+        );
+        return null;
+      }
+    };
 
     const getGeneralAddon = (gAddonId: string) =>
       this.grpc
@@ -1058,7 +1160,7 @@ export class TransformService {
               isAvailable: true,
             };
           }
-        } catch { }
+        } catch {}
 
         return {
           id: a.id,
@@ -1096,7 +1198,7 @@ export class TransformService {
               isAvailable: true,
             };
           }
-        } catch { }
+        } catch {}
 
         return {
           id: c.id,
@@ -1112,7 +1214,6 @@ export class TransformService {
         const generalDiscountRes = await getGeneralDiscount(d.id);
         const generalDiscount =
           generalDiscountRes?.discount ?? generalDiscountRes;
-
         if (
           gSubProductId &&
           generalDiscount?.motorCategoryId &&
@@ -1134,7 +1235,7 @@ export class TransformService {
               isAvailable: true,
             };
           }
-        } catch { }
+        } catch {}
 
         return {
           id: d.id,
@@ -1159,7 +1260,7 @@ export class TransformService {
     if (!contextData.discountMetaByInsurer)
       contextData.discountMetaByInsurer = {};
     contextData.discountMetaByInsurer[gInsurerId] = resolvedDiscountMeta;
-
+console.log(resolvedDiscountMeta, "ResolvedDiscountMeta");
     contextData.addonCodes = resolvedAddonMeta
       .map((a: any) => a?.code)
       .filter(Boolean);
@@ -1175,9 +1276,11 @@ export class TransformService {
     contextData.discountCodes = resolvedDiscountMeta
       .map((d: any) => d?.code)
       .filter(Boolean);
+      console.log(contextData.discountCodes, "DiscountCodes");
     contextData.discountKeyNames = resolvedDiscountMeta
       .map((d: any) => d?.name)
       .filter(Boolean);
+      console.log(contextData.discountKeyNames, "DiscountKeyNames");
 
     const [businessRes, policyTypeRes, subProductRes] = await Promise.all([
       contextData.businessTypeId ? getKvs(contextData.businessTypeId) : null,
@@ -1185,13 +1288,26 @@ export class TransformService {
       contextData.subProductId ? getKvs(contextData.subProductId) : null,
     ]);
 
-    contextData.businessKeyName = businessRes?.keyName ?? null;
-    contextData.businesscode = businessRes?.code ?? null;
-    contextData.cover = (policyTypeRes as any)?.code ?? null;
-    contextData.vehicleTypeCode = subProductRes?.code ?? null;
-    contextData.policyTypeKeyName = (policyTypeRes as any)?.keyName ?? null;
-    contextData.subProductKeyName = (subProductRes as any)?.keyName ?? null;
-    contextData.subProductCode = (subProductRes as any)?.code ?? null;
+   contextData.businessKeyName = businessRes?.keyName ?? null;
+console.log(contextData.businessKeyName, "BusinessKeyName");
+
+contextData.businesscode = businessRes?.code ?? null;
+console.log(contextData.businesscode, "BusinessCode");
+
+contextData.cover = (policyTypeRes as any)?.code ?? null;
+console.log(contextData.cover, "Cover");
+
+contextData.vehicleTypeCode = subProductRes?.code ?? null;
+console.log(contextData.vehicleTypeCode, "VehicleTypeCode");
+
+contextData.policyTypeKeyName = (policyTypeRes as any)?.keyName ?? null;
+console.log(contextData.policyTypeKeyName, "PolicyTypeKeyName");
+
+contextData.subProductKeyName = (subProductRes as any)?.keyName ?? null;
+console.log(contextData.subProductKeyName, "SubProductKeyName");
+
+contextData.subProductCode = (subProductRes as any)?.code ?? null;
+console.log(contextData.subProductCode, "SubProductCode");
 
     if (gInsurerId) {
       const motorInsurerRes = await this.grpc.verify(
@@ -1203,9 +1319,9 @@ export class TransformService {
       );
       contextData.insurerLogoPath = motorInsurerRes?.logo
         ? (this.fileUploadService.buildFileUrl(
-          "UPLOAD_PATH_GENERAL_INSURER",
-          motorInsurerRes.logo,
-        ) ?? null)
+            "UPLOAD_PATH_GENERAL_INSURER",
+            motorInsurerRes.logo,
+          ) ?? null)
         : null;
     }
   }
@@ -1335,9 +1451,9 @@ export class TransformService {
       subProductRes?.keyName ?? subProductRes?.name ?? null;
     contextData.insurerLogoPath = insurerRes?.logo
       ? (this.fileUploadService.buildFileUrl(
-        "UPLOAD_PATH_GENERAL_INSURER",
-        insurerRes.logo,
-      ) ?? null)
+          "UPLOAD_PATH_GENERAL_INSURER",
+          insurerRes.logo,
+        ) ?? null)
       : null;
     contextData.sumInsuredValue =
       sumInsuredRes?.keyName ?? sumInsuredRes?.code ?? null;
@@ -1376,12 +1492,106 @@ export class TransformService {
                 const relRes = await getKvs(member.memberDetails.relationship);
                 if (relRes?.code)
                   member.memberDetails.relationship = relRes.code;
-              } catch { }
+              } catch {}
             }
           }),
         );
       }
     }
+
+    // ── Generic Health Addon Availability & Value Verification ──
+    const getInsurerAddon = async (gAddonId: string) => {
+      try {
+        return await this.grpc.verify(
+          "motor_insurer",
+          "GetInsurerAddons",
+          { gAddonId, gInsurerId },
+          "addon",
+          { returnData: true },
+        );
+      } catch (err) {
+        return null;
+      }
+    };
+
+    const notApplicableAddons: any[] = [];
+
+    if (Array.isArray(contextData.members)) {
+      await Promise.all(
+        contextData.members.map(async (member: any) => {
+          const rawCovers = Array.isArray(member.covers) ? member.covers : [];
+          const validCovers: any[] = [];
+
+          for (const cover of rawCovers) {
+            const addonId = cover.addonId ?? cover.id ?? cover.gAddonId;
+            if (!addonId) continue;
+
+            const insurerAddonRes = await getInsurerAddon(addonId);
+
+            let isAvailable = false;
+            let mappedVal: string | null = null;
+
+            if (insurerAddonRes) {
+              const subProdMatch =
+                !gSubProductId ||
+                !insurerAddonRes.gSubProductId ||
+                insurerAddonRes.gSubProductId === gSubProductId;
+
+              if (subProdMatch) {
+                let configObj: any = insurerAddonRes.config;
+                if (typeof configObj === "string") {
+                  try {
+                    configObj = JSON.parse(configObj);
+                  } catch (_) {}
+                }
+
+                if (cover.selectedValue) {
+                  const valMapping = configObj?.valueMapping;
+                  if (valMapping && valMapping[cover.selectedValue]) {
+                    isAvailable = true;
+                    mappedVal = String(valMapping[cover.selectedValue]);
+                  }
+                } else {
+                  isAvailable = true;
+                }
+
+                if (isAvailable) {
+                  const resolvedCode =
+                    insurerAddonRes?.code ??
+                    insurerAddonRes?.addonCode ??
+                    insurerAddonRes?.benefitCode ??
+                    configObj?.benefitCode ??
+                    cover.coverCode ??
+                    cover.code ??
+                    null;
+
+                  validCovers.push({
+                    ...cover,
+                    coverCode: resolvedCode,
+                    code: resolvedCode,
+                    isAvailable: true,
+                  });
+                }
+              }
+            }
+
+            if (!isAvailable) {
+              notApplicableAddons.push({
+                addonId,
+                addonName: cover.name ?? addonId,
+                gInsurerId,
+                gSubProductId,
+                status: "not_applicable",
+              });
+            }
+          }
+
+          member.covers = validCovers;
+        }),
+      );
+    }
+
+    contextData.notApplicableAddons = notApplicableAddons;
 
     console.log(maritalStatusRes, insurerRes, "maritalStatusRes");
     console.log(planTypeRes, "planTypeRes");
@@ -1399,10 +1609,10 @@ export class TransformService {
     ) {
       const members = Array.isArray(contextData?.InsuredDetailsList)
         ? contextData.InsuredDetailsList.map((m: any) => ({
-          memberId: m.RelationshipWithProposerID,
-          relationship: m.RelationshipWithProposer,
-          premium: { basePremium: null, totalPremium: null },
-        }))
+            memberId: m.RelationshipWithProposerID,
+            relationship: m.RelationshipWithProposer,
+            premium: { basePremium: null, totalPremium: null },
+          }))
         : [];
 
       output.premiumOptions = [
@@ -1415,18 +1625,18 @@ export class TransformService {
             totalLoading: Number(contextData.Premium.TotalLoadingAmount ?? 0),
             tax: Array.isArray(contextData.Premium.LstTaxComponentDetails)
               ? contextData.Premium.LstTaxComponentDetails.reduce(
-                (sum: number, t: any) => sum + Number(t?.Amount ?? 0),
-                0,
-              )
+                  (sum: number, t: any) => sum + Number(t?.Amount ?? 0),
+                  0,
+                )
               : 0,
             totalPremium: Number(contextData.Premium.NetPremium ?? 0),
           },
           discounts: Array.isArray(contextData.LstDiscount)
             ? contextData.LstDiscount.map((d: any) => ({
-              discountName: d.CoverName,
-              rate: Number(d.Rate ?? 0),
-              amount: Number(d.Premium ?? 0),
-            }))
+                discountName: d.CoverName,
+                rate: Number(d.Rate ?? 0),
+                amount: Number(d.Premium ?? 0),
+              }))
             : [],
           members,
         },
@@ -1508,7 +1718,6 @@ export class TransformService {
   // ── Main Entry Point ──────────────────────────────────────────────────────
 
   async transformData(internalData: any, mappings: any) {
-
     console.log(JSON.stringify(internalData, null, 2), "internalData");
 
     // ── Step 1: Load workflow instance ────────────────────────────────────
@@ -1519,7 +1728,7 @@ export class TransformService {
 
     // ── Step 2: Persist fields via unified persistFields
 
-    const persistFields: Array<string | { from: string; to: string }> =
+    const persistFields: Array<string | { from: string; to: string; regex?: string }> =
       mappings?.persistFields ?? [];
 
     const combinedPatch: Record<string, any> = {};
@@ -1531,9 +1740,19 @@ export class TransformService {
           combinedPatch[field] = val;
         }
       } else {
-        const val = getPath(internalData, field.from);
+        let val = getPath(internalData, field.from);
         if (val !== undefined && val !== null) {
-          combinedPatch[field.to] = val;
+          if (field.regex && typeof val === 'string') {
+            const match = val.match(new RegExp(field.regex, 'i'));
+            if (match && match[1]) {
+              val = match[1];
+            } else {
+              val = undefined;
+            }
+          }
+          if (val !== undefined && val !== null) {
+            combinedPatch[field.to] = val;
+          }
         }
       }
     }
@@ -1597,7 +1816,11 @@ export class TransformService {
 
       if (internalIsForeignShape) {
         contextData.insurerDiscountsRaw = internalVal; // GoDigit's {specialDiscountAmount, otherDiscounts}
-        contextData[field] = Array.isArray(dbVal) ? dbVal : (Array.isArray(contextData[field]) ? contextData[field] : []);
+        contextData[field] = Array.isArray(dbVal)
+          ? dbVal
+          : Array.isArray(contextData[field])
+            ? contextData[field]
+            : [];
         continue;
       }
 
@@ -1677,16 +1900,16 @@ export class TransformService {
       () =>
         isValidGSubProductId
           ? this.getFieldMapping(
-            mappings.iRegistryId,
-            mappings.apiCategoryId,
-            directionItem.id,
-            gSubProductId,
-          )
+              mappings.iRegistryId,
+              mappings.apiCategoryId,
+              directionItem.id,
+              gSubProductId,
+            )
           : this.getFieldMapping(
-            mappings.iRegistryId,
-            mappings.apiCategoryId,
-            directionItem.id,
-          ),
+              mappings.iRegistryId,
+              mappings.apiCategoryId,
+              directionItem.id,
+            ),
       "MAPPING",
       directionItem.id,
     );
@@ -1743,8 +1966,8 @@ export class TransformService {
 
     console.log(
       `[TRANSFORM] scalar=${scalarMappings.length}, ` +
-      `motorArray=${motorArrayMappings.length}, ` +
-      `healthArray=${healthArrayMappings.length}`,
+        `motorArray=${motorArrayMappings.length}, ` +
+        `healthArray=${healthArrayMappings.length}`,
     );
 
     // ── Step 13: Apply mappings ────────────────────────────────────────────
@@ -1759,7 +1982,7 @@ export class TransformService {
       scalarMappings,
       fieldDicts,
     );
-    if (contextData?.cover === 'SAOD') {
+    if (contextData?.cover === "SAOD") {
       delete mappedOutput.PAAddon;
     }
     if (motorArrayMappings.length > 0) {
@@ -1772,7 +1995,11 @@ export class TransformService {
 
       for (const [arrayKey, arrayValue] of Object.entries(motorArrayOutput)) {
         delete mappedOutput[`${arrayKey}[*]`];
-        setPath(mappedOutput, arrayKey, arrayValue);
+        const existing = mappedOutput[arrayKey];
+        const merged = existing
+          ? deepMergeObjects(existing, arrayValue)
+          : arrayValue;
+        setPath(mappedOutput, arrayKey, merged);
       }
     }
 
@@ -1786,7 +2013,11 @@ export class TransformService {
 
       for (const [arrayKey, arrayValue] of Object.entries(arrayOutput)) {
         delete mappedOutput[`${arrayKey}[*]`];
-        mappedOutput[arrayKey] = arrayValue;
+        const existing = mappedOutput[arrayKey];
+        const merged = existing
+          ? deepMergeObjects(existing, arrayValue)
+          : arrayValue;
+        setPath(mappedOutput, arrayKey, merged);
       }
     }
 
@@ -1815,7 +2046,8 @@ export class TransformService {
       if (output.quoteResponse && typeof output.quoteResponse === "object") {
         // Quote step — enrich the existing quoteResponse object
         output.quoteResponse.gInsurerId = gInsurerId;
-        output.quoteResponse.gProductId = mappings?.gProductId || productCategory;
+        output.quoteResponse.gProductId =
+          mappings?.gProductId || productCategory;
         output.quoteResponse.gSubProductId = gSubProductId;
         if (mappings?.variantId) {
           output.quoteResponse.variantId = mappings.variantId;
@@ -1849,17 +2081,19 @@ export class TransformService {
       if (!hasDiscountsMapping && !output.discounts) {
         output.discounts = Array.isArray(contextData?.resolvedDiscountMeta)
           ? contextData.resolvedDiscountMeta.filter(Boolean).map((d: any) => ({
-            id: d.id,
-            name: d.name,
-            premium: null,
-            isAvailable: d.isAvailable,
-          }))
+              id: d.id,
+              name: d.name,
+              premium: null,
+              isAvailable: d.isAvailable,
+            }))
           : [];
       }
     }
     // ── Step 16: GHI final injector (response direction only) ─────────────
     if (mappings.dataDirection === "response") {
-      const ghiData = Array.isArray(internalData) ? internalData[0] : internalData;
+      const ghiData = Array.isArray(internalData)
+        ? internalData[0]
+        : internalData;
 
       if (ghiData?.applicationNumber) {
         if (!output.quoteResponse) output.quoteResponse = {};
@@ -1870,7 +2104,11 @@ export class TransformService {
         output.quoteResponse.productCode = ghiData.productCode;
       }
 
-      if (ghiData?.members && Array.isArray(ghiData.members) && output.quoteResponse) {
+      if (
+        ghiData?.members &&
+        Array.isArray(ghiData.members) &&
+        output.quoteResponse
+      ) {
         output.quoteResponse.members = ghiData.members;
       }
 
@@ -1885,17 +2123,16 @@ export class TransformService {
       if (!hasDiscountsMapping && !output.discounts) {
         output.discounts = Array.isArray(contextData?.resolvedDiscountMeta)
           ? contextData.resolvedDiscountMeta.filter(Boolean).map((d: any) => ({
-            id: d.id,
-            name: d.name,
-            premium: null,
-            isAvailable: d.isAvailable,
-          }))
+              id: d.id,
+              name: d.name,
+              premium: null,
+              isAvailable: d.isAvailable,
+            }))
           : [];
       }
     }
     console.log(JSON.stringify(output, null, 2), "Final Output");
 
     return output;
-
   }
 }

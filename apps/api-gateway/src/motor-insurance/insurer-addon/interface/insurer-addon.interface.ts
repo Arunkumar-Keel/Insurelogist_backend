@@ -4,8 +4,10 @@ export interface InsurerAddonsValue {
   gAddonId: string;
   name: string;
   code: string;
-  gPolicyTypeId:string;
-  gProductId:string;
+  gPolicyTypeId: string;
+  gProductId: string;
+  gSubProductId?: string | null;
+  config?: Record<string, any> | string | null;
   isActive?: boolean;
   isDeleted?: boolean;
   createdBy?: string;
@@ -14,4 +16,4 @@ export interface InsurerAddonsValue {
   createdAt: Date;
   updatedAt: Date;
   deletedAt?: Date;
-}
+}

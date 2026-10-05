@@ -32,6 +32,7 @@ export class ListAddonsDto {
   sortOrder?: "asc" | "desc";
   dropdown?: boolean;
   motorCategoryId?: string;
+  isGeneral?: boolean;
 }
 
 export class SearchAddonsDto {

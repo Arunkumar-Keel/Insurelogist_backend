@@ -9,6 +9,7 @@ import { ProposalValidationHandler } from '../handlers/proposal-validation-handl
 import { FormLoaderHandler } from '../handlers/form-loader-handler/form-loader-handler.service';
 import { FieldMappingService } from '../handlers/api-call-handler/field-mapping.service';
 import { QuoteComparisonHandler } from '../handlers/quote-comparison-handler/quote-comparison.handler';
+import { HtmlFormGeneratorHandler } from '../handlers/html-form-handler/html-form-handler.service';
 
 @Injectable()
 export class StepExecutorService {
@@ -25,6 +26,7 @@ export class StepExecutorService {
     private readonly formLoaderHandler: FormLoaderHandler,
     private readonly fieldMappingService: FieldMappingService,
     private readonly quoteComparisonHandler: QuoteComparisonHandler,
+    private readonly htmlFormGeneratorHandler: HtmlFormGeneratorHandler,
   ) { }
 
   private async markStepInstanceSkipped(stepInstanceId: string) {
@@ -164,6 +166,13 @@ export class StepExecutorService {
             executionContext
           );
 
+        case 'HTML_FORM_GENERATION':
+          return await this.htmlFormGeneratorHandler.execute(
+            stepInstance,
+            step,
+            workFlowInPut
+          );
+
         default:
           throw new Error(`Unsupported step type: ${stepType}`);
       }
@@ -238,7 +247,7 @@ export class StepExecutorService {
         workflowInstanceId,
       });
 
-      let retries = 10;
+      let retries = 30;
 
       while (retries > 0) {
         const allSteps = await this.prisma.workflowStepInstance.findMany({
@@ -345,12 +354,25 @@ export class StepExecutorService {
         idvEntries.reduce((sum, e) => sum + (e.recommendedIdv || 0), 0) /
         idvEntries.length
       );
+      const workflowInstance = await this.prisma.workflowInstance.findUnique({
+        where: { id: workflowInstanceId },
+        select: { contextData: true },
+      });
 
+
+     const wfContext = (workflowInstance?.contextData &&
+        typeof workflowInstance.contextData === 'object' &&
+        !Array.isArray(workflowInstance.contextData))
+        ? workflowInstance.contextData as Record<string, any>
+        : {};
+
+      const selectedIdv = wfContext?.IDV ?? null;
       const outputData = {
         overallLowerIdv,
         overallHigherIdv,
         idvRange: overallHigherIdv - overallLowerIdv,
         avgRecommendedIdv,
+        selectedIdv,
         totalInsurerCount: idvEntries.length,
         idvBreakdown: idvEntries,
       };
@@ -724,27 +746,24 @@ export class StepExecutorService {
    * Evaluate condition expression
    * IMPORTANT: In production, use a safe expression evaluator library
    */
-  private evaluateCondition(
+  public evaluateCondition(
     condition: string,
     context: Record<string, any>
   ): boolean {
-    // Simple string replacement for basic conditions
-    // Example: "premium > 1000" or "status === 'approved'"
+    if (!condition || condition === 'true') {
+      return true;
+    }
 
     try {
-      // Replace context variables
-      let evaluableCondition = condition;
-      for (const [key, value] of Object.entries(context)) {
-        const regex = new RegExp(`\\b${key}\\b`, 'g');
-        evaluableCondition = evaluableCondition.replace(
-          regex,
-          JSON.stringify(value)
-        );
-      }
+      // Filter context to only valid JS identifiers to avoid SyntaxError in new Function
+      const validIdentifierRegex = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/;
+      const validContextKeys = Object.keys(context).filter(key => validIdentifierRegex.test(key));
+      const validContextValues = validContextKeys.map(key => context[key]);
 
-      // WARNING: eval is dangerous - use a proper expression evaluator in production
-      // Consider libraries like: expr-eval, jexl, or jsonlogic
-      return new Function(`return ${evaluableCondition}`)();
+      // Create a function with the valid context keys as arguments
+      const evaluator = new Function(...validContextKeys, `return ${condition};`);
+      
+      return Boolean(evaluator(...validContextValues));
     } catch (error) {
       this.logger.error('Failed to evaluate condition', {
         condition,

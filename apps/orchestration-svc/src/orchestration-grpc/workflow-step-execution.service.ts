@@ -179,7 +179,7 @@ export class WorkflowStepExecutionService {
           stepStatus: result.success ? "completed" : "failed",
           outputData: result.outputData || undefined,
           inputData: result.metadata?.transformedRequest || undefined,
-          instanceKey: instanceKey ?? undefined,
+          instanceKey: instanceKey != null ? String(instanceKey) : undefined,
           errorMessage: result.error?.message || null,
           completedAt: new Date(),
         },
@@ -780,19 +780,28 @@ export class WorkflowStepExecutionService {
       if (current) return String(current);
     }
 
-    return (
+    const fallbackKey =
       outputData?.quoteResponse?.quoteId ||
+      outputData?.proposalResponse?.proposalNumber ||
+      outputData?.proposalResponse?.proposalNo ||
+      outputData?.proposalResponse?.quoteId ||
       outputData?.quoteNumber ||
       outputData?.proposalNumber ||
+      outputData?.proposalNo ||
+      outputData?.collResponse?.proposalNumber ||
       outputData?.policyNumber ||
       outputData?.paymentId ||
       outputData?.orderId ||
+      outputData?.paymentResponse?.paymentId ||
+      outputData?.paymentResponse?.orderId ||
+      outputData?.documentId ||
       outputData?.insurerQuoteId ||
       outputData?.proposalId ||
       outputData?.insurerProposalId ||
       outputData?.transactionId ||
-      null
-    );
+      null;
+
+    return fallbackKey != null ? String(fallbackKey) : null;
   }
 
   private attachInstanceKeyToOutput(

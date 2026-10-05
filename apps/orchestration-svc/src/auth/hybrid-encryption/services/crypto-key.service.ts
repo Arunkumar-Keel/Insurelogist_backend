@@ -1,13 +1,18 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { RepositoryService } from '@app/shared/repositories/prisma.respository';
-import { ResponseFactory } from '@app/shared';
-import * as crypto from 'crypto';
-import { CryptoTransformService } from '@app/shared/data-transformers/crypto-transform.service';
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { RepositoryService } from "@app/shared/repositories/prisma.respository";
+import { ResponseFactory } from "@app/shared";
+import * as crypto from "crypto";
+import { CryptoTransformService } from "@app/shared/data-transformers/crypto-transform.service";
 
-type KeyOwner = 'self' | 'provider';
-type KeyRole = 'current' | 'previous' | 'next' | 'pending_current' | 'pending_next';
-type KeyType = 'rsa_public' | 'rsa_private' | 'aes_symmetric' | 'signing_key';
+type KeyOwner = "self" | "provider";
+type KeyRole =
+  | "current"
+  | "previous"
+  | "next"
+  | "pending_current"
+  | "pending_next";
+type KeyType = "rsa_public" | "rsa_private" | "aes_symmetric" | "signing_key";
 
 interface StoreKeyParams {
   authConfigId: string;
@@ -26,7 +31,7 @@ interface StoreKeyParams {
  * Manages the 6-key rotation system for hybrid encryption insurers:
  * - Your keys:       A (previous), B (current), C (next)
  * - Provider's keys: X (previous), Y (current), Z (next)
- * 
+ *
  * Works for ANY insurer (GHI, HDFC, ICICI, etc.)
  */
 @Injectable()
@@ -47,18 +52,20 @@ export class CryptoKeyService {
   generateRsaKeyPair(): Promise<{ publicKey: string; privateKey: string }> {
     return new Promise((resolve, reject) => {
       crypto.generateKeyPair(
-        'rsa',
+        "rsa",
         {
           modulusLength: 2048,
-          publicKeyEncoding: { type: 'spki', format: 'pem' },
-          privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+          publicKeyEncoding: { type: "spki", format: "pem" },
+          privateKeyEncoding: { type: "pkcs8", format: "pem" },
         },
         (err, publicKey, privateKey) => {
           if (err) {
-            this.logger.error('RSA key generation failed', { error: err.message });
+            this.logger.error("RSA key generation failed", {
+              error: err.message,
+            });
             return reject(err);
           }
-          this.logger.debug('RSA key pair generated successfully');
+          this.logger.debug("RSA key pair generated successfully");
           resolve({ publicKey, privateKey });
         },
       );
@@ -72,15 +79,15 @@ export class CryptoKeyService {
   /** Store a key in the vault. */
   async storeKey(params: StoreKeyParams): Promise<unknown> {
     try {
-      const secret = this.configService.get('CRYPTO_KEY_ENCRYPTION_SECRET');
-      
-      const shouldEncrypt = secret && params.keyType !== 'rsa_public';
-      
-      const keyMaterialToStore = shouldEncrypt 
+      const secret = this.configService.get("CRYPTO_KEY_ENCRYPTION_SECRET");
+
+      const shouldEncrypt = secret && params.keyType !== "rsa_public";
+
+      const keyMaterialToStore = shouldEncrypt
         ? this.cryptoTransform.encryptAES(params.keyMaterial, secret)
         : params.keyMaterial;
 
-      const key = await this.repo.create('cryptoKeyStore', {
+      const key = await this.repo.create("cryptoKeyStore", {
         authConfigId: params.authConfigId,
         keyOwner: params.keyOwner,
         keyType: params.keyType,
@@ -93,7 +100,7 @@ export class CryptoKeyService {
         isDeleted: false,
       });
 
-      this.logger.debug('Key stored successfully', {
+      this.logger.debug("Key stored successfully", {
         keyId: (key as any).id,
         keyOwner: params.keyOwner,
         keyRole: params.keyRole,
@@ -102,7 +109,7 @@ export class CryptoKeyService {
 
       return key;
     } catch (error) {
-      this.logger.error('Failed to store key', {
+      this.logger.error("Failed to store key", {
         keyOwner: params.keyOwner,
         keyRole: params.keyRole,
         error: error.message,
@@ -124,7 +131,13 @@ export class CryptoKeyService {
     keyType: KeyType,
   ): Promise<unknown | null> {
     try {
-      const key: any = await this.repo.findFirst('cryptoKeyStore', {
+      console.log("\n🔑 --- [DEBUG: getKey called] ---");
+      console.log(`- authConfigId: "${authConfigId}"`);
+      console.log(`- keyOwner:     "${keyOwner}"`);
+      console.log(`- keyRole:      "${keyRole}"`);
+      console.log(`- keyType:      "${keyType}"`);
+
+      const key: any = await this.repo.findFirst("cryptoKeyStore", {
         authConfigId,
         keyOwner,
         keyRole,
@@ -133,25 +146,54 @@ export class CryptoKeyService {
         isDeleted: false,
       });
 
+      console.log(`- Database key found: ${!!key}`);
+      if (key) {
+        console.log(`- Key ID:       "${key.id}"`);
+        console.log(
+          `- Key Material: "${key.keyMaterial ? key.keyMaterial.slice(0, 40) + "..." : "null"}"`,
+        );
+      }
+
       if (!key) {
-        this.logger.warn('Key not found', { authConfigId, keyOwner, keyRole, keyType });
+        this.logger.warn("Key not found", {
+          authConfigId,
+          keyOwner,
+          keyRole,
+          keyType,
+        });
         return null;
       }
 
-      const secret = this.configService.get('CRYPTO_KEY_ENCRYPTION_SECRET');
-      if (secret && key.keyMaterial.includes(':')) {
+      const secret = this.configService.get("CRYPTO_KEY_ENCRYPTION_SECRET");
+      console.log(
+        `- CRYPTO_KEY_ENCRYPTION_SECRET loaded: ${!!secret} (${secret ? secret.slice(0, 4) + "..." : "undefined"})`,
+      );
+
+      if (secret && key.keyMaterial.includes(":")) {
         try {
-          key.keyMaterial = this.cryptoTransform.decryptAES(key.keyMaterial, secret);
+          console.log("- Attempting AES decryption of keyMaterial...");
+          key.keyMaterial = this.cryptoTransform.decryptAES(
+            key.keyMaterial,
+            secret,
+          );
+          console.log(
+            `- AES Decryption Success. Decrypted Key Material length: ${key.keyMaterial.length}`,
+          );
         } catch (error) {
-          this.logger.error('Failed to decrypt key material', {
+          console.error(`- AES Decryption Failed: ${error.message}`);
+          this.logger.error("Failed to decrypt key material", {
             keyId: key.id,
             error: error.message,
           });
           return null;
         }
+      } else {
+        console.log(
+          "- Skipping AES decryption (no ':' inside keyMaterial or secret is missing)",
+        );
       }
 
-      this.logger.debug('Key retrieved successfully', {
+      this.logger.debug("Key retrieved successfully", {
         keyId: (key as any).id,
         keyOwner,
         keyRole,
@@ -159,7 +201,7 @@ export class CryptoKeyService {
 
       return key;
     } catch (error) {
-      this.logger.error('Failed to retrieve key', {
+      this.logger.error("Failed to retrieve key", {
         authConfigId,
         keyOwner,
         keyRole,
@@ -174,7 +216,7 @@ export class CryptoKeyService {
   /** Get all active keys for an auth config (admin / debugging). */
   async getAllKeys(authConfigId: string): Promise<unknown[]> {
     try {
-      return await this.repo.findAll('cryptoKeyStore', {
+      return await this.repo.findAll("cryptoKeyStore", {
         where: {
           authConfigId,
           isActive: true,
@@ -182,7 +224,7 @@ export class CryptoKeyService {
         },
       });
     } catch (error) {
-      this.logger.error('Failed to retrieve all keys', {
+      this.logger.error("Failed to retrieve all keys", {
         authConfigId,
         error: error.message,
       });
@@ -218,9 +260,9 @@ export class CryptoKeyService {
     try {
       // Determine which key types to rotate
       const keyTypes: KeyType[] =
-        keyOwner === 'self'
-          ? ['rsa_public', 'rsa_private'] // Rotate both for self
-          : ['rsa_public']; // Only public for provider
+        keyOwner === "self"
+          ? ["rsa_public", "rsa_private"] // Rotate both for self
+          : ["rsa_public"]; // Only public for provider
 
       // Rotate each key type
       for (const keyType of keyTypes) {
@@ -229,13 +271,15 @@ export class CryptoKeyService {
 
       this.logger.log(`✅ Key rotation complete for ${keyOwner}`);
     } catch (error) {
-      this.logger.error('❌ Key rotation failed', {
+      this.logger.error("❌ Key rotation failed", {
         authConfigId,
         keyOwner,
         error: error.message,
         stack: error.stack,
       });
-      throw ResponseFactory.internalError(`Key rotation failed: ${error.message}`);
+      throw ResponseFactory.internalError(
+        `Key rotation failed: ${error.message}`,
+      );
     }
   }
 
@@ -252,54 +296,78 @@ export class CryptoKeyService {
 
     // Get all three keys: previous, current, next
     const [previousKey, currentKey, nextKey] = await Promise.all([
-      this.getKey(authConfigId, keyOwner, 'previous', keyType),
-      this.getKey(authConfigId, keyOwner, 'current', keyType),
-      this.getKey(authConfigId, keyOwner, 'next', keyType),
+      this.getKey(authConfigId, keyOwner, "previous", keyType),
+      this.getKey(authConfigId, keyOwner, "current", keyType),
+      this.getKey(authConfigId, keyOwner, "next", keyType),
     ]);
 
     // Also check for pending keys (used during rotation)
     const [pendingCurrentKey, pendingNextKey] = await Promise.all([
-      this.getKey(authConfigId, keyOwner, 'pending_current', keyType),
-      this.getKey(authConfigId, keyOwner, 'pending_next', keyType),
+      this.getKey(authConfigId, keyOwner, "pending_current", keyType),
+      this.getKey(authConfigId, keyOwner, "pending_next", keyType),
     ]);
 
     // Archive the previous key (A/X)
     if (previousKey) {
-      await this.repo.update('cryptoKeyStore', { id: (previousKey as any).id }, {
-        validUntil: now,
-        isActive: false,
-        metadata: {
-          ...(previousKey as any).metadata,
-          archivedAt: now.toISOString(),
+      await this.repo.update(
+        "cryptoKeyStore",
+        { id: (previousKey as any).id },
+        {
+          validUntil: now,
+          isActive: false,
+          metadata: {
+            ...(previousKey as any).metadata,
+            archivedAt: now.toISOString(),
+          },
         },
-      });
-      this.logger.debug(`Archived previous ${keyType}: ${(previousKey as any).id}`);
+      );
+      this.logger.debug(
+        `Archived previous ${keyType}: ${(previousKey as any).id}`,
+      );
     }
 
     // Current → Previous (B→A or Y→X)
     if (currentKey) {
-      await this.repo.update('cryptoKeyStore', { id: (currentKey as any).id }, {
-        keyRole: 'previous',
-      });
-      this.logger.debug(`Rotated current → previous ${keyType}: ${(currentKey as any).id}`);
+      await this.repo.update(
+        "cryptoKeyStore",
+        { id: (currentKey as any).id },
+        {
+          keyRole: "previous",
+        },
+      );
+      this.logger.debug(
+        `Rotated current → previous ${keyType}: ${(currentKey as any).id}`,
+      );
     }
 
     // Next → Current (C→B or Z→Y)
     // Use pending_current if it exists (from key exchange), otherwise use next
     const newCurrentKey = pendingCurrentKey || nextKey;
     if (newCurrentKey) {
-      await this.repo.update('cryptoKeyStore', { id: (newCurrentKey as any).id }, {
-        keyRole: 'current',
-      });
-      this.logger.debug(`Rotated next → current ${keyType}: ${(newCurrentKey as any).id}`);
+      await this.repo.update(
+        "cryptoKeyStore",
+        { id: (newCurrentKey as any).id },
+        {
+          keyRole: "current",
+        },
+      );
+      this.logger.debug(
+        `Rotated next → current ${keyType}: ${(newCurrentKey as any).id}`,
+      );
     }
 
     // Pending_next → Next (if exists)
     if (pendingNextKey) {
-      await this.repo.update('cryptoKeyStore', { id: (pendingNextKey as any).id }, {
-        keyRole: 'next',
-      });
-      this.logger.debug(`Rotated pending_next → next ${keyType}: ${(pendingNextKey as any).id}`);
+      await this.repo.update(
+        "cryptoKeyStore",
+        { id: (pendingNextKey as any).id },
+        {
+          keyRole: "next",
+        },
+      );
+      this.logger.debug(
+        `Rotated pending_next → next ${keyType}: ${(pendingNextKey as any).id}`,
+      );
     }
   }
 
@@ -321,13 +389,13 @@ export class CryptoKeyService {
 
     return this.storeKey({
       authConfigId,
-      keyOwner: 'provider',
-      keyType: 'rsa_public',
-      keyRole: 'pending_current', // Will be promoted to 'current' after rotation
+      keyOwner: "provider",
+      keyType: "rsa_public",
+      keyRole: "pending_current", // Will be promoted to 'current' after rotation
       keyMaterial: publicKeyPem,
       validFrom: now,
       validUntil: tomorrow,
-      metadata: { source: 'getCurrentPubKey', receivedAt: now.toISOString() },
+      metadata: { source: "getCurrentPubKey", receivedAt: now.toISOString() },
     });
   }
 
@@ -345,22 +413,28 @@ export class CryptoKeyService {
 
     return this.storeKey({
       authConfigId,
-      keyOwner: 'provider',
-      keyType: 'rsa_public',
-      keyRole: 'pending_next', // Will be promoted to 'next' after rotation
+      keyOwner: "provider",
+      keyType: "rsa_public",
+      keyRole: "pending_next", // Will be promoted to 'next' after rotation
       keyMaterial: publicKeyPem,
       validFrom: now,
       validUntil: dayAfterTomorrow,
-      metadata: { source: 'getNextPubKey', receivedAt: now.toISOString() },
+      metadata: { source: "getNextPubKey", receivedAt: now.toISOString() },
     });
   }
 
   // Keep backward compatibility (aliases)
-  async storeGhiCurrentKey(authConfigId: string, publicKeyPem: string): Promise<unknown> {
+  async storeGhiCurrentKey(
+    authConfigId: string,
+    publicKeyPem: string,
+  ): Promise<unknown> {
     return this.storeInsurerCurrentKey(authConfigId, publicKeyPem);
   }
 
-  async storeGhiNextKey(authConfigId: string, publicKeyPem: string): Promise<unknown> {
+  async storeGhiNextKey(
+    authConfigId: string,
+    publicKeyPem: string,
+  ): Promise<unknown> {
     return this.storeInsurerNextKey(authConfigId, publicKeyPem);
   }
 
@@ -374,7 +448,12 @@ export class CryptoKeyService {
     keyOwner: KeyOwner,
     keyRole: KeyRole,
   ): Promise<boolean> {
-    const key = await this.getKey(authConfigId, keyOwner, keyRole, 'rsa_public');
+    const key = await this.getKey(
+      authConfigId,
+      keyOwner,
+      keyRole,
+      "rsa_public",
+    );
     return key !== null;
   }
 
@@ -384,15 +463,15 @@ export class CryptoKeyService {
    */
   getPublicKeyBase64(publicKeyPem: string): string {
     return publicKeyPem
-      .replace(/-----BEGIN PUBLIC KEY-----/g, '')
-      .replace(/-----END PUBLIC KEY-----/g, '')
-      .replace(/\n/g, '')
+      .replace(/-----BEGIN PUBLIC KEY-----/g, "")
+      .replace(/-----END PUBLIC KEY-----/g, "")
+      .replace(/\n/g, "")
       .trim();
   }
 
   /** Wrap raw Base64 DER bytes back into a PEM-formatted public key. */
   base64ToPublicKeyPem(base64Key: string): string {
-    const formatted = base64Key.match(/.{1,64}/g)?.join('\n') ?? base64Key;
+    const formatted = base64Key.match(/.{1,64}/g)?.join("\n") ?? base64Key;
     return `-----BEGIN PUBLIC KEY-----\n${formatted}\n-----END PUBLIC KEY-----`;
   }
 
@@ -405,18 +484,18 @@ export class CryptoKeyService {
   }> {
     const stats = {
       self: {
-        previous: await this.isKeyValid(authConfigId, 'self', 'previous'),
-        current: await this.isKeyValid(authConfigId, 'self', 'current'),
-        next: await this.isKeyValid(authConfigId, 'self', 'next'),
+        previous: await this.isKeyValid(authConfigId, "self", "previous"),
+        current: await this.isKeyValid(authConfigId, "self", "current"),
+        next: await this.isKeyValid(authConfigId, "self", "next"),
       },
       provider: {
-        previous: await this.isKeyValid(authConfigId, 'provider', 'previous'),
-        current: await this.isKeyValid(authConfigId, 'provider', 'current'),
-        next: await this.isKeyValid(authConfigId, 'provider', 'next'),
+        previous: await this.isKeyValid(authConfigId, "provider", "previous"),
+        current: await this.isKeyValid(authConfigId, "provider", "current"),
+        next: await this.isKeyValid(authConfigId, "provider", "next"),
       },
     };
 
-    this.logger.debug('Key stats retrieved', { authConfigId, stats });
+    this.logger.debug("Key stats retrieved", { authConfigId, stats });
     return stats;
   }
 }

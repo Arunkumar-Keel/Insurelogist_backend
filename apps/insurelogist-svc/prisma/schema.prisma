@@ -510,3 +510,46 @@ model PaymentTransaction {
   @@index([workflowInstanceId])  
   @@map("payment_transactions")
 }
+
+model ProposalTransaction {
+  id                 String    @id @default(uuid())
+  entityId           String?   @map("entity_id")             // Journey ID / Lead ID
+  instanceKey        String?   @map("instance_key")          // quoteId / proposalId / orderId
+  transactionId      String?   @map("transaction_id")       // External Ref ID / referenceNo
+  orderId            String?   @map("order_id")              // Order ID passed in callbacks
+  proposalNumber     String?   @map("proposal_number")       // Proposal No (e.g. Q11250000045398)
+  policyNumber       String?   @map("policy_number")         // Issued Policy No (e.g. P11250000002482)
+  proposalStatus     String?   @map("proposal_status")       // INITIATED, SUBMITTED, APPROVED, REJECTED, CONVERTED_TO_POLICY
+  insurerCode        String?   @map("insurer_code")          // GHI, CM, RELIANCE, DIGIT, SBIG, etc.
+  gProductId         String?   @map("g_product_id")          // Health, Motor, etc.
+  gSubProductId      String?   @map("g_sub_product")         // Sub-product
+  variantId          String?   @map("variant_id")            // Motor Vehicle Variant / Health Plan Variant
+  policyDocumentUrl  String?   @map("policy_document_url")   // URL to the policy document
+
+  // Underwriting & Financial Details (Health & Motor Break-in)
+  uwDecision         String?   @map("uw_decision")           // Underwriter Decision
+  uwRemarks          String?   @map("uw_remarks")            // Underwriter / Callback Remarks
+  premiumAmount      Decimal?  @map("premium_amount")        // Total Premium
+  loadingAmount      Decimal?  @map("loading_amount")        // Medical/UW loading if any
+  
+  // Full raw callback payload & product-specific data (Health medicals, Motor break-in/inspection, etc.)
+  metadata           Json?     @map("metadata")              
+
+  isActive           Boolean   @default(true) @map("is_active")
+  isDeleted          Boolean   @default(false) @map("is_deleted")
+  createdBy          String?   @map("created_by")
+  updatedBy          String?   @map("updated_by")
+  deletedBy          String?   @map("deleted_by")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  deletedAt          DateTime? @map("deleted_at")
+
+  @@index([entityId])
+  @@index([instanceKey])
+  @@index([transactionId])
+  @@index([proposalNumber])
+  @@index([policyNumber])
+  @@index([orderId])
+  @@index([variantId])
+  @@map("proposal_transactions")
+}

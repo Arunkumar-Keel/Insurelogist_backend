@@ -85,10 +85,19 @@ export class GeneralAddonsController {
 
     const { items = [], total = 0, currentPage = Number(page) } = result;
 
+    const parsedItems = items.map((item: any) => {
+      if (typeof item?.config === 'string') {
+        try {
+          item.config = JSON.parse(item.config);
+        } catch (e) {}
+      }
+      return item;
+    });
+
     const parsedLimit = Number(limit) || 0;
     const totalPages = Math.ceil(total / parsedLimit);
     return ResponseFactory.success(
-      { items, total, page: currentPage, limit: parsedLimit, totalPages },
+      { items: parsedItems, total, page: currentPage, limit: parsedLimit, totalPages },
       ResponseMessages.GENERAL_ADDON.FETCH_SUCCESS
     );
   }

@@ -38,6 +38,7 @@ interface OrchestratorServiceGrpc {
   HandleWebhookAuthentication(data: any): Observable<any>;
   HandleWebhookCallback(data: any): Observable<any>;
   GetGhiDomain(data: GetGhiDomainRequest): Observable<any>;
+  ListJourneyWorkflows(data: any): Observable<any>;
 }
 
 @Injectable()
@@ -196,5 +197,12 @@ export class OrchestratorService {
       }
     }
     return response;
+  }
+
+  /**
+   * List journey workflows grouped by entityId and userId
+   */
+  async listJourneyWorkflows(query: any): Promise<any> {
+    return firstValueFrom(this.grpcService.ListJourneyWorkflows(query));
   }
 }

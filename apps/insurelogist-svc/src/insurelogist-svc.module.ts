@@ -9,6 +9,7 @@ import { GrpcHealthModule } from '@app/shared/health-check/health-check.module';
 import { ConfigService } from '@nestjs/config';
 import { PageModule } from './page/page.module';
 import { PaymentModule } from './payment/payment.module';
+import { ProposalModule } from './proposal/proposal.module';
 import { NotificationModule } from './notification/notification.module';
 import { EmailModule } from '@app/shared/email/email.module';
 
@@ -32,6 +33,7 @@ import { EmailModule } from '@app/shared/email/email.module';
     }),
     PageModule,
     PaymentModule,
+    ProposalModule,
     NotificationModule,
   ],
   controllers: [InsurelogistSvcController],

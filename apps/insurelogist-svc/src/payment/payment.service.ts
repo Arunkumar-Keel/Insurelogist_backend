@@ -87,7 +87,10 @@ export class PaymentService {
         ];
       }
 
-      let transaction = await this.repo.findFirst<any>('paymentTransaction', where);
+let transaction = await this.repo.getModel('paymentTransaction').findFirst({
+  where,
+  orderBy: { createdAt: 'desc' },
+});
 
       // Fallback: if not found by transactionId, try looking up by orderId
       // (BillDesk callback uses the PY reference number which may be stored as orderId)

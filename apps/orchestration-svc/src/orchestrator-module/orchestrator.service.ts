@@ -17,7 +17,7 @@ export class WorkflowOrchestratorService {
     private readonly workflowExecutor: WorkflowExecutorService,
     private readonly httpClient: HttpClientService,
     private readonly workflowJourneyService: WorkflowJourneyService,
-  ) { }
+  ) {}
 
   /**
    * Main entry point - Create and execute workflow orchestration
@@ -122,6 +122,36 @@ export class WorkflowOrchestratorService {
         hasInsurerOverride: !!request.insurerRegistryId,
       });
 
+      // Filter steps applicable to this insurer
+      const applicableSteps = (workflowDefinition.steps || []).filter(
+        (step: any) => {
+          if (!step.iRegistryId) return true;
+          return step.iRegistryId === request.insurerRegistryId;
+        },
+      );
+
+      // If no steps exist for this insurer in a callback workflow, acknowledge without error
+      if (!applicableSteps.length && request.workflowCode?.includes("CALLBACK")) {
+        this.logger.log(
+          `No callback steps configured for workflow: ${request.workflowCode} and insurer: ${request.insurerId || "generic"}. Acknowledging callback without execution.`,
+        );
+        return ResponseFactory.success(
+          {
+            workflowInstanceId: null,
+            entityId: request.entityId || "N/A",
+            entityTypeId: request.entityTypeId || null,
+            instanceKey: null,
+            nextWorkflowCode: null,
+            status: "completed",
+            mode: "sync",
+            success: true,
+            outputData: null,
+            error: null,
+          },
+          "Callback acknowledged - no steps to execute",
+        );
+      }
+
       // Extract entityId from workFlowInPut if missing at top level
       if (!request.entityId && request.workFlowInPut?.entityId) {
         request.entityId = request.workFlowInPut.entityId;
@@ -149,28 +179,40 @@ export class WorkflowOrchestratorService {
 
         // Fallbacks for callback generic strings — detect motor vs health from workflowCode
         if (!entityTypeCode) {
-          const wfCode = (request.workflowCode || '').toUpperCase();
+          const wfCode = (request.workflowCode || "").toUpperCase();
           // workFlowInPut may arrive as a JSON string (e.g. from gRPC), so parse it safely
           const parsedInput =
-            typeof request.workFlowInPut === 'string'
-              ? (() => { try { return JSON.parse(request.workFlowInPut); } catch { return {}; } })()
-              : (request.workFlowInPut || {});
+            typeof request.workFlowInPut === "string"
+              ? (() => {
+                  try {
+                    return JSON.parse(request.workFlowInPut);
+                  } catch {
+                    return {};
+                  }
+                })()
+              : request.workFlowInPut || {};
 
-          const insurerCode = (parsedInput.insurerCode || '').toUpperCase();
+          const insurerCode = (parsedInput.insurerCode || "").toUpperCase();
           const isMotorContext =
-            wfCode.includes('MOTOR') ||
-            wfCode.includes('MTOR') ||
-            // For PAYMENT_CALLBACK_WF: CHOLA = motor, GHI = health
-            (wfCode.startsWith('PAYMENT_CALLBACK') && insurerCode !== 'GHI');
+            wfCode.includes("MOTOR") ||
+            wfCode.includes("MTOR") ||
+            ((wfCode.startsWith("PAYMENT_CALLBACK") ||
+              wfCode.startsWith("KYC_CALLBACK")) &&
+              insurerCode !== "GHI");
 
           if (request.entityTypeId === "order")
-            entityTypeCode = isMotorContext ? "MOTOR_PAYMENT" : "HEALTH_PAYMENT";
+            entityTypeCode = isMotorContext
+              ? "MOTOR_PAYMENT"
+              : "HEALTH_PAYMENT";
           if (request.entityTypeId === "proposal")
-            entityTypeCode = isMotorContext ? "MOTOR_SAVE_PROPOSAL" : "HEALTH_SAVE_PROPOSAL";
+            entityTypeCode = isMotorContext
+              ? "MOTOR_SAVE_PROPOSAL"
+              : "HEALTH_SAVE_PROPOSAL";
           if (request.entityTypeId === "customer")
-            entityTypeCode = isMotorContext ? "MOTOR_SAVE_PROPOSAL" : "HEALTH_SAVE_PROPOSAL";
+            entityTypeCode = isMotorContext
+              ? "MOTOR_SAVE_PROPOSAL"
+              : "HEALTH_SAVE_PROPOSAL";
         }
-
 
         if (entityTypeCode) {
           const entityType = await this.prisma.entityType.findFirst({
@@ -187,6 +229,19 @@ export class WorkflowOrchestratorService {
             this.logger.warn("Dynamic entity type code not found in database", {
               typeCode: entityTypeCode,
             });
+            // CRITICAL FIX: If we didn't find the UUID, we must clear the string (e.g. "order")
+            // so Prisma doesn't try to insert a raw string into a UUID foreign key column.
+            request.entityTypeId = undefined;
+          }
+        } else {
+          // If we couldn't even resolve a code, we must also clear it if it's a generic string
+          if (
+            request.entityTypeId &&
+            ["order", "proposal", "customer", "quote", "policy"].includes(
+              request.entityTypeId,
+            )
+          ) {
+            request.entityTypeId = undefined;
           }
         }
       }
@@ -196,7 +251,10 @@ export class WorkflowOrchestratorService {
       const workflowInstance = await this.createWorkflowInstance(
         workflowDefinition.id,
         request.insurerRegistryId,
-        request.workFlowInPut,
+        {
+          ...(request.insurerId ? { insurerId: request.insurerId } : {}),
+          ...request.workFlowInPut,
+        },
         request.metadata,
         request.entityTypeId,
         request.entityId,
@@ -207,7 +265,80 @@ export class WorkflowOrchestratorService {
         workflowInstanceId: workflowInstance.id,
       });
 
-      // Step 3: Execute workflow
+      // Check if workflow has any parallel steps for this insurer config
+      const filteredStepsForCheck = applicableSteps;
+      const hasParallelSteps = filteredStepsForCheck.some(
+        (step: any) => step.isParallel,
+      );
+
+      if (hasParallelSteps) {
+        // Step 3: Run execution in background
+        await this.updateWorkflowInstance(workflowInstance.id, "processing", {
+          error: null,
+        });
+
+        this.logger.log(
+          "Executing workflow in background (contains parallel steps)",
+          {
+            workflowInstanceId: workflowInstance.id,
+          },
+        );
+
+        this.workflowExecutor
+          .executeWorkflow(
+            workflowInstance,
+            workflowDefinition,
+            workflowInstance.contextData,
+          )
+          .then(async (executionResult: any) => {
+            if (executionResult?.metadata?.mode !== "async") {
+              const isPaused = executionResult?.metadata?.paused;
+              await this.updateWorkflowInstance(
+                workflowInstance.id,
+                isPaused
+                  ? "paused"
+                  : executionResult.success
+                    ? "completed"
+                    : "failed",
+                executionResult,
+              );
+            }
+          })
+          .catch((err) => {
+            this.logger.error(
+              `Background workflow execution failed for instance ${workflowInstance.id}: ${err.message}`,
+              err.stack,
+            );
+          });
+
+        const nextWorkflowCode = await this.resolveNextWorkflowCode(
+          request.workflowCode,
+          request.workFlowInPut,
+          request.insurerId,
+        );
+
+        return ResponseFactory.success(
+          {
+            workflowInstanceId: workflowInstance.id,
+            entityId: workflowInstance.entityId,
+            entityTypeId: workflowInstance.entityTypeId,
+            instanceKey: workflowInstance.instanceKey,
+            nextWorkflowCode,
+            status: "processing",
+            mode: "async",
+            message: "Workflow running in background",
+            queuedSteps: filteredStepsForCheck.length,
+            totalSteps: filteredStepsForCheck.length,
+            stepCodes: filteredStepsForCheck.map((s: any) => s.stepCode),
+            pollUrl: `/orchestration/workflows/${workflowInstance.id}/completion`,
+            outputData: {},
+          },
+          "Workflow execution initiated - poll for completion status",
+          201,
+        );
+      }
+
+      // Step 3: Execute workflow synchronously
       const executionResult: any = await this.workflowExecutor.executeWorkflow(
         workflowInstance,
         workflowDefinition,
@@ -741,52 +872,38 @@ export class WorkflowOrchestratorService {
     entityTypeIdId?: string,
     entityId?: string,
   ): Promise<any> {
-    // Guard: check for existing running instance to avoid duplicate running instances.
-    // Only use entityId for workflow-level dedup. instanceKey (quoteId, proposalId, etc.)
-    // is a STEP-level concept — it identifies step instances, not workflow instances.
-    if (entityId) {
-      const existingRunning = await this.prisma.workflowInstance.findFirst({
-        where: {
-          workflowDictionaryId,
-          entityId,
-          isDeleted: false,
-          workflowStatus: {
-            in: ["running", "paused", "processing"],
-          },
-        },
-      });
-
-      if (existingRunning) {
-        this.logger.warn(
-          "Duplicate running workflow instance detected, reusing existing",
-          {
-            existingId: existingRunning.id,
-            entityId,
-          },
-        );
-
-        return existingRunning;
-      }
-    }
-
     // Resolve the incoming instanceKey reference (quoteId, proposalId, etc.)
     // to store on the workflow instance for traceability.
-    // NOTE: this is NOT used for dedup — only entityId is.
     const instanceKey =
       workFlowInPut?.instanceKey ||
       workFlowInPut?.quoteId ||
       workFlowInPut?.proposalId ||
       undefined;
 
+    // Resolve user ID and user_name from metadata (or workFlowInPut.metadata)
+    const meta = metadata || workFlowInPut?.metadata;
+    const userId = String(meta?.createdBy || workFlowInPut?.userId || "system");
+    const userName = meta?.username || workFlowInPut?.user_name;
+
     return await this.prisma.workflowInstance.create({
       data: {
         workflowDictionaryId,
         iRegistryId: insurerRegistryId,
         workflowStatus: "running",
-        contextData: { ...workFlowInPut, metadata },
+        contextData: {
+          ...workFlowInPut,
+          metadata: {
+            ...meta,
+            createdBy: userId,
+            updatedBy: userId,
+            ...(userName ? { username: userName } : {}),
+          },
+          ...(userName ? { user_name: userName } : {}),
+        },
         entityTypeId: entityTypeIdId,
         entityId,
-        instanceKey,
+        startedBy: userId,
+        createdBy: userId,
         startedAt: new Date(),
       },
     });
@@ -1047,5 +1164,362 @@ export class WorkflowOrchestratorService {
     }
 
     return null;
+  }
+
+  /**
+   * Helper to extract proposer name from workflow context
+   */
+  private extractProposerNameFromContext(ctx: any): string {
+    if (!ctx) return "";
+    const p = ctx.proposer || ctx.workFlowInPut?.proposer;
+    if (p) {
+      const first = (p.firstName || "").trim();
+      const last = (p.lastName || "").trim();
+      const name = `${first} ${last}`.trim();
+      if (name) return name;
+      if (p.fullName?.trim()) return p.fullName.trim();
+    }
+    const rootFirst = (
+      ctx.firstName ||
+      ctx.workFlowInPut?.firstName ||
+      ""
+    ).trim();
+    const rootLast = (ctx.lastName || ctx.workFlowInPut?.lastName || "").trim();
+    return `${rootFirst} ${rootLast}`.trim();
+  }
+
+  /**
+   * List journey workflows grouped by entityId and userId
+   */
+  async listJourneyWorkflows(query: {
+    entityId?: string;
+    userId?: string;
+    page?: number;
+    limit?: number;
+    status?: string;
+    gProductId?: string;
+  }): Promise<{
+    items: any[];
+    total: number;
+    page: number;
+    limit: number;
+    success: boolean;
+    message: string;
+  }> {
+    try {
+      const {
+        entityId,
+        userId,
+        page = 1,
+        limit = 10,
+        status,
+        gProductId,
+      } = query;
+
+      const where: any = {
+        isDeleted: false,
+        entityId: { not: null },
+      };
+
+      if (entityId) where.entityId = entityId;
+      if (userId) where.createdBy = userId;
+      if (status) where.workflowStatus = status;
+      if (gProductId) {
+        where.workflowDefinition = { gProductId };
+      }
+
+      const instances = await this.prisma.workflowInstance.findMany({
+        where,
+        include: {
+          workflowDefinition: {
+            select: {
+              code: true,
+              name: true,
+              gProductId: true,
+              gSubProductId: true,
+            },
+          },
+          stepInstances: {
+            select: {
+              id: true,
+              stepStatus: true,
+              errorMessage: true,
+              startedAt: true,
+              completedAt: true,
+              step: {
+                select: {
+                  stepCode: true,
+                  stepName: true,
+                },
+              },
+            },
+            orderBy: { startedAt: "asc" },
+          },
+        },
+        orderBy: { startedAt: "desc" },
+      });
+
+      const journeyMap = new Map<string, any>();
+
+      for (const wf of instances) {
+        const journeyKey = `${wf.entityId}:::${wf.createdBy || "system"}`;
+        const ctx = (wf.contextData as any) || {};
+        const meta = ctx.metadata || {};
+        const userName =
+          meta.username ||
+          meta.user?.username ||
+          ctx.user_name ||
+          (wf.createdBy && wf.createdBy !== "system" ? wf.createdBy : "") ||
+          "system";
+
+        // User requirement: lastStepStatus represents the latest workflow code executed for that entity
+        const lastWorkflowCode = wf.workflowDefinition?.code || "";
+
+        const inputData = ctx.workFlowInPut || {};
+        const extractedProposer = this.extractProposerNameFromContext(ctx);
+        const extractedVariant =
+          ctx.variantName ||
+          inputData.variantName ||
+          ctx.planName ||
+          inputData.planName ||
+          "";
+        const extractedSubProduct =
+          ctx.gSubProductName ||
+          inputData.gSubProductName ||
+          ctx.subProductName ||
+          inputData.subProductName ||
+          ctx.planName ||
+          inputData.planName ||
+          ctx.productName ||
+          inputData.productName ||
+          "";
+        const extractedCompany =
+          ctx.companyName ||
+          inputData.companyName ||
+          ctx.insurerName ||
+          inputData.insurerName ||
+          "";
+        const extractedProposalNo =
+          ctx.proposalNumber || inputData.proposalNumber || "";
+        const extractedPolicyNo =
+          ctx.policyNumber || inputData.policyNumber || "";
+        const extractedTransactionId =
+          ctx.transactionId || inputData.transactionId || wf.instanceKey || "";
+        const extractedInsurerId =
+          ctx.insurerId ||
+          inputData.insurerId ||
+          ctx.insurerCode ||
+          inputData.insurerCode ||
+          wf.iRegistryId ||
+          "";
+        const extractedPaymentAmount =
+          Number(
+            ctx.paymentAmount ??
+              inputData.paymentAmount ??
+              ctx.amount ??
+              inputData.amount ??
+              ctx.finalPremium ??
+              inputData.finalPremium ??
+              ctx.totalPremium ??
+              inputData.totalPremium ??
+              ctx.grossPremium ??
+              inputData.grossPremium ??
+              ctx.premiumAmount ??
+              inputData.premiumAmount ??
+              ctx.netPremium ??
+              inputData.netPremium ??
+              ctx.premium ??
+              inputData.premium ??
+              0,
+          ) || 0;
+
+        if (!journeyMap.has(journeyKey)) {
+          journeyMap.set(journeyKey, {
+            entityId: wf.entityId,
+            userId: wf.createdBy || "system",
+            user_name: userName,
+            userName,
+            agentName: userName,
+            startedAt: (
+              wf.startedAt ||
+              wf.createdAt ||
+              new Date()
+            ).toISOString(),
+            updatedAt: (
+              wf.completedAt ||
+              wf.updatedAt ||
+              new Date()
+            ).toISOString(),
+            latestStatus: wf.workflowStatus,
+            lastStepStatus: lastWorkflowCode,
+            gProductId: wf.workflowDefinition?.gProductId || undefined,
+            gSubProductId: wf.workflowDefinition?.gSubProductId || undefined,
+            gSubProductName: extractedSubProduct,
+            variantName: extractedVariant,
+            companyName: extractedCompany,
+            insurerId: extractedInsurerId,
+            proposalNumber: extractedProposalNo,
+            policyNumber: extractedPolicyNo,
+            transactionId: extractedTransactionId,
+            proposerName: extractedProposer,
+            iRegistryId: wf.iRegistryId || undefined,
+            paymentAmount: extractedPaymentAmount,
+            workflows: [],
+          });
+        }
+
+        const group = journeyMap.get(journeyKey);
+        if (group.user_name === "system" && userName !== "system") {
+          group.user_name = userName;
+          group.userName = userName;
+          group.agentName = userName;
+        }
+
+        if (!group.lastStepStatus && lastWorkflowCode) {
+          group.lastStepStatus = lastWorkflowCode;
+        }
+        if (!group.paymentAmount && extractedPaymentAmount) {
+          group.paymentAmount = extractedPaymentAmount;
+        }
+        if (!group.proposerName && extractedProposer) {
+          group.proposerName = extractedProposer;
+        }
+        if (!group.variantName && extractedVariant) {
+          group.variantName = extractedVariant;
+        }
+        if (!group.gSubProductName && extractedSubProduct) {
+          group.gSubProductName = extractedSubProduct;
+        }
+        if (!group.companyName && extractedCompany) {
+          group.companyName = extractedCompany;
+        }
+        if (!group.proposalNumber && extractedProposalNo) {
+          group.proposalNumber = extractedProposalNo;
+        }
+        if (!group.policyNumber && extractedPolicyNo) {
+          group.policyNumber = extractedPolicyNo;
+        }
+        if (!group.transactionId && extractedTransactionId) {
+          group.transactionId = extractedTransactionId;
+        }
+        if (!group.insurerId && extractedInsurerId) {
+          group.insurerId = extractedInsurerId;
+        }
+        if (!group.iRegistryId && wf.iRegistryId) {
+          group.iRegistryId = wf.iRegistryId;
+        }
+
+        const wfStartedAt = wf.startedAt || wf.createdAt;
+        const wfUpdatedAt = wf.completedAt || wf.updatedAt;
+
+        if (wfStartedAt && new Date(wfStartedAt) < new Date(group.startedAt)) {
+          group.startedAt = wfStartedAt.toISOString();
+        }
+        if (wfUpdatedAt && new Date(wfUpdatedAt) > new Date(group.updatedAt)) {
+          group.updatedAt = wfUpdatedAt.toISOString();
+        }
+
+        group.workflows.push({
+          workflowInstanceId: wf.id,
+          workflowCode: wf.workflowDefinition?.code || "",
+          workflowName: wf.workflowDefinition?.name || "",
+          status: wf.workflowStatus,
+          instanceKey: wf.instanceKey || undefined,
+          startedAt: (wfStartedAt || new Date()).toISOString(),
+          completedAt: wf.completedAt
+            ? wf.completedAt.toISOString()
+            : undefined,
+          errorMessage: wf.errorMessage || undefined,
+          steps: (wf.stepInstances || []).map((si: any) => ({
+            stepInstanceId: si.id,
+            stepCode: si.step?.stepCode || "",
+            stepName: si.step?.stepName || "",
+            status: si.stepStatus,
+            startedAt: si.startedAt ? si.startedAt.toISOString() : undefined,
+            completedAt: si.completedAt
+              ? si.completedAt.toISOString()
+              : undefined,
+            errorMessage: si.errorMessage || undefined,
+          })),
+        });
+      }
+
+      // Dedicated health proposer and fallback resolution for journey groups
+      for (const group of journeyMap.values()) {
+        if (!group.proposerName) {
+          try {
+            const latestHealthWf = await this.prisma.workflowInstance.findFirst(
+              {
+                where: {
+                  entityId: group.entityId,
+                  isDeleted: false,
+                  OR: [
+                    {
+                      workflowDictionaryId:
+                        "d9b33167-8a66-469b-b7c3-c2cd769f2f36",
+                    },
+                    { workflowDefinition: { code: { startsWith: "HLTH_" } } },
+                  ],
+                },
+                orderBy: { startedAt: "desc" },
+                select: { contextData: true },
+              },
+            );
+            if (latestHealthWf?.contextData) {
+              const pName = this.extractProposerNameFromContext(
+                latestHealthWf.contextData,
+              );
+              if (pName) {
+                group.proposerName = pName;
+              }
+            }
+          } catch (lookupErr: any) {
+            this.logger.warn(
+              `Failed to resolve health proposerName for entity ${group.entityId}: ${lookupErr?.message}`,
+            );
+          }
+        }
+        group.proposerName = group.proposerName || "";
+        group.lastStepStatus = group.lastStepStatus || group.latestStatus || "";
+        group.gSubProductName = group.gSubProductName || "";
+        group.variantName = group.variantName || "";
+        group.companyName = group.companyName || "";
+        group.proposalNumber = group.proposalNumber || "";
+        group.policyNumber = group.policyNumber || "";
+        group.transactionId = group.transactionId || "";
+        group.insurerId = group.insurerId || "";
+        group.paymentAmount = group.paymentAmount || 0;
+      }
+
+      const allGroups = Array.from(journeyMap.values());
+      const total = allGroups.length;
+      const pageNum = Number(page) || 1;
+      const limitNum = Number(limit) || 10;
+      const paginatedGroups = allGroups.slice(
+        (pageNum - 1) * limitNum,
+        pageNum * limitNum,
+      );
+
+      return {
+        items: paginatedGroups,
+        total,
+        page: pageNum,
+        limit: limitNum,
+        success: true,
+        message: "Journey workflows fetched successfully",
+      };
+    } catch (error) {
+      this.logger.error("Failed to list journey workflows", {
+        error: error.message,
+      });
+      return {
+        items: [],
+        total: 0,
+        page: Number(query.page) || 1,
+        limit: Number(query.limit) || 10,
+        success: false,
+        message: error.message,
+      };
+    }
   }
 }
