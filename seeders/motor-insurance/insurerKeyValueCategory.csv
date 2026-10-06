@@ -130,3 +130,5 @@ e9860ebf-deaf-4c6f-bba5-58730f505f9001,,Member Status,IN_MMBRSTS_001,Member Stat
 286e0c4f-47b5-41e6-a841-d780cf7c1c02,,Basic Features,IN_FT_BSC_002,Basic features category,TRUE,FALSE,system,,,2026-07-31 00:00:00.000,2026-07-31 00:00:00.000,
 286e0c4f-47b5-41e6-a841-d780cf7c1c03,,Special Features,IN_FT_SPCL_003,Special features category,TRUE,FALSE,system,,,2026-07-31 00:00:00.000,2026-07-31 00:00:00.000,
 286e0c4f-47b5-41e6-a841-d780cf7c1c04,,Waiting Period,IN_FT_WTPRD_004,Waiting period feature category,TRUE,FALSE,system,,,2026-07-31 00:00:00.000,2026-07-31 00:00:00.000,
+749fde65-414b-41ae-93d3-097c4262b54d,,Account Type,ACC_TYPE,Bank Account types category,TRUE,FALSE,system,,,"""2026-07-09 12:00:00.000""","""2026-07-09 12:00:00.000""",
+4c37fb4c-a080-4b7b-a43e-6fc96707b32a,,Card Type,Card_Type,Payment card account types,TRUE,FALSE,system,,,"""2026-07-09 12:00:00.000""","""2026-07-09 12:00:00.000""",
