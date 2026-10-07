@@ -539,8 +539,7 @@ f7bdbf46-09e1-4329-a8af-116f41e8085c,15ec6805-4703-4309-9bcb-7fd280ea7e29,1f6160
   ""tokenSource"": ""OAUTH2"",
   ""method"": ""POST"",
   ""tokenUrl"": ""https://login.microsoft.com/08a83339-90e7-49bf-9075-957ccd561bf1/oauth2/v2.0/token"",
-  ""authMode"": ""BASIC"",
-  ""basicToken"": ""MmJlMjVhODItMDhjMy00MjgwLWIzNTQtZDIxNjU5ZjUzNWNmOmxyNjhRfmhzdk1YcGhhcDh4Mlh2WTdQR2RJaWtDNWNOdVJxcjZjd2s="",
+  ""authMode"": ""BODY"",
   ""body"": {
     ""grant_type"": ""client_credentials"",
     ""scope"": ""f297a3a3-99ed-4147-9005-1ed8099ec62f/.default"",
@@ -552,7 +551,7 @@ f7bdbf46-09e1-4329-a8af-116f41e8085c,15ec6805-4703-4309-9bcb-7fd280ea7e29,1f6160
   ""tokenPath"": ""access_token"",
   ""expiresInPath"": ""expires_in"",
   ""headerName"": ""Authorization"",
-  ""scheme"": ""Bearer""
+  ""scheme"": """"
 }",60000,,,TRUE,FALSE,,,,"""2026-10-07 12:00:00.000""","""2026-10-07 12:00:00.000""",
 37562b1f-0350-47a2-9ea8-46ab73395ff1,3e11cf05-84ff-4420-bf1a-7ee8ed76f9d7,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://devapi.sbigeneral.in/ept/ckycDocUpload/insertDataWithImage,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""tokenSource"": ""OAUTH2"",
