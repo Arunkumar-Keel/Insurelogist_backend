@@ -5735,3 +5735,161 @@ bc9cee90-cab3-4a2e-a627-1faaacfe745e,SBI_QUOTE_REQ,683ce302-7eae-404c-ae21-21059
   },
   ""additionalProperties"": false
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
+27f2c98e-3b4d-46b2-88f8-52d23ca3fbff,NIVA_BUPA QUOTE_REQ,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
+  ""type"": ""object"",
+  ""required"": [
+    ""policyTerm"",
+    ""city"",
+    ""premiumCalculationDate"",
+    ""paymentFrequency"",
+    ""isPort"",
+    ""yearlyQuotation"",
+    ""otherFrequencyAdjustmentRequire"",
+    ""coverageType"",
+    ""sumInsured"",
+    ""adultCovered"",
+    ""childCovered"",
+    ""productCode"",
+    ""premiumCalculation"",
+    ""productVariant"",
+    ""state"",
+    ""flexiPayment"",
+    ""policyAdjustmentList"",
+    ""member""
+  ],
+  ""properties"": {
+    ""policyTerm"": {
+      ""type"": ""string""
+    },
+    ""city"": {
+      ""type"": ""string""
+    },
+    ""premiumCalculationDate"": {
+      ""type"": ""string""
+    },
+    ""paymentFrequency"": {
+      ""type"": ""string""
+    },
+    ""isPort"": {
+      ""type"": ""string""
+    },
+    ""yearlyQuotation"": {
+      ""type"": ""string""
+    },
+    ""otherFrequencyAdjustmentRequire"": {
+      ""type"": ""string""
+    },
+    ""coverageType"": {
+      ""type"": ""string""
+    },
+    ""sumInsured"": {
+      ""type"": ""string""
+    },
+    ""adultCovered"": {
+      ""type"": ""string""
+    },
+    ""childCovered"": {
+      ""type"": ""string""
+    },
+    ""productCode"": {
+      ""type"": ""string""
+    },
+    ""premiumCalculation"": {
+      ""type"": ""string""
+    },
+    ""policyNumberIfRenewal"": {
+      ""type"": ""string""
+    },
+    ""productVariant"": {
+      ""type"": ""string""
+    },
+    ""state"": {
+      ""type"": ""string""
+    },
+    ""flexiPayment"": {
+      ""type"": ""string""
+    },
+    ""policyAdjustmentList"": {
+      ""type"": ""array"",
+      ""items"": {
+        ""type"": ""object"",
+        ""required"": [
+          ""adjustmentCode"",
+          ""adjustmentValue""
+        ],
+        ""properties"": {
+          ""adjustmentCode"": {
+            ""type"": ""string""
+          },
+          ""adjustmentType"": {
+            ""type"": ""string""
+          },
+          ""adjustmentValue"": {
+            ""type"": ""string""
+          }
+        }
+      }
+    },
+    ""member"": {
+      ""type"": ""array"",
+      ""items"": {
+        ""type"": ""object"",
+        ""required"": [
+          ""dateOfBirth"",
+          ""diaPedTenure"",
+          ""gender"",
+          ""htnPedTenure"",
+          ""insuredType"",
+          ""mbrShpNo"",
+          ""memberAdjustmentList"",
+          ""portCoverageYears"",
+          ""uwLoading""
+        ],
+        ""properties"": {
+          ""dateOfBirth"": {
+            ""type"": ""string""
+          },
+          ""diaPedTenure"": {
+            ""type"": ""string""
+          },
+          ""gender"": {
+            ""type"": ""string""
+          },
+          ""htnPedTenure"": {
+            ""type"": ""string""
+          },
+          ""insuredType"": {
+            ""type"": ""string""
+          },
+          ""mbrShpNo"": {
+            ""type"": ""string""
+          },
+          ""memberAdjustmentList"": {
+            ""type"": ""array"",
+            ""items"": {
+              ""type"": ""object"",
+              ""required"": [
+                ""adjustmentCode"",
+                ""adjustmentValue""
+              ],
+              ""properties"": {
+                ""adjustmentCode"": {
+                  ""type"": ""string""
+                },
+                ""adjustmentValue"": {
+                  ""type"": ""string""
+                }
+              }
+            }
+          },
+          ""portCoverageYears"": {
+            ""type"": ""string""
+          },
+          ""uwLoading"": {
+            ""type"": ""array""
+          }
+        }
+      }
+    }
+  }
+}","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
