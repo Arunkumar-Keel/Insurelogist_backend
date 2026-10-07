@@ -38,7 +38,7 @@ WHERE is_deleted = false;
 -- InsurerModel
 DROP INDEX IF EXISTS insurer_model_ginsurerid_mmodelid_isdeleted_key;
 DROP INDEX IF EXISTS insurer_model_ginsurerid_code_isdeleted_key;
-CREATE UNIQUE INDEX insurer_model_model_unique
+CREATE INDEX insurer_model_model_unique
 ON insurer_model (g_insurer_id, m_model_id)
 WHERE is_deleted = false;
 CREATE UNIQUE INDEX insurer_model_code_unique

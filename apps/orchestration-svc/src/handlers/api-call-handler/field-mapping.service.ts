@@ -32,8 +32,8 @@ export class FieldMappingService {
     insurerRegistryId: string,
     apiCategoryId: string,
     requestSchemaId: string,
-    workflowInstanceId:string,
-    gSubProductId?:string
+    workflowInstanceId: string,
+    gSubProductId?: string
   ): Promise<Record<string, any>> {
 
     this.logger.error("Transform input debug", {
@@ -53,7 +53,7 @@ export class FieldMappingService {
       "request",
       workflowInstanceId
     );
-// console.log('gSubProductIdgSubProductIdgSubProductId', gSubProductId);
+    // console.log('gSubProductIdgSubProductIdgSubProductId', gSubProductId);
 
     return this.transform(workFlowInPut, {
       insurerRegistryId,
@@ -70,10 +70,10 @@ export class FieldMappingService {
     insurerRegistryId: string,
     apiCategoryId: string,
     responseSchemaId: string,
-    workflowInstanceId:string,
-    gSubProductId?:string,
-    gProductId?:string,
-    variantId?:string,
+    workflowInstanceId: string,
+    gSubProductId?: string,
+    gProductId?: string,
+    variantId?: string,
     persistFields: string[] = [],
   ): Promise<Record<string, any>> {
     // Validate inputs
@@ -103,7 +103,7 @@ export class FieldMappingService {
     insurerRegistryId: string,
     apiCategoryId: string,
     direction: string,
-    workflowInstanceId:string
+    workflowInstanceId: string
   ): void {
     const errors: ValidationError[] = [];
 
@@ -140,7 +140,7 @@ export class FieldMappingService {
     data: Record<string, any>,
     config: TransformationConfig
   ): Promise<Record<string, any>> {
-    
+
     try {
       this.logger.debug(`Starting ${config.dataDirection} transformation`, {
         iRegistryId: config.insurerRegistryId,
@@ -153,7 +153,7 @@ export class FieldMappingService {
         inputDataKeys: Object.keys(data),
         workflowInstanceId: config.workflowInstanceId,
       });
-    // console.log('configconfigconfig', config);
+      // console.log('configconfigconfig', config);
 
       const mappings = {
         iRegistryId: config.insurerRegistryId,
@@ -162,7 +162,7 @@ export class FieldMappingService {
         requestSchemaId: config.requestSchemaId,
         responseSchemaId: config.responseSchemaId,
         workflowInstanceId: config.workflowInstanceId,
-        gProductId : config.gProductId,
+        gProductId: config.gProductId,
         gSubProductId: config.gSubProductId,
         variantId: config.variantId,
         persistFields: config.persistFields ?? [],

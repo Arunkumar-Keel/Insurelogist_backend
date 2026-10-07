@@ -4196,6 +4196,8 @@ function formatDate(value: any, format?: string): string | null {
   switch (format) {
     case "YYYY-MM-DD":
       return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    case "YYYY-MM-DD[T]00:00:00":
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T00:00:00`;
     case "DD/MM/YYYY":
       return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
     case "MM-DD-YYYY":
