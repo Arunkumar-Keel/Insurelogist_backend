@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from "uuid";
+﻿import { v4 as uuidv4 } from "uuid";
 import axios from "axios";
 import * as crypto from "crypto";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
@@ -41,24 +41,15 @@ function resolvePath(obj: any, path: string): any {
 
     if (results.length === 0) return undefined;
     if (results.length === 1) return results[0];
-    return results; // array of values — caller decides what to do with it
+    return results; // array of values ΓÇö caller decides what to do with it
   }
 
   if (typeof obj !== "object") return undefined;
 
   let value = key !== "" ? obj[key] : undefined;
-  let value = key !== "" ? obj[key] : undefined;
   const indexMatch = rawKey.match(/\[(\d+)\]/);
   if (indexMatch) {
-  if (indexMatch) {
     const idx = parseInt(indexMatch[1], 10);
-    if (Array.isArray(value)) {
-      value = value[idx];
-    } else if (value === undefined && obj[idx] !== undefined) {
-      value = obj[idx];
-    } else if (value === undefined && obj[String(idx)] !== undefined) {
-      value = obj[String(idx)];
-    }
     if (Array.isArray(value)) {
       value = value[idx];
     } else if (value === undefined && obj[idx] !== undefined) {
@@ -93,7 +84,7 @@ function resolvePath(obj: any, path: string): any {
    PAYLOAD KEY HELPER
    Last segment of a dot path becomes the GRPC payload key
    when no explicit payloadKey is configured.
-   "members.memberDetails.gender" → "gender"
+   "members.memberDetails.gender" ΓåÆ "gender"
 ========================== */
 function resolveFinalKey(path: string): string {
   const parts = path.split(".").filter(Boolean);
@@ -249,7 +240,7 @@ export async function resolveBySourceType(
     ========================== */
     case "CONTEXT":
       if (config.sourcePath) {
-        // Strip [*] notation before resolving — resolvePath handles fan-out automatically
+        // Strip [*] notation before resolving ΓÇö resolvePath handles fan-out automatically
         const cleanPath = config.sourcePath.replace(/\[\*\]/g, "");
         resolvedValue =
           resolvePath(contextData, cleanPath) ??
@@ -287,15 +278,15 @@ export async function resolveBySourceType(
         //
         // Resolves each param. If a param value is an array (because
         // resolvePath fanned out across e.g. members[]), we zip rows
-        // by index — not cross-join.
+        // by index ΓÇö not cross-join.
         //
         // Scalar values are broadcast to every row.
         //
         // Example:
-        //   param "gender"     → ["uuid-m", "uuid-f"]   (2 members)
-        //   param "insurerId"  → "INS-001"               (scalar)
-        //   → row 0: { gender: "uuid-m", insurerId: "INS-001" }
-        //   → row 1: { gender: "uuid-f", insurerId: "INS-001" }
+        //   param "gender"     ΓåÆ ["uuid-m", "uuid-f"]   (2 members)
+        //   param "insurerId"  ΓåÆ "INS-001"               (scalar)
+        //   ΓåÆ row 0: { gender: "uuid-m", insurerId: "INS-001" }
+        //   ΓåÆ row 1: { gender: "uuid-f", insurerId: "INS-001" }
         // -------------------------------------------------------
         function buildParamRows(
           params: any[],
@@ -354,7 +345,7 @@ export async function resolveBySourceType(
         }
 
         // -------------------------------------------------------
-        // cachedGrpc — single GRPC call with dedup cache
+        // cachedGrpc ΓÇö single GRPC call with dedup cache
         // -------------------------------------------------------
         async function cachedGrpc(
           service: string,
@@ -375,7 +366,7 @@ export async function resolveBySourceType(
         }
 
         // -------------------------------------------------------
-        // normalise — unwrap single-element arrays
+        // normalise ΓÇö unwrap single-element arrays
         // -------------------------------------------------------
         function normalise(results: any[]): any {
           return results.length === 1 ? results[0] : results;
@@ -426,7 +417,7 @@ export async function resolveBySourceType(
             }
           }
 
-          // CONCAT transform — unchanged behaviour
+          // CONCAT transform ΓÇö unchanged behaviour
           const tfn = config.transformFn;
           if (tfn?.type === "concat" && Array.isArray(tfn.fields)) {
             const separators: string[] = tfn.separators ?? [];
@@ -459,7 +450,7 @@ export async function resolveBySourceType(
         }
 
         // -------------------------------------------------------
-        // SINGLE SOURCE — fan-out GRPC per row, collect results
+        // SINGLE SOURCE ΓÇö fan-out GRPC per row, collect results
         // -------------------------------------------------------
         const rows = Array.isArray(resolver.params)
           ? buildParamRows(
@@ -664,7 +655,7 @@ export async function resolveBySourceType(
 
         if (!isLikelyBase64Document(rawBase64)) {
           console.warn(
-            `[uploadBase64Document] No usable base64 payload found for fieldPath="${fieldPath}" — skipping upload`,
+            `[uploadBase64Document] No usable base64 payload found for fieldPath="${fieldPath}" ΓÇö skipping upload`,
           );
           resolvedValue = null;
           break;
@@ -726,7 +717,7 @@ export async function resolveBySourceType(
 
           if (resolvedValue) {
             console.log(
-              `[uploadBase64Document] Upload succeeded for "${filename}" → ${resolvedValue}`,
+              `[uploadBase64Document] Upload succeeded for "${filename}" ΓåÆ ${resolvedValue}`,
             );
           } else {
             console.warn(
@@ -992,9 +983,9 @@ export async function resolveBySourceType(
           contextData?.quoteRequest?.gInsurerId ??
           contextData?.workFlowInPut?.gInsurerId;
 
-        // ── FAST PATH: inside a nested-loop iteration the current child is
+        // ΓöÇΓöÇ FAST PATH: inside a nested-loop iteration the current child is
         //    already injected as _childItem.  Use it directly when it matches
-        //    the configured addonId — this avoids the global coversArray scan
+        //    the configured addonId ΓÇö this avoids the global coversArray scan
         //    that can be stale if Promise.all has already mutated member.covers.
         const childItemCandidate = contextData?._childItem;
         let selectedCover: any =
@@ -1005,7 +996,7 @@ export async function resolveBySourceType(
             : null;
 
         if (!selectedCover) {
-          // ── FALLBACK: global scan across all covers in context ──────────
+          // ΓöÇΓöÇ FALLBACK: global scan across all covers in context ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
           let coversArray: any[] = [];
           if (Array.isArray(contextData?.covers)) {
             coversArray = coversArray.concat(contextData.covers);
@@ -1280,6 +1271,15 @@ export async function resolveBySourceType(
         const ts = Date.now().toString(36).toUpperCase(); // base36 timestamp, ~8 chars
         const random = Math.random().toString(36).slice(2, 8).toUpperCase(); // 6 chars random
         resolvedValue = `${prefix}${ts}${random}`.slice(0, 25);
+        break;
+      }
+      if (formula === "generateRandomReference") {
+        resolvedValue = uuidv4();
+        break;
+      }
+      if (formula === "currentDate") {
+        const format = config.params?.format || "YYYY-MM-DD HH:mm:ss";
+        resolvedValue = moment().utcOffset(330).format(format); // IST timezone
         break;
       }
 
@@ -1614,15 +1614,15 @@ export async function resolveBySourceType(
          Chola Motor payment and appends an HMAC-SHA256 checksum.
 
          env vars used:
-           PAYMENT_REDIRECT_URL             – frontend redirect URL
-           CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY – HMAC-SHA256 secret
-           CHOLA_BILLDESK_URL               – BillDesk gateway base URL
+           PAYMENT_REDIRECT_URL             ΓÇô frontend redirect URL
+           CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY ΓÇô HMAC-SHA256 secret
+           CHOLA_BILLDESK_URL               ΓÇô BillDesk gateway base URL
 
          config options:
-           fields.<key>  – contextData path OR literal "NA" for each
+           fields.<key>  ΓÇô contextData path OR literal "NA" for each
                            of the 20 pipe fields (before redirectUrl).
-           returnType    – "fullUrl" (default) | "msgOnly" | "checksumOnly"
-           contextKey    – key under which to store the full URL in
+           returnType    ΓÇô "fullUrl" (default) | "msgOnly" | "checksumOnly"
+           contextKey    ΓÇô key under which to store the full URL in
                            contextData (default: "cholaPaymentUrl")
 
          Expected pipe field order (21 segments, matches Chola UAT):
@@ -1646,12 +1646,12 @@ export async function resolveBySourceType(
            [17] na10              NA
            [18] na11              NA
            [19] na12              NA
-           [20] redirectUrl       ← from PAYMENT_REDIRECT_URL env
+           [20] redirectUrl       ΓåÉ from PAYMENT_REDIRECT_URL env
            then  |  <HMAC-SHA256 checksum>
       ------------------------------------------------------- */
       if (formula === "buildCholaMotorPaymentMsg") {
         try {
-          // ── Helper: resolve a single field value ──────────────────────
+          // ΓöÇΓöÇ Helper: resolve a single field value ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
           const resolveField = (pathOrLiteral: string): string => {
             if (!pathOrLiteral || pathOrLiteral === "NA") return "NA";
             // If it looks like a context path (contains a dot or camelCase key),
@@ -1664,10 +1664,10 @@ export async function resolveBySourceType(
               : pathOrLiteral; // treat as static literal
           };
 
-          // ── Field defaults (all configurable via config.fields) ───────
+          // ΓöÇΓöÇ Field defaults (all configurable via config.fields) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
           const f = config.fields ?? {};
 
-          // ── Helper: resolve & format amount as 2 decimal places ───────
+          // ΓöÇΓöÇ Helper: resolve & format amount as 2 decimal places ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
           const resolveAmount = (pathOrLiteral: string): string => {
             const raw = resolveField(pathOrLiteral);
             const num = parseFloat(raw);
@@ -1698,7 +1698,7 @@ export async function resolveBySourceType(
             resolveField(f.na13 ?? "NA"),
           ];
 
-          // ── Redirect URL (constructed dynamically from CALLBACK_BASE_URL) ────────
+          // ΓöÇΓöÇ Redirect URL (constructed dynamically from CALLBACK_BASE_URL) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
           const callbackBase =
             process.env.CALLBACK_BASE_URL ||
             process.env.ORCHESTRATION_BASE_URL ||
@@ -1723,10 +1723,10 @@ export async function resolveBySourceType(
 
           segments.push(redirectUrl);
 
-          // ── Build raw pipe-delimited message ─────────────────────────
+          // ΓöÇΓöÇ Build raw pipe-delimited message ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
           const rawMessage = segments.join("|");
 
-          // ── HMAC-SHA256 checksum ─────────────────────────────────────
+          // ΓöÇΓöÇ HMAC-SHA256 checksum ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
           const checksumKey =
             process.env.CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY ??
             config.checksumKey ??
@@ -1749,10 +1749,10 @@ export async function resolveBySourceType(
             .digest("hex")
             .toUpperCase();
 
-          // ── Final msg parameter value (message + checksum) ────────────
+          // ΓöÇΓöÇ Final msg parameter value (message + checksum) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
           const msgParam = `${rawMessage}|${checksum}`;
 
-          // ── Build full BillDesk URL ───────────────────────────────────
+          // ΓöÇΓöÇ Build full BillDesk URL ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
           const billdeskBase =
             process.env.CHOLA_BILLDESK_URL ??
             config.billdeskBaseUrl ??
@@ -1760,7 +1760,7 @@ export async function resolveBySourceType(
 
           const fullUrl = `${billdeskBase}?msg=${msgParam}`;
 
-          // ── Persist full URL into contextData for downstream steps ────
+          // ΓöÇΓöÇ Persist full URL into contextData for downstream steps ΓöÇΓöÇΓöÇΓöÇ
           const contextKey = config.contextKey ?? "cholaPaymentUrl";
           if (contextData) {
             contextData[contextKey] = fullUrl;
@@ -1768,7 +1768,7 @@ export async function resolveBySourceType(
             contextData["cholaPaymentChecksum"] = checksum;
           }
 
-          // ── Return value based on returnType ──────────────────────────
+          // ΓöÇΓöÇ Return value based on returnType ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
           const returnType = config.returnType ?? "fullUrl";
           if (returnType === "msgOnly") {
             resolvedValue = msgParam;
@@ -2241,12 +2241,12 @@ export async function resolveBySourceType(
         break;
       }
 
-      
-      if (formula === 'resolvePolicyStartDate') {
-        const fmt = config.format ?? 'DD/MM/YYYY';
-        console.log(contextData, "contexttt")
-        const businessKeyName = resolvePath(contextData, 'businessKeyName')
-          ?? getNestedValue(contextData, 'businessKeyName');
+      if (formula === "resolvePolicyStartDate") {
+        const fmt = config.format ?? "DD/MM/YYYY";
+        console.log(contextData, "contexttt");
+        const businessKeyName =
+          resolvePath(contextData, "businessKeyName") ??
+          getNestedValue(contextData, "businessKeyName");
 
         if (businessKeyName === "New Business") {
           const reg =
@@ -2288,7 +2288,10 @@ export async function resolveBySourceType(
           break;
         }
 
-        const isPast = expiryMoment.clone().startOf('day').isBefore(moment().startOf('day'));
+        const isPast = expiryMoment
+          .clone()
+          .startOf("day")
+          .isBefore(moment().startOf("day"));
         resolvedValue = isPast
           ? moment().format(fmt)
           : expiryMoment.add(1, "days").format(fmt);
@@ -2354,319 +2357,31 @@ export async function resolveBySourceType(
           break;
         }
 
-        const isPast = expiryMoment.clone().startOf('day').isBefore(moment().startOf('day'));
-   console.log({ expiryRaw, isPast, todayFormatted: moment().format(fmt) });
-       if (isPast) {
+        const isPast = expiryMoment
+          .clone()
+          .startOf("day")
+          .isBefore(moment().startOf("day"));
+        console.log({
+          expiryRaw,
+          isPast,
+          todayFormatted: moment().format(fmt),
+        });
+        if (isPast) {
           // Expiry genuinely in the past: current date + 1 year - 1 day
-          resolvedValue = moment().add(1, 'years').subtract(1, 'days').format(fmt);
+          resolvedValue = moment()
+            .add(1, "years")
+            .subtract(1, "days")
+            .format(fmt);
         } else {
           // Expiry is today or in the future: expiry date + 1 year
-          resolvedValue = expiryMoment.add(1, 'years').format(fmt);
+          resolvedValue = expiryMoment.add(1, "years").format(fmt);
         }
         break;
       }
 
 
-      // if (formula === 'buildAddonsArray') {
-      //   // ── 1. Merge all fields (addon + coverage) ──
-      //   const toSafeArray = (val: any): any[] => (Array.isArray(val) ? val : []);
-
-      //   const fields = [
-      //     ...(config.addonFields ?? []),
-      //     ...(config.coverageFields ?? []),
-      //     ...(config.discountFields ?? []),
-      //   ];
-
-      //   const userSelectedIds = new Set(
-      //     [
-      //       ...toSafeArray(resolvePath(contextData, 'addons') ?? getNestedValue(contextData, 'addons')),
-      //       ...toSafeArray(resolvePath(contextData, 'coverages') ?? getNestedValue(contextData, 'coverages')),
-      //       ...toSafeArray(resolvePath(contextData, 'discounts') ?? getNestedValue(contextData, 'discounts')),
-      //     ].map((i: any) => i?.id)
-      //   );
-      //   // ── 3. Meta maps ──
-      //   const gInsurerId =
-      //     resolvePath(contextData, 'gInsurerId') ??
-      //     getNestedValue(contextData, 'gInsurerId');
-
-      //   const getMetaMap = (byInsurerKey: string, fallbackKey: string) => {
-      //     const byInsurer =
-      //       resolvePath(contextData, byInsurerKey) ??
-      //       getNestedValue(contextData, byInsurerKey) ??
-      //       {};
-      //     const list =
-      //       (gInsurerId && byInsurer[gInsurerId]) ||
-      //       resolvePath(contextData, fallbackKey) ||
-      //       getNestedValue(contextData, fallbackKey) ||
-      //       [];
-      //     return new Map(list.map((x: any) => [x.id, x.isAvailable]));
-      //   };
-
-      //   const coverageMetaMap = getMetaMap('coverageMetaByInsurer', 'resolvedCoverageMeta');
-      //   const addonMetaMap = getMetaMap('addonMetaByInsurer', 'resolvedAddonMeta');
-      //   const discountMetaMap = getMetaMap('discountMetaByInsurer', 'resolvedDiscountMeta');
-      //   const getAvailability = (id: string) => {
-      //     if (coverageMetaMap.has(id)) return coverageMetaMap.get(id)!;
-      //     if (addonMetaMap.has(id)) return addonMetaMap.get(id)!;
-      //     if (discountMetaMap.has(id)) return discountMetaMap.get(id)!;
-      //     return true;
-      //   };
-
-      //   // ── 4. Premium extractor ──
-      //   const getPremium = async (entry: any) => {
-      //     try {
-      //       let raw: any = null;
-      //       if (entry.resolver) {
-      //         raw = await resolveBySourceType(
-      //           null,
-      //           entry.resolver,
-      //           grpc,
-      //           validator,
-      //           `${fieldPath}.${entry.name}`,
-      //           contextData,
-      //           fileUploadService,
-      //         );
-      //       } else {
-      //         raw =
-      //           resolvePath(contextData, entry.premiumField || entry.sourcePath) ??
-      //           getNestedValue(contextData, entry.premiumField || entry.sourcePath);
-      //       }
-      //       if (!raw && raw !== 0) return null;
-      //       const num =
-      //         typeof raw === 'string'
-      //           ? Number(raw.replace(/[^0-9.-]+/g, ''))
-      //           : Number(raw);
-      //       return isNaN(num) ? null : num;
-      //     } catch {
-      //       return null;
-      //     }
-      //   };
-
-      //   // ── 5. Map fields and resolve ──
-      //   const results = await Promise.all(
-      //     fields.map(async (entry: any) => {
-      //       // If no id, always include (don't gate on userSelectedIds)
-      //       const hasId = entry.id !== undefined && entry.id !== null;
-
-      //       if (hasId && !userSelectedIds.has(entry.id)) return null;
-
-      //       let isAvailable = hasId ? getAvailability(entry.id) : true;
-
-      //       const premium = isAvailable ? await getPremium(entry) : null;
-
-      //       if (!premium || premium === 0) {
-      //         isAvailable = false;
-      //       }
-
-      //       if (!hasId && isAvailable === false) {
-      //         return null;
-      //       } else {
-      //         return {
-      //           ...(hasId && { id: entry.id }),
-      //           name: entry.name,
-      //           premium,
-      //           isAvailable,
-      //           ...(entry.status !== undefined && { status: entry.status }),
-      //         };
-      //       }
-      //     })
-      //   );
-
-      //   resolvedValue = results.filter(Boolean);
-      //   break;
-      // }
-      //       if (formula === 'buildAddonsArray') {
-      //   // ── 1. Merge all fields (addon + coverage) ──
-      //   const toSafeArray = (val: any): any[] => (Array.isArray(val) ? val : []);
-
-      //   const fields = [
-      //     ...(config.addonFields ?? []),
-      //     ...(config.coverageFields ?? []),
-      //     ...(config.discountFields ?? []),
-      //   ];
-
-      //   const userSelectedIds = new Set(
-      //     [
-      //       ...toSafeArray(resolvePath(contextData, 'addons') ?? getNestedValue(contextData, 'addons')),
-      //       ...toSafeArray(resolvePath(contextData, 'coverages') ?? getNestedValue(contextData, 'coverages')),
-      //       ...toSafeArray(resolvePath(contextData, 'discounts') ?? getNestedValue(contextData, 'discounts')),
-      //     ].map((i: any) => i?.id).filter(Boolean)
-      //   );
-
-      //   // ── 3. Meta maps ──
-      //   const gInsurerId =
-      //     resolvePath(contextData, 'gInsurerId') ??
-      //     getNestedValue(contextData, 'gInsurerId');
-
-      //   const getMetaMap = (byInsurerKey: string, fallbackKey: string) => {
-      //     const byInsurer =
-      //       resolvePath(contextData, byInsurerKey) ??
-      //       getNestedValue(contextData, byInsurerKey) ??
-      //       {};
-      //     const list =
-      //       (gInsurerId && byInsurer[gInsurerId]) ||
-      //       resolvePath(contextData, fallbackKey) ||
-      //       getNestedValue(contextData, fallbackKey) ||
-      //       [];
-      //     return new Map(list.map((x: any) => [x.id, x.isAvailable]));
-      //   };
-
-      //   const coverageMetaMap = getMetaMap('coverageMetaByInsurer', 'resolvedCoverageMeta');
-      //   const addonMetaMap = getMetaMap('addonMetaByInsurer', 'resolvedAddonMeta');
-      //   const discountMetaMap = getMetaMap('discountMetaByInsurer', 'resolvedDiscountMeta');
-
-      //   const getAvailability = (id: string) => {
-      //     if (coverageMetaMap.has(id)) return coverageMetaMap.get(id)!;
-      //     if (addonMetaMap.has(id)) return addonMetaMap.get(id)!;
-      //     if (discountMetaMap.has(id)) return discountMetaMap.get(id)!;
-      //     return true;
-      //   };
-
-      //   // ── 4. Premium extractor ──
-      //   const getPremium = async (entry: any) => {
-      //     try {
-      //       let raw: any = null;
-      //       if (entry.resolver) {
-      //         raw = await resolveBySourceType(
-      //           null,
-      //           entry.resolver,
-      //           grpc,
-      //           validator,
-      //           `${fieldPath}.${entry.name}`,
-      //           contextData,
-      //           fileUploadService,
-      //         );
-      //       } else {
-      //         raw =
-      //           resolvePath(contextData, entry.premiumField || entry.sourcePath) ??
-      //           getNestedValue(contextData, entry.premiumField || entry.sourcePath);
-      //       }
-      //       if (!raw && raw !== 0) return null;
-      //       const num =
-      //         typeof raw === 'string'
-      //           ? Number(raw.replace(/[^0-9.-]+/g, ''))
-      //           : Number(raw);
-      //       return isNaN(num) ? null : num;
-      //     } catch {
-      //       return null;
-      //     }
-      //   };
-
-      //   // ── 5. Map fields and resolve ──
-      //   const results = await Promise.all(
-      //     fields.map(async (entry: any) => {
-      //       // ── HANDLE CONDITIONAL_LOGIC ──
-      //       if (entry.sourceType === 'CONDITIONAL_LOGIC' && entry.conditions) {
-      //         let result: any = null;
-
-      //         for (const condition of entry.conditions) {
-      //           let conditionMet = false;
-
-      //           if (condition.when === 'EQUALS') {
-      //             // Try multiple ways to resolve the field value
-      //             let fieldValue = resolvePath(contextData, condition.field);
-      //             if (fieldValue === undefined) {
-      //               fieldValue = getNestedValue(contextData, condition.field);
-      //             }
-      //             // Try without "contract." prefix
-      //             if (fieldValue === undefined) {
-      //               const altPath = condition.field.replace(/^contract\./, '');
-      //               fieldValue = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
-      //             }
-      //             // Try with "insurerResponse." prefix
-      //             if (fieldValue === undefined) {
-      //               const altPath = `insurerResponse.${condition.field}`;
-      //               fieldValue = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
-      //             }
-
-      //             // Compare values
-      //             if (typeof fieldValue === 'boolean' && typeof condition.equals === 'boolean') {
-      //               conditionMet = fieldValue === condition.equals;
-      //             } else if (typeof fieldValue === 'string' && typeof condition.equals === 'string') {
-      //               conditionMet = fieldValue.trim() === condition.equals.trim();
-      //             } else {
-      //               conditionMet = fieldValue === condition.equals;
-      //             }
-      //           } else if (condition.when === 'DEFAULT') {
-      //             conditionMet = true;
-      //           }
-
-      //           if (conditionMet && condition.then) {
-      //             const thenConfig = condition.then;
-
-      //             if (thenConfig.sourcePath) {
-      //               // Get premium from sourcePath
-      //               const premium = await getPremium({ sourcePath: thenConfig.sourcePath });
-      //               const isAvailable = thenConfig.isAvailable !== undefined ? thenConfig.isAvailable : true;
-
-      //               if (premium !== null && premium > 0 && isAvailable) {
-      //                 result = {
-      //                   name: entry.name,
-      //                   premium: premium,
-      //                   isAvailable: true,
-      //                 };
-      //               } else {
-      //                 result = null;
-      //               }
-      //             } else if (thenConfig.value !== undefined) {
-      //               // Direct value provided
-      //               result = {
-      //                 name: entry.name,
-      //                 premium: thenConfig.value,
-      //                 isAvailable: thenConfig.isAvailable !== undefined ? thenConfig.isAvailable : false,
-      //               };
-      //             }
-      //             break;
-      //           }
-      //         }
-
-      //         // Return the result if it has a premium > 0 and is available
-      //         if (result && result.isAvailable && result.premium !== null && result.premium !== undefined && result.premium > 0) {
-      //           return result;
-      //         }
-      //         return null;
-      //       }
-
-      //       // ── HANDLE REGULAR ENTRIES ──
-      //       const hasId = entry.id !== undefined && entry.id !== null;
-
-      //       // Skip if has ID and not selected by user
-      //       if (hasId && !userSelectedIds.has(entry.id)) return null;
-
-      //       let isAvailable = hasId ? getAvailability(entry.id) : true;
-
-      //       const premium = isAvailable ? await getPremium(entry) : null;
-
-      //       if (!premium || premium === 0) {
-      //         isAvailable = false;
-      //       }
-
-      //       if (!hasId && isAvailable === false) {
-      //         return null;
-      //       } else {
-      //         return {
-      //           ...(hasId && { id: entry.id }),
-      //           name: entry.name,
-      //           premium,
-      //           isAvailable,
-      //           ...(entry.status !== undefined && { status: entry.status }),
-      //         };
-      //       }
-      //     })
-      //   );
-
-      //   // Filter out null/undefined and entries with no valid premium
-      //   resolvedValue = results.filter((item): item is any =>
-      //     item !== null &&
-      //     item !== undefined &&
-      //     item.premium !== null &&
-      //     item.premium !== undefined &&
-      //     item.premium > 0
-      //   );
-      //   break;
-      // }
       if (formula === "buildAddonsArray") {
-        // ── 1. Merge all fields (addon + coverage) ──
+        // ΓöÇΓöÇ 1. Merge all fields (addon + coverage) ΓöÇΓöÇ
         const toSafeArray = (val: any): any[] =>
           Array.isArray(val) ? val : [];
 
@@ -2695,7 +2410,7 @@ export async function resolveBySourceType(
             .filter(Boolean),
         );
 
-        // ── 3. Meta maps ──
+        // ΓöÇΓöÇ 3. Meta maps ΓöÇΓöÇ
         const gInsurerId =
           resolvePath(contextData, "gInsurerId") ??
           getNestedValue(contextData, "gInsurerId");
@@ -2733,7 +2448,7 @@ export async function resolveBySourceType(
           return true;
         };
 
-        // ── 4. Premium extractor ──
+        // ΓöÇΓöÇ 4. Premium extractor ΓöÇΓöÇ
         const getPremium = async (entry: any) => {
           try {
             let raw: any = null;
@@ -2769,10 +2484,10 @@ export async function resolveBySourceType(
           }
         };
 
-        // ── 5. Map fields and resolve ──
+        // ΓöÇΓöÇ 5. Map fields and resolve ΓöÇΓöÇ
         const results = await Promise.all(
           fields.map(async (entry: any) => {
-            // ── HANDLE CONDITIONAL_LOGIC ──
+            // ΓöÇΓöÇ HANDLE CONDITIONAL_LOGIC ΓöÇΓöÇ
             if (entry.sourceType === "CONDITIONAL_LOGIC" && entry.conditions) {
               let result: any = null;
 
@@ -2861,7 +2576,7 @@ export async function resolveBySourceType(
               return null;
             }
 
-            // ── HANDLE REGULAR ENTRIES ──
+            // ΓöÇΓöÇ HANDLE REGULAR ENTRIES ΓöÇΓöÇ
             const hasId = entry.id !== undefined && entry.id !== null;
 
             // Skip if has ID and not selected by user
@@ -3086,7 +2801,7 @@ export async function resolveBySourceType(
         } else if (policyType === "Third Party Liability") {
           resolvedValue = "2"; // Liability Only
         } else {
-          resolvedValue = "1"; // Comprehensive renewal → Package
+          resolvedValue = "1"; // Comprehensive renewal ΓåÆ Package
         }
         break;
       }
@@ -3103,7 +2818,7 @@ export async function resolveBySourceType(
       //   const isSAOD = policyType === "Standalone Own Damage" || coverCode === "SAOD";
       //   const isSATP = policyType === "Third Party Liability" && !isBundled;
 
-      //   // ── Effective date ──
+      //   // ΓöÇΓöÇ Effective date ΓöÇΓöÇ
       //   let effectiveMoment: moment.Moment;
       //   const FORMATS = ["DD/MM/YYYY", "YYYY-MM-DD", "YYYY-MM-DDTHH:mm:ss"];
 
@@ -3129,18 +2844,18 @@ export async function resolveBySourceType(
       //   const odExpiryDateStr = effectiveMoment.clone().add(1, "years").subtract(1, "days").format("YYYY-MM-DDT23:59:59");
       //   const tpExpiryDateStr = effectiveMoment.clone().add(isBundled ? 3 : 1, "years").subtract(1, "days").format("YYYY-MM-DDT23:59:59");
 
-      //   // ── Nominee ──
+      //   // ΓöÇΓöÇ Nominee ΓöÇΓöÇ
       //   const nomineeName = resolvePath(contextData, "nomineeFirstName") ?? resolvePath(contextData, "nomineeName") ?? "";
       //   const nomineeAge = resolvePath(contextData, "nomineeAge") ?? "";
       //   const nomineeDOB = resolvePath(contextData, "nomineeDOB") ?? "";
       //   const nomineeRel = resolvePath(contextData, "nomineeRelationship") ?? "";
 
-      //   // ── CPA: included by default; opted out ONLY when explicitly false ──
+      //   // ΓöÇΓöÇ CPA: included by default; opted out ONLY when explicitly false ΓöÇΓöÇ
       //   const cpaRaw =
       //     getCtx("CPACover") ?? getCtx("cpaCover") ?? getCtx("isCpaCover");
       //   const cpaOptedOut = cpaRaw === false || cpaRaw === "false";
 
-      //   // ── Selected coverages (for B00013 / B00016) ──
+      //   // ΓöÇΓöÇ Selected coverages (for B00013 / B00016) ΓöÇΓöÇ
       //   const rawCovs = getCtx("coverages");
       //   const covById = new Map<string, any>();
       //   for (const c of Array.isArray(rawCovs) ? rawCovs : []) {
@@ -3352,7 +3067,7 @@ if (formula === "buildSBIGroupedCoverages") {
   const isSAOD = policyType === "Standalone Own Damage" || coverCode === "SAOD";
   const isSATP = policyType === "Third Party Liability" && !isBundled;
 
-  // ── Dates ──
+  // ΓöÇΓöÇ Dates ΓöÇΓöÇ
   let effectiveMoment: moment.Moment;
   const FORMATS = ["DD/MM/YYYY", "YYYY-MM-DD", "YYYY-MM-DDTHH:mm:ss"];
   if (isBundled) {
@@ -3374,7 +3089,7 @@ if (formula === "buildSBIGroupedCoverages") {
   const odExpiryDateStr = effectiveMoment.clone().add(1, "years").subtract(1, "days").format("YYYY-MM-DDT23:59:59");
   const tpExpiryDateStr = effectiveMoment.clone().add(isBundled ? 3 : 1, "years").subtract(1, "days").format("YYYY-MM-DDT23:59:59");
 
-  // ── Nominee / CPA ──
+  // ΓöÇΓöÇ Nominee / CPA ΓöÇΓöÇ
   const nomineeName = resolvePath(contextData, "nomineeFirstName") ?? resolvePath(contextData, "nomineeName") ?? "";
   const nomineeAge = resolvePath(contextData, "nomineeAge") ?? "";
   const nomineeDOB = resolvePath(contextData, "nomineeDOB") ?? "";
@@ -3382,7 +3097,7 @@ if (formula === "buildSBIGroupedCoverages") {
   const cpaRaw = getCtx("CPACover") ?? getCtx("cpaCover") ?? getCtx("isCpaCover");
   const cpaOptedOut = cpaRaw === false || cpaRaw === "false";
 
-  // ── Selected coverages ──
+  // ΓöÇΓöÇ Selected coverages ΓöÇΓöÇ
   const rawCovs = getCtx("coverages");
   const covById = new Map<string, any>();
   for (const c of Array.isArray(rawCovs) ? rawCovs : []) {
@@ -3856,7 +3571,7 @@ if (formula === "buildSBIGroupedCoverages") {
           break;
         }
 
-        // ── FLATTEN FIX ──────────────────────────────────────────────
+        // ΓöÇΓöÇ FLATTEN FIX ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
         // resolvePath fans out across intermediate arrays (e.g. when the
         // path crosses PolicyCoverageList[3 items].PolicyBenefitList),
         // producing an array-of-arrays instead of a flat list of items.
@@ -3867,7 +3582,7 @@ if (formula === "buildSBIGroupedCoverages") {
             .flat(Infinity)
             .filter((el: any) => el !== undefined && el !== null);
         }
-        // ─────────────────────────────────────────────────────────────
+        // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
         const matches = arr.filter((el: any) => {
           return Object.entries(config.filters).every(([key, val]) => {
@@ -3971,7 +3686,7 @@ if (formula === "buildSBIGroupedCoverages") {
           continue;
         }
 
-        // ── FLATTEN FIX (same as ARRAY_FILTER) ──────────────────────
+        // ΓöÇΓöÇ FLATTEN FIX (same as ARRAY_FILTER) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
         // resolvePath fans out across intermediate arrays (e.g. the path
         // crosses PolicyCoverageList[3 items].PolicyBenefitList), producing
         // an array-of-arrays instead of a flat list of filterable objects.
@@ -3980,7 +3695,7 @@ if (formula === "buildSBIGroupedCoverages") {
             .flat(Infinity)
             .filter((el: any) => el !== undefined && el !== null);
         }
-        // ─────────────────────────────────────────────────────────────
+        // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
         const matches = arr.filter((el: any) => {
           return Object.entries(filterConfig.filters || {}).every(
@@ -4260,7 +3975,7 @@ function toExcelSerial(value: any): number | null | string {
       // Fall back to native parsing (handles ISO YYYY-MM-DD, etc.)
       const d = new Date(value);
       if (isNaN(d.getTime())) return null;
-      // Date-only ISO strings parse as UTC — read back with UTC getters
+      // Date-only ISO strings parse as UTC ΓÇö read back with UTC getters
       // so we don't silently pick up a local-timezone shift.
       year = d.getUTCFullYear();
       month = d.getUTCMonth();
@@ -4361,7 +4076,10 @@ function applyTransformFn(
     }
     case "regex_replace": {
       if (typeof value !== "string") return value;
-      const pattern = new RegExp(transformFn.pattern ?? "", transformFn.flags ?? "g");
+      const pattern = new RegExp(
+        transformFn.pattern ?? "",
+        transformFn.flags ?? "g",
+      );
       return value.replace(pattern, transformFn.replacement ?? "");
     }
     case "date_format":
@@ -4434,7 +4152,7 @@ function formatDate(value: any, format?: string): string | null {
   if (value instanceof Date) {
     date = value;
   } else if (typeof value === "string") {
-    // ✅ Try DD/MM/YYYY
+    // Γ£à Try DD/MM/YYYY
     const slashParts = value.split("/");
     if (slashParts.length === 3 && slashParts[2].length === 4) {
       const day = parseInt(slashParts[0], 10);
@@ -4442,12 +4160,12 @@ function formatDate(value: any, format?: string): string | null {
       const year = parseInt(slashParts[2], 10);
       date = new Date(year, month, day);
     }
-    // ✅ Try DD-MM-YYYY (e.g. "30-08-1997")
+    // Γ£à Try DD-MM-YYYY (e.g. "30-08-1997")
     else if (/^\d{2}-\d{2}-\d{4}$/.test(value)) {
       const [d, m, y] = value.split("-");
       date = new Date(parseInt(y), parseInt(m) - 1, parseInt(d));
     }
-    // ✅ Try YYYY-MM-DD (ISO)
+    // Γ£à Try YYYY-MM-DD (ISO)
     else if (/^\d{4}-\d{2}-\d{2}/.test(value)) {
       date = new Date(value);
     } else {
@@ -4482,8 +4200,6 @@ function formatDate(value: any, format?: string): string | null {
       return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T00:00:00`;
     case "DD/MM/YYYY":
       return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
-    case "MM/DD/YYYY":
-      return `${pad(date.getMonth() + 1)}/${pad(date.getDate())}/${date.getFullYear()}`;
     case "MM-DD-YYYY":
       return `${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${date.getFullYear()}`;
     case "DD-MM-YYYY":
