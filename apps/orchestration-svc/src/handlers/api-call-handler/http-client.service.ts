@@ -1151,7 +1151,7 @@ export class HttpClientService {
         delete config.headers["content-type"];
         Object.assign(config.headers, formData.getHeaders());
       } else {
-        config.data = isHybridAuth ? requestBody : data;
+        config.data = requestBody;
       }
     } else if (method === "GET") {
       config.params = data;

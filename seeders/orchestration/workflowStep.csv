@@ -120,6 +120,10 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
       ""from"": ""vehicle_model_code""
     },
     {
+      ""to"": ""tyre_protect_app"",
+      ""from"": ""tyre_protect_app""
+    },
+    {
       ""to"": ""rto_location_code"",
       ""from"": ""rto_location_code""
     },
@@ -144,20 +148,16 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
       ""from"": ""sel_policy_type""
     },
     {
+      ""to"": ""no_of_unnamed"",
+      ""from"": ""no_of_unnamed""
+    },
+    {
       ""to"": ""idv_input"",
       ""from"": ""idv_input""
     },
     {
       ""to"": ""fullName"",
       ""from"": ""fullName""
-    },
-    {
-      ""to"": ""first_name"",
-      ""from"": ""first_name""
-    },
-    {
-      ""to"": ""firstName"",
-      ""from"": ""first_name""
     },
     {
       ""to"": ""phone_no"",
@@ -420,6 +420,10 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
       ""from"": ""quoteNumber""
     },
     {
+      ""to"": ""externally_fitted_cng_lpg_opted"",
+      ""from"": ""externally_fitted_cng_lpg_opted""
+    },
+    {
       ""to"": ""d2cmodel_master_availability"",
       ""from"": ""d2cmodel_master_availability""
     },
@@ -478,6 +482,10 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
     {
       ""to"": ""insurerPAShieldList"",
       ""from"": ""insurerPAShieldList""
+    },
+    {
+      ""to"": ""paid_driver_opted"",
+      ""from"": ""paid_driver_opted""
     },
     {
       ""to"": ""idv_1"",
