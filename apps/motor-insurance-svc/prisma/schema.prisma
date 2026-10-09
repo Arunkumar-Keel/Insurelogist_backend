@@ -381,7 +381,7 @@ model InsurerRto {
   rtoName      String    @map("rto_name")
   iRtoRegionId String?   @map("i_rto_region_id")
   iRtoZoneId   String?   @map("i_rto_zone_id")
-  iCityId      String    @map("i_city_id")
+  iCityId      String?   @map("i_city_id")
   isActive     Boolean   @default(true) @map("is_active")
   isDeleted    Boolean   @default(false) @map("is_deleted")
   createdBy    String?   @map("created_by")
@@ -391,7 +391,7 @@ model InsurerRto {
   updatedAt    DateTime  @updatedAt @map("updated_at")
   deletedAt    DateTime? @map("deleted_at")
 
-  city      InsurerCity           @relation(fields: [iCityId], references: [id])
+  city      InsurerCity?          @relation(fields: [iCityId], references: [id])
   rtoRegion InsurerKeyValueStore? @relation("RtoRegion", fields: [iRtoRegionId], references: [id])
   rtoZone   InsurerKeyValueStore? @relation("RtoZone", fields: [iRtoZoneId], references: [id])
 
