@@ -1,4 +1,4 @@
-﻿id,fieldId,iRegistryId,apiCategoryId,externalFieldPath,dataDirectionId,transformFnId,arrayMetadata,arrayDepth,isArrayMapping,mappingConfig,version,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,isExternalOnlyField,gSubProductId
+id,fieldId,iRegistryId,apiCategoryId,externalFieldPath,dataDirectionId,transformFnId,arrayMetadata,arrayDepth,isArrayMapping,mappingConfig,version,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,isExternalOnlyField,gSubProductId
 4187115c-4386-4d3e-86eb-7ed2149ce87f,,2735a96d-f75f-492d-ac6c-1f1da10b3038,d283fa5d-2809-498a-8f13-d92085ff8288,ParentIMDCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""IMD1046412""}","""1.0""",TRUE,FALSE,,,,"""2026-09-24T09:00:00.000Z""","""2026-09-24T09:00:00.000Z""",,FALSE,
 696facad-1e68-4226-b67d-ca7e2c02f034,,2735a96d-f75f-492d-ac6c-1f1da10b3038,d283fa5d-2809-498a-8f13-d92085ff8288,QuickQuoteNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""INTERNAL_GENERATION"",""generationType"":""UUID_V4""}","""1.0""",TRUE,FALSE,,,,"""2026-09-24T09:00:00.000Z""","""2026-09-24T09:00:00.000Z""",,FALSE,
 641f72af-f820-47a0-9869-fea42a5b75bb,,2735a96d-f75f-492d-ac6c-1f1da10b3038,d283fa5d-2809-498a-8f13-d92085ff8288,IsFullQuote,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":false}","""1.0""",TRUE,FALSE,,,,"""2026-09-24T09:00:00.000Z""","""2026-09-24T09:00:00.000Z""",,FALSE,
@@ -430,46 +430,68 @@ ab715bd1-d4be-4121-8ca8-7df0ef3116d3,,2735a96d-f75f-492d-ac6c-1f1da10b3038,d283f
 088aacae-c00f-4ec2-bbc1-78551f62c2ad,,2735a96d-f75f-492d-ac6c-1f1da10b3038,d283fa5d-2809-498a-8f13-d92085ff8288,ErrorMessage,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""ErrorText"",""default"":""""}","""1.0""",TRUE,FALSE,,,,"""2026-09-24T09:00:00.000Z""","""2026-09-24T09:00:00.000Z""",,FALSE,
 340f321e-2e8c-4481-a854-0f2961aabbca,,2735a96d-f75f-492d-ac6c-1f1da10b3038,d283fa5d-2809-498a-8f13-d92085ff8288,idvLimitError,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,,"""1.0""",TRUE,FALSE,,,,"""2026-09-24T09:00:00.000Z""","""2026-09-24T09:00:00.000Z""",,FALSE,
 567e2379-3622-43bb-8a89-301bed0adc48,,2735a96d-f75f-492d-ac6c-1f1da10b3038,d283fa5d-2809-498a-8f13-d92085ff8288,addons,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
-  ""sourceType"": ""COMPUTED_FIELD"",
   ""formula"": ""buildAddonsArray"",
+  ""sourceType"": ""COMPUTED_FIELD"",
+  ""sourcePath"": ""AddonCovers[*].AddonCoverDetails[*]"",
   ""addonFields"": [
     {
-      ""id"": ""fbbb186b-60d5-4348-a744-1abb5af3e076"",
       ""name"": ""Zero Depreciation"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""DepreciationCover""
+      ""id"": ""fbbb186b-60d5-4348-a744-1abb5af3e076"",
+      ""sourcePath"": ""AddonCoverRate"",
+      ""sourceType"": ""USER_INPUT"",
+      ""filter"": {
+        ""field"": ""CoverName"",
+        ""equals"": ""Depreciation""
       }
     },
     {
-      ""id"": ""7db0a527-7e6a-4a05-87c6-b36383169ec7"",
       ""name"": ""Consumable Cover"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""ConsumableCover""
+      ""id"": ""7db0a527-7e6a-4a05-87c6-b36383169ec7"",
+      ""sourcePath"": ""AddonCoverRate"",
+      ""sourceType"": ""USER_INPUT"",
+      ""filter"": {
+        ""field"": ""CoverName"",
+        ""equals"": ""Consumables""
       }
     },
     {
-      ""id"": ""67ab28e6-97c5-42c2-912c-23eb7a349388"",
       ""name"": ""Engine Protector"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""EngineSafeCover""
+      ""id"": ""67ab28e6-97c5-42c2-912c-23eb7a349388"",
+      ""sourcePath"": ""AddonCoverRate"",
+      ""sourceType"": ""USER_INPUT"",
+      ""filter"": {
+        ""field"": ""CoverName"",
+        ""equals"": ""Engine Safe""
       }
     },
     {
-      ""id"": ""9da02772-55cd-4ca9-8dd2-c0cb63db8b00"",
+      ""name"": ""Tyre"",
+      ""id"": ""aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6"",
+      ""sourcePath"": ""AddonCoverRate"",
+      ""sourceType"": ""USER_INPUT"",
+      ""filter"": {
+        ""field"": ""CoverName"",
+        ""equals"": ""Tyre Protection""
+      }
+    },
+    {
+      ""name"": ""Loss of Personal Belongings"",
+      ""id"": ""14167dd3-748a-4473-89f7-437e91e05388"",
+      ""sourcePath"": ""AddonCoverRate"",
+      ""sourceType"": ""USER_INPUT"",
+      ""filter"": {
+        ""field"": ""CoverName"",
+        ""equals"": ""Loss Of Personal Belonging""
+      }
+    },
+    {
       ""name"": ""Key Replacement"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""KeyLossCover""
-      }
-    },
-    {
-      ""name"": ""Passenger Assist"",
-      ""resolver"": {
-        ""sourceType"": ""USER_INPUT"",
-        ""sourcePath"": ""PassengerAsstCover""
+      ""id"": ""9da02772-55cd-4ca9-8dd2-c0cb63db8b00"",
+      ""sourcePath"": ""AddonCoverRate"",
+      ""sourceType"": ""USER_INPUT"",
+      ""filter"": {
+        ""field"": ""CoverName"",
+        ""equals"": ""Key Loss""
       }
     }
   ]
@@ -658,7 +680,7 @@ ed28d0c7-e1d4-4565-be10-306bcfc114b1,,2735a96d-f75f-492d-ac6c-1f1da10b3038,f6d3f
 6e72c476-03c5-4251-be67-9de08e67615c,,2735a96d-f75f-492d-ac6c-1f1da10b3038,f6d3f66d-a74b-437e-9cca-f31e38a757ca,LastName,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2026-10-07 12:00:00.000""","""2026-10-07 12:00:00.000""",,FALSE,
 cb8c17c7-5972-444e-b710-56c4857ddefa,,2735a96d-f75f-492d-ac6c-1f1da10b3038,f6d3f66d-a74b-437e-9cca-f31e38a757ca,CompanyName,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2026-10-07 12:00:00.000""","""2026-10-07 12:00:00.000""",,FALSE,
 d903c143-0146-4654-89dc-e4ddc8d5df5b,,2735a96d-f75f-492d-ac6c-1f1da10b3038,f6d3f66d-a74b-437e-9cca-f31e38a757ca,Gender,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2026-10-07 12:00:00.000""","""2026-10-07 12:00:00.000""",,FALSE,
-6728aa39-8873-465f-9a00-921f85aed3bb,,2735a96d-f75f-492d-ac6c-1f1da10b3038,f6d3f66d-a74b-437e-9cca-f31e38a757ca,DOB,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""dateOfBirth"",""transformFn"":{""type"":""date_format"",""format"":""MM/DD/YYYY""}}","""1.0""",TRUE,FALSE,,,,"""2026-10-07 12:00:00.000""","""2026-10-07 12:00:00.000""",,FALSE,
+6728aa39-8873-465f-9a00-921f85aed3bb,,2735a96d-f75f-492d-ac6c-1f1da10b3038,f6d3f66d-a74b-437e-9cca-f31e38a757ca,DOB,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""dob"",""transformFn"":{""type"":""date_format"",""format"":""MM/DD/YYYY""}}","""1.0""",TRUE,FALSE,,,,"""2026-10-07 12:00:00.000""","""2026-10-07 12:00:00.000""",,FALSE,
 5f905e86-f0a6-460f-b878-64f722e710de,,2735a96d-f75f-492d-ac6c-1f1da10b3038,f6d3f66d-a74b-437e-9cca-f31e38a757ca,DOI,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2026-10-07 12:00:00.000""","""2026-10-07 12:00:00.000""",,FALSE,
 cd68e4d5-7818-485d-bebc-ba826ec1ca18,,2735a96d-f75f-492d-ac6c-1f1da10b3038,f6d3f66d-a74b-437e-9cca-f31e38a757ca,MobileNo,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""mobileNo""}","""1.0""",TRUE,FALSE,,,,"""2026-10-07 12:00:00.000""","""2026-10-07 12:00:00.000""",,FALSE,
 b5b567b2-4deb-4abe-9c05-47cb55df4300,,2735a96d-f75f-492d-ac6c-1f1da10b3038,f6d3f66d-a74b-437e-9cca-f31e38a757ca,Email,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""Email""}","""1.0""",TRUE,FALSE,,,,"""2026-10-07 12:00:00.000""","""2026-10-07 12:00:00.000""",,FALSE,

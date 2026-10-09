@@ -1056,6 +1056,7 @@ export class HttpClientService {
       }
     } else if (operation.requiresEncryption === true) {
       try {
+        console.log(operation.encryptionLayers, "operation.encryptionLayers");
         const crypto = require("crypto");
         const secretKey = process.env.COMMON_ENCRYPTION_KEY || "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
         const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
