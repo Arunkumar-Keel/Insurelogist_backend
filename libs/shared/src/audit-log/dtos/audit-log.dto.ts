@@ -26,6 +26,7 @@ export class CreateThirdpartyAuditDto {
   partnerEndpoint?: string;
   requestId?: string;
   correlationId?: string;
+  referenceNumber?: string;
   sourceService: string; 
   method?: string; 
   statusCode?: number;

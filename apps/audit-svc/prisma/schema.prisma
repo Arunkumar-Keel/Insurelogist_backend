@@ -95,6 +95,7 @@ model ThirdpartyAudit {
   partnerEndpoint String?   @map("partner_endpoint")  // endpoint path or operation
   requestId       String?   @map("request_id")
   correlationId   String?   @map("correlation_id")
+  referenceNumber String?   @map("reference_number")  // quoteNo, policyNo, registrationNo, etc.
   sourceService   String    @map("source_service")    // api-integration-svc
   method          String?   @map("method")            // POST / SOAP ACTION
   statusCode      Int?      @map("status_code")
@@ -111,5 +112,6 @@ model ThirdpartyAudit {
   @@index([partner, createdAt])
   @@index([requestId])
   @@index([correlationId])
+  @@index([referenceNumber])
   @@map("thirdparty_audit")
 }
