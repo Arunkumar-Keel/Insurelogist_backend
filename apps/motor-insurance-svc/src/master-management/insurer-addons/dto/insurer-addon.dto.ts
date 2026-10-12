@@ -9,6 +9,7 @@ export class CreateAddonsDto {
   active?: boolean;
   gProductId:string;
   gSubProductId?: string;
+  iPlanVariantId?: string;
   gPolicyTypeId: string;
   createdBy?: string;
   updatedBy?: string;
@@ -24,6 +25,7 @@ export class ListAddonsDto {
   sortOrder?: 'asc' | 'desc';
   gProductId?:string;
   gSubProductId?: string;
+  iPlanVariantId?: string;
   gPolicyTypeId?: string;
 }
 

@@ -87,7 +87,8 @@ model InsurerSubProductVariant {
   updatedAt     DateTime  @updatedAt @map("updated_at")
   deletedAt     DateTime? @map("deleted_at")
 
-  features InsurerFeature[]
+  features  InsurerFeature[]
+  addonMaps InsurerAddonMap[]
 
   @@index([gInsurerId, gSubProductId])
   @@index([isActive])
@@ -700,21 +701,24 @@ model InsurerAddonMap {
   gProductId    String    @map("g_product_id")     
   gSubProductId String?   @map("g_sub_product_id")
   gPolicyTypeId String    @map("g_policy_type_id") 
-  iAddonId      String    @map("i_addon_id")
-  isActive      Boolean   @default(true) @map("is_active")
-  isDeleted     Boolean   @default(false) @map("is_deleted")
-  createdBy     String?   @map("created_by")
-  updatedBy     String?   @map("updated_by")
-  deletedBy     String?   @map("deleted_by")
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
-  deletedAt     DateTime? @map("deleted_at")
+  iAddonId       String    @map("i_addon_id")
+  iPlanVariantId String?   @map("i_plan_variant_id")
+  isActive       Boolean   @default(true) @map("is_active")
+  isDeleted      Boolean   @default(false) @map("is_deleted")
+  createdBy      String?   @map("created_by")
+  updatedBy      String?   @map("updated_by")
+  deletedBy      String?   @map("deleted_by")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
 
-  insurerAddon InsurerAddon @relation("AddonMap", fields: [iAddonId], references: [id])
+  insurerAddon InsurerAddon              @relation("AddonMap", fields: [iAddonId], references: [id])
+  planVariant  InsurerSubProductVariant? @relation(fields: [iPlanVariantId], references: [id])
 
   //@@unique([gProductId, gPolicyTypeId, iAddonId, isDeleted])
   @@index([gProductId])
   @@index([gSubProductId])
+  @@index([iPlanVariantId])
   @@index([gPolicyTypeId])
   @@index([iAddonId])
   @@index([isActive])

@@ -7,6 +7,7 @@ export interface InsurerAddonsValue {
   gPolicyTypeId: string;
   gProductId: string;
   gSubProductId?: string | null;
+  iPlanVariantId?: string | null;
   config?: Record<string, any> | string | null;
   isActive?: boolean;
   isDeleted?: boolean;

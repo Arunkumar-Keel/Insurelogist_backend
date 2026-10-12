@@ -39,6 +39,12 @@ export class CreateInsurerAddonsDto {
   @MaxLength(100)
   gSubProductId?: string;
 
+  @ApiPropertyOptional({ example: 'uuid-plan-variant-id', description: 'Insurer sub-product plan variant ID (optional)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  iPlanVariantId?: string;
+
   @ApiProperty({ example: 'uuid-policy-id', description: 'General policy type ID' })
   @IsString()
   @MaxLength(100)
@@ -92,6 +98,12 @@ export class UpdateInsurerAddonsDto {
   @MaxLength(100)
   gSubProductId?: string;
 
+  @ApiPropertyOptional({ example: 'uuid-plan-variant-id', description: 'Insurer sub-product plan variant ID (optional)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  iPlanVariantId?: string;
+
   @ApiProperty({ example: 'uuid-policy-id', description: 'General policy type ID', required: false })
   @IsOptional()
   @IsString()
@@ -133,11 +145,17 @@ export class ListInsurerAddonsDto extends PaginationDto {
   @IsOptional()
    gSubProductId?: string;
 
+  @ApiPropertyOptional({
+    description: 'filter by insurer sub-product plan variant',
+  })
+  @IsOptional()
+  iPlanVariantId?: string;
+
    @ApiPropertyOptional({
     description: 'filter by general policy',
   })
   @IsOptional()
-   gPolicyTypeId?: string;
+    gPolicyTypeId?: string;
 }
 export class DeleteInsurerAddonDto {
   @ApiProperty({
