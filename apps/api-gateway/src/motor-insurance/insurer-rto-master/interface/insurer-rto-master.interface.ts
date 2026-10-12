@@ -7,7 +7,7 @@ export interface InsurerRtoValueInterface {
   rtoName: string;
   iRtoRegionId?: string;
   iRtoZoneId?: string;
-  iCityId: string;
+  iCityId?: string;
   isActive?: boolean;
   isDeleted?: boolean;
   createdBy?: string;

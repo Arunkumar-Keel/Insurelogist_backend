@@ -10,11 +10,6 @@ c1a2b3c4-d5e6-4f70-a8b9-chola0000001,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,CHOLA_
 c1a2b3c4-d5e6-4f70-a8b9-chola0000002,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,CHOLA_PREMIUM_CALC,Chola Premium Calculation,9a1b2c44-4d11-4b0b-a111-3eab90102021,18,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 c1a2b3c4-d5e6-4f70-a8b9-chola0000003,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,CHOLA_QUOTE_API_CALL,Chola Quote API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,19,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 d8a2da9f-a1aa-46a0-864e-79e01e66c137,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,IDV_CALC,IDV Calculation,c9e6a01b-ae52-479a-aced-dbcd2863be17,20,FALSE,FALSE,,,TRUE,FALSE,RS,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
-d8a2da9f-a1aa-46a0-864e-79e01e66c138,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,RELIANCE_MOTOR_COVERAGE,Reliance motor coverage,9a1b2c44-4d11-4b0b-a111-3eab90102021,6,FALSE,FALSE,"{ ""persistFields"": [
-    { ""from"": ""ListCovers.CoverageList.CoverDetail"",               ""to"": ""insurerCoverageList"" },
-    { ""from"": ""ListCovers.LstAddonCovers.AddonCovers"",             ""to"": ""insurerAddonList"" },
-    { ""from"": ""ListCovers.PAShieldCoverageList.PAShieldCoverDetail"",""to"": ""insurerPAShieldList"" }
-]}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 d8a2da9f-a1aa-46a0-864e-79e01e66c139,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,SHIRAM_QUOTE,Shriram Quote,9a1b2c44-4d11-4b0b-a111-3eab90102021,8,TRUE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 7f9c2c6e-4d6a-4c9f-b0d2-reliance0001,9b4e2c17-6f3a-4d8b-9c21-5e7a0f3d2b64,RELIANCE_HEALTH_GAIN_QUOTE_API_CALL,Reliace Health Gain Quote API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,TRUE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 8c7b0f6e-2f91-4a4b-b7c3-relinace0002,9b4e2c17-6f3a-4d8b-9c21-5e7a0f3d2b64,RELIANCE_HEALTH_INFINITY_QUOTE_API_CALL,Reliace Health Infinity Quote API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,TRUE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
@@ -23,7 +18,6 @@ sbi00001-wfSt-4000-8000-000000000001,9b4e2c17-6f3a-4d8b-9c21-5e7a0f3d2b64,SBI_AL
 66692dd2-1c47-405a-b57a-6ada771bad0b,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,GoDIGIT_QUOTE,Go digit Quote,9a1b2c44-4d11-4b0b-a111-3eab90102021,9,TRUE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 1b1cb83a-defc-43e6-898d-8f72c3c48fb7,62bf80de-bac8-4d2e-adb7-15d15cdd442f,PREP_GHI_PYMT_CTX,Prepare Galaxy Payment Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{""sources"":[{""workflowCode"":""HLTH_QUOTE_WF"",""stepCode"":""GALAXY_HEALTH_INSURANCE_QUOTE_API_CALL"",""sourceType"":""output"",""mandatory"":true},{""workflowCode"":""HLTH_QUOTE_WF"",""stepCode"":""GALAXY_HEALTH_INSURANCE_QUOTE_API_CALL"",""sourceType"":""context"",""mandatory"":false},{""workflowCode"":""HLTH_QUOTE_WF"",""stepCode"":""GALAXY_HEALTH_INSURANCE_QUOTE_API_CALL"",""sourceType"":""input"",""mandatory"":false}],""mandatory"":true,""mappings"":[{""from"":""quoteResponse.quoteId"",""to"":""quoteId""},{""from"":""quoteResponse.quoteId"",""to"":""applicationNumber""},{""from"":""quoteResponse.quoteId"",""to"":""confirmedQuoteId""},{""from"":""quoteResponse.totalPremium"",""to"":""totalPremium""},{""from"":""quoteResponse.premiumBreakdown.totalPremium"",""to"":""totalPremium""},{""from"":""quoteResponse.premiumBreakdown.basePremium"",""to"":""basePremium""},{""from"":""quoteResponse.premiumBreakdown.tax"",""to"":""tax""},{""from"":""quoteResponse.policyStartDate"",""to"":""confirmedPolicyStartDate""},{""from"":""basicDetails.policyStartDate"",""to"":""confirmedPolicyStartDate""},{""from"":""quoteResponse.policyExpiryDate"",""to"":""confirmedPolicyExpiryDate""},{""from"":""basicDetails.quoteExpiryDate"",""to"":""confirmedPolicyExpiryDate""},{""from"":""basicDetails.policyExpiryDate"",""to"":""confirmedPolicyExpiryDate""},{""from"":""basicDetails.quoteExpiryDate"",""to"":""confirmedPolicyExpiryDate""},{""from"":""quoteResponse.policyEndDate"",""to"":""confirmedPolicyEndDate""},{""from"":""quoteResponse.policyExpiryDate"",""to"":""confirmedPolicyEndDate""},{""from"":""basicDetails.quoteExpiryDate"",""to"":""confirmedPolicyEndDate""},{""from"":""quoteResponse.sumInsured"",""to"":""confirmedSumInsured""},{""from"":""quoteResponse.productCode"",""to"":""productCode""},{""from"":""quoteResponse.productName"",""to"":""productName""},{""from"":""quoteResponse.policyTenure"",""to"":""confirmedPolicyTenure""},{""from"":""quoteResponse.coverageDetails.covers"",""to"":""covers""},{""from"":""basicDetails.familySize"",""to"":""basicDetails.familySize""},{""from"":""basicDetails.familySize"",""to"":""familySize""},{""from"":""basicDetails.numberOfMembers"",""to"":""numberOfMembers""},{""from"":""basicDetails.policyTenure"",""to"":""basicDetails.policyTenure""},{""from"":""basicDetails.premiumFrequency"",""to"":""basicDetails.premiumFrequency""},{""from"":""basicDetails.planType"",""to"":""basicDetails.planType""},{""from"":""basicDetails.planType"",""to"":""planType""},{""from"":""basicDetails.firstName"",""to"":""firstName""},{""from"":""basicDetails.lastName"",""to"":""lastName""},{""from"":""basicDetails.mobileNo"",""to"":""mobileNo""},{""from"":""members"",""to"":""quoteMembers""},{""from"":""members[*].covers"",""to"":""members[*].covers""}]}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 a7253139-fceb-4058-b063-87ae499db581,62bf80de-bac8-4d2e-adb7-15d15cdd442f,GHI_CREATE_ORDER,GHI Create Order,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,TRUE,FALSE,"{""instanceKeyPath"": ""orderId""}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
-1f611d6c-aa63-42b1-8119-a01d3a22616f,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,RELIANCE_MOTOR_QUOTE_API_CALL,Reliance motor quote,9a1b2c44-4d11-4b0b-a111-3eab90102021,7,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 9f57faf6-bbe8-4600-b71e-0ae61c830ee6,9b4e2c17-6f3a-4d8b-9c21-5e7a0f3d2b64,CHOLA_FHS_QUOTE_API_CALL,chola fhs quote api call,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,TRUE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 1b1cb83a-7a22-44e2-8f33-0a9b7c301045,62bf80de-bac8-4d2e-adb7-15d15cdd442f,STORE_GHI_PYMT_RECORD,Store GHI Payment Record,d3a0fbc1-7a22-44e2-8f33-0a9b7c301041,3,FALSE,FALSE,"{ ""defaultGateway"": ""PHONEPE"" }",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 7c22bd6d-1937-4550-9060-dc6933e34c8e,9b4e2c17-6f3a-4d8b-9c21-5e7a0f3d2b64,CHOLA_FH_QUOTE_API_CALL,chola fh quote api call,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,TRUE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
@@ -126,6 +120,10 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
       ""from"": ""vehicle_model_code""
     },
     {
+      ""to"": ""tyre_protect_app"",
+      ""from"": ""tyre_protect_app""
+    },
+    {
       ""to"": ""rto_location_code"",
       ""from"": ""rto_location_code""
     },
@@ -150,20 +148,16 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
       ""from"": ""sel_policy_type""
     },
     {
+      ""to"": ""no_of_unnamed"",
+      ""from"": ""no_of_unnamed""
+    },
+    {
       ""to"": ""idv_input"",
       ""from"": ""idv_input""
     },
     {
       ""to"": ""fullName"",
       ""from"": ""fullName""
-    },
-    {
-      ""to"": ""first_name"",
-      ""from"": ""first_name""
-    },
-    {
-      ""to"": ""firstName"",
-      ""from"": ""first_name""
     },
     {
       ""to"": ""phone_no"",
@@ -426,6 +420,10 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
       ""from"": ""quoteNumber""
     },
     {
+      ""to"": ""externally_fitted_cng_lpg_opted"",
+      ""from"": ""externally_fitted_cng_lpg_opted""
+    },
+    {
       ""to"": ""d2cmodel_master_availability"",
       ""from"": ""d2cmodel_master_availability""
     },
@@ -484,6 +482,10 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
     {
       ""to"": ""insurerPAShieldList"",
       ""from"": ""insurerPAShieldList""
+    },
+    {
+      ""to"": ""paid_driver_opted"",
+      ""from"": ""paid_driver_opted""
     },
     {
       ""to"": ""idv_1"",
@@ -590,7 +592,6 @@ eca90de4-61fa-4758-86ab-a1ec40efec64,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,CHOLA_
 }",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 b11b11b1-b22b-b33b-b44b-b555b666b777,8d4f0d3a-23d9-4b6e-8d5c-9c7a2b0e6f31,UPDATE_PYMT_RECORD,Update Payment Record,e4b1cc22-7a22-44e2-8f33-0a9b7c301042,1,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-07-15 08:14:00.000""","""2026-07-15 08:14:00.000""",
 c22c22c2-c33c-c44c-c55c-c666c777c888,9f5e1e4b-34ea-4c7f-9e6d-0d8b3c1f7a42,UPDATE_PROPOSAL_RECORD,Update Proposal Record,e4b1cc22-7a22-44e2-8f33-0a9b7c301042,1,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-07-15 08:14:00.000""","""2026-07-15 08:14:00.000""",
-5dbe7916-62b4-41cf-831b-6a278c70ca0c,5c9fadd1-5ab3-465e-85c5-6613b781e970,RELIANCE_CKYC,Reliance Ckyc Query,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 105c117b-6ef9-4cc9-8a4c-92985fa963f3,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,CHOLA_PAYMENT,Chola Payment,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 889d8371-37e2-4c3d-9f75-e2d7e247abf7,59638b80-d35d-4a3e-beea-82981aacff0a,PREP_CHOLA_POLICY_DOWNLOAD_CTX,Prepare Chola Policy DownloadContext,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,3,FALSE,FALSE,"{
   ""sources"": [
@@ -2808,3 +2809,13 @@ c69fedf9-5242-4bcb-af3b-8c1edf7b469e,559a9908-6018-4dc2-ac7d-508d94a802b3,PREP_C
 d7692c80-8314-4ff5-9888-167a6ee6fe91,559a9908-6018-4dc2-ac7d-508d94a802b3,SBI_MOTOR_CKYC_OTP_API_CALL,Sbi Ckyc otp API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 398e9c31-8c1b-417d-97c9-89da8e7f374f,9b4e2c17-6f3a-4d8b-9c21-5e7a0f3d2b64,NIVABUPA_3.0_QUOTE_API_CALL,Nivabupa 3.0 quote api call,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,TRUE,FALSE,,,TRUE,FALSE,system,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 b1cbc5c7-5e27-4d44-8e72-c1ad384c44ba,d926f065-f77d-4272-9b3a-072d16a9d475,SBI_MOTOR_OVD_API_CALL,Sbi Ckyc ovd API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+1f611d6c-aa63-42b1-8119-a01d3a22616f,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,INDUSIND_MOTOR_QUOTE_API_CALL,IndusInd motor quote,9a1b2c44-4d11-4b0b-a111-3eab90102021,7,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+d8a2da9f-a1aa-46a0-864e-79e01e66c138,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,INDUSIND_MOTOR_COVERAGE,IndusInd motor coverage,9a1b2c44-4d11-4b0b-a111-3eab90102021,6,FALSE,FALSE,"{ ""persistFields"": [
+    { ""from"": ""ListCovers.CoverageList.CoverDetail"",               ""to"": ""insurerCoverageList"" },
+    { ""from"": ""ListCovers.LstAddonCovers.AddonCovers"",             ""to"": ""insurerAddonList"" },
+    { ""from"": ""ListCovers.PAShieldCoverageList.PAShieldCoverDetail"",""to"": ""insurerPAShieldList"" }
+]}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+5dbe7916-62b4-41cf-831b-6a278c70ca0c,5c9fadd1-5ab3-465e-85c5-6613b781e970,INDUSIND_CKYC,IndusInd Ckyc Query,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
+797927f4-19a3-424d-9e92-afe25e5861ee,b8950350-21d7-493d-8346-656f908ec14d,CHOLA_QUOTE_DOWNLOAD,Chola Quote Download,8b4c2b68-38ce-5ce3-9e2c-357446f9ebbd,1,FALSE,FALSE,"{
+  ""templateHtml"": ""<!DOCTYPE html><html lang=\""en\""><head><meta charset=\""UTF-8\""><style>  body { font-family: 'Inter', Arial, sans-serif; margin: 0; padding: 0; color: #333; background-color: #fff; }  .container { width: 100%; max-width: 800px; margin: 0 auto; padding: 20px; box-sizing: border-box; }  .header { text-align: center; margin-bottom: 20px; }  .header p { font-size: 12px; color: #666; margin: 5px 0 0 0; }  .section-title { background-color: #e6f0ff; color: #4a90e2; padding: 8px 15px; font-weight: bold; font-size: 14px; text-align: center; margin-top: 20px; border-radius: 4px; }  .sub-title { background-color: #f2f7ff; color: #4a90e2; padding: 6px 15px; font-weight: bold; font-size: 13px; display: flex; justify-content: space-between; }  .flex-row { display: flex; justify-content: space-between; padding: 10px 15px; font-size: 13px; }  .flex-col { display: flex; flex-direction: column; align-items: center; }  .flex-col span:first-child { font-size: 12px; color: #666; margin-bottom: 5px; }  .flex-col span:last-child { font-weight: bold; }  table { width: 100%; border-collapse: collapse; font-size: 13px; }  td { padding: 8px 15px; border-bottom: 1px solid #f0f0f0; }  .right-align { text-align: right; }  .bg-light-blue { background-color: #e6f0ff; font-weight: bold; }  .total-row { background-color: #e6f0ff; color: #4a90e2; font-weight: bold; }  .buy-btn { background-color: #ff9800; color: #fff; text-align: center; padding: 15px; font-size: 16px; font-weight: bold; border-radius: 4px; margin-top: 20px; width: 100%; border: none; box-sizing: border-box; }  .footer-note { font-size: 11px; color: #666; margin-top: 20px; }  .row-flex { display: flex; width: 100%; }  .col-half { width: 50%; padding: 0 15px; box-sizing: border-box; }  .col-half td { padding: 8px 0; }</style></head><body><div class=\""container\"">  <div class=\""header\"">    <img src=\""http://localhost:3001/uploads/logo.svg\"" alt=\""Logo\"" style=\""height: 50px; margin-bottom: 10px;\"">  </div>  <div class=\""section-title\"">Vehicle Details</div>  <div class=\""flex-row\"">    <div class=\""flex-col\"" style=\""align-items: flex-start;\"">      <span>Vehicle Variant, Fuel & RTO/City</span>      <span>{{riskDetails.make.name}} {{riskDetails.model.name}} {{riskDetails.variant.name}} {{riskDetails.fuel.name}} {{riskDetails.rtoCode}}</span>    </div>    <div class=\""flex-col\"" style=\""align-items: flex-end;\"">      <span>Registration Date</span>      <span>{{riskDetails.registrationDate}}</span>    </div>  </div>  <div class=\""section-title\"">Premium New Policy</div>  <div class=\""flex-row\"">    <div class=\""flex-col\"">      <span>Insurer Name</span>      <span>{{insurerName}}</span>    </div>    <div class=\""flex-col\"">      <span>Total IDV</span>      <span>{{policyDetails.selectedIdv}}</span>    </div>    <div class=\""flex-col\"">      <span>Start Date</span>      <span>{{policyDetails.policyStartDate}}</span>    </div>    <div class=\""flex-col\"">      <span>Owner Type</span>      <span>{{policyDetails.businessType}}</span>    </div>  </div>  <div class=\""section-title\"">Premium Breakup</div>  <div class=\""sub-title\"">    <div style=\""width: 50%; text-align: center;\"">Basic Own Damage</div>    <div style=\""width: 50%; text-align: center;\"">Liability</div>  </div>    <div class=\""row-flex\"">    <div class=\""col-half\"" style=\""border-right: 1px solid #f0f0f0;\"">      <table style=\""border: none;\"">        <tr>          <td style=\""border: none;\"">Basic Own Damage(OD)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.basicODPremium}}</td>        </tr>        <tr>          <td style=\""border: none;\"">NCB Discount ({{policyDetails.ncbPercent}}%)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.ncbdiscount}}</td>        </tr>      </table>    </div>    <div class=\""col-half\"">      <table style=\""border: none;\"">        <tr>          <td style=\""border: none;\"">Third Party Liability(TP)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.basicTPPremium}}</td>        </tr>      </table>    </div>  </div>    <div class=\""row-flex bg-light-blue\"" style=\""padding: 10px 0; margin-top: 10px;\"">    <div class=\""col-half flex-row\"" style=\""padding: 0 15px;\"">      <span>Total OD Premium</span>      <span class=\""right-align\"">{{premium.basicODPremium}}</span>    </div>    <div class=\""col-half flex-row\"" style=\""padding: 0 15px;\"">      <span>Total Third Party Premium</span>      <span class=\""right-align\"">{{premium.basicTPPremium}}</span>    </div>  </div>  <div class=\""section-title\"">Own Damage Discount</div>  <table>    {{#if discounts}}      {{#each discounts}}      <tr>        <td>{{this.name}}</td>        <td class=\""right-align\"">{{this.amount}}</td>      </tr>      {{/each}}    {{else}}      <tr><td>No Discounts</td><td class=\""right-align\"">0</td></tr>    {{/if}}  </table>  <div class=\""section-title\"">Addons</div>  <table>    {{#if addons}}      {{#each addons}}      <tr>        <td>{{this.name}}</td>        <td class=\""right-align\"">{{this.premium}}</td>      </tr>      {{/each}}    {{else}}      <tr><td>No Addons</td><td class=\""right-align\"">0</td></tr>    {{/if}}  </table>  <table style=\""margin-top: 20px;\"">    <tr>      <td>Total OD Payable (A)</td>      <td class=\""right-align\"">{{premium.basicODPremium}}</td>    </tr>    <tr>      <td>Total TP Payable (B)</td>      <td class=\""right-align\"">{{premium.basicTPPremium}}</td>    </tr>    <tr>      <td>Total Addons (D)</td>      <td class=\""right-align\"">{{premium.addonPremium}}</td>    </tr>    <tr>      <td>GST (18%) (C)</td>      <td class=\""right-align\"">{{premium.gst}}</td>    </tr>    <tr>      <td>Net Premium</td>      <td class=\""right-align\"">{{premium.netPremium}}</td>    </tr>    <tr class=\""total-row\"">      <td>Gross Premium (incl. GST) (A+B+C)</td>      <td class=\""right-align\"">{{premium.totalPremium}}</td>    </tr>  </table>  <div class=\""buy-btn\"">    Buy Now {{premium.totalPremium}}  </div>  <div class=\""footer-note\"">    <p>*Premium is subject to change based on selected Addons combination, Previous Policy details or Vehicle Details</p>    <p>*Quote is valid till midnight (12:00 AM) only.</p>  </div></div></body></html>""
+}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",

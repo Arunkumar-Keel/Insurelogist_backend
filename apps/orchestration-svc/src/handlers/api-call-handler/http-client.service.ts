@@ -1058,13 +1058,19 @@ export class HttpClientService {
       try {
         console.log(operation.encryptionLayers, "operation.encryptionLayers");
         const crypto = require("crypto");
-        const secretKey = process.env.COMMON_ENCRYPTION_KEY || "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
+        const secretKey =
+          process.env.COMMON_ENCRYPTION_KEY ||
+          "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
         const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
         const keyBuffer = Buffer.from(secretKey, "utf-8");
         const ivBuffer = Buffer.from(iv, "utf-8");
 
         const plainText = JSON.stringify(data);
-        const cipher = crypto.createCipheriv("aes-256-gcm", keyBuffer, ivBuffer);
+        const cipher = crypto.createCipheriv(
+          "aes-256-gcm",
+          keyBuffer,
+          ivBuffer,
+        );
         const encrypted = Buffer.concat([
           cipher.update(plainText, "utf8"),
           cipher.final(),
@@ -1073,18 +1079,27 @@ export class HttpClientService {
         const encoded = Buffer.concat([encrypted, authTag]).toString("base64");
 
         let payloadKey = "ciphertext";
-        if (typeof operation.encryptionLayers === "string" && operation.encryptionLayers.trim() !== "") {
-            payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
+        if (
+          typeof operation.encryptionLayers === "string" &&
+          operation.encryptionLayers.trim() !== ""
+        ) {
+          payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
         }
         if (!payloadKey) payloadKey = "ciphertext";
 
         headers = await this.buildHeaders(endpoint, operation);
         requestBody = { [payloadKey]: encoded };
 
-        this.logger.debug(`Request encrypted successfully using payload key: ${payloadKey}`);
+        this.logger.debug(
+          `Request encrypted successfully using payload key: ${payloadKey}`,
+        );
       } catch (error) {
-        this.logger.error("Failed to encrypt request using common config", { error: error.message });
-        throw ResponseFactory.internalError(`Failed to encrypt request: ${error.message}`);
+        this.logger.error("Failed to encrypt request using common config", {
+          error: error.message,
+        });
+        throw ResponseFactory.internalError(
+          `Failed to encrypt request: ${error.message}`,
+        );
       }
     } else {
       headers = await this.buildHeaders(endpoint, operation);
@@ -1137,7 +1152,7 @@ export class HttpClientService {
         delete config.headers["content-type"];
         Object.assign(config.headers, formData.getHeaders());
       } else {
-        config.data = isHybridAuth ? requestBody : data;
+        config.data = requestBody;
       }
     } else if (method === "GET") {
       config.params = data;
@@ -1265,6 +1280,61 @@ export class HttpClientService {
           (typeof response.data === "string" && response.data.length > 30
             ? response.data
             : null);
+        console.log(`[REST Response] URL: ${url} Status: ${response.status}`);
+        console.log("[REST Response Body]:", response.data);
+
+        console.log("=======>>>>>>", response.data.results);
+
+        let payloadKey = "ciphertext";
+        if (
+          typeof operation.encryptionLayers === "string" &&
+          operation.encryptionLayers.trim() !== ""
+        ) {
+          payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
+        }
+        if (!payloadKey) payloadKey = "ciphertext";
+
+        const isEncryptedResponse =
+          (operation.requiresEncryption === true ||
+            authType === "aes_256_gcm") &&
+          response.data?.[payloadKey];
+        if (isEncryptedResponse) {
+          try {
+            const crypto = require("crypto");
+            const secretKey =
+              process.env.COMMON_ENCRYPTION_KEY ||
+              "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
+            const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
+            const keyBuffer = Buffer.from(secretKey, "utf-8");
+            const ivBuffer = Buffer.from(iv, "utf-8");
+            const combined = Buffer.from(response.data[payloadKey], "base64");
+            const authTag = combined.slice(-16);
+            const encrypted = combined.slice(0, -16);
+            const decipher = crypto.createDecipheriv(
+              "aes-256-gcm",
+              keyBuffer,
+              ivBuffer,
+            );
+            decipher.setAuthTag(authTag);
+            const decrypted = Buffer.concat([
+              decipher.update(encrypted),
+              decipher.final(),
+            ]);
+            response.data = JSON.parse(decrypted.toString("utf8"));
+            console.log(
+              "\n=======================================================",
+            );
+            console.log(`🔓 [DECRYPTED RESPONSE BODY RECEIVED]:`);
+            console.dir(response.data, { depth: null, colors: true });
+            console.log(
+              "=======================================================\n",
+            );
+          } catch (e) {
+            this.logger.error("Failed to decrypt response", {
+              error: e.message,
+            });
+          }
+        }
 
         const encryptedApiKey =
           response.headers?.["apikey"] ?? response.headers?.["apiKey"];
@@ -2086,7 +2156,7 @@ export class HttpClientService {
   }
 
   /**
-   * Parse unusual Hybrid XML+JSON Responses that some APIs (like Reliance) return
+   * Parse unusual Hybrid XML+JSON Responses that some APIs (like IndusInd) return
    */
   private parseHybridResponse(data: any): any {
     if (typeof data !== "string") return data;
