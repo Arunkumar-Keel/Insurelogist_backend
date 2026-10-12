@@ -77,6 +77,7 @@ export class InsurerAddonService {
     gAddonId: pagination.gAddonId,
     gProductId: pagination.gProductId,
     gSubProductId: pagination.gSubProductId,
+    iPlanVariantId: pagination.iPlanVariantId,
     gPolicyTypeId: pagination.gPolicyTypeId,
     isActive: pagination.isActive ?? true,
     dropdown: pagination.dropdown ?? false,
