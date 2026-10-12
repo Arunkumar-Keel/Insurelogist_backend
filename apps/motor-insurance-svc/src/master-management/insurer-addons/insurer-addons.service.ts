@@ -143,6 +143,7 @@ export class InsurerAddonsService {
         iAddonId: addon.id,
         gPolicyTypeId: policyType.id,
         ...(dto.gSubProductId ? { gSubProductId: dto.gSubProductId } : {}),
+        ...(dto.iPlanVariantId ? { iPlanVariantId: dto.iPlanVariantId } : {}),
       });
       this.logger.info(
         { action: "CREATE_ADDON_SUCCESS", addonId: addon.id, name: addon.name },
@@ -302,6 +303,7 @@ export class InsurerAddonsService {
         gProductId: product?.id || null,
         gProductName: product?.keyName || null,
         gSubProductId: mapping?.gSubProductId || null,
+        iPlanVariantId: mapping?.iPlanVariantId || null,
         gPolicyTypeId: policyType?.id || null,
         gPolicyTypeName: policyType?.keyName || null,
       };
@@ -522,14 +524,14 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
         }
       }
 
-      const { gProductId, gSubProductId, gPolicyTypeId, ...cleanDto } = dto;
+      const { gProductId, gSubProductId, gPolicyTypeId, iPlanVariantId, ...cleanDto } = dto;
 
       const updated = await this.repo.update<
         InsurerAddon,
         Partial<InsurerAddon>
       >("insurerAddon", { id }, { ...cleanDto, ...(dto.config !== undefined ? { config: dto.config } : {}), updatedAt: new Date() });
 
-      if (gProductId || gPolicyTypeId) {
+      if (gProductId || gPolicyTypeId || iPlanVariantId !== undefined) {
         const existingMap = await this.repo.findFirst<InsurerProductAddonMap>(
           "insurerAddonMap",
           { iAddonId: id, isDeleted: false }
@@ -546,6 +548,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
               gProductId: gProductId ?? existingMap.gProductId,
               gPolicyTypeId: gPolicyTypeId ?? existingMap.gPolicyTypeId,
               ...(gSubProductId !== undefined ? { gSubProductId } : {}),
+              ...(iPlanVariantId !== undefined ? { iPlanVariantId } : {}),
               updatedAt: new Date(),
             }
           );
@@ -558,6 +561,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
             gProductId,
             gPolicyTypeId,
             ...(gSubProductId ? { gSubProductId } : {}),
+            ...(iPlanVariantId ? { iPlanVariantId } : {}),
           });
         }
       }
@@ -675,7 +679,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
   }) {
     try {
       // Extract relation-level filters that live on insurerAddonMap, not insurerAddon
-      const { gProductId, gSubProductId, gPolicyTypeId, ...addonFilters } = filters;
+      const { gProductId, gSubProductId, gPolicyTypeId, iPlanVariantId, ...addonFilters } = filters;
 
       const queryOptions = buildQueryOptions({
         entityName: "insurerAddon",
@@ -695,8 +699,9 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
       const mapFilter: Record<string, any> = { isDeleted: false };
       if (gProductId) mapFilter.gProductId = gProductId;
       if (gSubProductId) mapFilter.gSubProductId = gSubProductId;
+      if (iPlanVariantId) mapFilter.iPlanVariantId = iPlanVariantId;
       if (gPolicyTypeId) mapFilter.gPolicyTypeId = gPolicyTypeId;
-      const hasMapFilter = gProductId || gSubProductId || gPolicyTypeId;
+      const hasMapFilter = gProductId || gSubProductId || gPolicyTypeId || iPlanVariantId;
 
       const addonWhere = {
         ...repoQuery.where,
@@ -747,7 +752,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
         "insurerAddonMap",
         {
           where: { iAddonId: { in: addonIds }, isDeleted: false },
-          select: { iAddonId: true, gProductId: true, gSubProductId: true, gPolicyTypeId: true },
+          select: { iAddonId: true, gProductId: true, gSubProductId: true, iPlanVariantId: true, gPolicyTypeId: true },
         }
       );
 
@@ -859,6 +864,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
           gProductId: productId,
           gProductName: product?.keyName ?? null,
           gSubProductId: mapEntry?.gSubProductId || null,
+          iPlanVariantId: mapEntry?.iPlanVariantId || null,
           gPolicyTypeId: policyTypeId,
           gPolicyTypeName: policyType?.keyName ?? null,
           isActive: addon.isActive,

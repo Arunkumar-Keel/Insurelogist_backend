@@ -42,10 +42,28 @@ export class ApiCallHandler implements IApiCallHandler {
     const startTime = Date.now();
     let retryCount = 0;
     let apiOperation: any = null;
+    let apiEndpoint: any = null;
+    let apiRegistryData: any = null;
+    let transformedRequest: any = null;
+
+    const referenceNumber =
+      workFlowInPut?.quoteId ||
+      workFlowInPut?.quoteNumber ||
+      workFlowInPut?.quoteNo ||
+      workFlowInPut?.proposalId ||
+      workFlowInPut?.proposalNumber ||
+      workFlowInPut?.payment_id ||
+      workFlowInPut?.workFlowInPut?.quoteId ||
+      workFlowInPut?.workFlowInPut?.quoteNumber ||
+      workFlowInPut?.workFlowInPut?.proposalId ||
+      workFlowInPut?.workFlowInPut?.payment_id ||
+      workflowStepInstance.workflowInstanceId;
+      
+    const workflowInstanceId =
+      workflowStepInstance.workflowInstanceId ||
+      workflowStep?.config?.executionContext?.workflowInstanceId;
+
     try {
-      const workflowInstanceId =
-        workflowStepInstance.workflowInstanceId ||
-        workflowStep?.config?.executionContext?.workflowInstanceId;
 
       // Validate inputs
       this.validateExecuteInputs(
@@ -67,7 +85,7 @@ export class ApiCallHandler implements IApiCallHandler {
       apiOperation = await this.loadApiOperationFromBinding(binding);
 
       // Step 3: Load API Endpoint
-      const apiEndpoint = await this.loadApiEndpoint(
+      apiEndpoint = await this.loadApiEndpoint(
         apiOperation.apiEndpointId,
       );
 
@@ -82,8 +100,6 @@ export class ApiCallHandler implements IApiCallHandler {
           },
         );
       }
-
-      let apiRegistryData: any;
 
       if (apiEndpoint.apiRegistryId) {
         apiRegistryData = await this.grpcValidation.verify(
@@ -118,8 +134,6 @@ export class ApiCallHandler implements IApiCallHandler {
       //     apiRegistryData.gSubProductId
       //   );
       const hasRequestSchema = !!apiOperation.requestSchemaId?.trim();
-
-      let transformedRequest: Record<string, any>;
 
       if (!hasRequestSchema) {
         this.logger.debug(
@@ -173,9 +187,9 @@ export class ApiCallHandler implements IApiCallHandler {
       // Step 7: Execute API Call
       const instance = workflowInstanceId
         ? await this.repo.findActiveById<any>(
-            "workflowInstance",
-            workflowInstanceId,
-          )
+          "workflowInstance",
+          workflowInstanceId,
+        )
         : null;
 
       const contextData =
@@ -298,6 +312,27 @@ export class ApiCallHandler implements IApiCallHandler {
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
+
+      await this.auditHelper
+        .logThirdparty({
+          partner: apiRegistryData?.insurerName || 'UNKNOWN',
+          partnerEndpoint: apiEndpoint?.endpointUrl || 'UNKNOWN',
+          requestId: metadata?.requestId,
+          correlationId: metadata?.correlationId || workflowInstanceId,
+          referenceNumber: workFlowInPut?.quoteId || workFlowInPut?.quoteNo || workFlowInPut?.proposalNumber ||  workFlowInPut?.entityId,
+          sourceService: "orchestration-svc",
+          method: apiEndpoint?.method || 'POST',
+          statusCode: response.statusCode,
+          status: response.statusCode >= 200 && response.statusCode < 300 ? 'COMPLETED' : 'FAILED',
+          durationMs: Date.now() - startTime,
+          requestPayload: typeof transformedRequest === 'object' ? JSON.stringify(transformedRequest) : String(transformedRequest),
+          responsePayload: typeof response.body === 'object' ? JSON.stringify(response.body) : String(response.body),
+          retryCount,
+        })
+        .catch((err) =>
+          this.logger.error({ action: "THIRDPARTY_AUDIT_LOG_FAILED", error: err.message }),
+        );
+
       return {
         success: true,
         outputData: transformedResponse,
@@ -373,6 +408,50 @@ export class ApiCallHandler implements IApiCallHandler {
             action: "AUDIT_LOG_FAILED",
             error: err.message,
           }),
+        );
+
+      let responsePayload;
+      let requestPayloadStr;
+
+      try {
+        if (typeof transformedRequest === 'object') {
+          requestPayloadStr = JSON.stringify(transformedRequest);
+        } else if (transformedRequest !== undefined) {
+          requestPayloadStr = String(transformedRequest);
+        } else {
+          requestPayloadStr = workFlowInPut ? JSON.stringify(workFlowInPut) : undefined;
+        }
+
+        if (error.response?.data) {
+          responsePayload = typeof error.response.data === 'object' ? JSON.stringify(error.response.data) : String(error.response.data);
+        } else if (error.body) {
+          responsePayload = typeof error.body === 'object' ? JSON.stringify(error.body) : String(error.body);
+        } else {
+          responsePayload = error.message;
+        }
+      } catch (e) {
+        responsePayload = "Could not parse response";
+      }
+
+      await this.auditHelper
+        .logThirdparty({
+          partner: apiRegistryData?.insurerName || 'UNKNOWN',
+          partnerEndpoint: apiEndpoint?.endpointUrl || 'UNKNOWN',
+          requestId: metadata?.requestId,
+          correlationId: metadata?.correlationId || workflowInstanceId,
+          referenceNumber: referenceNumber,
+          sourceService: "orchestration-svc",
+          method: apiEndpoint?.method || 'POST',
+          statusCode: error.response?.status || error.statusCode || 500,
+          status: 'FAILED',
+          durationMs: Date.now() - startTime,
+          requestPayload: requestPayloadStr,
+          responsePayload: responsePayload,
+          errorMessage: error.message,
+          retryCount,
+        })
+        .catch((err) =>
+          this.logger.error({ action: "THIRDPARTY_AUDIT_LOG_FAILED", error: err.message }),
         );
 
       // Re-throw if it's already a formatted error
@@ -815,7 +894,7 @@ export class ApiCallHandler implements IApiCallHandler {
         apiRegistryData?.gSubProductId,
       );
     }
-    
+
     return transformedRequest;
   }
 }

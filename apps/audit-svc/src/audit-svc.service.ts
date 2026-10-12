@@ -90,6 +90,7 @@ export class AuditSvcService {
       partnerEndpoint: dto.partnerEndpoint,
       requestId: dto.requestId,
       correlationId: dto.correlationId,
+      referenceNumber: dto.referenceNumber,
       sourceService: dto.sourceService,
       method: dto.method,
       statusCode: dto.statusCode,
