@@ -34,9 +34,10 @@ export class InsurerRtoDto {
   @IsString()
   iRtoZoneId?: string;
 
-  @ApiProperty({ example: 'uuid-city-id', description: 'Linked Insurer City ID' })
+  @ApiProperty({ example: 'uuid-city-id', description: 'Linked Insurer City ID', required: false })
+  @IsOptional()
   @IsString()
-  iCityId: string;
+  iCityId?: string;
 
   @ApiProperty({ example: true, description: 'Is the RTO active?' })
   @IsOptional()

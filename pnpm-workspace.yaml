@@ -1,5 +1,6 @@
 packages:
   - 'apps/*'
+minimumReleaseAge: 0
 allowBuilds:
   '@nestjs/core': false
   '@prisma/client': false
@@ -8,4 +9,5 @@ allowBuilds:
   bcrypt: false
   prisma: false
   protobufjs: false
+  puppeteer: false
   unrs-resolver: false
