@@ -5,6 +5,7 @@ export const GRPC_SERVER_KEEPALIVE_OPTIONS = {
   http2MinPingIntervalWithoutDataMs: 5000,
   keepaliveTimeoutMs: 10000,
 };
+const MAX_MESSAGE_LENGTH = 100 * 1024 * 1024;
 
 export const GRPC_CLIENT_OPTIONS = {
   "grpc.keepalive_time_ms": 10000,
@@ -25,8 +26,8 @@ export const GRPC_CLIENT_OPTIONS = {
   "grpc.http2.max_pings_without_data": 0,
 
   "grpc.max_concurrent_streams": 500,
-  "grpc.max_receive_message_length": 4 * 1024 * 1024,
-  "grpc.max_send_message_length": 4 * 1024 * 1024,
+  "grpc.max_receive_message_length": MAX_MESSAGE_LENGTH,
+  "grpc.max_send_message_length": MAX_MESSAGE_LENGTH,
 
   "grpc.enable_retries": 1,
   "grpc.service_config": JSON.stringify({
@@ -61,5 +62,7 @@ export const GRPC_SERVER_OPTIONS = {
   "grpc.max_connection_age_grace_ms": 5000,
   "grpc.http2.min_time_between_pings_ms": 10000,
   "grpc.http2.max_pings_without_data": 0,
-  "grpc.max_concurrent_streams": 500
+  "grpc.max_concurrent_streams": 500,
+  "grpc.max_receive_message_length": MAX_MESSAGE_LENGTH,
+  "grpc.max_send_message_length": MAX_MESSAGE_LENGTH,
 };

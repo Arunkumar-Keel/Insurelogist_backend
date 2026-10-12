@@ -213,6 +213,8 @@ export async function createInsurerAddon(ctx: HandlerContext, row: any) {
         iAddonId: addon.id,
         gProductId: row.gProductId ?? "",
         gPolicyTypeId: row.gPolicyTypeId ?? "",
+        gSubProductId: row.gSubProductId ?? null,
+        iPlanVariantId: row.iPlanVariantId ?? null,
         createdBy: row.createdBy ?? "user001"
       },
     });
