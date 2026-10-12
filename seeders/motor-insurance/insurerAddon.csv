@@ -140,3 +140,58 @@ b145eb15-3df9-46fe-b5bb-0f731db47fa0,7e670f8b-bae3-4c17-8e37-b8ec535dad78,a8a2b9
 0a57effe-1546-4267-a984-297072bb6edd,3db5afb8-3f7f-4977-a7b4-d0e2c1128de5,aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6,Tyre,Tyre,,TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",
 f8f4e721-cb21-4f88-b6f3-0402b15e9f82,3db5afb8-3f7f-4977-a7b4-d0e2c1128de5,7db0a527-7e6a-4a05-87c6-b36383169ec7,Consumable Cover,Consumable Cover,,TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",
 89a9d599-a61d-4658-896e-669ee887b170,3db5afb8-3f7f-4977-a7b4-d0e2c1128de5,14167dd3-748a-4473-89f7-437e91e05388,Loss of Personal Belongings,Loss of Personal Belongings,,TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",
+bdd7116f-dda3-416f-8028-c1b79916435a,0297a4b1-0782-4857-a57e-ffb3dd301390,5c1b9a2d-1111-4000-8000-000000000015,Personal Accident,A_PER_ACC,"{
+  ""benefitCode"": ""A_PER_ACC"",
+  ""adjustmentType"": ""Number"",
+  ""defaultValue"": ""100000"",
+  ""attributeName"": ""A_PER_ACC""
+}",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",
+2f282278-714b-49c8-a969-21698bb34c0b,0297a4b1-0782-4857-a57e-ffb3dd301390,94123eb0-3a04-4d57-9ee1-c2dbd5e40ea1,Hospital Daily Cash,A_HOSP_CASH,,TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",
+79265cc4-5aa5-4fc0-81aa-ffa9d8c91699,0297a4b1-0782-4857-a57e-ffb3dd301390,38bda72e-f8ac-4386-8a38-3b8e163d2660,Claim Safeguard+,A_SAFEG_PL,,TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",
+1b2b09d7-c82e-4229-9972-083ebfa32474,0297a4b1-0782-4857-a57e-ffb3dd301390,e39f9bd3-0f10-4f95-89d1-db583f2b70a6,Cash-Bag+,A_CASH_BAG,,TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",
+ef709cc9-db2f-4e3e-bef6-c7dc1b944c75,0297a4b1-0782-4857-a57e-ffb3dd301390,bfe1c7af-d969-4967-aab2-448bf7696cdd,Annual Health Check-Up ,A_AHC_CL,,TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",
+a73ce110-ea7d-43f2-8b8e-e87de7bca039,0297a4b1-0782-4857-a57e-ffb3dd301390,647ff3ff-aa73-4fe8-a7ce-2fa0fe6913f2,Annual Aggregate Deductible,A_ANN_DED,"{
+  ""benefitCode"": ""A_ANN_DED"",
+  ""attributeName"": ""A_ANN_DED"",
+  ""defaultValue"": ""100000"",
+  ""valueMapping"": {
+    ""1a7c9e3b-4d6f-4b82-a5e1-9c3d7f2a8b41"": ""0"",
+    ""2b8d1f4a-5e7c-4a93-b6f2-8d1c3e7a9b52"": ""10000"",
+    ""sbi00001-dedV-4000-8000-000000000020"": ""20000"",
+    ""sbi00001-dedV-4000-8000-000000000030"": ""30000"",
+    ""4d1f3b6c-7a9e-4c25-d8b4-6f3e5a9c2d74"": ""50000"",
+    ""5e2a4c7d-8b1f-4d36-a9c5-5a4f6b1d3e85"": ""100000"",
+    ""6f3b5d8e-9c2a-4e47-b1d6-4b5a7c2e4f96"": ""200000"",
+    ""7a4c6e9f-1d3b-4f58-c2e7-3c6b8d3f5a17"": ""300000"",
+    ""8b5d7f1a-2e4c-4a69-d3f8-2d7c9e4a6b28"": ""500000""
+  }
+}",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",
+f7be0177-38b2-4553-a891-181125478a3b,0297a4b1-0782-4857-a57e-ffb3dd301390,fa2138e6-1234-4bc7-9abc-df76a1bc0005,Co-Payment,A_COPAY,"{
+  ""benefitCode"": ""A_COPAY"",
+  ""attributeName"": A_COPAY"""",
+  ""valueMapping"": {
+    ""hlthvcop-0000-4000-8000-000000000000"": ""0"",
+    ""hlthvcop-0000-4000-8000-000000000004"": ""20"",
+    ""hlthvcop-0000-4000-8000-000000000006"": ""30"",
+    ""hlthvcop-0000-4000-8000-000000000008"": ""40"",
+    ""hlthvcop-0000-4000-8000-000000000010"": ""50""
+  }
+}",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",
+829317ea-d4df-4cff-9e89-d0c56303626e,0297a4b1-0782-4857-a57e-ffb3dd301390,16b18f51-106c-4a1b-b728-af301184a1d4,Specific Disease Wait Time Modification,A_SPED_MOD,"{
+  ""benefitCode"": ""A_SPED_MOD"",
+  ""attributeName"": ""A_SPED_MOD"",
+  ""valueMapping"": {
+    ""hlthpedv-0000-4000-8000-000000000001"": ""1"",
+    ""hlthpedv-0000-4000-8000-000000000002"": ""2"",
+    ""hlthpedv-0000-4000-8000-000000000004"": ""3""
+  }
+}",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",
+0e719304-a4ce-489c-b102-bbeedb3b7334,0297a4b1-0782-4857-a57e-ffb3dd301390,c956e5d8-9010-42d0-97c7-3aee80fd8507,Pre-Existing Disease Wait Time Modification,A_PED_MOD,"{
+  ""benefitCode"": ""A_PED_MOD"",
+  ""attributeName"": ""A_PED_MOD"",
+  ""valueMapping"": {
+    ""hlthpedv-0000-4000-8000-000000000001"": ""1"",
+    ""hlthpedv-0000-4000-8000-000000000002"": ""2"",
+    ""hlthpedv-0000-4000-8000-000000000004"": ""3""
+  }
+}",TRUE,FALSE,,,,"""2025-12-16 12:01:38.294""","""2025-12-16 12:01:38.294""",
