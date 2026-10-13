@@ -6,6 +6,7 @@ import { ValidationHandler } from "../../validation-handler/validation.handler";
 import { ValidationStage } from "../../validation-handler/validation.types";
 import { getValue as getNestedValue } from "../utils/path-utils";
 import moment from "moment";
+import { randomUUID } from "crypto";
 
 let appNumberSequence = Math.floor(Math.random() * 10000);
 
@@ -3776,6 +3777,11 @@ if (formula === "buildSBIGroupedCoverages") {
         return null;
       }
       break;
+    }
+
+    case "GENERATE_UNIQUE_REQUEST_ID": {
+      const prefix = config.prefix ?? ''
+      return `${prefix} ${randomUUID()}`
     }
 
     /* =========================
