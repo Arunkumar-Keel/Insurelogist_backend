@@ -811,6 +811,8 @@ message UpdateProposalTransactionStatusRequest {
   optional string metadata = 11;
   RequestMetadata meta = 12;
   optional string policyDocumentUrl = 13;
+  optional string gProductId = 14;
+  optional string gSubProductId = 15;
 }
 
 // ============================================================================

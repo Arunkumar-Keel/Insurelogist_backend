@@ -147,8 +147,15 @@ export class StoreDomainRecordHandler implements OnModuleInit {
 
     // Automatically resolve entityId, gProductId, gSubProductId from workflowInstance / workflowDictionary if not in workFlowInput
     let entityId = workFlowInput.entityId;
-    let gProductId = workFlowInput.gProductId || config.gProductId;
-    let gSubProductId = workFlowInput.gSubProductId || config.gSubProductId;
+    let gProductId =
+      workFlowInput.gProductId ||
+      workFlowInput.g_product_id ||
+      config.gProductId;
+    let gSubProductId =
+      workFlowInput.gSubProductId ||
+      workFlowInput.g_sub_product ||
+      workFlowInput.subProductId ||
+      config.gSubProductId;
 
     if (!entityId || !gProductId) {
       try {
@@ -265,6 +272,8 @@ export class StoreDomainRecordHandler implements OnModuleInit {
       proposalStatus: result.proposalStatus,
       proposalNumber: result.proposalNumber,
       transactionId: result.transactionId,
+      ...(payload.gProductId ? { gProductId: payload.gProductId } : {}),
+      ...(payload.gSubProductId ? { gSubProductId: payload.gSubProductId } : {}),
     };
 
     return {
@@ -275,6 +284,8 @@ export class StoreDomainRecordHandler implements OnModuleInit {
         proposalTransactionId: result.id,
         proposalStatus: result.proposalStatus,
         transactionId: result.transactionId,
+        ...(payload.gProductId ? { gProductId: payload.gProductId } : {}),
+        ...(payload.gSubProductId ? { gSubProductId: payload.gSubProductId } : {}),
       },
     };
   }

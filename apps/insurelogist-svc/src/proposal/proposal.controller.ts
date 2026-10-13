@@ -12,6 +12,8 @@ export class ProposalController {
     const { meta, ...dto } = data;
     const createDto: CreateProposalTransactionDto = {
       ...dto,
+      gProductId: data.gProductId || data.g_product_id,
+      gSubProductId: data.gSubProductId || data.g_sub_product,
       premiumAmount: data.premiumAmount ? Number(data.premiumAmount) : undefined,
       loadingAmount: data.loadingAmount ? Number(data.loadingAmount) : undefined,
       metadata: data.metadata ? (typeof data.metadata === 'string' ? JSON.parse(data.metadata) : data.metadata) : undefined,
@@ -39,6 +41,8 @@ export class ProposalController {
       premiumAmount: data.premiumAmount !== undefined && data.premiumAmount !== null ? Number(data.premiumAmount) : undefined,
       loadingAmount: data.loadingAmount !== undefined && data.loadingAmount !== null ? Number(data.loadingAmount) : undefined,
       metadata: data.metadata ? (typeof data.metadata === 'string' ? JSON.parse(data.metadata) : data.metadata) : undefined,
+      gProductId: data.gProductId || data.g_product_id,
+      gSubProductId: data.gSubProductId || data.g_sub_product,
     };
     return this.proposalService.updateStatus(data.id, updateDto, meta);
   }
