@@ -152,8 +152,14 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       workFlowInput.orderId,
       workFlowInput.proposalNumber,
       workFlowInput.proposalNo,
+      workFlowInput.payment_id,
+      workFlowInput.paymentId,
+      workFlowInput.Transaction_ID,
       workFlowInput.policyNumber,
+      workFlowInput.policyNo,
+      workFlowInput.policyId,
       workFlowInput.transactionId,
+      workFlowInput.entityId,
     ].filter(
       (id): id is string =>
         typeof id === "string" &&
@@ -205,6 +211,7 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       webhookPayload.policyNo ||
       webhookPayload.policyNumber ||
       workFlowInput.policyNumber ||
+      workFlowInput.policyNo ||
       existingTx?.policyNumber;
 
     // Preserve existing proposalNumber if already found, rather than overwriting with referenceNo
@@ -223,33 +230,45 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       existingTx?.proposalStatus ||
       (policyNumber ? 'CONVERTED_TO_POLICY' : 'SUBMITTED');
 
+    const policyDocUrl =
+      webhookPayload.policyDocumentUrl ||
+      webhookPayload.PolicyUrl ||
+      workFlowInput.policyDocumentUrl ||
+      workFlowInput.PolicyUrl ||
+      existingTx?.policyDocumentUrl;
+
     if (!existingTx || !existingTx.success || !existingTx.id) {
       this.logger.warn(`No proposal transaction found for ${searchId}. Creating a new record from webhook callback.`);
 
-      const premium = parseFloat(webhookPayload.premiumAmount || webhookPayload.premium || '0');
+      const premium = parseFloat(webhookPayload.premiumAmount || webhookPayload.premium || workFlowInput.total_amount || '0');
       const loading = parseFloat(webhookPayload.loadingAmount || webhookPayload.loading || '0');
 
       const createResult = await firstValueFrom<ProposalTransactionResponse>(
         this.insurelogistService.CreateProposalTransaction({
           entityId: workFlowInput.entityId || workflowStepInstance.workflowInstance?.entityId,
           instanceKey: searchId,
-          transactionId: webhookPayload.referenceNo || webhookPayload.refId || webhookPayload.transactionId || searchId,
-          orderId: webhookPayload.orderId || searchId,
+          transactionId: webhookPayload.referenceNo || webhookPayload.refId || webhookPayload.transactionId || workFlowInput.payment_id || workFlowInput.Transaction_ID || searchId,
+          orderId: webhookPayload.orderId || workFlowInput.payment_id || searchId,
           proposalNumber,
           policyNumber,
           proposalStatus,
-          insurerCode: workFlowInput.insurerCode,
+          policyDocumentUrl: policyDocUrl,
+          insurerCode: workFlowInput.insurerCode || 'CM',
           gProductId: workFlowInput.gProductId,
           gSubProductId: workFlowInput.gSubProductId,
           variantId: workFlowInput.variantId || webhookPayload.variantId,
           uwDecision: webhookPayload.uwDecision || (policyNumber ? 'APPROVED' : undefined),
-          uwRemarks: webhookPayload.uwRemarks || webhookPayload.statusDescription,
+          uwRemarks: webhookPayload.uwRemarks || webhookPayload.statusDescription || workFlowInput.remarks,
           premiumAmount: isNaN(premium) ? 0 : premium,
           loadingAmount: isNaN(loading) ? 0 : loading,
           metadata: JSON.stringify({
             createdFromCallback: true,
             webhookCallbackAt: new Date().toISOString(),
             webhookPayload,
+            policyId: workFlowInput.policyId,
+            policyNo: policyNumber,
+            policyDocumentUrl: policyDocUrl,
+            remarks: workFlowInput.remarks,
           }),
           meta: { createdBy: 'system_webhook' },
         })
@@ -292,8 +311,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         meta: { createdBy: 'system_webhook' },
       };
 
-      if (webhookPayload.policyDocumentUrl || workFlowInput.policyDocumentUrl) {
-        updatePayload.policyDocumentUrl = webhookPayload.policyDocumentUrl || workFlowInput.policyDocumentUrl;
+      if (webhookPayload.policyDocumentUrl || webhookPayload.PolicyUrl || workFlowInput.policyDocumentUrl || workFlowInput.PolicyUrl) {
+        updatePayload.policyDocumentUrl = webhookPayload.policyDocumentUrl || webhookPayload.PolicyUrl || workFlowInput.policyDocumentUrl || workFlowInput.PolicyUrl;
       }
 
       if (webhookPayload.premiumAmount || webhookPayload.premium) {
