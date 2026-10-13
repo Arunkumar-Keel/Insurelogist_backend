@@ -32,4 +32,6 @@ export class UpdateProposalTransactionStatusDto {
   @IsOptional() @IsNumber() premiumAmount?: number;
   @IsOptional() @IsNumber() loadingAmount?: number;
   @IsOptional() @IsObject() metadata?: any;
+  @IsOptional() @IsString() gProductId?: string;
+  @IsOptional() @IsString() gSubProductId?: string;
 }
