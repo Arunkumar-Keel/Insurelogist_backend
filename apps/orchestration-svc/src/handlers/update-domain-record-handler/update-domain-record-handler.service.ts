@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import * as microservices from "@nestjs/microservices";
 import { firstValueFrom } from "rxjs";
+import { PrismaService } from "../../prisma/prisma.service";
 
 interface PaymentTransactionResponse {
   id: string;
@@ -54,7 +55,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
   private insurelogistService: any;
 
   constructor(
-    @Inject("INSURELOGIST") private readonly client: microservices.ClientGrpc
+    @Inject("INSURELOGIST") private readonly client: microservices.ClientGrpc,
+    private readonly prisma: PrismaService,
   ) { }
 
   onModuleInit() {
@@ -149,6 +151,12 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       webhookPayload.refId,
       webhookPayload.policyNo,
       webhookPayload.policyNumber,
+      webhookPayload.instanceKey,
+      workFlowInput.proposalTransactionId,
+      workFlowInput.proposalId,
+      workFlowInput.quoteId,
+      workFlowInput.quoteNumber,
+      workFlowInput.instanceKey,
       workFlowInput.orderId,
       workFlowInput.proposalNumber,
       workFlowInput.proposalNo,
@@ -206,6 +214,47 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
 
     const searchId = matchedCandidate || uniqueCandidates[0];
 
+    // Resolve gProductId and gSubProductId from workFlowInput, existing record, or workflow definition/dictionary
+    let gProductId =
+      workFlowInput.gProductId ||
+      workFlowInput.g_product_id ||
+      existingTx?.gProductId;
+    let gSubProductId =
+      workFlowInput.gSubProductId ||
+      workFlowInput.g_sub_product ||
+      workFlowInput.subProductId ||
+      existingTx?.gSubProductId;
+
+    if (!gProductId || !gSubProductId) {
+      try {
+        const wfInstanceId = workflowStepInstance?.workflowInstanceId;
+        if (wfInstanceId) {
+          const wfInstance = await this.prisma.workflowInstance.findUnique({
+            where: { id: wfInstanceId },
+            include: { workflowDefinition: true },
+          });
+
+          if (wfInstance) {
+            if (!gProductId) gProductId = wfInstance.workflowDefinition?.gProductId;
+            if (!gSubProductId) gSubProductId = wfInstance.workflowDefinition?.gSubProductId;
+          }
+        }
+
+        if (!gProductId && workflowStep?.workflowDictionaryId) {
+          const wfDict = await this.prisma.workflowDictionary.findUnique({
+            where: { id: workflowStep.workflowDictionaryId },
+            select: { gProductId: true, gSubProductId: true },
+          });
+          if (wfDict) {
+            if (!gProductId) gProductId = wfDict.gProductId;
+            if (!gSubProductId) gSubProductId = wfDict.gSubProductId;
+          }
+        }
+      } catch (err: any) {
+        this.logger.warn(`Failed to resolve workflow gProductId: ${err.message}`);
+      }
+    }
+
     let txId: string;
     const policyNumber =
       webhookPayload.policyNo ||
@@ -254,8 +303,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
           proposalStatus,
           policyDocumentUrl: policyDocUrl,
           insurerCode: workFlowInput.insurerCode || 'CM',
-          gProductId: workFlowInput.gProductId,
-          gSubProductId: workFlowInput.gSubProductId,
+          gProductId,
+          gSubProductId,
           variantId: workFlowInput.variantId || webhookPayload.variantId,
           uwDecision: webhookPayload.uwDecision || (policyNumber ? 'APPROVED' : undefined),
           uwRemarks: webhookPayload.uwRemarks || webhookPayload.statusDescription || workFlowInput.remarks,
@@ -311,6 +360,13 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         meta: { createdBy: 'system_webhook' },
       };
 
+      if (gProductId) {
+        updatePayload.gProductId = gProductId;
+      }
+      if (gSubProductId) {
+        updatePayload.gSubProductId = gSubProductId;
+      }
+
       if (webhookPayload.policyDocumentUrl || webhookPayload.PolicyUrl || workFlowInput.policyDocumentUrl || workFlowInput.PolicyUrl) {
         updatePayload.policyDocumentUrl = webhookPayload.policyDocumentUrl || webhookPayload.PolicyUrl || workFlowInput.policyDocumentUrl || workFlowInput.PolicyUrl;
       }
@@ -348,6 +404,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       proposalStatus,
       policyNumber,
       proposalNumber,
+      ...(gProductId ? { gProductId } : {}),
+      ...(gSubProductId ? { gSubProductId } : {}),
     };
 
     return {
@@ -358,6 +416,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         proposalTransactionId: txId,
         proposalStatus,
         policyNumber,
+        ...(gProductId ? { gProductId } : {}),
+        ...(gSubProductId ? { gSubProductId } : {}),
       },
     };
   }
