@@ -1,5 +1,5 @@
-id	apiRegistryId	apiEndpointId	operationCode	apiCategoryId	encryptionLayers	requiresEncryption	soapAction	pathTemplate	requestSchemaId	responseSchemaId	notificationSchemaId	headersConfig	version	isActive	isDeleted	createdBy	updatedBy	deletedBy	createdAt	updatedAt	deletedAt	graphqlOperationTypeId	httpMethodId	protocolId	reqTemplate																							
-43780a5c-b466-4130-ae41-6b538ae26a13	b2af7736-1293-4213-9323-8641aae4134f	845f9d31-241a-4922-99af-ad0add1fcc64	FG_GET_QUOTE	d283fa5d-2809-498a-8f13-d92085ff8288		FALSE	http://tempuri.org/IService/GetQuote	/ILServices/motor/v1/Proposal/PrivateCarCalculatePremium	6bd4be51-236a-4e2d-ae8d-00476ffaebab	00b398d1-abd4-498b-aed8-a4250ec8888c		null	"""1.0"""	TRUE	FALSE	system			"""2025-12-04 15:03:05.709"""	"""2025-12-04 15:03:05.709"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	73b0673b-877e-4cf0-8820-5e88679793c1	"<soapenv:Envelope xmlns:soapenv=""http://schemas.xmlsoap.org/soap/envelope/"" 
+﻿id,apiRegistryId,apiEndpointId,operationCode,apiCategoryId,encryptionLayers,requiresEncryption,soapAction,pathTemplate,requestSchemaId,responseSchemaId,notificationSchemaId,headersConfig,version,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,graphqlOperationTypeId,httpMethodId,protocolId,reqTemplate
+43780a5c-b466-4130-ae41-6b538ae26a13,b2af7736-1293-4213-9323-8641aae4134f,845f9d31-241a-4922-99af-ad0add1fcc64,FG_GET_QUOTE,d283fa5d-2809-498a-8f13-d92085ff8288,,FALSE,http://tempuri.org/IService/GetQuote,/ILServices/motor/v1/Proposal/PrivateCarCalculatePremium,6bd4be51-236a-4e2d-ae8d-00476ffaebab,00b398d1-abd4-498b-aed8-a4250ec8888c,,null,"""1.0""",TRUE,FALSE,system,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,73b0673b-877e-4cf0-8820-5e88679793c1,"<soapenv:Envelope xmlns:soapenv=""http://schemas.xmlsoap.org/soap/envelope/""
                   xmlns:tem=""http://tempuri.org/"">
 <soapenv:Header/>
 <soapenv:Body>
@@ -37,100 +37,116 @@ sbi00001-aOpr-4000-8000-000000000001,sbi00001-aReg-4000-8000-000000000001,sbi000
 73860cc5-7de0-4c11-843b-003d9fd64f23,3ccc5113-f55b-4979-b113-f02db2e195cb,64682580-cf4b-4931-8d3e-f700018be723,INDUSIND_CKYC,2a51ba57-0a91-4b08-a4b1-6baeac70605f,,TRUE,,,ed006ebc-c8be-4463-ba0c-4c4ab92c1eff,,,"{""Subscription-Key"":""2a10636b5f4e4d479902b848d1c6bc52""}","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
 2a955231-3302-48fa-a4a5-442d5c398d59,0fb7fd06-891e-4c81-a5f0-2239e5c190a6,512d281e-9e5a-4d0c-84bc-28408711f2f2,CHOLA_PAYMENT,f610044f-82b0-45c7-a444-2ff15c390660,,FALSE,,,ca83abb3-c594-484d-97ba-76641c4c35dd,,,,"""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
 64034a79-26b9-4fab-a1e5-5f75716abcc3,0e49af09-d562-46a7-b579-4f261024faab,18e005dd-b663-44a4-abfb-1f06f8cb5677,CHOLA_POLICY_DOWNLOAD,f610044f-82b0-45c7-a444-2ff15c390660,,TRUE,,?policy_id={policy_id}&user_code=everguard,,,,,"""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,808b7cec-2f5b-467b-89a9-54e4c084e55a,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
-03e52d48-65ce-4d8c-a34e-eceee23fcecb,ddd4bf74-ebbd-4e99-99a1-5b9971d743d7,542e7f91-a135-47c8-aeb3-639aff7207f5,GODIGIT_KYC,2a51ba57-0a91-4b08-a4b1-6baeac70605f,,FALSE,,,0e7ad417-abf8-4600-a29b-3abbadf17370,,,"{
-  ""integrationid"": ""28823-0100""
-}"	"""1.0"""	TRUE	FALSE				"""2026-02-11 11:54:16.003"""	"""2025-12-04 15:03:05.709"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-77936a33-39a5-4647-af42-09679613ad08	6a64b361-b572-407b-9d58-a06ba046567f	5ca50c51-f474-44ec-9d21-27faf0d664ba	GODIGIT_PROPOSAL	9ba281ae-45e5-48b4-b93f-dd981461cf7d		FALSE			56512e7e-8e43-4835-86e4-ebd92b78733f			"{
+77936a33-39a5-4647-af42-09679613ad08,6a64b361-b572-407b-9d58-a06ba046567f,5ca50c51-f474-44ec-9d21-27faf0d664ba,GODIGIT_PROPOSAL,9ba281ae-45e5-48b4-b93f-dd981461cf7d,,FALSE,,,56512e7e-8e43-4835-86e4-ebd92b78733f,,,"{
   ""integrationid"": ""28712-0100""
-}"	"""1.0"""	TRUE	FALSE				"""2026-02-11 11:54:16.003"""	"""2025-12-04 15:03:05.709"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-939c38f0-3ecc-485e-ae07-0bfc6d1d18bd	4cddc9d6-ce4f-4f45-be82-a75edad72d00	dd36b24d-58df-4b75-a36e-6e6d0c0669ed	GODIGIT_PAYMENT	18bce86c-8fe9-4413-ac40-3fb55d7a60a4		FALSE			3214b185-5162-4c3a-b587-d91f577ef79e			"{
-  ""integrationid"": ""28716-0100""
-}"	"""1.0"""	TRUE	FALSE				"""2026-02-11 11:54:16.003"""	"""2025-12-04 15:03:05.709"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-29c3eb38-e7a6-4831-86a8-b3d1224ba735	f29b4352-4d88-418e-8f97-a5dfc092e969	b2572452-523b-4928-adb3-2336b08730c5	GODIGIT_POLICY_DOWNLOAD	f610044f-82b0-45c7-a444-2ff15c390660		FALSE			7da2f3bf-45a0-4cac-a5dc-ada653d81856			"{
-  ""integrationid"": ""28714-0100""
 }","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
-3e21e8e1-bf8d-40f4-a9c3-2764a3d394ea,cdfdea84-e09e-4bb4-8103-5125f052d7fa,34d9f1c2-7716-41ef-97d7-991ac7589f35,UNIVERSAL_SHAMPOO,d283fa5d-2809-498a-8f13-d92085ff8288,,FALSE,,,0a9777af-169d-4e12-b4ba-01f290d5b4e7,,,"""1.0""",TRUE,FALSE,,,,"""2026-09-02 11:54:16.003""","""2025-09-02 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,73b0673b-877e-4cf0-8820-5e88679793c18a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c41,b1f3c9e2-8a41-4f2a-bc11-1a2d3e4f5001,9f2b1a3c-4d5e-4f6a-8b7c-1e2d3c4b5a61,GHI_SEARCH_DOCUMENT,f610044f-82b0-45c7-a444-2ff15c390661,,TRUE,,,9c1a2b3c-4d5e-4f6a-8b7c-schm00000001,9c1a2b3c-4d5e-4f6a-8b7c-schm00000002,,,"""1.0""",TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+939c38f0-3ecc-485e-ae07-0bfc6d1d18bd,4cddc9d6-ce4f-4f45-be82-a75edad72d00,dd36b24d-58df-4b75-a36e-6e6d0c0669ed,GODIGIT_PAYMENT,18bce86c-8fe9-4413-ac40-3fb55d7a60a4,,FALSE,,,3214b185-5162-4c3a-b587-d91f577ef79e,,,"{
+  ""integrationid"": ""28716-0100""
+}","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
 8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c42,b1f3c9e2-8a41-4f2a-bc11-1a2d3e4f5001,9f2b1a3c-4d5e-4f6a-8b7c-1e2d3c4b5a62,GHI_DOWNLOAD_DOCUMENT,f610044f-82b0-45c7-a444-2ff15c390660,,TRUE,,,9c1a2b3c-4d5e-4f6a-8b7c-schm00000003,9c1a2b3c-4d5e-4f6a-8b7c-schm00000004,,,"""1.0""",TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
 LGI-AOP-f8ae6b0d-14e3-46a3-8ab6-406c2b892679,LGI-AR-c2dc0214-af71-43c0-8e41-7aa4b42fc2dc,LGI-AE-96a4b511-f639-4051-a1cb-0866a6a4f0ff,LGI_QUICK_QUOTATION,d283fa5d-2809-498a-8f13-d92085ff8288,,TRUE,,,LGI-SCH-bab4275f-be23-4daf-90f6-f988010c7db9,,,"{""Authentication"": ""e760e3484e7cfdf8580c3f35b4165a58dc4b9dafc592ed9511dca3ba0a389f5f""}","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
-2dc57863-fd4d-4550-97cd-5c8621211ac5,f94cd392-37df-4c69-bce0-d04e85bb36c8,c1b335e1-a6d0-4e72-87f2-8333aaf8caf2,RS_MOT_PREM_CALC,d283fa5d-2809-498a-8f13-d92085ff8299,,FALSE,,,cb1a4abd-9f54-4e75-9117-03e96937af99,,,"{
+c12f8005-2710-41df-b60e-0c10468b247d,e80e2a72-777d-449f-9f0e-37ed2c4c69f0,24834cf1-6f10-462a-af9b-c95fd1464770,RS_GENERATE_KYC_TOKEN_,8f33ba4f-3ea1-49d2-868e-0259668852d7,,FALSE,,,66a7b4bb-1a2e-4f4e-bda7-621c9825ea2a,,,"{
   ""Accept"": ""application/json"",
   ""Content-Type"": ""application/json"",
   ""Ocp-Apim-Subscription-Key"": ""f0dd6796bbe54d59be7fb6fdd2eb1af0""
-}"	"""1.0"""	TRUE	FALSE	system			"""2025-12-04 15:03:05.709"""	"""2025-12-04 15:03:05.709"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-c12f8005-2710-41df-b60e-0c10468b247d	e80e2a72-777d-449f-9f0e-37ed2c4c69f0	24834cf1-6f10-462a-af9b-c95fd1464770	RS_GENERATE_KYC_TOKEN_	8f33ba4f-3ea1-49d2-868e-0259668852d7		FALSE			66a7b4bb-1a2e-4f4e-bda7-621c9825ea2a			"{
+}","""1.0""",TRUE,FALSE,system,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+3faef827-dcca-4fd9-a1ed-03cd4d75db49,7076b561-c35a-4afb-bc19-ec02b9f200f1,e66a3c1b-31fe-40ec-85fc-44b6dea8d2e0,RS_SEARCH_DOWNLOAD_KYC_DETAILS,2a51ba57-0a91-4b08-a4b1-6baeac70605f,,FALSE,,,820a4da9-f94b-4590-b194-acd08f364940,,,"{
   ""Accept"": ""application/json"",
   ""Content-Type"": ""application/json"",
   ""Ocp-Apim-Subscription-Key"": ""f0dd6796bbe54d59be7fb6fdd2eb1af0""
-}"	"""1.0"""	TRUE	FALSE	system			"""2025-12-04 15:03:05.709"""	"""2025-12-04 15:03:05.709"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-3faef827-dcca-4fd9-a1ed-03cd4d75db49	7076b561-c35a-4afb-bc19-ec02b9f200f1	e66a3c1b-31fe-40ec-85fc-44b6dea8d2e0	RS_SEARCH_DOWNLOAD_KYC_DETAILS	2a51ba57-0a91-4b08-a4b1-6baeac70605f		FALSE			820a4da9-f94b-4590-b194-acd08f364940			"{
+}","""1.0""",TRUE,FALSE,system,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+3f84abe4-5960-41f4-9f16-e395361878ff,d2bd9000-e4e9-42fa-b09f-a000ca7f23a8,6f5f29f4-51dc-4d46-8d44-7d45ef7886b4,RS_KYC_STATUS,f6d3f66d-a74b-437e-9cca-f31e38a757ca,,FALSE,,,87e80cfc-c7d9-4834-a569-577a1be74083,,,"{
   ""Accept"": ""application/json"",
   ""Content-Type"": ""application/json"",
   ""Ocp-Apim-Subscription-Key"": ""f0dd6796bbe54d59be7fb6fdd2eb1af0""
-}"	"""1.0"""	TRUE	FALSE	system			"""2025-12-04 15:03:05.709"""	"""2025-12-04 15:03:05.709"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-3f84abe4-5960-41f4-9f16-e395361878ff	d2bd9000-e4e9-42fa-b09f-a000ca7f23a8	6f5f29f4-51dc-4d46-8d44-7d45ef7886b4	RS_KYC_STATUS	f6d3f66d-a74b-437e-9cca-f31e38a757ca		FALSE			87e80cfc-c7d9-4834-a569-577a1be74083			"{
+}","""1.0""",TRUE,FALSE,system,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+RS-AOP-d9df-47d3-8257-eb94b84b2871,RS-AR-acbc-4c04-a453-d095ff88d5dc,RS-AE-82d1-49bd-acc8-d0585b87b4aa,RS_VEHICLE_UPDATE,9ba281ae-45e5-48b4-b93f-dd981461cf7d,,FALSE,,?quoteId={quote_Id},RS-SCH-7d18-42a0-b63e-42d62b583b2f,,,"{
   ""Accept"": ""application/json"",
   ""Content-Type"": ""application/json"",
   ""Ocp-Apim-Subscription-Key"": ""f0dd6796bbe54d59be7fb6fdd2eb1af0""
-}"	"""1.0"""	TRUE	FALSE	system			"""2025-12-04 15:03:05.709"""	"""2025-12-04 15:03:05.709"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-RS-AOP-d9df-47d3-8257-eb94b84b2871	RS-AR-acbc-4c04-a453-d095ff88d5dc	RS-AE-82d1-49bd-acc8-d0585b87b4aa	RS_VEHICLE_UPDATE	9ba281ae-45e5-48b4-b93f-dd981461cf7d		FALSE		?quoteId={quote_Id}	RS-SCH-7d18-42a0-b63e-42d62b583b2f			"{
+}","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+2ce4ad85-be37-44eb-a17e-ba827edadd34,c04fc30e-646a-44d6-8d03-7db8809e845d,e865207a-e844-4dbe-a7ed-ce1bfea5cd74,RS_GENERATE_OTP,d45a4d86-1284-4757-acee-dd87e9ad0713,,FALSE,,,83d5a8e8-f1ee-40c3-9f8f-24bf65262bca,,,"{
   ""Accept"": ""application/json"",
   ""Content-Type"": ""application/json"",
   ""Ocp-Apim-Subscription-Key"": ""f0dd6796bbe54d59be7fb6fdd2eb1af0""
-}"	"""1.0"""	TRUE	FALSE				"""2026-02-11 11:54:16.003"""	"""2025-12-04 15:03:05.709"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-2ce4ad85-be37-44eb-a17e-ba827edadd34	c04fc30e-646a-44d6-8d03-7db8809e845d	e865207a-e844-4dbe-a7ed-ce1bfea5cd74	RS_GENERATE_OTP	d45a4d86-1284-4757-acee-dd87e9ad0713		FALSE			83d5a8e8-f1ee-40c3-9f8f-24bf65262bca			"{
+}","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+b4c48802-1071-463d-a807-abacd032d8cf,5dc32739-f3d9-4b0e-b32a-765c3151e0d6,f4104d0d-5d7b-40a2-afa3-b4c7530183aa,RS_VALIDATE_OTP,4ee5df2d-3db9-4402-83e3-22ed74292e6e,,FALSE,,,02f13b92-2892-466e-9241-b8ed5abf872e,,,"{
   ""Accept"": ""application/json"",
   ""Content-Type"": ""application/json"",
   ""Ocp-Apim-Subscription-Key"": ""f0dd6796bbe54d59be7fb6fdd2eb1af0""
-}"	"""1.0"""	TRUE	FALSE				"""2026-02-11 11:54:16.003"""	"""2025-12-04 15:03:05.709"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-b4c48802-1071-463d-a807-abacd032d8cf	5dc32739-f3d9-4b0e-b32a-765c3151e0d6	f4104d0d-5d7b-40a2-afa3-b4c7530183aa	RS_VALIDATE_OTP	4ee5df2d-3db9-4402-83e3-22ed74292e6e		FALSE			02f13b92-2892-466e-9241-b8ed5abf872e			"{
+}","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+47d0e8a5-f162-402a-93d2-5eec5a297fc9,ab218ca9-7d81-47ac-899e-d5ad221a2a5c,46ce01a9-5a8d-4935-a964-0a9b5aba0832,RS_GPROPOSAL_SVC,a79bee69-b791-4793-9fd0-0c2f927883ef,,FALSE,,,00a8f493-a0f4-415c-aa6b-0529194cc7d6,,,"{
   ""Accept"": ""application/json"",
   ""Content-Type"": ""application/json"",
   ""Ocp-Apim-Subscription-Key"": ""f0dd6796bbe54d59be7fb6fdd2eb1af0""
-}"	"""1.0"""	TRUE	FALSE				"""2026-02-11 11:54:16.003"""	"""2025-12-04 15:03:05.709"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-47d0e8a5-f162-402a-93d2-5eec5a297fc9	ab218ca9-7d81-47ac-899e-d5ad221a2a5c	46ce01a9-5a8d-4935-a964-0a9b5aba0832	RS_GPROPOSAL_SVC	a79bee69-b791-4793-9fd0-0c2f927883ef		FALSE			00a8f493-a0f4-415c-aa6b-0529194cc7d6			"{
+}","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+af1656b4-c5fa-426c-8dd2-0d0c6470b833,4300d298-51e2-4644-bfa1-58bebb3d0294,7d569dff-2248-47cc-858a-12da4556fc03,RS_GET_QUOTE_DETAILS,665efdbc-ee89-4002-aa7e-77897a2083cf,,FALSE,,,ec9d2ac8-8575-40b2-8549-4e53bd27a2ac,,,"{
   ""Accept"": ""application/json"",
   ""Content-Type"": ""application/json"",
   ""Ocp-Apim-Subscription-Key"": ""f0dd6796bbe54d59be7fb6fdd2eb1af0""
-}"	"""1.0"""	TRUE	FALSE				"""2026-02-11 11:54:16.003"""	"""2025-12-04 15:03:05.709"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-af1656b4-c5fa-426c-8dd2-0d0c6470b833	4300d298-51e2-4644-bfa1-58bebb3d0294	7d569dff-2248-47cc-858a-12da4556fc03	RS_GET_QUOTE_DETAILS	665efdbc-ee89-4002-aa7e-77897a2083cf		FALSE			ec9d2ac8-8575-40b2-8549-4e53bd27a2ac			"{
-  ""Accept"": ""application/json"",
-  ""Content-Type"": ""application/json"",
-  ""Ocp-Apim-Subscription-Key"": ""f0dd6796bbe54d59be7fb6fdd2eb1af0""
-}"	"""1.0"""	TRUE	FALSE				"""2026-02-11 11:54:16.003"""	"""2025-12-04 15:03:05.709"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-89d47a6e-2f52-47fb-b05b-0c5251569c77	cb9f4a97-65a1-4646-9ce0-fe628152009d	9644c297-117c-47ac-89b2-08859cd09a92	SBI_QUOTE	d283fa5d-2809-498a-8f13-d92085ff8288		FALSE			bc9cee90-cab3-4a2e-a627-1faaacfe745e			"{
-  ""Content-Type"": ""application/json"",
-  ""X-IBM-Client-Id"": ""d4c3d02ca529ac78a4b452e3f30dece7"",
-  ""X-IBM-Client-Secret"": ""e244594846a8612f90e88fa7d8bb2fe9""
-}"	"""1.0"""	TRUE	FALSE				"""2026-02-11 11:54:16.003"""	"""2026-02-11 11:54:16.003"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-a2d02c3b-16ae-4788-b4a7-81d9656c0b9e	5c863bab-ca68-47ef-855e-c00217d16eb2	775af979-8af5-474c-a251-6632f258fa14	SBI_KYC	2a51ba57-0a91-4b08-a4b1-6baeac70605f	"{""ciphertext""}"	TRUE			9c62e18b-dd34-4731-9c8a-ffbe328bb0f4			"{
-  ""Content-Type"": ""application/json"",
-  ""X-IBM-Client-Id"": ""d4c3d02ca529ac78a4b452e3f30dece7"",
-  ""X-IBM-Client-Secret"": ""e244594846a8612f90e88fa7d8bb2fe9""
-}"	"""1.0"""	TRUE	FALSE				"""2026-09-08 12:00:00.000"""	"""2026-09-08 12:00:00.000"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-483d4375-6f1b-4d3a-b168-fc9be76d70c6	fccc00b4-6d37-475c-85e9-18b5a69fd9d6	8214885a-187d-4191-8dd5-9014a77635b6	SBI_KYC_OTP	4ee5df2d-3db9-4402-83e3-22ed74292e6e	"{""ciphertext""}"	TRUE			f33b9d8e-938e-4023-8542-e977370e8026			"{
-  ""Content-Type"": ""application/json"",
-  ""X-IBM-Client-Id"": ""d4c3d02ca529ac78a4b452e3f30dece7"",
-  ""X-IBM-Client-Secret"": ""e244594846a8612f90e88fa7d8bb2fe9""
-}"	"""1.0"""	TRUE	FALSE				"""2026-09-08 12:00:00.000"""	"""2026-09-08 12:00:00.000"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-b1f55a0d-daf0-4146-a351-cb8632a099e7	29e1634e-eb82-48c2-84b2-af82bf3aafbc	89a0ade5-7bb5-42dc-9ba6-fee51d4965ec	NIVA_BUPA_QUOTE	d283fa5d-2809-498a-8f13-d92085ff8288		FALSE			27f2c98e-3b4d-46b2-88f8-52d23ca3fbff				"""1.0"""	TRUE	FALSE				"""2026-09-08 12:00:00.000"""	"""2026-09-08 12:00:00.000"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-b8c3e8cc-2551-4377-9c66-744ca0c0bc91	1fb8294f-c51d-4acd-9547-1d3cef1efd8b	c94be18b-1e39-4a92-a35d-912fa7fd9681	LIBERTY_QUOTE	d283fa5d-2809-498a-8f13-d92085ff8288		TRUE			03fca87e-b277-4c93-b029-073bc1cebb38			"{""Authorization"":""e760e3484e7cfdf8580c3f35b4165a58dc4b9dafc592ed9511dca3ba0a389f5f"",""Cache-Control"":""no-cache"",""Accept"":""*/*""}"	"""1.0"""	TRUE	FALSE				"""2025-09-23 15:03:05.709"""	"""2026-09-23 12:00:00.000"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-ed808e58-5fd9-4b66-b195-8009194815ba	15ec6805-4703-4309-9bcb-7fd280ea7e29	f7bdbf46-09e1-4329-a8af-116f41e8085c	LIBERTY_KYC	f6d3f66d-a74b-437e-9cca-f31e38a757ca	"{""enc_request""}"	TRUE			92470586-8e84-49d9-8988-9e345a07e23e				"""1.0"""	TRUE	FALSE				"""2026-10-07 12:00:00.000"""	"""2026-10-07 12:00:00.000"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-d9b5f1e4-d4cc-481a-ac06-39aba1de6d9d	3e11cf05-84ff-4420-bf1a-7ee8ed76f9d7	37562b1f-0350-47a2-9ea8-46ab73395ff1	SBI_KYC_OVD	f6d3f66d-a74b-437e-9cca-f31e38a757ca	"{""ciphertext""}"	TRUE			000f6d32-fab5-472e-9a62-0d29cbd73162			"{
-  ""Content-Type"": ""application/json"",
-  ""X-IBM-Client-Id"": ""d4c3d02ca529ac78a4b452e3f30dece7"",
-  ""X-IBM-Client-Secret"": ""e244594846a8612f90e88fa7d8bb2fe9""
-}"	"""1.0"""	TRUE	FALSE				"""2026-09-08 12:00:00.000"""	"""2026-09-08 12:00:00.000"""			e7c274fe-8eaf-4e16-a6cf-7f5353749b3f	8a63859b-d0d1-4ae9-a35a-8441cf5d3406																								
-1e73414a-e57f-4430-9f69-a8f5d8c2cc23	f66b44cc-c994-43a4-81a9-4c640290ebbd	da449c16-f07a-41ed-b275-e7167ff6ee9c	SBI_PROPOSAL	9ba281ae-45e5-48b4-b93f-dd981461cf7d		FALSE			c314ce02-7787-4791-bc12-df969be5ec1d			"{
+}","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+89d47a6e-2f52-47fb-b05b-0c5251569c77,cb9f4a97-65a1-4646-9ce0-fe628152009d,9644c297-117c-47ac-89b2-08859cd09a92,SBI_QUOTE,d283fa5d-2809-498a-8f13-d92085ff8288,,FALSE,,,bc9cee90-cab3-4a2e-a627-1faaacfe745e,,,"{
   ""Content-Type"": ""application/json"",
   ""X-IBM-Client-Id"": ""d4c3d02ca529ac78a4b452e3f30dece7"",
   ""X-IBM-Client-Secret"": ""e244594846a8612f90e88fa7d8bb2fe9""
 }","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2026-02-11 11:54:16.003""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
-43780a5c-b466-4130-ae41-6b538ae26a90,b2af7736-1293-4213-9323-8641aae4139f,d1f6a8c2-3b94-4e7f-9c5a-2d0b8e6f1a55,INDUSIND_COVERAGE_DETAILS_MOTOR,d283fa5d-2809-498a-8f13-d92085ff8299,,FALSE,,,00b398d1-abd4-498b-aed8-a4250ec88893,,,"{""Ocp-Apim-Subscription-Key"":""2a10636b5f4e4d479902b848d1c6bc52""}","""1.0""",TRUE,FALSE,system,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,9d5ee598-416c-4f92-af26-43748ae22016,"<PolicyDetails xmlns:xsd=""http://www.w3.org/2001/XMLSchema"" xmlns:xsi=""http://www.w3.org/2001/XMLSchema-instance"">
+a2d02c3b-16ae-4788-b4a7-81d9656c0b9e,5c863bab-ca68-47ef-855e-c00217d16eb2,775af979-8af5-474c-a251-6632f258fa14,SBI_KYC,2a51ba57-0a91-4b08-a4b1-6baeac70605f,"{""ciphertext""}",TRUE,,,9c62e18b-dd34-4731-9c8a-ffbe328bb0f4,,,"{
+  ""Content-Type"": ""application/json"",
+  ""X-IBM-Client-Id"": ""d4c3d02ca529ac78a4b452e3f30dece7"",
+  ""X-IBM-Client-Secret"": ""e244594846a8612f90e88fa7d8bb2fe9""
+}","""1.0""",TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+483d4375-6f1b-4d3a-b168-fc9be76d70c6,fccc00b4-6d37-475c-85e9-18b5a69fd9d6,8214885a-187d-4191-8dd5-9014a77635b6,SBI_KYC_OTP,4ee5df2d-3db9-4402-83e3-22ed74292e6e,"{""ciphertext""}",TRUE,,,f33b9d8e-938e-4023-8542-e977370e8026,,,"{
+  ""Content-Type"": ""application/json"",
+  ""X-IBM-Client-Id"": ""d4c3d02ca529ac78a4b452e3f30dece7"",
+  ""X-IBM-Client-Secret"": ""e244594846a8612f90e88fa7d8bb2fe9""
+}","""1.0""",TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+b1f55a0d-daf0-4146-a351-cb8632a099e7,29e1634e-eb82-48c2-84b2-af82bf3aafbc,89a0ade5-7bb5-42dc-9ba6-fee51d4965ec,NIVA_BUPA_QUOTE,d283fa5d-2809-498a-8f13-d92085ff8288,,FALSE,,,27f2c98e-3b4d-46b2-88f8-52d23ca3fbff,,,,"""1.0""",TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+b8c3e8cc-2551-4377-9c66-744ca0c0bc91,1fb8294f-c51d-4acd-9547-1d3cef1efd8b,c94be18b-1e39-4a92-a35d-912fa7fd9681,LIBERTY_QUOTE,d283fa5d-2809-498a-8f13-d92085ff8288,,FALSE,,,03fca87e-b277-4c93-b029-073bc1cebb38,,,"{""Authorization"":""e760e3484e7cfdf8580c3f35b4165a58dc4b9dafc592ed9511dca3ba0a389f5f"",""Cache-Control"":""no-cache"",""Accept"":""*/*""}","""1.0""",TRUE,FALSE,,,,"""2025-09-23 15:03:05.709""","""2026-09-23 12:00:00.000""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+ed808e58-5fd9-4b66-b195-8009194815ba,15ec6805-4703-4309-9bcb-7fd280ea7e29,f7bdbf46-09e1-4329-a8af-116f41e8085c,LIBERTY_KYC,f6d3f66d-a74b-437e-9cca-f31e38a757ca,"{""enc_request""}",TRUE,,,92470586-8e84-49d9-8988-9e345a07e23e,,,,"""1.0""",TRUE,FALSE,,,,"""2026-10-07 12:00:00.000""","""2026-10-07 12:00:00.000""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+d9b5f1e4-d4cc-481a-ac06-39aba1de6d9d,3e11cf05-84ff-4420-bf1a-7ee8ed76f9d7,37562b1f-0350-47a2-9ea8-46ab73395ff1,SBI_KYC_OVD,f6d3f66d-a74b-437e-9cca-f31e38a757ca,"{""ciphertext""}",TRUE,,,000f6d32-fab5-472e-9a62-0d29cbd73162,,,"{
+  ""Content-Type"": ""application/json"",
+  ""X-IBM-Client-Id"": ""d4c3d02ca529ac78a4b452e3f30dece7"",
+  ""X-IBM-Client-Secret"": ""e244594846a8612f90e88fa7d8bb2fe9""
+}","""1.0""",TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+43780a5c-b466-4130-ae41-6b538ae26a90,b2af7736-1293-4213-9323-8641aae4139f,d1f6a8c2-3b94-4e7f-9c5a-2d0b8e6f1a55,COVERAGE_DETAILS_MOTOR,d283fa5d-2809-498a-8f13-d92085ff8299,,FALSE,,,00b398d1-abd4-498b-aed8-a4250ec88893,,,"{""Ocp-Apim-Subscription-Key"":""2a10636b5f4e4d479902b848d1c6bc52""}","""1.0""",TRUE,FALSE,system,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,9d5ee598-416c-4f92-af26-43748ae22016,"<PolicyDetails xmlns:xsd=""http://www.w3.org/2001/XMLSchema"" xmlns:xsi=""http://www.w3.org/2001/XMLSchema-instance"">
   <CoverDetails/>
   <TrailerDetails/>
   {{XmlContent}}
   <LstCoveragePremium/>
   <LstTaxComponentDetails/>
 </PolicyDetails>"
-43780a5c-b466-4130-ae41-6b538ae26a67,b2af7736-1293-4213-9323-8641aae41314,4e227a21-70a2-4bdc-85b9-c8b966199b56,INDUSIND_MOTOR_QUOTE,d283fa5d-2809-498a-8f13-d92085ff8288,,FALSE,,,ba7746ca-d8b6-4eb1-bc12-37963a8fb045,,,"{""Ocp-Apim-Subscription-Key"":""2a10636b5f4e4d479902b848d1c6bc52""}","""1.0""",TRUE,FALSE,system,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,9d5ee598-416c-4f92-af26-43748ae22016,
-,,,INDUSIND_MOTOR_PROPOSAL,,,,,,,,,,,,,,,,,,,,,,
+43780a5c-b466-4130-ae41-6b538ae26a67,b2af7736-1293-4213-9323-8641aae41314,4e227a21-70a2-4bdc-85b9-c8b966199b56,RELIANCE_MOTOR_QUOTE,d283fa5d-2809-498a-8f13-d92085ff8288,,FALSE,,,ba7746ca-d8b6-4eb1-bc12-37963a8fb045,,,"{""Ocp-Apim-Subscription-Key"":""2a10636b5f4e4d479902b848d1c6bc52""}","""1.0""",TRUE,FALSE,system,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,9d5ee598-416c-4f92-af26-43748ae22016,
+03e52d48-65ce-4d8c-a34e-eceee23fcecb,ddd4bf74-ebbd-4e99-99a1-5b9971d743d7,542e7f91-a135-47c8-aeb3-639aff7207f5,GODIGIT_KYC,2a51ba57-0a91-4b08-a4b1-6baeac70605f,,FALSE,,,0e7ad417-abf8-4600-a29b-3abbadf17370,,,"{
+  ""integrationid"": ""28823-0100""
+}","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+29c3eb38-e7a6-4831-86a8-b3d1224ba735,f29b4352-4d88-418e-8f97-a5dfc092e969,b2572452-523b-4928-adb3-2336b08730c5,GODIGIT_POLICY_DOWNLOAD,f610044f-82b0-45c7-a444-2ff15c390660,,FALSE,,,7da2f3bf-45a0-4cac-a5dc-ada653d81856,,,"{
+  ""integrationid"": ""28714-0100""
+}","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+9a7f816f-4d58-4f07-a62f-0d0710467971,137abd70-6234-4386-a577-22f0f82d3398,fc5036bf-0a3b-4164-9b2a-7716521ce9d7,NATIONAL_QUOTE,d283fa5d-2809-498a-8f13-d92085ff8288,,FALSE,,,99e2c72c-e1aa-44ac-b140-1f736d01c264,,,,"""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+bfa697fe-9724-4ab1-9186-1f06bf6ccd52,f86e334b-601d-40d7-8616-6b132a8ef30c,b10c2dbe-fc67-4037-9fb1-8a9cca6b861f,NATIONAL_KYC,2a51ba57-0a91-4b08-a4b1-6baeac70605f,,FALSE,,,583fd61b-641e-440b-9d08-321e5cb9d6cc,,,"{
+  ""Content-Type"": ""text/plain"",
+  ""WWW-Authenticate"": ""Basic 8da193366e1554c08b2870c50f737b9587c3372b656151c4a96028af26f51334"",
+  ""Accept"": ""*/*""
+}","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+a9d60b78-bc47-4e72-a698-7c37d310333d,88e836dd-4a72-4026-90aa-ea1cff21660c,62caa883-a088-4342-bf01-06d33a995dce,NATIONAL_KYC_OVD,f6d3f66d-a74b-437e-9cca-f31e38a757ca,,FALSE,,,f0ba7894-79bf-4005-a33b-3218b0ca58ca,,,"{
+  ""Content-Type"": ""text/plain"",
+  ""WWW-Authenticate"": ""Basic 8da193366e1554c08b2870c50f737b9587c3372b656151c4a96028af26f51334"",
+  ""Accept"": ""*/*""
+}","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+c1cb29e1-00d9-4761-a4f9-b370d1bf1003,88e836dd-4a72-4026-90aa-ea1cff21660c,1a59b6b6-d54c-42fb-a8e5-f7ad36e5f9b9,NATIONAL_KYC_FILE_UPLOAD,a1de4162-4e4f-4c2f-aa4e-de42b683bd35,,FALSE,,,70e23fa4-c544-4430-a9f6-073d478bf4e5,,,"{
+  ""Content-Type"": ""multipart/form-data""
+}","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+112bbdd8-aab4-4ad7-9485-b3340606b9f4,a70bd910-e3ae-4660-9421-0b881a183113,735f8630-0aa7-4289-8df7-db1132131df9,NATIONAL_PROPOSAL_PREMIMUM,d283fa5d-2809-498a-8f13-d92085ff8299,,FALSE,,,dc2706d5-7c6d-452d-8e41-804f1aa85e8f,,,,"""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c41,b1f3c9e2-8a41-4f2a-bc11-1a2d3e4f5001,9f2b1a3c-4d5e-4f6a-8b7c-1e2d3c4b5a61,GHI_SEARCH_DOCUMENT,f610044f-82b0-45c7-a444-2ff15c390661,,TRUE,,,9c1a2b3c-4d5e-4f6a-8b7c-schm00000001,9c1a2b3c-4d5e-4f6a-8b7c-schm00000002,,,"""1.0""",TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+2dc57863-fd4d-4550-97cd-5c8621211ac5,f94cd392-37df-4c69-bce0-d04e85bb36c8,c1b335e1-a6d0-4e72-87f2-8333aaf8caf2,RS_MOT_PREM_CALC,d283fa5d-2809-498a-8f13-d92085ff8299,,FALSE,,,cb1a4abd-9f54-4e75-9117-03e96937af99,,,"{
+  ""Accept"": ""application/json"",
+  ""Content-Type"": ""application/json"",
+  ""Ocp-Apim-Subscription-Key"": ""f0dd6796bbe54d59be7fb6fdd2eb1af0""
+}","""1.0""",TRUE,FALSE,system,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+1e73414a-e57f-4430-9f69-a8f5d8c2cc23,f66b44cc-c994-43a4-81a9-4c640290ebbd,da449c16-f07a-41ed-b275-e7167ff6ee9c,SBI_PROPOSAL,9ba281ae-45e5-48b4-b93f-dd981461cf7d,,FALSE,,,c314ce02-7787-4791-bc12-df969be5ec1d,,,"{
+  ""Content-Type"": ""application/json"",
+  ""X-IBM-Client-Id"": ""d4c3d02ca529ac78a4b452e3f30dece7"",
+  ""X-IBM-Client-Secret"": ""e244594846a8612f90e88fa7d8bb2fe9""
+}","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2026-02-11 11:54:16.003""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+
+"cb47b94d-63ee-4c7a-9b21-27e3681c6c1a","1fb8294f-c51d-4acd-9547-1d3cef1efd8b","c94be18b-1e39-4a92-a35d-912fa7fd9681","LIBERTY_PROPOSAL","9ba281ae-45e5-48b4-b93f-dd981461cf7d","","FALSE","","","87759f99-bd41-4109-8aa0-f0eef8abc63d","330e8e44-62d9-4543-aca7-eeb2750b853b","","{""Cache-Control"":""no-cache"",""Accept"":""*/*""}","""1.0""","TRUE","FALSE","","","","""2025-09-23 15:03:05.709""","""2026-09-23 12:00:00.000""","","","e7c274fe-8eaf-4e16-a6cf-7f5353749b3f","8a63859b-d0d1-4ae9-a35a-8441cf5d3406",""
