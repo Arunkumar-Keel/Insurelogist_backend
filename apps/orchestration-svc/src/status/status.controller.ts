@@ -1,13 +1,11 @@
-import { Controller, InternalServerErrorException, NotFoundException, UseInterceptors } from '@nestjs/common';
+import { Controller, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { StatusService } from './status.service';
 import { GrpcMethod, RpcException } from '@nestjs/microservices';
 import { WorkflowCancel, WorkflowPause, WorkflowResume } from './dto/workflow-pause.dto';
-import { OrchestrationAuditInterceptor } from '../interceptor/orchestration-audit.interceptor';
 @Controller('status')
 export class StatusController {
   constructor(private readonly statusService: StatusService) { }
 
-  @UseInterceptors(OrchestrationAuditInterceptor)
   @GrpcMethod('OrchestrationService', 'GetStatus')
   async getStatus(data: { id: string; meta?: any }) {
     const store = await this.statusService.getStatus(data.id, data.meta);

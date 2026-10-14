@@ -148,12 +148,12 @@ export class ApiCallHandler implements IApiCallHandler {
         );
       }
 
-      // this.logger.debug("Transformed request", {
-      //   inputKeys: Object.keys(workFlowInPut),
-      //   transformedKeys: Object.keys(transformedRequest),
-      //   workflowInstanceId,
-      //   skippedMapping: !hasRequestSchema,
-      // });
+      this.logger.debug("Transformed request", {
+        inputKeys: Object.keys(workFlowInPut),
+        transformedKeys: Object.keys(transformedRequest),
+        workflowInstanceId,
+        skippedMapping: !hasRequestSchema,
+      });
       this.logger.debug(
         `TransformeddddddddddddddddReqqqqqqqqqqqqqqqq`,
         transformedRequest,
@@ -163,11 +163,11 @@ export class ApiCallHandler implements IApiCallHandler {
         JSON.stringify(transformedRequest, null, 2),
       );
 
-      // this.logger.debug(`Transformed request`, {
-      //   inputKeys: Object.keys(workFlowInPut),
-      //   transformedKeys: Object.keys(transformedRequest),
-      //   workflowInstanceId,
-      // });
+      this.logger.debug(`Transformed request`, {
+        inputKeys: Object.keys(workFlowInPut),
+        transformedKeys: Object.keys(transformedRequest),
+        workflowInstanceId,
+      });
 
       // Step 6: Validate Request Schema (if defined)
       // if (apiOperation.requestSchemaId) {
@@ -275,11 +275,11 @@ export class ApiCallHandler implements IApiCallHandler {
         );
       }
 
-      // this.logger.debug(`Transformed response`, {
-      //   responseKeys: Object.keys(response.body),
-      //   transformedKeys: Object.keys(transformedResponse),
-      //   variantId: apiRegistryData?.variantId,
-      // });
+      this.logger.debug(`Transformed response`, {
+        responseKeys: Object.keys(response.body),
+        transformedKeys: Object.keys(transformedResponse),
+        variantId: apiRegistryData?.variantId,
+      });
 
       await this.auditHelper
         .log({

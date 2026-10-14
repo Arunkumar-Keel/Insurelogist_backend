@@ -59,4 +59,3 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 # Local Docker configs
 docker-compose.yaml
-my-recovered-changes.patch

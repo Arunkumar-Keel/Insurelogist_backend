@@ -1,4 +1,4 @@
-﻿import { v4 as uuidv4 } from "uuid";
+import { v4 as uuidv4 } from "uuid";
 import axios from "axios";
 import * as crypto from "crypto";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
@@ -42,7 +42,7 @@ function resolvePath(obj: any, path: string): any {
 
     if (results.length === 0) return undefined;
     if (results.length === 1) return results[0];
-    return results; // array of values ΓÇö caller decides what to do with it
+    return results; // array of values — caller decides what to do with it
   }
 
   if (typeof obj !== "object") return undefined;
@@ -85,7 +85,7 @@ function resolvePath(obj: any, path: string): any {
    PAYLOAD KEY HELPER
    Last segment of a dot path becomes the GRPC payload key
    when no explicit payloadKey is configured.
-   "members.memberDetails.gender" ΓåÆ "gender"
+   "members.memberDetails.gender" → "gender"
 ========================== */
 function resolveFinalKey(path: string): string {
   const parts = path.split(".").filter(Boolean);
@@ -241,7 +241,7 @@ export async function resolveBySourceType(
     ========================== */
     case "CONTEXT":
       if (config.sourcePath) {
-        // Strip [*] notation before resolving ΓÇö resolvePath handles fan-out automatically
+        // Strip [*] notation before resolving — resolvePath handles fan-out automatically
         const cleanPath = config.sourcePath.replace(/\[\*\]/g, "");
         resolvedValue =
           resolvePath(contextData, cleanPath) ??
@@ -279,15 +279,15 @@ export async function resolveBySourceType(
         //
         // Resolves each param. If a param value is an array (because
         // resolvePath fanned out across e.g. members[]), we zip rows
-        // by index ΓÇö not cross-join.
+        // by index — not cross-join.
         //
         // Scalar values are broadcast to every row.
         //
         // Example:
-        //   param "gender"     ΓåÆ ["uuid-m", "uuid-f"]   (2 members)
-        //   param "insurerId"  ΓåÆ "INS-001"               (scalar)
-        //   ΓåÆ row 0: { gender: "uuid-m", insurerId: "INS-001" }
-        //   ΓåÆ row 1: { gender: "uuid-f", insurerId: "INS-001" }
+        //   param "gender"     → ["uuid-m", "uuid-f"]   (2 members)
+        //   param "insurerId"  → "INS-001"               (scalar)
+        //   → row 0: { gender: "uuid-m", insurerId: "INS-001" }
+        //   → row 1: { gender: "uuid-f", insurerId: "INS-001" }
         // -------------------------------------------------------
         function buildParamRows(
           params: any[],
@@ -346,7 +346,7 @@ export async function resolveBySourceType(
         }
 
         // -------------------------------------------------------
-        // cachedGrpc ΓÇö single GRPC call with dedup cache
+        // cachedGrpc — single GRPC call with dedup cache
         // -------------------------------------------------------
         async function cachedGrpc(
           service: string,
@@ -367,7 +367,7 @@ export async function resolveBySourceType(
         }
 
         // -------------------------------------------------------
-        // normalise ΓÇö unwrap single-element arrays
+        // normalise — unwrap single-element arrays
         // -------------------------------------------------------
         function normalise(results: any[]): any {
           return results.length === 1 ? results[0] : results;
@@ -418,7 +418,7 @@ export async function resolveBySourceType(
             }
           }
 
-          // CONCAT transform ΓÇö unchanged behaviour
+          // CONCAT transform — unchanged behaviour
           const tfn = config.transformFn;
           if (tfn?.type === "concat" && Array.isArray(tfn.fields)) {
             const separators: string[] = tfn.separators ?? [];
@@ -451,7 +451,7 @@ export async function resolveBySourceType(
         }
 
         // -------------------------------------------------------
-        // SINGLE SOURCE ΓÇö fan-out GRPC per row, collect results
+        // SINGLE SOURCE — fan-out GRPC per row, collect results
         // -------------------------------------------------------
         const rows = Array.isArray(resolver.params)
           ? buildParamRows(
@@ -670,7 +670,7 @@ export async function resolveBySourceType(
             break;
           }
           console.warn(
-            `[uploadBase64Document] No usable base64 payload found for fieldPath="${fieldPath}" ΓÇö skipping upload`,
+            `[uploadBase64Document] No usable base64 or URL payload found for fieldPath="${fieldPath}" — skipping upload`,
           );
           resolvedValue = null;
           break;
@@ -751,7 +751,7 @@ export async function resolveBySourceType(
 
           if (resolvedValue) {
             console.log(
-              `[uploadBase64Document] Upload succeeded for "${filename}" ΓåÆ ${resolvedValue}`,
+              `[uploadBase64Document] Upload succeeded for "${filename}" → ${resolvedValue}`,
             );
           } else {
             console.warn(
@@ -1017,9 +1017,9 @@ export async function resolveBySourceType(
           contextData?.quoteRequest?.gInsurerId ??
           contextData?.workFlowInPut?.gInsurerId;
 
-        // ΓöÇΓöÇ FAST PATH: inside a nested-loop iteration the current child is
+        // ── FAST PATH: inside a nested-loop iteration the current child is
         //    already injected as _childItem.  Use it directly when it matches
-        //    the configured addonId ΓÇö this avoids the global coversArray scan
+        //    the configured addonId — this avoids the global coversArray scan
         //    that can be stale if Promise.all has already mutated member.covers.
         const childItemCandidate = contextData?._childItem;
         let selectedCover: any =
@@ -1030,7 +1030,7 @@ export async function resolveBySourceType(
             : null;
 
         if (!selectedCover) {
-          // ΓöÇΓöÇ FALLBACK: global scan across all covers in context ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+          // ── FALLBACK: global scan across all covers in context ──────────
           let coversArray: any[] = [];
           if (Array.isArray(contextData?.covers)) {
             coversArray = coversArray.concat(contextData.covers);
@@ -1648,15 +1648,15 @@ export async function resolveBySourceType(
          Chola Motor payment and appends an HMAC-SHA256 checksum.
 
          env vars used:
-           PAYMENT_REDIRECT_URL             ΓÇô frontend redirect URL
-           CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY ΓÇô HMAC-SHA256 secret
-           CHOLA_BILLDESK_URL               ΓÇô BillDesk gateway base URL
+           PAYMENT_REDIRECT_URL             – frontend redirect URL
+           CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY – HMAC-SHA256 secret
+           CHOLA_BILLDESK_URL               – BillDesk gateway base URL
 
          config options:
-           fields.<key>  ΓÇô contextData path OR literal "NA" for each
+           fields.<key>  – contextData path OR literal "NA" for each
                            of the 20 pipe fields (before redirectUrl).
-           returnType    ΓÇô "fullUrl" (default) | "msgOnly" | "checksumOnly"
-           contextKey    ΓÇô key under which to store the full URL in
+           returnType    – "fullUrl" (default) | "msgOnly" | "checksumOnly"
+           contextKey    – key under which to store the full URL in
                            contextData (default: "cholaPaymentUrl")
 
          Expected pipe field order (21 segments, matches Chola UAT):
@@ -1680,12 +1680,12 @@ export async function resolveBySourceType(
            [17] na10              NA
            [18] na11              NA
            [19] na12              NA
-           [20] redirectUrl       ΓåÉ from PAYMENT_REDIRECT_URL env
+           [20] redirectUrl       ← from PAYMENT_REDIRECT_URL env
            then  |  <HMAC-SHA256 checksum>
       ------------------------------------------------------- */
       if (formula === "buildCholaMotorPaymentMsg") {
         try {
-          // ΓöÇΓöÇ Helper: resolve a single field value ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+          // ── Helper: resolve a single field value ──────────────────────
           const resolveField = (pathOrLiteral: string): string => {
             if (!pathOrLiteral || pathOrLiteral === "NA") return "NA";
             // If it looks like a context path (contains a dot or camelCase key),
@@ -1698,10 +1698,10 @@ export async function resolveBySourceType(
               : pathOrLiteral; // treat as static literal
           };
 
-          // ΓöÇΓöÇ Field defaults (all configurable via config.fields) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+          // ── Field defaults (all configurable via config.fields) ───────
           const f = config.fields ?? {};
 
-          // ΓöÇΓöÇ Helper: resolve & format amount as 2 decimal places ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+          // ── Helper: resolve & format amount as 2 decimal places ───────
           const resolveAmount = (pathOrLiteral: string): string => {
             const raw = resolveField(pathOrLiteral);
             const num = parseFloat(raw);
@@ -1732,7 +1732,7 @@ export async function resolveBySourceType(
             resolveField(f.na13 ?? "NA"),
           ];
 
-          // ΓöÇΓöÇ Redirect URL (constructed dynamically from CALLBACK_BASE_URL) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+          // ── Redirect URL (constructed dynamically from CALLBACK_BASE_URL) ────────
           const callbackBase =
             process.env.CALLBACK_BASE_URL ||
             process.env.ORCHESTRATION_BASE_URL ||
@@ -1757,10 +1757,10 @@ export async function resolveBySourceType(
 
           segments.push(redirectUrl);
 
-          // ΓöÇΓöÇ Build raw pipe-delimited message ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+          // ── Build raw pipe-delimited message ─────────────────────────
           const rawMessage = segments.join("|");
 
-          // ΓöÇΓöÇ HMAC-SHA256 checksum ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+          // ── HMAC-SHA256 checksum ─────────────────────────────────────
           const checksumKey =
             process.env.CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY ??
             config.checksumKey ??
@@ -1783,10 +1783,10 @@ export async function resolveBySourceType(
             .digest("hex")
             .toUpperCase();
 
-          // ΓöÇΓöÇ Final msg parameter value (message + checksum) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+          // ── Final msg parameter value (message + checksum) ────────────
           const msgParam = `${rawMessage}|${checksum}`;
 
-          // ΓöÇΓöÇ Build full BillDesk URL ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+          // ── Build full BillDesk URL ───────────────────────────────────
           const billdeskBase =
             process.env.CHOLA_BILLDESK_URL ??
             config.billdeskBaseUrl ??
@@ -1794,7 +1794,7 @@ export async function resolveBySourceType(
 
           const fullUrl = `${billdeskBase}?msg=${msgParam}`;
 
-          // ΓöÇΓöÇ Persist full URL into contextData for downstream steps ΓöÇΓöÇΓöÇΓöÇ
+          // ── Persist full URL into contextData for downstream steps ────
           const contextKey = config.contextKey ?? "cholaPaymentUrl";
           if (contextData) {
             contextData[contextKey] = fullUrl;
@@ -1802,7 +1802,7 @@ export async function resolveBySourceType(
             contextData["cholaPaymentChecksum"] = checksum;
           }
 
-          // ΓöÇΓöÇ Return value based on returnType ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+          // ── Return value based on returnType ──────────────────────────
           const returnType = config.returnType ?? "fullUrl";
           if (returnType === "msgOnly") {
             resolvedValue = msgParam;
@@ -2415,7 +2415,7 @@ export async function resolveBySourceType(
 
 
       if (formula === "buildAddonsArray") {
-        // ΓöÇΓöÇ 1. Merge all fields (addon + coverage) ΓöÇΓöÇ
+        // ── 1. Merge all fields (addon + coverage) ──
         const toSafeArray = (val: any): any[] =>
           Array.isArray(val) ? val : [];
 
@@ -2444,7 +2444,7 @@ export async function resolveBySourceType(
             .filter(Boolean),
         );
 
-        // ΓöÇΓöÇ 3. Meta maps ΓöÇΓöÇ
+        // ── 3. Meta maps ──
         const gInsurerId =
           resolvePath(contextData, "gInsurerId") ??
           getNestedValue(contextData, "gInsurerId");
@@ -2482,7 +2482,7 @@ export async function resolveBySourceType(
           return true;
         };
 
-        // ΓöÇΓöÇ 4. Premium extractor ΓöÇΓöÇ
+        // ── 4. Premium extractor ──
         const getPremium = async (entry: any) => {
           try {
             let raw: any = null;
@@ -2518,10 +2518,10 @@ export async function resolveBySourceType(
           }
         };
 
-        // ΓöÇΓöÇ 5. Map fields and resolve ΓöÇΓöÇ
+        // ── 5. Map fields and resolve ──
         const results = await Promise.all(
           fields.map(async (entry: any) => {
-            // ΓöÇΓöÇ HANDLE CONDITIONAL_LOGIC ΓöÇΓöÇ
+            // ── HANDLE CONDITIONAL_LOGIC ──
             if (entry.sourceType === "CONDITIONAL_LOGIC" && entry.conditions) {
               let result: any = null;
 
@@ -2610,7 +2610,7 @@ export async function resolveBySourceType(
               return null;
             }
 
-            // ΓöÇΓöÇ HANDLE REGULAR ENTRIES ΓöÇΓöÇ
+            // ── HANDLE REGULAR ENTRIES ──
             const hasId = entry.id !== undefined && entry.id !== null;
 
             // Skip if has ID and not selected by user
@@ -2835,7 +2835,7 @@ export async function resolveBySourceType(
         } else if (policyType === "Third Party Liability") {
           resolvedValue = "2"; // Liability Only
         } else {
-          resolvedValue = "1"; // Comprehensive renewal ΓåÆ Package
+          resolvedValue = "1"; // Comprehensive renewal → Package
         }
         break;
       }
@@ -2852,7 +2852,7 @@ export async function resolveBySourceType(
       //   const isSAOD = policyType === "Standalone Own Damage" || coverCode === "SAOD";
       //   const isSATP = policyType === "Third Party Liability" && !isBundled;
 
-      //   // ΓöÇΓöÇ Effective date ΓöÇΓöÇ
+      //   // ── Effective date ──
       //   let effectiveMoment: moment.Moment;
       //   const FORMATS = ["DD/MM/YYYY", "YYYY-MM-DD", "YYYY-MM-DDTHH:mm:ss"];
 
@@ -2878,18 +2878,18 @@ export async function resolveBySourceType(
       //   const odExpiryDateStr = effectiveMoment.clone().add(1, "years").subtract(1, "days").format("YYYY-MM-DDT23:59:59");
       //   const tpExpiryDateStr = effectiveMoment.clone().add(isBundled ? 3 : 1, "years").subtract(1, "days").format("YYYY-MM-DDT23:59:59");
 
-      //   // ΓöÇΓöÇ Nominee ΓöÇΓöÇ
+      //   // ── Nominee ──
       //   const nomineeName = resolvePath(contextData, "nomineeFirstName") ?? resolvePath(contextData, "nomineeName") ?? "";
       //   const nomineeAge = resolvePath(contextData, "nomineeAge") ?? "";
       //   const nomineeDOB = resolvePath(contextData, "nomineeDOB") ?? "";
       //   const nomineeRel = resolvePath(contextData, "nomineeRelationship") ?? "";
 
-      //   // ΓöÇΓöÇ CPA: included by default; opted out ONLY when explicitly false ΓöÇΓöÇ
+      //   // ── CPA: included by default; opted out ONLY when explicitly false ──
       //   const cpaRaw =
       //     getCtx("CPACover") ?? getCtx("cpaCover") ?? getCtx("isCpaCover");
       //   const cpaOptedOut = cpaRaw === false || cpaRaw === "false";
 
-      //   // ΓöÇΓöÇ Selected coverages (for B00013 / B00016) ΓöÇΓöÇ
+      //   // ── Selected coverages (for B00013 / B00016) ──
       //   const rawCovs = getCtx("coverages");
       //   const covById = new Map<string, any>();
       //   for (const c of Array.isArray(rawCovs) ? rawCovs : []) {
@@ -3101,7 +3101,7 @@ if (formula === "buildSBIGroupedCoverages") {
   const isSAOD = policyType === "Standalone Own Damage" || coverCode === "SAOD";
   const isSATP = policyType === "Third Party Liability" && !isBundled;
 
-  // ΓöÇΓöÇ Dates ΓöÇΓöÇ
+  // ── Dates ──
   let effectiveMoment: moment.Moment;
   const FORMATS = ["DD/MM/YYYY", "YYYY-MM-DD", "YYYY-MM-DDTHH:mm:ss"];
   if (isBundled) {
@@ -3123,7 +3123,7 @@ if (formula === "buildSBIGroupedCoverages") {
   const odExpiryDateStr = effectiveMoment.clone().add(1, "years").subtract(1, "days").format("YYYY-MM-DDT23:59:59");
   const tpExpiryDateStr = effectiveMoment.clone().add(isBundled ? 3 : 1, "years").subtract(1, "days").format("YYYY-MM-DDT23:59:59");
 
-  // ΓöÇΓöÇ Nominee / CPA ΓöÇΓöÇ
+  // ── Nominee / CPA ──
   const nomineeName = resolvePath(contextData, "nomineeFirstName") ?? resolvePath(contextData, "nomineeName") ?? "";
   const nomineeAge = resolvePath(contextData, "nomineeAge") ?? "";
   const nomineeDOB = resolvePath(contextData, "nomineeDOB") ?? "";
@@ -3131,7 +3131,7 @@ if (formula === "buildSBIGroupedCoverages") {
   const cpaRaw = getCtx("CPACover") ?? getCtx("cpaCover") ?? getCtx("isCpaCover");
   const cpaOptedOut = cpaRaw === false || cpaRaw === "false";
 
-  // ΓöÇΓöÇ Selected coverages ΓöÇΓöÇ
+  // ── Selected coverages ──
   const rawCovs = getCtx("coverages");
   const covById = new Map<string, any>();
   for (const c of Array.isArray(rawCovs) ? rawCovs : []) {
@@ -3605,7 +3605,7 @@ if (formula === "buildSBIGroupedCoverages") {
           break;
         }
 
-        // ΓöÇΓöÇ FLATTEN FIX ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+        // ── FLATTEN FIX ──────────────────────────────────────────────
         // resolvePath fans out across intermediate arrays (e.g. when the
         // path crosses PolicyCoverageList[3 items].PolicyBenefitList),
         // producing an array-of-arrays instead of a flat list of items.
@@ -3616,7 +3616,7 @@ if (formula === "buildSBIGroupedCoverages") {
             .flat(Infinity)
             .filter((el: any) => el !== undefined && el !== null);
         }
-        // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+        // ─────────────────────────────────────────────────────────────
 
         const matches = arr.filter((el: any) => {
           return Object.entries(config.filters).every(([key, val]) => {
@@ -3720,7 +3720,7 @@ if (formula === "buildSBIGroupedCoverages") {
           continue;
         }
 
-        // ΓöÇΓöÇ FLATTEN FIX (same as ARRAY_FILTER) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+        // ── FLATTEN FIX (same as ARRAY_FILTER) ──────────────────────
         // resolvePath fans out across intermediate arrays (e.g. the path
         // crosses PolicyCoverageList[3 items].PolicyBenefitList), producing
         // an array-of-arrays instead of a flat list of filterable objects.
@@ -3729,7 +3729,7 @@ if (formula === "buildSBIGroupedCoverages") {
             .flat(Infinity)
             .filter((el: any) => el !== undefined && el !== null);
         }
-        // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+        // ─────────────────────────────────────────────────────────────
 
         const matches = arr.filter((el: any) => {
           return Object.entries(filterConfig.filters || {}).every(
@@ -3813,8 +3813,8 @@ if (formula === "buildSBIGroupedCoverages") {
     }
 
     case "GENERATE_UNIQUE_REQUEST_ID": {
-      const prefix = config.prefix ?? ''
-      return `${prefix} ${randomUUID()}`
+      const prefix = config.prefix ?? "";
+      return `${prefix} ${randomUUID()}`;
     }
 
     /* =========================
@@ -4014,7 +4014,7 @@ function toExcelSerial(value: any): number | null | string {
       // Fall back to native parsing (handles ISO YYYY-MM-DD, etc.)
       const d = new Date(value);
       if (isNaN(d.getTime())) return null;
-      // Date-only ISO strings parse as UTC ΓÇö read back with UTC getters
+      // Date-only ISO strings parse as UTC — read back with UTC getters
       // so we don't silently pick up a local-timezone shift.
       year = d.getUTCFullYear();
       month = d.getUTCMonth();
@@ -4191,7 +4191,7 @@ function formatDate(value: any, format?: string): string | null {
   if (value instanceof Date) {
     date = value;
   } else if (typeof value === "string") {
-    // Γ£à Try DD/MM/YYYY
+    // ✅ Try DD/MM/YYYY
     const slashParts = value.split("/");
     if (slashParts.length === 3 && slashParts[2].length === 4) {
       const day = parseInt(slashParts[0], 10);
@@ -4199,12 +4199,12 @@ function formatDate(value: any, format?: string): string | null {
       const year = parseInt(slashParts[2], 10);
       date = new Date(year, month, day);
     }
-    // Γ£à Try DD-MM-YYYY (e.g. "30-08-1997")
+    // ✅ Try DD-MM-YYYY (e.g. "30-08-1997")
     else if (/^\d{2}-\d{2}-\d{4}$/.test(value)) {
       const [d, m, y] = value.split("-");
       date = new Date(parseInt(y), parseInt(m) - 1, parseInt(d));
     }
-    // Γ£à Try YYYY-MM-DD (ISO)
+    // ✅ Try YYYY-MM-DD (ISO)
     else if (/^\d{4}-\d{2}-\d{2}/.test(value)) {
       date = new Date(value);
     } else {

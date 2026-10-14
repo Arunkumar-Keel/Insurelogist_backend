@@ -236,9 +236,6 @@ export class HybridAuthService {
       console.log(
         `📤 [OUTBOUND PAYLOAD BEFORE ENCRYPTION] (${authConfig.insurerName}):`,
       );
-      console.log(
-        `📤 [OUTBOUND PAYLOAD BEFORE ENCRYPTION] (${authConfig.insurerName}):`,
-      );
       console.log(JSON.stringify(payload, null, 2));
       console.log("=======================================================\n");
 
@@ -366,7 +363,15 @@ export class HybridAuthService {
       console.log(
         `🔓 [HYBRID-AUTH SERVICE DECRYPTED PAYLOAD] (${authConfig.insurerName}):`,
       );
-      console.log(decryptedPayload);
+      try {
+        const parsed =
+          typeof decryptedPayload === "string"
+            ? JSON.parse(decryptedPayload)
+            : decryptedPayload;
+        console.log(JSON.stringify(parsed, null, 2));
+      } catch {
+        console.dir(decryptedPayload, { depth: null, colors: true });
+      }
       console.log("=======================================================\n");
 
       debugger;
