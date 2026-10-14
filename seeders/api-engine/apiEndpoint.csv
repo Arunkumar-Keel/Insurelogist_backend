@@ -543,6 +543,26 @@ f7bdbf46-09e1-4329-a8af-116f41e8085c,15ec6805-4703-4309-9bcb-7fd280ea7e29,1f6160
   ""headerName"": ""Authorization"",
   ""scheme"": ""Bearer""
 }",60000,,,TRUE,FALSE,,,,"""2026-10-07 12:00:00.000""","""2026-10-07 12:00:00.000""",
+89a0ade5-7bb5-42dc-9ba6-fee51d4965ec,29e1634e-eb82-48c2-84b2-af82bf3aafbc,1f61604e-26d2-41ad-806f-41361b4f4cc5,http://localhost:9099/api/generic/premium,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,47c63b24-4ffb-47fb-a562-9d2b0cce6050,"{
+  ""tokenSource"": ""OAUTH2"",
+  ""tokenUrl"": ""https://digitaluat.nivabupa.com/api/generic/token"",
+  ""method"": ""POST"",
+  ""scheme"": ""Bearer"",
+  ""headerName"": ""Authorization"",
+  ""tokenPath"": ""access_token"",
+  ""expiresInPath"": ""expires_in"",
+  ""headers"": {
+    ""Content-Type"": ""application/x-www-form-urlencoded""
+  },
+  ""body"": {
+    ""grant_type"": ""client_credentials"",
+    ""client_id"": ""257399a318d84d3281bb1c15e9268cd8"",
+    ""client_secret"": ""idcscs-6dffa9ae-4e07-4601-b07d-278e1d0f6170"",
+    ""Scope"": ""https://uat.nbhi.ohi.ocs.oraclecloud.com/uat/urn::ohi-components-apis"",
+    ""Identifier"": ""Partner"",
+    ""Identifier_code"": ""EverguardInsurance""
+  }
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 37562b1f-0350-47a2-9ea8-46ab73395ff1,3e11cf05-84ff-4420-bf1a-7ee8ed76f9d7,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://devapi.sbigeneral.in/ept/ckycDocUpload/insertDataWithImage,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""tokenSource"": ""OAUTH2"",
   ""tokenUrl"": ""https://devapi.sbigeneral.in/cld/v1/token"",

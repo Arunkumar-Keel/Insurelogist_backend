@@ -46,6 +46,8 @@ export class ProposalService {
         'proposalTransaction',
         {
           ...dto,
+          gProductId: dto.gProductId || (dto as any).g_product_id,
+          gSubProductId: dto.gSubProductId || (dto as any).g_sub_product,
           createdBy: meta?.createdBy || 'system',
         },
       );
@@ -168,6 +170,8 @@ export class ProposalService {
           premiumAmount: dto.premiumAmount !== undefined && dto.premiumAmount !== null ? dto.premiumAmount : existing.premiumAmount,
           loadingAmount: dto.loadingAmount !== undefined && dto.loadingAmount !== null ? dto.loadingAmount : existing.loadingAmount,
           metadata: dto.metadata ? { ...existingMetadata, ...dto.metadata } : existing.metadata,
+          gProductId: dto.gProductId || (dto as any).g_product_id || existing.gProductId,
+          gSubProductId: dto.gSubProductId || (dto as any).g_sub_product || existing.gSubProductId,
           updatedBy: meta?.updatedBy || meta?.createdBy || 'system',
         },
       );

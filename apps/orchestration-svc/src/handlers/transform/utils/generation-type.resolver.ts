@@ -604,6 +604,7 @@ export async function resolveBySourceType(
     /* =========================
        COMPUTED FIELD
     ========================== */
+    case "FORMULA":
     case "COMPUTED_FIELD":
       if (!formula) {
         validator.addSimple(
@@ -628,7 +629,11 @@ export async function resolveBySourceType(
               getNestedValue(firstElem, config.sourcePath))
             : null) ?? inputValue;
 
-        if (!isLikelyBase64Document(rawBase64)) {
+        const isUrl =
+          typeof rawBase64 === "string" &&
+          (rawBase64.startsWith("http://") || rawBase64.startsWith("https://"));
+
+        if (!isUrl && !isLikelyBase64Document(rawBase64)) {
           rawBase64 =
             firstElem?.base64ByteArray ??
             resolvePath(contextData, "[0].base64ByteArray") ??
@@ -654,17 +659,26 @@ export async function resolveBySourceType(
             getNestedValue(contextData, "docId");
         }
 
-        if (!isLikelyBase64Document(rawBase64)) {
+        const isResolvedUrl =
+          typeof rawBase64 === "string" &&
+          (rawBase64.startsWith("http://") || rawBase64.startsWith("https://"));
+
+        if (!isResolvedUrl && !isLikelyBase64Document(rawBase64)) {
+          // In payment step where Data is an object, return null gracefully without warning
+          if (typeof rawBase64 === "object" && rawBase64 !== null) {
+            resolvedValue = null;
+            break;
+          }
           console.warn(
+<<<<<<< HEAD
             `[uploadBase64Document] No usable base64 payload found for fieldPath="${fieldPath}" ΓÇö skipping upload`,
+=======
+            `[uploadBase64Document] No usable base64 or URL payload found for fieldPath="${fieldPath}" — skipping upload`,
+>>>>>>> origin/development
           );
           resolvedValue = null;
           break;
         }
-
-        console.log(
-          `[uploadBase64Document] Resolved base64 payload for fieldPath="${fieldPath}", length=${rawBase64.trim().length} chars`,
-        );
 
         if (!fileUploadService?.uploadBuffer) {
           validator.addSimple(
@@ -682,8 +696,12 @@ export async function resolveBySourceType(
             getNestedValue(contextData, "proposalNumber") ??
             resolvePath(contextData, "proposalNo") ??
             getNestedValue(contextData, "proposalNo") ??
+            resolvePath(contextData, "policyNo") ??
+            getNestedValue(contextData, "policyNo") ??
             resolvePath(contextData, "policyNumber") ??
             getNestedValue(contextData, "policyNumber") ??
+            resolvePath(contextData, "policyId") ??
+            getNestedValue(contextData, "policyId") ??
             resolvePath(contextData, "orderId") ??
             getNestedValue(contextData, "orderId") ??
             resolvePath(contextData, "transactionId") ??
@@ -694,12 +712,31 @@ export async function resolveBySourceType(
             ? `${proposalNumber}.${extension}`
             : config.fileName || `policy_${Date.now()}.${extension}`;
           const pathEnvKey = config.pathEnvKey || "UPLOAD_INS_LEADS_POL_DOC";
-          const mimeType = config.mimeType || "application/pdf";
+          let mimeType = config.mimeType || "application/pdf";
+          let buffer: Buffer;
 
-          const cleanBase64 = rawBase64.includes(";base64,")
-            ? rawBase64.split(";base64,").pop()!
-            : rawBase64;
-          const buffer = Buffer.from(cleanBase64, "base64");
+          if (isResolvedUrl) {
+            console.log(`[uploadDocumentToS3] Downloading document from URL: ${rawBase64}`);
+            const axios = require("axios");
+            const dlResp = await axios.get(rawBase64, {
+              responseType: "arraybuffer",
+              timeout: 15000,
+            });
+            buffer = Buffer.from(dlResp.data);
+            const contentType = dlResp.headers?.["content-type"];
+            if (contentType && !contentType.includes("text/html")) {
+              mimeType = contentType;
+            }
+            console.log(`[uploadDocumentToS3] Downloaded ${buffer.length} bytes from URL`);
+          } else {
+            console.log(
+              `[uploadBase64Document] Resolved base64 payload for fieldPath="${fieldPath}", length=${rawBase64.trim().length} chars`,
+            );
+            const cleanBase64 = rawBase64.includes(";base64,")
+              ? rawBase64.split(";base64,").pop()!
+              : rawBase64;
+            buffer = Buffer.from(cleanBase64, "base64");
+          }
 
           console.log(
             `[uploadBase64Document] Uploading "${filename}" (${buffer.length} bytes, ${mimeType}) to pathEnvKey="${pathEnvKey}"`,
@@ -714,7 +751,7 @@ export async function resolveBySourceType(
             true,
           );
 
-          resolvedValue = uploadResult?.url || null;
+          resolvedValue = uploadResult?.url || (isResolvedUrl ? rawBase64 : null);
 
           if (resolvedValue) {
             console.log(
@@ -732,7 +769,7 @@ export async function resolveBySourceType(
             fieldPath,
             config,
           );
-          resolvedValue = null;
+          resolvedValue = isResolvedUrl ? rawBase64 : null;
         }
         break;
       }
