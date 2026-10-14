@@ -2401,17 +2401,19 @@ def31950-5c7c-4835-b607-70e054bcadd2,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba28
   ""sourceType"": ""CONDITIONAL_LOGIC"",
   ""conditions"": [
     {
-      ""when"": ""EQUALS"",
-      ""field"": ""proposerDetails.validatePan"",
-      ""equals"": ""No"",
+      ""when"": ""NOT_EXISTS"",
+      ""field"": ""panNumber"",
       ""then"": {
-        ""sourceType"": ""USER_INPUT"",
+        ""sourceType"": ""CONTEXT"",
         ""sourcePath"": ""form97""
       }
     },
     {
       ""when"": ""DEFAULT"",
-      ""then"": """"
+      ""then"": {
+        ""sourceType"": ""STATIC_VALUE"",
+        ""value"": """"
+      }
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
@@ -2424,13 +2426,13 @@ def31950-5c7c-4835-b607-70e054bcadd2,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba28
   ""conditions"": [
     {
       ""when"": ""EQUALS"",
-      ""field"": ""panNumber"",
+      ""field"": ""proposerDetails.panNumber"",
       ""equals"": """",
       ""then"": ""No""
     },
     {
       ""when"": ""EQUALS"",
-      ""field"": ""panNumber"",
+      ""field"": ""proposerDetails.panNumber"",
       ""equals"": null,
       ""then"": ""No""
     },
