@@ -1056,7 +1056,6 @@ export class HttpClientService {
       }
     } else if (operation.requiresEncryption === true) {
       try {
-        console.log(operation.encryptionLayers, "operation.encryptionLayers");
         const crypto = require("crypto");
         const secretKey =
           process.env.COMMON_ENCRYPTION_KEY ||
@@ -1254,47 +1253,6 @@ export class HttpClientService {
           );
         }
 
-        if (isSbiApi) {
-          console.log(
-            "\n=======================================================",
-          );
-          console.log(`🏦 [SBI API OUTBOUND REQUEST] URL: ${url}`);
-          console.log(`[METHOD]: ${method}`);
-          console.log(
-            `[REQUEST HEADERS]:`,
-            JSON.stringify(config.headers, null, 2),
-          );
-          console.log(
-            `[REQUEST BODY]:`,
-            typeof config.data === "object"
-              ? JSON.stringify(config.data, null, 2)
-              : config.data,
-          );
-
-          const curlHeaders = config.headers || {};
-          const curlParts = [
-            "curl",
-            `-X ${method.toUpperCase()}`,
-            `"${url}"`,
-          ].concat(
-            Object.entries(curlHeaders).map(
-              ([key, value]) => `-H "${key}: ${value}"`,
-            ),
-          );
-          if (config.data) {
-            const bodyStr =
-              typeof config.data === "object"
-                ? JSON.stringify(config.data)
-                : String(config.data);
-            const escapedBody = bodyStr.replace(/'/g, "'\\''");
-            curlParts.push(`-d '${escapedBody}'`);
-          }
-          console.log(`[CURL COMMAND]:\n${curlParts.join(" \\\n  ")}`);
-          console.log(
-            "=======================================================\n",
-          );
-        }
-
         this.logger.debug(
           `Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`,
           {
@@ -1321,6 +1279,9 @@ export class HttpClientService {
           (typeof response.data === "string" && response.data.length > 30
             ? response.data
             : null);
+        console.log(`[REST Response] URL: ${url} Status: ${response.status}`);
+        console.log("[REST Response Body]:", response.data);
+
         console.log("=======>>>>>>", response.data.results);
 
         let payloadKey = "ciphertext";
@@ -1373,6 +1334,7 @@ export class HttpClientService {
             });
           }
         }
+
         const encryptedApiKey =
           response.headers?.["apikey"] ?? response.headers?.["apiKey"];
         const checkSum =
@@ -1390,17 +1352,17 @@ export class HttpClientService {
             checkSum,
           );
 
-          if (isGalaxyApi) {
-            console.log(
-              "\n=======================================================",
-            );
-            console.log(`🔓 [GALAXY API DECRYPTED BODY]:`);
-            console.dir(decryptedBody, { depth: null, colors: true });
-            console.log(
-              "=======================================================\n",
-            );
-            debugger;
-          }
+          console.log(
+            "\n=======================================================",
+          );
+          console.log(
+            `🔓 [DECRYPTED RESPONSE BODY RECEIVED] (Status: ${response.status}):`,
+          );
+          console.log(JSON.stringify(decryptedBody, null, 2));
+          console.dir(decryptedBody, { depth: null, colors: true });
+          console.log(
+            "=======================================================\n",
+          );
 
           return {
             statusCode: response.status,
