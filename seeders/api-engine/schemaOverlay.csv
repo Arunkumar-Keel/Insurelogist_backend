@@ -266,7 +266,7 @@ id,baseSchemaId,iRegistryId,overlayName,overlaySchema,apiVersion,priority,effect
     ""email_id""
   ]
 }","""1.0""",1,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,f1ba92e5-5163-44c3-abf6-10a7215d26e7
-6bd4be51-236a-4e2d-ae8d-00476ffaeba6,00b398d1-abd4-498b-aed8-a4250ec88893,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,Reliance Coverage Details Motor Field Order,"{
+6bd4be51-236a-4e2d-ae8d-00476ffaeba6,00b398d1-abd4-498b-aed8-a4250ec88893,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,IndusInd Coverage Details Motor Field Order,"{
     ""order"": {
       ""PolicyDetails"": [
         ""CoverDetails"",
@@ -780,7 +780,7 @@ id,baseSchemaId,iRegistryId,overlayName,overlaySchema,apiVersion,priority,effect
     ]
   }
 }","""1.0""",1,"""2025-12-04 15:03:05.709""",,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,f1ba92e5-5163-44c3-abf6-10a7215d26e7
-139dc40a-c5d2-4a96-a9f6-0603f97f195e,ba7746ca-d8b6-4eb1-bc12-37963a8fb045,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,Reliance Quote Details Motor Field Order,"{
+139dc40a-c5d2-4a96-a9f6-0603f97f195e,ba7746ca-d8b6-4eb1-bc12-37963a8fb045,3f9c7a1e-8c6d-4a0b-9e7f-2b5d4c1f8a63,IndusInd Quote Details Motor Field Order,"{
   ""order"": {
     ""PolicyDetails"": [
       ""ClientDetails"",

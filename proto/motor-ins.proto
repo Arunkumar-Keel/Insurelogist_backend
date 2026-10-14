@@ -705,7 +705,7 @@ message CreateInsurerRtoRequest {
   string rtoName = 5;
  optional string iRtoRegionId = 6;
  optional string iRtoZoneId = 7;
-  string iCityId = 8;
+ optional string iCityId = 8;
   bool isActive = 9;
     RequestMetadata meta =10;
 
@@ -743,7 +743,7 @@ message InsurerRto {
   string rtoName = 6;
   string iRtoRegionId = 7;
   string iRtoZoneId = 8;
-  string iCityId = 9;
+ optional string iCityId = 9;
   bool isActive = 10;
   bool isDeleted = 11;
   string createdAt = 12;
@@ -1192,6 +1192,7 @@ message CreateInsurerAddonRequest {
     RequestMetadata meta =8;
   optional string gSubProductId = 9;
   optional string config = 10;
+  optional string iPlanVariantId = 11;
 
 }
 message UpdateInsurerAddonRequest {
@@ -1205,6 +1206,7 @@ optional  string gAddonId = 2;
  optional   RequestMetadata meta =8;
  optional string gSubProductId = 9;
  optional string config = 10;
+ optional string iPlanVariantId = 11;
 
 }
 message GetInsurerAddonRequest { string id = 1;  RequestMetadata meta =2;
@@ -1234,6 +1236,7 @@ message InsurerAddon {
   string gPolicyTypeName = 16;
   optional string config = 17;
   optional string gSubProductId = 18;
+  optional string iPlanVariantId = 19;
 }
 message InsurerAddonResponse { InsurerAddon addon = 1; }
 message ListInsurerAddonsRequest {
@@ -1247,6 +1250,7 @@ message ListInsurerAddonsRequest {
    string gProductId=8;
   string gPolicyTypeId=9;
   optional string gSubProductId = 10;
+  optional string iPlanVariantId = 11;
 }
 message ListInsurerAddonsResponse {
   repeated InsurerAddon items = 1;

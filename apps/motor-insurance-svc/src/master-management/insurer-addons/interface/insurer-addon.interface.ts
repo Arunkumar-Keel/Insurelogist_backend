@@ -19,6 +19,7 @@ export interface InsurerProductAddonMap {
   gSubProductId?: string | null;
   gPolicyTypeId: string;
   iAddonId: string;
+  iPlanVariantId?: string | null;
   isDeleted?: boolean;
   createdBy?: string | null;
   updatedBy?: string | null;

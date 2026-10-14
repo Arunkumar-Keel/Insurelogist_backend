@@ -54,7 +54,7 @@ export class InsurerRtoMasterService {
  private async fetchInternalNames(
   iRtoRegionId: string,
   iRtoZoneId: string,
-  iCityId: string
+  iCityId?: string | null
 ) {
   const [region, zone, city]: any = await Promise.all([
     iRtoRegionId
