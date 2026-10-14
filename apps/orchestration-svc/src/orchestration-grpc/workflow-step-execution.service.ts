@@ -162,6 +162,7 @@ export class WorkflowStepExecutionService {
       const instanceKey = this.extractInstanceKey(
         result.outputData,
         config || step?.config,
+        stepCode,
       );
 
       if (instanceKey) {
@@ -184,6 +185,19 @@ export class WorkflowStepExecutionService {
           completedAt: new Date(),
         },
       });
+
+      if (instanceKey && workflowInstanceId) {
+        await this.prisma.workflowInstance
+          .update({
+            where: { id: workflowInstanceId },
+            data: { instanceKey: String(instanceKey) },
+          })
+          .catch((err) =>
+            this.logger.warn(
+              `Failed to update workflowInstance instanceKey: ${err.message}`,
+            ),
+          );
+      }
 
       const durationMs: number = Date.now() - startTime;
 
@@ -720,11 +734,49 @@ export class WorkflowStepExecutionService {
       const finalStatus: "failed" | "completed" =
         failedRequiredCount > 0 ? "failed" : "completed";
 
+      // Find latest instanceKey from completed step instances if needed
+      const wfInstance = await this.prisma.workflowInstance.findUnique({
+        where: { id: workflowInstanceId },
+        include: { workflowDefinition: { select: { code: true } } },
+      });
+      const wfCode = String(wfInstance?.workflowDefinition?.code || "").toUpperCase();
+      const isPolicyWf = wfCode.includes("POLICY") || wfCode.includes("DOCUMENT");
+      const isProposalWf = wfCode.includes("PROPOSAL");
+
+      const stepInstancesWithKeys = await this.prisma.workflowStepInstance.findMany({
+        where: {
+          workflowInstanceId,
+          instanceKey: { not: null },
+          isDeleted: false,
+        },
+        orderBy: { completedAt: "desc" },
+        select: { instanceKey: true },
+      });
+
+      let stepWithKey = stepInstancesWithKeys.find((s) => {
+        if (!s.instanceKey) return false;
+        const k = String(s.instanceKey);
+        if (isPolicyWf && (k.startsWith("PY") || k.startsWith("Q") || k.startsWith("PR"))) {
+          return false;
+        }
+        if (isProposalWf && (k.startsWith("Q") || k.startsWith("PY"))) {
+          return false;
+        }
+        return true;
+      });
+
+      if (!stepWithKey && stepInstancesWithKeys.length > 0) {
+        stepWithKey = stepInstancesWithKeys[0];
+      }
+
       await this.prisma.workflowInstance.update({
         where: { id: workflowInstanceId },
         data: {
           workflowStatus: "completed",
           completedAt: new Date(),
+          ...(stepWithKey?.instanceKey
+            ? { instanceKey: String(stepWithKey.instanceKey) }
+            : {}),
         },
       });
 
@@ -764,7 +816,11 @@ export class WorkflowStepExecutionService {
   /**
    * Extract instanceKey from step outputData using custom path or default common keys
    */
-  private extractInstanceKey(outputData: any, config?: any): string | null {
+  private extractInstanceKey(
+    outputData: any,
+    config?: any,
+    stepCode?: string,
+  ): string | null {
     if (!outputData) return null;
 
     const configObj = typeof config === "string" ? JSON.parse(config) : config;
@@ -780,25 +836,116 @@ export class WorkflowStepExecutionService {
       if (current) return String(current);
     }
 
+    const code = String(stepCode || "").toUpperCase();
+
+    // 1. If step is a POLICY / DOCUMENT step, prioritize policy keys
+    if (
+      code.includes("POLICY") ||
+      code.includes("DOCUMENT") ||
+      code.includes("DOWNLOAD") ||
+      code.includes("VERIFY")
+    ) {
+      const policyKey =
+        (outputData?.policyNo && String(outputData.policyNo).trim()) ||
+        (outputData?.policyNumber && String(outputData.policyNumber).trim()) ||
+        (outputData?.policyId && String(outputData.policyId).trim()) ||
+        (outputData?.policyResponse?.policyNo && String(outputData.policyResponse.policyNo).trim()) ||
+        (outputData?.policyResponse?.policyNumber && String(outputData.policyResponse.policyNumber).trim()) ||
+        (outputData?.policyResponse?.policyId && String(outputData.policyResponse.policyId).trim()) ||
+        (outputData?.documentId && String(outputData.documentId).trim());
+      if (policyKey) return String(policyKey);
+
+      // If outputData already carries an instanceKey that is a policy key (not payment/quote/proposal)
+      if (
+        outputData?.instanceKey &&
+        !String(outputData.instanceKey).startsWith("PY") &&
+        !String(outputData.instanceKey).startsWith("Q") &&
+        !String(outputData.instanceKey).startsWith("PR")
+      ) {
+        return String(outputData.instanceKey);
+      }
+
+      // DO NOT fall through to payment or quote keys for a policy/document step!
+      return null;
+    }
+
+    // 2. If step is a PAYMENT step, prioritize payment keys
+    if (
+      code.includes("PAYMENT") ||
+      code.includes("PYMT") ||
+      code.includes("PAY") ||
+      code.includes("ORDER") ||
+      code.includes("WEBHOOK")
+    ) {
+      const paymentKey =
+        outputData?.paymentId ||
+        outputData?.payment_id ||
+        outputData?.orderId ||
+        outputData?.transactionId ||
+        outputData?.paymentResponse?.paymentId ||
+        outputData?.paymentResponse?.orderId ||
+        outputData?.webhookPayload?.orderId ||
+        outputData?.webhookPayload?.transactionId;
+      if (paymentKey != null) return String(paymentKey);
+    }
+
+    // 3. If step is a PROPOSAL step, prioritize proposal keys (NEVER quoteNumber!)
+    if (code.includes("PROPOSAL")) {
+      const proposalKey =
+        outputData?.proposalId ||
+        outputData?.proposalNumber ||
+        outputData?.proposalNo ||
+        outputData?.insurerProposalId ||
+        outputData?.proposalResponse?.proposalNumber ||
+        outputData?.proposalResponse?.proposalNo ||
+        outputData?.proposalResponse?.proposalId ||
+        outputData?.collResponse?.proposalNumber;
+      if (proposalKey != null) return String(proposalKey);
+    }
+
+    // 4. If step is a QUOTE step, prioritize quote keys
+    if (code.includes("QUOTE")) {
+      const quoteKey =
+        outputData?.quoteNumber ||
+        outputData?.quoteId ||
+        outputData?.quote_Id ||
+        outputData?.insurerQuoteId ||
+        outputData?.quoteResponse?.quoteId ||
+        outputData?.quoteResponse?.quoteNumber;
+      if (quoteKey != null) return String(quoteKey);
+    }
+
+    // 5. Fallback hierarchy: Most specific first (Policy -> Payment -> Proposal -> Quote)
     const fallbackKey =
-      outputData?.quoteResponse?.quoteId ||
-      outputData?.proposalResponse?.proposalNumber ||
-      outputData?.proposalResponse?.proposalNo ||
-      outputData?.proposalResponse?.quoteId ||
-      outputData?.quoteNumber ||
-      outputData?.proposalNumber ||
-      outputData?.proposalNo ||
-      outputData?.collResponse?.proposalNumber ||
-      outputData?.policyNumber ||
-      outputData?.paymentId ||
-      outputData?.orderId ||
-      outputData?.paymentResponse?.paymentId ||
-      outputData?.paymentResponse?.orderId ||
-      outputData?.documentId ||
-      outputData?.insurerQuoteId ||
-      outputData?.proposalId ||
-      outputData?.insurerProposalId ||
-      outputData?.transactionId ||
+      // Policy
+      (outputData?.policyNo && String(outputData.policyNo).trim()) ||
+      (outputData?.policyNumber && String(outputData.policyNumber).trim()) ||
+      (outputData?.policyId && String(outputData.policyId).trim()) ||
+      (outputData?.policyResponse?.policyNo && String(outputData.policyResponse.policyNo).trim()) ||
+      (outputData?.policyResponse?.policyNumber && String(outputData.policyResponse.policyNumber).trim()) ||
+      // Payment
+      (outputData?.paymentId && String(outputData.paymentId).trim()) ||
+      (outputData?.payment_id && String(outputData.payment_id).trim()) ||
+      (outputData?.orderId && String(outputData.orderId).trim()) ||
+      (outputData?.transactionId && String(outputData.transactionId).trim()) ||
+      (outputData?.paymentResponse?.paymentId && String(outputData.paymentResponse.paymentId).trim()) ||
+      (outputData?.paymentResponse?.orderId && String(outputData.paymentResponse.orderId).trim()) ||
+      // Proposal
+      (outputData?.proposalId && String(outputData.proposalId).trim()) ||
+      (outputData?.proposalNumber && String(outputData.proposalNumber).trim()) ||
+      (outputData?.proposalNo && String(outputData.proposalNo).trim()) ||
+      (outputData?.insurerProposalId && String(outputData.insurerProposalId).trim()) ||
+      (outputData?.proposalResponse?.proposalNumber && String(outputData.proposalResponse.proposalNumber).trim()) ||
+      (outputData?.proposalResponse?.proposalNo && String(outputData.proposalResponse.proposalNo).trim()) ||
+      (outputData?.proposalResponse?.proposalId && String(outputData.proposalResponse.proposalId).trim()) ||
+      (outputData?.collResponse?.proposalNumber && String(outputData.collResponse.proposalNumber).trim()) ||
+      // Quote (LAST!)
+      (outputData?.quoteNumber && String(outputData.quoteNumber).trim()) ||
+      (outputData?.quoteId && String(outputData.quoteId).trim()) ||
+      (outputData?.quote_Id && String(outputData.quote_Id).trim()) ||
+      (outputData?.insurerQuoteId && String(outputData.insurerQuoteId).trim()) ||
+      (outputData?.quoteResponse?.quoteId && String(outputData.quoteResponse.quoteId).trim()) ||
+      (outputData?.documentId && String(outputData.documentId).trim()) ||
       null;
 
     return fallbackKey != null ? String(fallbackKey) : null;

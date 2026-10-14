@@ -46,18 +46,11 @@ export class ApiCallHandler implements IApiCallHandler {
     let apiRegistryData: any = null;
     let transformedRequest: any = null;
 
-    const referenceNumber =
-      workFlowInPut?.quoteId ||
-      workFlowInPut?.quoteNumber ||
-      workFlowInPut?.quoteNo ||
-      workFlowInPut?.proposalId ||
-      workFlowInPut?.proposalNumber ||
-      workFlowInPut?.payment_id ||
-      workFlowInPut?.workFlowInPut?.quoteId ||
-      workFlowInPut?.workFlowInPut?.quoteNumber ||
-      workFlowInPut?.workFlowInPut?.proposalId ||
-      workFlowInPut?.workFlowInPut?.payment_id ||
-      workflowStepInstance.workflowInstanceId;
+    const instanceKey =
+      workFlowInPut?.instanceKey ||
+      workFlowInPut?.workFlowInPut?.instanceKey ||
+      workflowStepInstance?.instanceKey ||
+      undefined;
       
     const workflowInstanceId =
       workflowStepInstance.workflowInstanceId ||
@@ -313,13 +306,118 @@ export class ApiCallHandler implements IApiCallHandler {
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
 
+      if (transformedResponse && typeof transformedResponse === "object") {
+        const stepCodeUpper = String(workflowStep?.stepCode || "").toUpperCase();
+        if (
+          stepCodeUpper.includes("POLICY") ||
+          stepCodeUpper.includes("DOCUMENT") ||
+          stepCodeUpper.includes("DOWNLOAD") ||
+          stepCodeUpper.includes("VERIFY")
+        ) {
+          const ctxData = (workflowStepInstance as any)?.workflowInstance?.contextData || workFlowInPut?.contextData || workFlowInPut;
+          const fallbackPolicyNo =
+            (workFlowInPut?.policyNo && String(workFlowInPut.policyNo).trim()) ||
+            (workFlowInPut?.policyNumber && String(workFlowInPut.policyNumber).trim()) ||
+            (ctxData?.policyNo && String(ctxData.policyNo).trim()) ||
+            (ctxData?.policyNumber && String(ctxData.policyNumber).trim()) ||
+            (instanceKey &&
+              !String(instanceKey).startsWith("PY") &&
+              !String(instanceKey).startsWith("Q") &&
+              !String(instanceKey).startsWith("PR")
+                ? String(instanceKey)
+                : undefined);
+
+          if (
+            (!transformedResponse.policyNo || String(transformedResponse.policyNo).trim() === "") &&
+            fallbackPolicyNo
+          ) {
+            transformedResponse.policyNo = fallbackPolicyNo;
+          }
+
+          const fallbackPolicyId =
+            (workFlowInPut?.policyId && String(workFlowInPut.policyId).trim()) ||
+            (ctxData?.policyId && String(ctxData.policyId).trim());
+
+          if (
+            (!transformedResponse.policyId || String(transformedResponse.policyId).trim() === "") &&
+            fallbackPolicyId
+          ) {
+            transformedResponse.policyId = fallbackPolicyId;
+          }
+        }
+      }
+
+      let responseInstanceKey = transformedResponse?.instanceKey;
+      if (!responseInstanceKey && stepConfig?.instanceKeyPath) {
+        const parts = stepConfig.instanceKeyPath.split(".");
+        let curr = transformedResponse;
+        for (const p of parts) {
+          if (curr == null) break;
+          curr = curr[p];
+        }
+        if (curr && String(curr).trim() !== "") responseInstanceKey = String(curr);
+      }
+
+      if (!responseInstanceKey && transformedResponse && typeof transformedResponse === "object") {
+        const code = String(workflowStep?.stepCode || "").toUpperCase();
+        if (code.includes("POLICY") || code.includes("DOCUMENT") || code.includes("DOWNLOAD") || code.includes("VERIFY")) {
+          responseInstanceKey =
+            (transformedResponse?.policyNo && String(transformedResponse.policyNo).trim()) ||
+            (transformedResponse?.policyNumber && String(transformedResponse.policyNumber).trim()) ||
+            (transformedResponse?.policyId && String(transformedResponse.policyId).trim()) ||
+            (transformedResponse?.policyResponse?.policyNo && String(transformedResponse.policyResponse.policyNo).trim()) ||
+            (transformedResponse?.policyResponse?.policyNumber && String(transformedResponse.policyResponse.policyNumber).trim()) ||
+            (transformedResponse?.instanceKey && !String(transformedResponse.instanceKey).startsWith("PY") && !String(transformedResponse.instanceKey).startsWith("Q") ? String(transformedResponse.instanceKey) : undefined);
+        } else if (code.includes("PAYMENT") || code.includes("PYMT") || code.includes("PAY") || code.includes("ORDER") || code.includes("WEBHOOK")) {
+          responseInstanceKey =
+            (transformedResponse?.paymentId && String(transformedResponse.paymentId).trim()) ||
+            (transformedResponse?.payment_id && String(transformedResponse.payment_id).trim()) ||
+            (transformedResponse?.orderId && String(transformedResponse.orderId).trim()) ||
+            (transformedResponse?.transactionId && String(transformedResponse.transactionId).trim()) ||
+            (transformedResponse?.paymentResponse?.paymentId && String(transformedResponse.paymentResponse.paymentId).trim());
+        } else if (code.includes("PROPOSAL")) {
+          responseInstanceKey =
+            (transformedResponse?.proposalId && String(transformedResponse.proposalId).trim()) ||
+            (transformedResponse?.proposalNumber && String(transformedResponse.proposalNumber).trim()) ||
+            (transformedResponse?.proposalNo && String(transformedResponse.proposalNo).trim()) ||
+            (transformedResponse?.insurerProposalId && String(transformedResponse.insurerProposalId).trim()) ||
+            (transformedResponse?.proposalResponse?.proposalNumber && String(transformedResponse.proposalResponse.proposalNumber).trim()) ||
+            (transformedResponse?.proposalResponse?.proposalNo && String(transformedResponse.proposalResponse.proposalNo).trim());
+        } else if (code.includes("QUOTE")) {
+          responseInstanceKey =
+            (transformedResponse?.quoteNumber && String(transformedResponse.quoteNumber).trim()) ||
+            (transformedResponse?.quoteId && String(transformedResponse.quoteId).trim()) ||
+            (transformedResponse?.quote_Id && String(transformedResponse.quote_Id).trim()) ||
+            (transformedResponse?.quoteResponse?.quoteId && String(transformedResponse.quoteResponse.quoteId).trim());
+        }
+
+        if (!responseInstanceKey) {
+          responseInstanceKey =
+            (transformedResponse?.policyNo && String(transformedResponse.policyNo).trim()) ||
+            (transformedResponse?.policyNumber && String(transformedResponse.policyNumber).trim()) ||
+            (transformedResponse?.paymentId && String(transformedResponse.paymentId).trim()) ||
+            (transformedResponse?.payment_id && String(transformedResponse.payment_id).trim()) ||
+            (transformedResponse?.orderId && String(transformedResponse.orderId).trim()) ||
+            (transformedResponse?.proposalId && String(transformedResponse.proposalId).trim()) ||
+            (transformedResponse?.proposalNumber && String(transformedResponse.proposalNumber).trim()) ||
+            (transformedResponse?.proposalNo && String(transformedResponse.proposalNo).trim()) ||
+            (transformedResponse?.quoteNumber && String(transformedResponse.quoteNumber).trim()) ||
+            (transformedResponse?.quoteId && String(transformedResponse.quoteId).trim());
+        }
+
+        if (responseInstanceKey) {
+          responseInstanceKey = String(responseInstanceKey);
+          transformedResponse.instanceKey = responseInstanceKey;
+        }
+      }
+
       await this.auditHelper
         .logThirdparty({
           partner: apiRegistryData?.insurerName || 'UNKNOWN',
           partnerEndpoint: apiEndpoint?.endpointUrl || 'UNKNOWN',
           requestId: metadata?.requestId,
           correlationId: metadata?.correlationId || workflowInstanceId,
-          referenceNumber: workFlowInPut?.quoteId || workFlowInPut?.quoteNo || workFlowInPut?.proposalNumber ||  workFlowInPut?.entityId,
+          referenceNumber: responseInstanceKey || instanceKey,
           sourceService: "orchestration-svc",
           method: apiEndpoint?.method || 'POST',
           statusCode: response.statusCode,
@@ -439,7 +537,7 @@ export class ApiCallHandler implements IApiCallHandler {
           partnerEndpoint: apiEndpoint?.endpointUrl || 'UNKNOWN',
           requestId: metadata?.requestId,
           correlationId: metadata?.correlationId || workflowInstanceId,
-          referenceNumber: referenceNumber,
+          referenceNumber: instanceKey,
           sourceService: "orchestration-svc",
           method: apiEndpoint?.method || 'POST',
           statusCode: error.response?.status || error.statusCode || 500,

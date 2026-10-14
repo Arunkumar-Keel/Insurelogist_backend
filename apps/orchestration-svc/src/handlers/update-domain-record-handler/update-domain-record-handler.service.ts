@@ -257,11 +257,12 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
 
     let txId: string;
     const policyNumber =
-      webhookPayload.policyNo ||
-      webhookPayload.policyNumber ||
-      workFlowInput.policyNumber ||
-      workFlowInput.policyNo ||
-      existingTx?.policyNumber;
+      (webhookPayload.policyNo && String(webhookPayload.policyNo).trim()) ||
+      (webhookPayload.policyNumber && String(webhookPayload.policyNumber).trim()) ||
+      (workFlowInput.policyNumber && String(workFlowInput.policyNumber).trim()) ||
+      (workFlowInput.policyNo && String(workFlowInput.policyNo).trim()) ||
+      (existingTx?.policyNumber && String(existingTx.policyNumber).trim()) ||
+      undefined;
 
     // Preserve existing proposalNumber if already found, rather than overwriting with referenceNo
     const proposalNumber =
@@ -398,11 +399,14 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       duration: Date.now() - startTime,
     });
 
+    const finalPolicyNo = policyNumber || (workFlowInput.policyNo && String(workFlowInput.policyNo).trim()) || (workFlowInput.policyNumber && String(workFlowInput.policyNumber).trim()) || undefined;
+
     const updatedInput = {
       ...workFlowInput,
       proposalTransactionId: txId,
       proposalStatus,
-      policyNumber,
+      policyNumber: finalPolicyNo,
+      policyNo: finalPolicyNo,
       proposalNumber,
       ...(gProductId ? { gProductId } : {}),
       ...(gSubProductId ? { gSubProductId } : {}),
@@ -415,7 +419,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         duration: Date.now() - startTime,
         proposalTransactionId: txId,
         proposalStatus,
-        policyNumber,
+        policyNumber: finalPolicyNo,
+        policyNo: finalPolicyNo,
         ...(gProductId ? { gProductId } : {}),
         ...(gSubProductId ? { gSubProductId } : {}),
       },
