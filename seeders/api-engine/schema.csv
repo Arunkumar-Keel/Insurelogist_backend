@@ -1,4 +1,4 @@
-id,name,gProductId,apiCategoryId,version,jsonSchema,effectiveFrom,effectiveTo,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,compatibilityModeId,schemaTypeId,gSubProductId
+﻿id,name,gProductId,apiCategoryId,version,jsonSchema,effectiveFrom,effectiveTo,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,compatibilityModeId,schemaTypeId,gSubProductId
 00b398d1-abd4-498b-aed8-a4250ec8888c,FG_QUOTE_RES,683ce302-7eae-404c-ae21-21059d07a283,d283fa5d-2809-498a-8f13-d92085ff8288,"""1.0""","{
   ""type"": ""object"",
   ""required"": [

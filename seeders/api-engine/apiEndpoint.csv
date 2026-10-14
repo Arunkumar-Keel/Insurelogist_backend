@@ -1,5 +1,5 @@
-id,apiRegistryId,environmentId,endpointUrl,protocolId,wsdlUrl,graphqlSchemaLocation,openapiSpecUrl,webhookUrl,operationsConfig,authTypeId,authConfig,timeoutMs,rateLimitConfig,retryPolicy,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
-845f9d31-241a-4922-99af-ad0add1fcc64,b2af7736-1293-4213-9323-8641aae4134f,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://uat-internal-apigw.futuregenerali.in:8243/MotorNB/1.0.0/GetQuote,73b0673b-877e-4cf0-8820-5e88679793c1,,,,,,ab87d8fb-6e73-4701-a9cf-0afec32e4176,,15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",
+id,apiRegistryId,environmentId,endpointUrl,protocolId,wsdlUrl,graphqlSchemaLocation,openapiSpecUrl,webhookUrl,operationsConfig,authTypeId,authConfig,timeoutMs,rateLimitConfig,retryPolicy,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,,,,,,,,,,,,,,,,,,,,,
+845f9d31-241a-4922-99af-ad0add1fcc64,b2af7736-1293-4213-9323-8641aae4134f,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://uat-internal-apigw.futuregenerali.in:8243/MotorNB/1.0.0/GetQuote,73b0673b-877e-4cf0-8820-5e88679793c1,,,,,,ab87d8fb-6e73-4701-a9cf-0afec32e4176,,15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,,,,,,,,,,,,,,,,,,,,
 845f9d31-241a-4922-99af-ad0add1fcc66,b2af7736-1293-4213-9323-8641aae4136f,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://developeruat.cholainsurance.com/endpoint/integration-services-comprehensive/v1.0.0/IDVWrapper,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,47c63b24-4ffb-47fb-a562-9d2b0cce6050,"{
   ""body"": {
     ""grant_type"": ""client_credentials""
@@ -17,7 +17,7 @@ id,apiRegistryId,environmentId,endpointUrl,protocolId,wsdlUrl,graphqlSchemaLocat
   ""headerName"": ""Authorization"",
   ""tokenSource"": ""OAUTH2"",
   ""expiresInPath"": ""expires_in""
-}",15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",
+}",15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,,,,,,,,,,,,,,,,,,,,
 845f9d31-241a-4922-99af-ad0add1fcc67,b2af7736-1293-4213-9323-8641aae4137f,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://developeruat.cholainsurance.com/endpoint/integration-services-comprehensive/v1.0.0/PremiumCalculationWrapper,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,47c63b24-4ffb-47fb-a562-9d2b0cce6050,"{
   ""body"": {
     ""grant_type"": ""client_credentials""
@@ -35,7 +35,7 @@ id,apiRegistryId,environmentId,endpointUrl,protocolId,wsdlUrl,graphqlSchemaLocat
   ""headerName"": ""Authorization"",
   ""tokenSource"": ""OAUTH2"",
   ""expiresInPath"": ""expires_in""
-}",15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",
+}",15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,,,,,,,,,,,,,,,,,,,,
 845f9d31-241a-4922-99af-ad0add1fcc68,b2af7736-1293-4213-9323-8641aae4138f,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://developeruat.cholainsurance.com/endpoint/integration-services-comprehensive/v1.0.0/QuoteWrapper,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,47c63b24-4ffb-47fb-a562-9d2b0cce6050,"{
   ""body"": {
     ""grant_type"": ""client_credentials""
@@ -81,7 +81,7 @@ d1f6a8c2-3b94-4e7f-9c5a-2d0b8e6f1a57,b2af7736-1293-4213-9323-8641aae4132f,1f6160
   ""expiresInPath"": ""expiresIn"",
   ""headerName"": ""Authorization"",
   ""scheme"": ""Bearer""
-}",15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",
+}",15000,,,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",,,,,,,,,,,,,,,,,,,,,,
 c1b335e1-a6d0-4e72-87f2-8333aaf8caf2,f94cd392-37df-4c69-bce0-d04e85bb36c8,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://routetwo.royalsundaram.net/everguard/pc/Services/Product/PrivateCar/CalculatePremium,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""body"": {
     ""scope"": ""api://6668e1a8-8a5e-4310-a725-2343c7c6cf5f/.default"",
@@ -120,7 +120,7 @@ b021b7e6-5e12-4759-98fd-f5714a47cec1,f3502bf1-d234-4778-81a9-e10a727487bd,1f6160
   ""headerName"": ""Authorization"",
   ""tokenSource"": ""OAUTH2"",
   ""expiresInPath"": ""expires_in""
-}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",,,,,,,,,,,,,,,,,,,,,,
 ba9ed172-f52e-4c73-8240-7309718a1e0b,8812bc91-5aaa-40bd-9aec-c62ff84777af,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://developeruat.cholainsurance.com/endpoint/Health-flexiretail/v1.0.0/PremiumComputation,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,47c63b24-4ffb-47fb-a562-9d2b0cce6050,"{
   ""body"": {
     ""grant_type"": ""client_credentials""
@@ -138,9 +138,9 @@ ba9ed172-f52e-4c73-8240-7309718a1e0b,8812bc91-5aaa-40bd-9aec-c62ff84777af,1f6160
   ""headerName"": ""Authorization"",
   ""tokenSource"": ""OAUTH2"",
   ""expiresInPath"": ""expires_in""
-}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
-1c13b8c7-14b9-4b0e-81eb-c7bf3e8c5689,4ab8b0d5-6fd3-4e68-9f24-b2223bf3b42f,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://uat-gxapi.galaxyhealth.com/cbosgx-utils/api/v3/uploadDocument,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,9a3d7c5e-2f84-4b61-8d29-6c1e5f7a3b42,"{""authConfigId"": ""7f3a9d2e-4c81-4a6e-9b72-2e3f8c9d1a54""}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
-2e9b4c7a-1d63-4f8e-9a21-6c5d3b7f0a95,b1f3c9e2-8a41-4f2a-bc11-1a2d3e4f5005,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://uat-gxapi.galaxyhealth.com/cbosgx-utils/api/v2/getDomain,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,9a3d7c5e-2f84-4b61-8d29-6c1e5f7a3b42,"{""authConfigId"": ""7f3a9d2e-4c81-4a6e-9b72-2e3f8c9d1a54""}",60000,,,TRUE,FALSE,system,system,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",,,,,,,,,,,,,,,,,,,,,,
+1c13b8c7-14b9-4b0e-81eb-c7bf3e8c5689,4ab8b0d5-6fd3-4e68-9f24-b2223bf3b42f,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://uat-gxapi.galaxyhealth.com/cbosgx-utils/api/v3/uploadDocument,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,9a3d7c5e-2f84-4b61-8d29-6c1e5f7a3b42,"{""authConfigId"": ""7f3a9d2e-4c81-4a6e-9b72-2e3f8c9d1a54""}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",,,,,,,,,,,,,,,,,,,,,,
+2e9b4c7a-1d63-4f8e-9a21-6c5d3b7f0a95,b1f3c9e2-8a41-4f2a-bc11-1a2d3e4f5005,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://uat-gxapi.galaxyhealth.com/cbosgx-utils/api/v2/getDomain,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,9a3d7c5e-2f84-4b61-8d29-6c1e5f7a3b42,"{""authConfigId"": ""7f3a9d2e-4c81-4a6e-9b72-2e3f8c9d1a54""}",60000,,,TRUE,FALSE,system,system,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",,,,,,,,,,,,,,,,,,,,,,
 615e185d-6e78-4993-b26a-5325142140c6,34ccfd64-ec6b-4932-b06a-928d22b1ce0d,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://uatportal.cholainsurance.com/Epolicyv3API/api/KYC/CholaMS_CKYC_Verify,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""tokenSource"": ""OAUTH2"",
   ""method"": ""POST"",
@@ -157,7 +157,7 @@ ba9ed172-f52e-4c73-8240-7309718a1e0b,8812bc91-5aaa-40bd-9aec-c62ff84777af,1f6160
   ""expiresInPath"": """",
   ""headerName"": ""TokenKey"",
   ""scheme"": """"
-}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",,,,,,,,,,,,,,,,,,,,,,
 17e714e7-8d99-40f9-9fd9-12bc8c743507,943e12ff-9397-47b5-8088-e4f42c688fba,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://uatportal.cholainsurance.com/Epolicyv3API/api/KYC/CholaMS_CKYC_QUERY,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""tokenSource"": ""OAUTH2"",
   ""method"": ""POST"",
@@ -174,7 +174,7 @@ ba9ed172-f52e-4c73-8240-7309718a1e0b,8812bc91-5aaa-40bd-9aec-c62ff84777af,1f6160
   ""expiresInPath"": """",
   ""headerName"": ""TokenKey"",
   ""scheme"": """"
-}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",,,,,,,,,,,,,,,,,,,,,,
 b28d589a-0be3-4bd5-b96f-840d28ae076f,5929804b-d425-4908-8298-4ee9524597a1,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://developeruat.cholainsurance.com/endpoint/integration-services-comprehensive/v1.0.0/ProposalWrapper,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""body"": {
     ""grant_type"": ""client_credentials""
@@ -211,7 +211,7 @@ sbi00001-endp-4000-8000-000000000001,sbi00001-aReg-4000-8000-000000000001,1f6160
   ""headerName"": ""Authorization"",
   ""tokenSource"": ""OAUTH2"",
   ""expiresInPath"": ""expires_in""
-}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",,,,,,,,,,,,,,,,,,,,,,
 18e005dd-b663-44a4-abfb-1f06f8cb5677,0e49af09-d562-46a7-b579-4f261024faab,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://developeruat.cholainsurance.com/endpoint/integration-services-comprehensive/v1.0.0/DownloadPolicyURL,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""body"": {
     ""grant_type"": ""client_credentials""
@@ -229,8 +229,8 @@ sbi00001-endp-4000-8000-000000000001,sbi00001-aReg-4000-8000-000000000001,1f6160
   ""headerName"": ""Authorization"",
   ""tokenSource"": ""OAUTH2"",
   ""expiresInPath"": ""expires_in""
-}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
-939cd174-00c8-49e8-9bd4-fc9bc64be9e9,8f07eec2-3ed6-4ce4-be42-58c270c53009,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://uat1.billdesk.com/pgidsk/PGIMerchantPayment,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",,,,,,,,,,,,,,,,,,,,,,
+939cd174-00c8-49e8-9bd4-fc9bc64be9e9,8f07eec2-3ed6-4ce4-be42-58c270c53009,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://uat1.billdesk.com/pgidsk/PGIMerchantPayment,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",,,,,,,,,,,,,,,,,,,,,,
 542e7f91-a135-47c8-aeb3-639aff7207f5,ddd4bf74-ebbd-4e99-99a1-5b9971d743d7,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://preprod-oneapi.godigit.com/OneAPI/v1/executor,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""tokenSource"": ""OAUTH2"",
   ""method"": ""POST"",
@@ -247,7 +247,7 @@ sbi00001-endp-4000-8000-000000000001,sbi00001-aReg-4000-8000-000000000001,1f6160
   ""expiresInPath"": ""expiresIn"",
   ""headerName"": ""Authorization"",
   ""scheme"": ""Bearer""
-}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",,,,,,,,,,,,,,,,,,,,,,
 5ca50c51-f474-44ec-9d21-27faf0d664ba,6a64b361-b572-407b-9d58-a06ba046567f,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://preprod-oneapi.godigit.com/OneAPI/v1/executor,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""tokenSource"": ""OAUTH2"",
   ""method"": ""POST"",
@@ -264,7 +264,7 @@ sbi00001-endp-4000-8000-000000000001,sbi00001-aReg-4000-8000-000000000001,1f6160
   ""expiresInPath"": ""expiresIn"",
   ""headerName"": ""Authorization"",
   ""scheme"": ""Bearer""
-}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",,,,,,,,,,,,,,,,,,,,,,
 dd36b24d-58df-4b75-a36e-6e6d0c0669ed,4cddc9d6-ce4f-4f45-be82-a75edad72d00,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://preprod-oneapi.godigit.com/OneAPI/v1/executor,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""tokenSource"": ""OAUTH2"",
   ""method"": ""POST"",
@@ -281,7 +281,7 @@ dd36b24d-58df-4b75-a36e-6e6d0c0669ed,4cddc9d6-ce4f-4f45-be82-a75edad72d00,1f6160
   ""expiresInPath"": ""expiresIn"",
   ""headerName"": ""Authorization"",
   ""scheme"": ""Bearer""
-}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+}",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",,,,,,,,,,,,,,,,,,,,,,
 b2572452-523b-4928-adb3-2336b08730c5,f29b4352-4d88-418e-8f97-a5dfc092e969,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://preprod-oneapi.godigit.com/OneAPI/v1/executor,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""tokenSource"": ""OAUTH2"",
   ""method"": ""POST"",
