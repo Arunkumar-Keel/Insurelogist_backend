@@ -67,7 +67,8 @@ export class RcService {
       mMakeId: vehicle.mMakeId ?? '',
       mModelId: vehicle.mModelId ?? '',
       mVariantId: vehicle.mVariantId ?? '',
-      mRtoId: vehicle.mRtoId ?? ''
+      mRtoId: vehicle.mRtoId ?? '',
+      fuelTypeId: vehicle.fuelTypeId ?? ''
     };
   }
   private formatDate(date: Date | string | null | undefined): string {
@@ -77,63 +78,86 @@ export class RcService {
     return d.toISOString().split('T')[0];
   }
   private async enrichRcVehicle(vehicle: any) {
-  const [make, model, variant, rto, insurer, financerList] = await Promise.allSettled([
-    vehicle.mMakeId
-      ? this.grpcValidator.verify('masters', 'GetMake', { id: vehicle.mMakeId }, 'motor make', { returnData: true })
-      : Promise.resolve(null),
-    vehicle.mModelId
-      ? this.grpcValidator.verify('masters', 'GetModel', { id: vehicle.mModelId }, 'motor model', { returnData: true })
-      : Promise.resolve(null),
-    vehicle.mVariantId
-      ? this.grpcValidator.verify('masters', 'GetVariant', { id: vehicle.mVariantId }, 'motor variant', { returnData: true })
-      : Promise.resolve(null),
-    vehicle.mRtoId
-      ? this.grpcValidator.verify('masters', 'GetRTO', { id: vehicle.mRtoId }, 'motor rto', { returnData: true })
-      : Promise.resolve(null),
-    vehicle.gPrevInsuranceId
-      ? this.grpcValidator.verify('masters', 'GetInsurer', { id: vehicle.gPrevInsuranceId }, 'general insurer', { returnData: true })
-      : Promise.resolve(null),
-    vehicle.gFincancerId
-      ? this.grpcValidator.verify(
+    const [make, model, variant, rto, insurer, financerList, fuelTypeResult] = await Promise.allSettled([
+      vehicle.mMakeId
+        ? this.grpcValidator.verify('masters', 'GetMake', { id: vehicle.mMakeId }, 'motor make', { returnData: true })
+        : Promise.resolve(null),
+      vehicle.mModelId
+        ? this.grpcValidator.verify('masters', 'GetModel', { id: vehicle.mModelId }, 'motor model', { returnData: true })
+        : Promise.resolve(null),
+      vehicle.mVariantId
+        ? this.grpcValidator.verify('masters', 'GetVariant', { id: vehicle.mVariantId }, 'motor variant', { returnData: true })
+        : Promise.resolve(null),
+      vehicle.mRtoId
+        ? this.grpcValidator.verify('masters', 'GetRTO', { id: vehicle.mRtoId }, 'motor rto', { returnData: true })
+        : Promise.resolve(null),
+      vehicle.gPrevInsuranceId
+        ? this.grpcValidator.verify('masters', 'GetInsurer', { id: vehicle.gPrevInsuranceId }, 'general insurer', { returnData: true })
+        : Promise.resolve(null),
+      vehicle.gFincancerId
+        ? this.grpcValidator.verify(
           'masters', 'ListGeneralFinancerListMaster',
           { filters: { isActive: true }, dropdown: true },
           'general financer list', { returnData: true }
         )
-      : Promise.resolve(null),
-  ]);
+        : Promise.resolve(null),
+      vehicle.fuelTypeId
+        ? this.grpcValidator.verify(
+          'masters', 'GetKeyValueStore',
+          { id: vehicle.fuelTypeId },
+          'fuel type', { returnData: true }
+        ).catch(() => null)
+        : Promise.resolve(null),
+    ]);
 
-  const resolve = (result: PromiseSettledResult<any>, id: string, nameField = 'name') => {
-    if (result.status === 'fulfilled' && result.value) {
-      return { id, name: result.value[nameField] ?? null };
+    const resolve = (result: PromiseSettledResult<any>, id: string, nameField = 'name') => {
+      if (result.status === 'fulfilled' && result.value) {
+        return { id, name: result.value[nameField] ?? null };
+      }
+      return null;
+    };
+
+    // financer needs special handling — response is a list, not a single record
+    let financer: { id: string; name: string | null } | null = null;
+    if (vehicle.gFincancerId && financerList.status === 'fulfilled') {
+      const match = financerList.value?.items?.find((f: any) => f.id === vehicle.gFincancerId);
+      financer = match ? { id: match.id, name: match.name ?? null } : { id: vehicle.gFincancerId, name: null };
     }
-    return null;
-  };
 
-  // financer needs special handling — response is a list, not a single record
-  let financer: { id: string; name: string | null } | null = null;
-  if (vehicle.gFincancerId && financerList.status === 'fulfilled') {
-    const match = financerList.value?.items?.find((f: any) => f.id === vehicle.gFincancerId);
-    financer = match ? { id: match.id, name: match.name ?? null } : { id: vehicle.gFincancerId, name: null };
+    // fuel resolution with fallback to vehicle.fuelDescription
+    let fuel: { id: string; name: string | null } | null = null;
+    if (fuelTypeResult.status === 'fulfilled' && fuelTypeResult.value) {
+      fuel = {
+        id: vehicle.fuelTypeId,
+        name: fuelTypeResult.value.keyName ?? fuelTypeResult.value.name ?? vehicle.fuelDescription ?? null,
+      };
+    } else if (vehicle.fuelTypeId || vehicle.fuelDescription) {
+      fuel = {
+        id: vehicle.fuelTypeId ?? '',
+        name: vehicle.fuelDescription ?? null,
+      };
+    }
+
+    return {
+      ...vehicle,
+      fuelTypeId: vehicle.fuelTypeId ?? null,
+      registrationDate: this.formatDate(vehicle.registrationDate),
+      insuranceExpiryDate: this.formatDate(vehicle.insuranceExpiryDate),
+      rcExpiryDate: this.formatDate(vehicle.rcExpiryDate),
+      rcFitUpto: this.formatDate(vehicle.rcFitUpto),
+      pucExpiryDate: this.formatDate(vehicle.pucExpiryDate),
+      createdAt: this.formatDate(vehicle.createdAt),
+      updatedAt: this.formatDate(vehicle.updatedAt),
+      deletedAt: this.formatDate(vehicle.deletedAt),
+      make: resolve(make, vehicle.mMakeId),
+      model: resolve(model, vehicle.mModelId),
+      variant: resolve(variant, vehicle.mVariantId),
+      rto: resolve(rto, vehicle.mRtoId),
+      insurer: resolve(insurer, vehicle.gPrevInsuranceId, 'companyName'),
+      financer,
+      fuel,
+    };
   }
-
-  return {
-    ...vehicle,
-    registrationDate: this.formatDate(vehicle.registrationDate),
-    insuranceExpiryDate: this.formatDate(vehicle.insuranceExpiryDate),
-    rcExpiryDate: this.formatDate(vehicle.rcExpiryDate),
-    rcFitUpto: this.formatDate(vehicle.rcFitUpto),
-    pucExpiryDate: this.formatDate(vehicle.pucExpiryDate),
-    createdAt: this.formatDate(vehicle.createdAt),
-    updatedAt: this.formatDate(vehicle.updatedAt),
-    deletedAt: this.formatDate(vehicle.deletedAt),
-    make: resolve(make, vehicle.mMakeId),
-    model: resolve(model, vehicle.mModelId),
-    variant: resolve(variant, vehicle.mVariantId),
-    rto: resolve(rto, vehicle.mRtoId),
-    insurer: resolve(insurer, vehicle.gPrevInsuranceId, 'companyName'),
-    financer,
-  };
-}
   private normalizeInsuranceName(name: string): string {
     let cleaned = (name || '').toLowerCase();
     cleaned = cleaned.replace(/&/g, ' and ');
@@ -228,25 +252,25 @@ export class RcService {
   }
 
   private async resolveFinancerId(financerName?: string): Promise<string | undefined> {
-  if (!financerName?.trim()) return undefined;
-  try {
-    const response = await this.grpcValidator.verify(
-      'masters',
-      'ListGeneralFinancerListMaster',
-      {
-        filters: { isActive: true },
-        dropdown: true, 
-      },
-      'general financer list',
-      { returnData: true }
-    );
+    if (!financerName?.trim()) return undefined;
+    try {
+      const response = await this.grpcValidator.verify(
+        'masters',
+        'ListGeneralFinancerListMaster',
+        {
+          filters: { isActive: true },
+          dropdown: true,
+        },
+        'general financer list',
+        { returnData: true }
+      );
 
       const allFinancers: any[] = response?.items ?? [];
       if (!allFinancers.length) return undefined;
-      console.log(allFinancers,"allFinancers")
+      console.log(allFinancers, "allFinancers")
 
       const normalizedInput = this.normalizeInsuranceName(financerName);
-            console.log(normalizedInput,"normalizedInputnormalizedInput")
+      console.log(normalizedInput, "normalizedInputnormalizedInput")
 
       let bestMatch: { id: string; score: number } | null = null;
 
@@ -392,8 +416,16 @@ export class RcService {
       }
     );
 
-    if (alias) {
-      return alias;
+    if (alias?.mVariantId) {
+      const activeVariant = await this.fetchVariantById(alias.mVariantId);
+      if (activeVariant) {
+        return alias;
+      }
+      this.logger.warn({
+        action: 'ALIAS_VARIANT_STALE_REPARSING',
+        aliasText: normalizedQuery,
+        staleVariantId: alias.mVariantId,
+      });
     }
 
     const mmvResponse = await this.grpcValidator.verify(
@@ -406,12 +438,18 @@ export class RcService {
     const best = mmvResponse?.mmvs?.[0];
     const confidence = Number(best?.confidence) || 0;
 
-    // if (!best || confidence < 0.3) return null;
+    if (!best?.variantId) return null;
+
+    if (alias) {
+      return this.repo.update('MmvVariantAlias', { id: alias.id }, {
+        mVariantId: best.variantId,
+        confidence,
+      });
+    }
 
     return this.repo.create('MmvVariantAlias', {
       aliasText: normalizedQuery,
       mVariantId: best.variantId,
-
       confidence,
       source: 'AZLOGICS',
       isActive: true,
@@ -442,6 +480,106 @@ export class RcService {
     }
   }
 
+  private async getMasterFuelTypes(): Promise<Array<{ id: string; keyName: string }>> {
+    try {
+      const response = await this.grpcValidator.verify(
+        'masters',
+        'ListKeyValueStorePaginated',
+        {
+          code: 'FU_TY_003',
+          limit: 100,
+          isActive: true,
+        },
+        'fuel types list',
+        { returnData: true }
+      );
+      const items = response?.items ?? [];
+      return items.map((it: any) => ({
+        id: it.id,
+        keyName: it.keyName,
+      }));
+    } catch (err) {
+      this.logger.warn({
+        action: 'FETCH_MASTER_FUEL_TYPES_FAILED',
+        error: err.message,
+      });
+      return [];
+    }
+  }
+
+  private async resolveFuelTypeId(rawFuel?: string): Promise<string | undefined> {
+    if (!rawFuel?.trim()) return undefined;
+    const masterFuels = await this.getMasterFuelTypes();
+    if (!masterFuels.length) return undefined;
+
+    const upper = rawFuel.trim().toUpperCase();
+
+    // 1. Direct normalized name match
+    const directMatch = masterFuels.find(
+      (f) => f.keyName?.trim().toUpperCase() === upper
+    );
+    if (directMatch) return directMatch.id;
+
+    // 2. Special aliases/compounds from Vahan:
+    // e.g. ELECTRIC(BOV), BATTERY -> Battery / Electric
+    if (upper.includes('ELECTRIC') || upper.includes('BATTERY') || upper.includes('BOV')) {
+      const electricMatch = masterFuels.find((f) => {
+        const k = f.keyName?.toUpperCase() || '';
+        return k.includes('BATTERY') || k.includes('ELECTRIC');
+      });
+      if (electricMatch) return electricMatch.id;
+    }
+
+    // Prioritize Inbuilt CNG for OEM vehicles
+    if (upper.includes('CNG')) {
+      const cngInbuilt = masterFuels.find((f) => {
+        const k = f.keyName?.toUpperCase() || '';
+        return k.includes('INBUILT') && k.includes('CNG');
+      });
+      if (cngInbuilt) return cngInbuilt.id;
+
+      const cngMatch = masterFuels.find((f) => {
+        const k = f.keyName?.toUpperCase() || '';
+        return k.includes('CNG');
+      });
+      if (cngMatch) return cngMatch.id;
+    }
+
+    // Prioritize Inbuilt LPG for OEM vehicles
+    if (upper.includes('LPG')) {
+      const lpgInbuilt = masterFuels.find((f) => {
+        const k = f.keyName?.toUpperCase() || '';
+        return k.includes('INBUILT') && k.includes('LPG');
+      });
+      if (lpgInbuilt) return lpgInbuilt.id;
+
+      const lpgMatch = masterFuels.find((f) => {
+        const k = f.keyName?.toUpperCase() || '';
+        return k.includes('LPG');
+      });
+      if (lpgMatch) return lpgMatch.id;
+    }
+
+    // 3. Substring matching (e.g. PETROL(E20) contains PETROL, DIESEL, HYBRID)
+    const sorted = [...masterFuels].sort(
+      (a, b) => (b.keyName?.length || 0) - (a.keyName?.length || 0)
+    );
+    for (const f of sorted) {
+      const k = f.keyName?.trim().toUpperCase();
+      if (!k || k === 'ANY OTHER') continue;
+      const baseName = k.split('(')[0].trim();
+      if (baseName && (upper.includes(baseName) || baseName.includes(upper))) {
+        return f.id;
+      }
+    }
+
+    // 4. Fallback to 'Any other' if available
+    const other = masterFuels.find((f) =>
+      f.keyName?.trim().toUpperCase().includes('OTHER')
+    );
+    return other?.id;
+  }
+
   async createRto(payload: { meta?: any } & RawRCDto) {
 
     const { meta, ...dto } = payload;
@@ -456,12 +594,49 @@ export class RcService {
       //   return ResponseFactory.conflict('RC already exists');
       // }
 
-      const existingVehicle = await this.repo.findFirst<RcVehicle>(
+      let existingVehicle = await this.repo.findFirst<RcVehicle>(
         'RcVehicle',
         { registrationNo: dto.registrationNo }
       );
 
       if (existingVehicle) {
+        if (!existingVehicle.fuelTypeId && existingVehicle.fuelDescription) {
+          const resolvedFuelId = await this.resolveFuelTypeId(existingVehicle.fuelDescription);
+          if (resolvedFuelId) {
+            const updatePayload: Partial<RcVehicle> = { fuelTypeId: resolvedFuelId };
+            if (existingVehicle.mVariantId) {
+              const currentVariant = await this.fetchVariantById(existingVehicle.mVariantId);
+              if (currentVariant && currentVariant.fuelTypeId && currentVariant.fuelTypeId !== resolvedFuelId) {
+                const modelId = currentVariant.motorModelId || currentVariant.motorModel?.id;
+                if (modelId) {
+                  try {
+                    const siblingRes: any = await this.grpcValidator.verify(
+                      'masters',
+                      'ListVariants',
+                      { motorModelId: modelId, fuelTypeId: resolvedFuelId, limit: 10 },
+                      'sibling variant lookup on existing vehicle',
+                      { returnData: true }
+                    );
+                    const items: any[] = siblingRes?.items || [];
+                    const matched = items.find(
+                      (it: any) => currentVariant.name && it.name?.trim().toLowerCase() === currentVariant.name.trim().toLowerCase()
+                    ) || items[0];
+                    if (matched?.id) {
+                      updatePayload.mVariantId = matched.id;
+                      if (matched.motorModel?.make?.id) updatePayload.mMakeId = matched.motorModel.make.id;
+                      if (matched.motorModel?.id) updatePayload.mModelId = matched.motorModel.id;
+                    }
+                  } catch (e) {}
+                }
+              }
+            }
+            try {
+              existingVehicle = await this.repo.update<RcVehicle, Partial<RcVehicle>>('RcVehicle', { id: existingVehicle.id }, updatePayload);
+            } catch (updateErr) {
+              this.logger.warn({ action: 'BACKFILL_FUEL_TYPE_FAILED', error: updateErr.message });
+            }
+          }
+        }
         this.logger.info({
           action: 'RC_ALREADY_EXISTS_RETURNING',
           registrationNo: dto.registrationNo,
@@ -547,8 +722,58 @@ export class RcService {
       let mRtoId = await this.resolveRtoIdByCode(rtoCode);
       let gPrevInsuranceId = await this.resolveInsurerId(rcData.insurance_company);
       let gFincancerId = await this.resolveFinancerId(rcData.financer);
+      const fuelTypeId = await this.resolveFuelTypeId(rcData.fuel_type);
       const alias = await this.resolveAlias(rcData.maker_model);
-      const variantInfo = await this.fetchVariantById(alias?.mVariantId);
+      let variantInfo = await this.fetchVariantById(alias?.mVariantId);
+
+      // Verify fuel type: if alias variant's fuel type does not match RC fuel type, locate sibling variant under the same model
+      if (variantInfo && fuelTypeId && variantInfo.fuelTypeId && variantInfo.fuelTypeId !== fuelTypeId) {
+        const modelId = variantInfo.motorModelId || variantInfo.motorModel?.id;
+        if (modelId) {
+          try {
+            const siblingRes: any = await this.grpcValidator.verify(
+              'masters',
+              'ListVariants',
+              {
+                motorModelId: modelId,
+                fuelTypeId: fuelTypeId,
+                limit: 10,
+              },
+              'sibling variant lookup by fuel',
+              { returnData: true }
+            );
+            const items: any[] = siblingRes?.items || [];
+            if (items.length > 0) {
+              const targetName = variantInfo.name?.trim().toLowerCase();
+              const matchedSibling = items.find(
+                (it: any) => it.name && it.name.trim().toLowerCase() === targetName
+              ) || items[0];
+
+              if (matchedSibling?.id) {
+                const refreshed = await this.fetchVariantById(matchedSibling.id);
+                if (refreshed) {
+                  this.logger.info({
+                    action: 'VARIANT_SWITCHED_FOR_FUEL_MATCH',
+                    fromVariantId: variantInfo.id,
+                    fromFuelTypeId: variantInfo.fuelTypeId,
+                    toVariantId: refreshed.id,
+                    toFuelTypeId: refreshed.fuelTypeId,
+                  });
+                  variantInfo = refreshed;
+                }
+              }
+            }
+          } catch (siblingErr) {
+            this.logger.warn({
+              action: 'SIBLING_VARIANT_LOOKUP_FAILED',
+              modelId,
+              fuelTypeId,
+              error: siblingErr.message,
+            });
+          }
+        }
+      }
+
       if (!alias) {
         this.logger.warn({ msg: 'Vehicle alias not found', vehicle: rcData.maker_model });
       }
@@ -593,6 +818,7 @@ export class RcService {
         mMakeId: variantInfo?.motorModel?.make?.id,
         mModelId: variantInfo?.motorModel?.id,
         mVariantId: variantInfo?.id,
+        fuelTypeId: fuelTypeId ?? variantInfo?.fuelTypeId,
         bodyTypeDescription: rcData.body_type,
         fuelDescription: rcData.fuel_type,
         vehicleCategory: rcData.vehicle_category,

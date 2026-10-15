@@ -1045,7 +1045,7 @@ message DeleteInsVariantRequest { repeated string ids = 1;  RequestMetadata meta
  }
 message GetInsVariantRequest { string id = 1;  RequestMetadata meta =2;
  }
- message GetVariantRequest {string variantId=1;string gInsurerId=2;}
+ message GetVariantRequest {string variantId=1;string gInsurerId=2;optional string fuelTypeId=3;}
 message InsVariant {
   string id = 1;
   string gInsurerId = 2;
