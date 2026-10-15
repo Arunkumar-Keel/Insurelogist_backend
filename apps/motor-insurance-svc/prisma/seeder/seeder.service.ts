@@ -10,7 +10,7 @@ export class MotorInsuranceSeederService extends BaseSeederService {
     super(new RepositoryService(prisma));
   }
 
-    async seedModule(moduleName: string, rows: any[]) {
+  async seedModule(moduleName: string, rows: any[]) {
     let inserted = 0;
     let skipped = 0;
 
@@ -20,9 +20,9 @@ export class MotorInsuranceSeederService extends BaseSeederService {
       try {
         const success = await this.genericInsert(moduleName, row);
         success ? inserted++ : skipped++;
-      }  catch (err) {
-        console.error(`Seeder error for ${moduleName}:`, err.message || err);
-        this.logger.error(`Seeder error → ${moduleName}`, err);
+      } catch (err) {
+        // console.error(`Seeder error for ${moduleName}:`, err.message || err);
+        // this.logger.error(`Seeder error → ${moduleName}`, err);
         skipped++;
       }
     }
@@ -32,7 +32,7 @@ export class MotorInsuranceSeederService extends BaseSeederService {
 }
 
 
-  
+
 
 
 
