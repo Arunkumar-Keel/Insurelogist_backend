@@ -62,6 +62,7 @@ export interface WorkflowStepInstance {
   inputData?: Record<string, any>;
   outputData?: Record<string, any>;
   retryCount?: number;
+  instanceKey?: string;
 }
 
 export interface WorkflowStep {

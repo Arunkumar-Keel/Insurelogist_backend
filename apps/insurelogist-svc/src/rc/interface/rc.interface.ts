@@ -93,7 +93,10 @@ export interface RcVehicle {
   mMakeId?: string;
   mModelId?: string;
   mVariantId?: string;
+  fuelTypeId?: string;
   rawRc?: RawRC; // relation to raw RC data
   gFincancerId?:string;
+  fuel?: { id: string; name: string | null };
+  fuelType?: { id: string; name: string | null };
 }
 

@@ -46,6 +46,11 @@ export class WorkflowCompletionService {
     const workflowInstance = await this.prisma.workflowInstance.findUnique({
       where: { id: workflowInstanceId },
       include: {
+        workflowDefinition: {
+          select: {
+            code: true,
+          },
+        },
         stepInstances: {
           where: { isDeleted: false },
           include: {
@@ -87,12 +92,39 @@ export class WorkflowCompletionService {
       const finalStatus: "completed" | "failed" =
         failedRequiredSteps > 0 ? "failed" : "completed";
 
+      // Resolve latest instanceKey from completed step instances if available
+      const wfCode = workflowInstance.workflowDefinition?.code || '';
+      const isPolicyWf = wfCode.includes('POLICY') || wfCode.includes('DOCUMENT');
+
+      let candidateSteps = workflowInstance.stepInstances?.filter((s) => s.instanceKey);
+      if (isPolicyWf && candidateSteps?.length) {
+        // Prioritize actual policy numbers over payment or proposal/quote IDs
+        const policySteps = candidateSteps.filter((s) => {
+          const k = String(s.instanceKey).trim();
+          return k && !k.startsWith('PY') && !k.startsWith('Q0') && !k.startsWith('PR');
+        });
+        if (policySteps.length > 0) {
+          candidateSteps = policySteps;
+        }
+      }
+
+      const stepWithKey = candidateSteps
+        ?.sort(
+          (a, b) =>
+            (b.completedAt?.getTime() || 0) - (a.completedAt?.getTime() || 0),
+        )[0];
+      const resolvedInstanceKey =
+        stepWithKey?.instanceKey || workflowInstance.instanceKey || undefined;
+
       // Update workflow instance
       await this.prisma.workflowInstance.update({
         where: { id: workflowInstanceId },
         data: {
           workflowStatus: "completed",
           completedAt: new Date(),
+          ...(resolvedInstanceKey
+            ? { instanceKey: String(resolvedInstanceKey) }
+            : {}),
         },
       });
 

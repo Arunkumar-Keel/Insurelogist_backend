@@ -258,6 +258,7 @@ export class WorkflowOrchestratorService {
         request.metadata,
         request.entityTypeId,
         request.entityId,
+        workflowDefinition.code,
       );
       // console.log('workflowInstance in executor svc', workflowInstance);
 
@@ -871,14 +872,77 @@ export class WorkflowOrchestratorService {
     metadata?: Record<string, any>,
     entityTypeIdId?: string,
     entityId?: string,
+    workflowCode?: string,
   ): Promise<any> {
-    // Resolve the incoming instanceKey reference (quoteId, proposalId, etc.)
-    // to store on the workflow instance for traceability.
-    const instanceKey =
-      workFlowInPut?.instanceKey ||
-      workFlowInPut?.quoteId ||
-      workFlowInPut?.proposalId ||
-      undefined;
+    const code = String(workflowCode || "").toUpperCase();
+
+    let stageKey: string | undefined = undefined;
+
+    let instanceKey: string | undefined;
+
+    if (code.includes("POLICY") || code.includes("DOCUMENT") || code.includes("VERIFY")) {
+      const explicitKey =
+        workFlowInPut?.instanceKey &&
+        String(workFlowInPut.instanceKey).trim() &&
+        !String(workFlowInPut.instanceKey).startsWith("PY") &&
+        !String(workFlowInPut.instanceKey).startsWith("Q0") &&
+        !String(workFlowInPut.instanceKey).startsWith("PR")
+          ? String(workFlowInPut.instanceKey).trim()
+          : undefined;
+
+      instanceKey =
+        (workFlowInPut?.policyNo && String(workFlowInPut.policyNo).trim()) ||
+        (workFlowInPut?.policyNumber && String(workFlowInPut.policyNumber).trim()) ||
+        (workFlowInPut?.policyId && String(workFlowInPut.policyId).trim()) ||
+        explicitKey ||
+        undefined;
+    } else {
+      if (code.includes("PAYMENT") || code.includes("PYMT") || code.includes("PAY")) {
+        stageKey =
+          workFlowInPut?.paymentId ||
+          workFlowInPut?.payment_id ||
+          workFlowInPut?.orderId ||
+          workFlowInPut?.transactionId ||
+          workFlowInPut?.Transaction_ID ||
+          undefined;
+      } else if (code.includes("PROPOSAL")) {
+        stageKey =
+          workFlowInPut?.proposalId ||
+          workFlowInPut?.proposalNumber ||
+          workFlowInPut?.proposalNo ||
+          undefined;
+      } else if (code.includes("QUOTE")) {
+        stageKey =
+          workFlowInPut?.quoteNumber ||
+          workFlowInPut?.quoteId ||
+          workFlowInPut?.quote_Id ||
+          undefined;
+      }
+
+      // Resolve the incoming instanceKey reference (most specific first: stageKey -> Policy -> Payment -> Proposal -> Quote)
+      instanceKey =
+        stageKey ||
+        workFlowInPut?.instanceKey ||
+        // Policy
+        workFlowInPut?.policyNo ||
+        workFlowInPut?.policyNumber ||
+        workFlowInPut?.policyId ||
+        // Payment
+        workFlowInPut?.paymentId ||
+        workFlowInPut?.payment_id ||
+        workFlowInPut?.orderId ||
+        workFlowInPut?.transactionId ||
+        workFlowInPut?.Transaction_ID ||
+        // Proposal
+        workFlowInPut?.proposalId ||
+        workFlowInPut?.proposalNumber ||
+        workFlowInPut?.proposalNo ||
+        // Quote (LAST!)
+        workFlowInPut?.quoteNumber ||
+        workFlowInPut?.quoteId ||
+        workFlowInPut?.quote_Id ||
+        undefined;
+    }
 
     // Resolve user ID and user_name from metadata (or workFlowInPut.metadata)
     const meta = metadata || workFlowInPut?.metadata;
@@ -888,6 +952,7 @@ export class WorkflowOrchestratorService {
     return await this.prisma.workflowInstance.create({
       data: {
         workflowDictionaryId,
+        instanceKey: instanceKey != null ? String(instanceKey) : undefined,
         iRegistryId: insurerRegistryId,
         workflowStatus: "running",
         contextData: {
@@ -944,6 +1009,10 @@ export class WorkflowOrchestratorService {
       const isFinalStatus =
         statusName === "completed" || statusName === "failed";
 
+      const resolvedInstanceKey =
+        executionResult?.instanceKey ||
+        executionResult?.outputData?.instanceKey;
+
       // ✅ FIX: Don't overwrite if already in a final status
       await this.prisma.workflowInstance.updateMany({
         where: {
@@ -954,8 +1023,25 @@ export class WorkflowOrchestratorService {
           workflowStatus: statusName,
           errorMessage: executionResult.error?.message || null,
           completedAt: isFinalStatus ? new Date() : null,
+          ...(resolvedInstanceKey ? { instanceKey: String(resolvedInstanceKey) } : {}),
         },
       });
+
+      // Ensure the generated instanceKey is updated on the workflow instance
+      if (resolvedInstanceKey) {
+        await this.prisma.workflowInstance
+          .update({
+            where: { id: workflowInstanceId },
+            data: {
+              instanceKey: String(resolvedInstanceKey),
+            },
+          })
+          .catch((err) =>
+            this.logger.warn(
+              `Failed to sync instanceKey on workflow completion: ${err.message}`,
+            ),
+          );
+      }
     } catch (error) {
       this.logger.error("Failed to update workflow instance", {
         workflowInstanceId,
