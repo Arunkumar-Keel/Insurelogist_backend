@@ -113,6 +113,11 @@ af1656b4-c5fa-426c-8dd2-0d0c6470b833,4300d298-51e2-4644-bfa1-58bebb3d0294,7d569d
   ""Content-Type"": ""application/json"",
   ""Ocp-Apim-Subscription-Key"": ""f0dd6796bbe54d59be7fb6fdd2eb1af0""
 }","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
+3341407c-bb22-4230-ac10-5c12c8287618,a2cfcb40-769d-4a3d-97e3-3fbb49766316,33ec7b8a-77e8-4b3d-97b0-7667d2b40355,RS_GENERATEBASE64PDF,f610044f-82b0-45c7-a444-2ff15c390660,,FALSE,,,f4c119c8-dcfc-48fc-a9e1-2b26c78e7f74,,,"{
+  ""Accept"": ""application/json"",
+  ""Content-Type"": ""application/json"",
+  ""Ocp-Apim-Subscription-Key"": ""f0dd6796bbe54d59be7fb6fdd2eb1af0""
+}","""1.0""",TRUE,FALSE,,,,"""2026-02-11 11:54:16.003""","""2025-12-04 15:03:05.709""",,,e7c274fe-8eaf-4e16-a6cf-7f5353749b3f,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,
 89d47a6e-2f52-47fb-b05b-0c5251569c77,cb9f4a97-65a1-4646-9ce0-fe628152009d,9644c297-117c-47ac-89b2-08859cd09a92,SBI_QUOTE,d283fa5d-2809-498a-8f13-d92085ff8288,,FALSE,,,bc9cee90-cab3-4a2e-a627-1faaacfe745e,,,"{
   ""Content-Type"": ""application/json"",
   ""X-IBM-Client-Id"": ""d4c3d02ca529ac78a4b452e3f30dece7"",
