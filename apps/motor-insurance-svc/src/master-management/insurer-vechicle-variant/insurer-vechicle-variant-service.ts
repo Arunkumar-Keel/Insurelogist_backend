@@ -295,7 +295,6 @@ export class InsurerVariantService {
         // No mFuelTypeId → return first record
         variant = candidates[0];
       }
-      console.log(variant, "bhhbhbhb")
       // 4. Insurer master
       const insurer: any = variant.gInsurerId
         ? await safe(
