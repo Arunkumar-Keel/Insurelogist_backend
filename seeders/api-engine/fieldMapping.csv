@@ -2272,7 +2272,23 @@ c68d3a7b-ee92-46a6-96e3-43ab41b0e998,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,2a51b
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 c33ae471-7b22-4d71-b067-9b52be312558,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,2a51ba57-0a91-4b08-a4b1-6baeac70605f,Transaction_ID,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""ckycNo""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 b46059b9-e15e-4717-bc44-7fdbaad527fa,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,2a51ba57-0a91-4b08-a4b1-6baeac70605f,KYC_Redirection_URL,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""url""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-1a252595-aeae-4d5a-a795-5bedfd3c2642,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,2a51ba57-0a91-4b08-a4b1-6baeac70605f,proccessStatus,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""kycStatus""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+1a252595-aeae-4d5a-a795-5bedfd3c2642,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,2a51ba57-0a91-4b08-a4b1-6baeac70605f,proccessStatus,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""kycStatus"",
+      ""equals"": true,
+      ""then"": ""SUCCESS""
+    },
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""kycStatus"",
+      ""equals"": false,
+      ""then"": ""FAILURE""
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 f4bec570-bcb9-4944-b0e0-cf59c8219f4a,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,2a51ba57-0a91-4b08-a4b1-6baeac70605f,kycId,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""ckycNo""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 ,,,,,,,,,,,,,,,,,,,,,
 cb27a7c6-ea08-48c3-b16e-346b82eddcf4,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,f6d3f66d-a74b-437e-9cca-f31e38a757ca,uniqueId,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""uniqueId""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
