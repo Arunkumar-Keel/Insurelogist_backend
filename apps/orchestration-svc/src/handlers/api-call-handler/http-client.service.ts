@@ -1056,41 +1056,42 @@ export class HttpClientService {
       }
     } else if (operation.requiresEncryption === true) {
       try {
-        const crypto = require("crypto");
-        const secretKey =
-          process.env.COMMON_ENCRYPTION_KEY ||
-          "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
-        const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
-        const keyBuffer = Buffer.from(secretKey, "utf-8");
-        const ivBuffer = Buffer.from(iv, "utf-8");
-
         const plainText = JSON.stringify(data);
-        const cipher = crypto.createCipheriv(
-          "aes-256-gcm",
-          keyBuffer,
-          ivBuffer,
+        const payloadKey = this.getEncryptionPayloadKey(
+          operation.encryptionLayers,
         );
-        const encrypted = Buffer.concat([
-          cipher.update(plainText, "utf8"),
-          cipher.final(),
-        ]);
-        const authTag = cipher.getAuthTag();
-        const encoded = Buffer.concat([encrypted, authTag]).toString("base64");
+        let encoded: string;
 
-        let payloadKey = "ciphertext";
-        if (
-          typeof operation.encryptionLayers === "string" &&
-          operation.encryptionLayers.trim() !== ""
-        ) {
-          payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
+        if (payloadKey === "enc_request") {
+          encoded = Buffer.from(plainText, "utf8").toString("base64");
+        } else {
+          const crypto = require("crypto");
+          const secretKey =
+            process.env.COMMON_ENCRYPTION_KEY ||
+            "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
+          const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
+          const keyBuffer = Buffer.from(secretKey, "utf-8");
+          const ivBuffer = Buffer.from(iv, "utf-8");
+          const cipher = crypto.createCipheriv(
+            "aes-256-gcm",
+            keyBuffer,
+            ivBuffer,
+          );
+          const encrypted = Buffer.concat([
+            cipher.update(plainText, "utf8"),
+            cipher.final(),
+          ]);
+          const authTag = cipher.getAuthTag();
+          encoded = Buffer.concat([encrypted, authTag]).toString("base64");
         }
-        if (!payloadKey) payloadKey = "ciphertext";
 
         headers = await this.buildHeaders(endpoint, operation);
         requestBody = { [payloadKey]: encoded };
 
         this.logger.debug(
-          `Request encrypted successfully using payload key: ${payloadKey}`,
+          payloadKey === "enc_request"
+            ? `Request Base64-encoded successfully using payload key: ${payloadKey}`
+            : `Request encrypted successfully using payload key: ${payloadKey}`,
         );
       } catch (error) {
         this.logger.error("Failed to encrypt request using common config", {

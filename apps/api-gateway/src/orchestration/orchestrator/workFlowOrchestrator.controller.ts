@@ -121,6 +121,13 @@ export class OrchestratorController {
 
     const response =
       await this.workFlowOrchestratorSvc.createWorkFlowOrchestration(dto);
+    if (!response?.workflow) {
+      const message =
+        response?.error?.message ||
+        response?.message ||
+        "Workflow execution failed";
+      throw ResponseFactory.internalError(message);
+    }
     const workflow = response?.workflow;
     const parsedData =
       workflow?.outputData && typeof workflow.outputData === "string"
