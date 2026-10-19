@@ -486,6 +486,9 @@ variant variant=57;
   variant insurer=61;
   string gFincancerId=62;
   Financer financer = 63;
+  string fuelTypeId = 64;
+  variant fuel = 65;
+  variant fuelType = 66;
 
 }
 
@@ -556,6 +559,7 @@ message GetRcVehicleResponse {
   string mModelId=43;
   string mMakeId=44;
   string mRtoId=45;
+  string fuelTypeId = 46;
 }
 message UpdatePageRequest{
   optional string id=1;

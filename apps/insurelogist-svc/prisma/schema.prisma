@@ -271,6 +271,7 @@ model RcVehicle {
   mMakeId          String? @map("m_make_id")
   mModelId         String? @map("m_model_id")
   mVariantId       String? @map("m_variant_id")
+  fuelTypeId       String? @map("fuel_type_id")
 
   extra Json? @map("extra")
 
@@ -292,6 +293,7 @@ model RcVehicle {
   @@index([mMakeId])
   @@index([mModelId])
   @@index([mVariantId])
+  @@index([fuelTypeId])
   @@index([rtoCode, stateCode])
   @@index([isActive])
   @@index([isDeleted])

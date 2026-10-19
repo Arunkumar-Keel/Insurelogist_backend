@@ -221,6 +221,8 @@ export abstract class BaseSeederService {
         "featureCrispValue",
         "featureText",
         "crispValue",
+        "normalizedMmv",
+        "rtoName"
       ];
 
       if (forceStringFields.includes(key)) {
@@ -314,7 +316,7 @@ export abstract class BaseSeederService {
         try {
           newRow[key] = JSON.parse(val);
           continue;
-        } catch {}
+        } catch { }
       }
 
       newRow[key] = val;
