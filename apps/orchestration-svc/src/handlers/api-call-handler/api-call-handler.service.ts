@@ -43,6 +43,7 @@ export class ApiCallHandler implements IApiCallHandler {
     let retryCount = 0;
     let apiOperation: any = null;
     let apiEndpoint: any = null;
+    let endpointToExecute: any = null;
     let apiRegistryData: any = null;
     let transformedRequest: any = null;
 
@@ -51,7 +52,7 @@ export class ApiCallHandler implements IApiCallHandler {
       workFlowInPut?.workFlowInPut?.instanceKey ||
       workflowStepInstance?.instanceKey ||
       undefined;
-      
+
     const workflowInstanceId =
       workflowStepInstance.workflowInstanceId ||
       workflowStep?.config?.executionContext?.workflowInstanceId;
@@ -190,8 +191,96 @@ export class ApiCallHandler implements IApiCallHandler {
           ? JSON.parse(instance.contextData)
           : instance?.contextData || {};
 
+      const stepConfig =
+        typeof workflowStep.config === "string"
+          ? JSON.parse(workflowStep.config || "{}")
+          : workflowStep.config || {};
+
+      // Generic URL variables resolver from workflowStep.config
+      if (stepConfig?.urlVariables && typeof stepConfig.urlVariables === "object") {
+        const mergedForUrl = {
+          ...contextData,
+          ...workFlowInPut,
+          ...transformedRequest,
+        };
+
+        for (const [varName, varDef] of Object.entries(
+          stepConfig.urlVariables as Record<string, any>,
+        )) {
+          const candidateFields: string[] = [];
+          if (Array.isArray(varDef?.sourceFields)) {
+            candidateFields.push(...varDef.sourceFields);
+          } else if (typeof varDef?.sourceField === "string") {
+            candidateFields.push(
+              ...varDef.sourceField.split(",").map((s: string) => s.trim()),
+            );
+          }
+
+          let rawValue = "";
+          for (const f of candidateFields) {
+            const val = mergedForUrl[f];
+            if (val !== undefined && val !== null && String(val).trim() !== "") {
+              rawValue = String(val).trim();
+              break;
+            }
+          }
+
+          let resolvedVal: string | undefined = undefined;
+          if (varDef?.mappings && typeof varDef.mappings === "object") {
+            const upperRaw = rawValue.toUpperCase();
+            for (const [mapKey, mapVal] of Object.entries(
+              varDef.mappings as Record<string, string>,
+            )) {
+              const upperKey = mapKey.toUpperCase();
+              if (upperRaw === upperKey || upperRaw.includes(upperKey)) {
+                resolvedVal = mapVal;
+                break;
+              }
+            }
+          }
+
+          const finalVal =
+            resolvedVal ?? varDef?.defaultValue ?? (rawValue || undefined);
+          if (finalVal !== undefined) {
+            contextData[varName] = finalVal;
+          }
+        }
+      }
+
+      endpointToExecute = apiEndpoint;
+      if (apiEndpoint.endpointUrl && apiEndpoint.endpointUrl.includes("{")) {
+        const toSnakeCase = (str: string) =>
+          str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+
+        const mergedForUrl = {
+          ...contextData,
+          ...workFlowInPut,
+          ...transformedRequest,
+        };
+
+        const lookup: Record<string, any> = {};
+        for (const [k, v] of Object.entries(mergedForUrl)) {
+          lookup[k] = v;
+          lookup[toSnakeCase(k)] = v;
+        }
+
+        const resolvedEndpointUrl = apiEndpoint.endpointUrl
+          .replace(/\{(\w+)\}/g, (match, placeholder) => {
+            const val = lookup[placeholder];
+            return val !== undefined && val !== null
+              ? encodeURIComponent(String(val))
+              : match;
+          })
+          .trim();
+
+        endpointToExecute = {
+          ...apiEndpoint,
+          endpointUrl: resolvedEndpointUrl,
+        };
+      }
+
       const response = await this.httpClient.executeRequest(
-        apiEndpoint,
+        endpointToExecute,
         apiOperation,
         transformedRequest,
         apiEndpoint.retryPolicy,
@@ -224,10 +313,6 @@ export class ApiCallHandler implements IApiCallHandler {
 
       // console.log('response.body response.body',  JSON.stringify(response.body, null, 2));
 
-      const stepConfig =
-        typeof workflowStep.config === "string"
-          ? JSON.parse(workflowStep.config || "{}")
-          : workflowStep.config || {};
       const skipResponseMapping = stepConfig?.skipResponseMapping === true;
       let transformedResponse;
 
@@ -324,8 +409,8 @@ export class ApiCallHandler implements IApiCallHandler {
               !String(instanceKey).startsWith("PY") &&
               !String(instanceKey).startsWith("Q") &&
               !String(instanceKey).startsWith("PR")
-                ? String(instanceKey)
-                : undefined);
+              ? String(instanceKey)
+              : undefined);
 
           if (
             (!transformedResponse.policyNo || String(transformedResponse.policyNo).trim() === "") &&
@@ -411,10 +496,16 @@ export class ApiCallHandler implements IApiCallHandler {
         }
       }
 
+      const actualEndpointUrl =
+        response.metadata?.url ||
+        endpointToExecute?.endpointUrl ||
+        apiEndpoint?.endpointUrl ||
+        'UNKNOWN';
+
       await this.auditHelper
         .logThirdparty({
-          partner: apiRegistryData?.insurerName || 'UNKNOWN',
-          partnerEndpoint: apiEndpoint?.endpointUrl || 'UNKNOWN',
+          partner: apiRegistryData?.name || apiRegistryData?.insurerName || apiRegistryData?.insurerRegistry?.name || 'UNKNOWN',
+          partnerEndpoint: actualEndpointUrl,
           requestId: metadata?.requestId,
           correlationId: metadata?.correlationId || workflowInstanceId,
           referenceNumber: responseInstanceKey || instanceKey,
@@ -531,10 +622,17 @@ export class ApiCallHandler implements IApiCallHandler {
         responsePayload = "Could not parse response";
       }
 
+      const actualErrorEndpointUrl =
+        error?.response?.config?.url ||
+        error?.config?.url ||
+        endpointToExecute?.endpointUrl ||
+        apiEndpoint?.endpointUrl ||
+        'UNKNOWN';
+
       await this.auditHelper
         .logThirdparty({
-          partner: apiRegistryData?.insurerName || 'UNKNOWN',
-          partnerEndpoint: apiEndpoint?.endpointUrl || 'UNKNOWN',
+          partner: apiRegistryData?.name || apiRegistryData?.insurerName || apiRegistryData?.insurerRegistry?.name || 'UNKNOWN',
+          partnerEndpoint: actualErrorEndpointUrl,
           requestId: metadata?.requestId,
           correlationId: metadata?.correlationId || workflowInstanceId,
           referenceNumber: instanceKey,
