@@ -1671,7 +1671,7 @@ d6f51c09-2c3d-40f0-b4f7-7aee51fa139e,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,RS_GET
     {
       ""stepCode"": ""RS_SEARCH_DOWNLOAD_KYC_DETAILS"",
       ""mandatory"": true,
-      ""sourceType"": ""input"",
+      ""sourceType"": ""context"",
       ""workflowCode"": ""MTOR_KYC_WF""
     }
   ],
