@@ -1037,9 +1037,9 @@ export class TransformService {
     const variantId =
       contextData?.variantId ?? contextData?.vaahanData?.mVariantId;
     const fuelTypeId =
+      contextData?.fuelTypeId ??
       contextData?.fuelId ??
-      contextData?.vaahanData?.fuelTypeId
-
+      contextData?.vaahanData?.fuelTypeId;
 
     if (makeId) contextData.makeId = makeId;
     if (modelId) contextData.modelId = modelId;
@@ -1287,11 +1287,14 @@ export class TransformService {
       .filter(Boolean);
     console.log(contextData.discountKeyNames, "DiscountKeyNames");
 
-    const [businessRes, policyTypeRes, subProductRes] = await Promise.all([
+    const [businessRes, policyTypeRes, subProductRes, fuelRes] = await Promise.all([
       contextData.businessTypeId ? getKvs(contextData.businessTypeId) : null,
       contextData.policyTypeId ? getKvs(contextData.policyTypeId) : null,
       contextData.subProductId ? getKvs(contextData.subProductId) : null,
+      contextData.fuelTypeId ? getKvs(contextData.fuelTypeId) : null,
     ]);
+
+    contextData.fuelKeyName = fuelRes?.keyName ?? null;
 
     contextData.businessKeyName = businessRes?.keyName ?? null;
     console.log(contextData.businessKeyName, "BusinessKeyName");
