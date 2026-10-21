@@ -2430,18 +2430,26 @@ def31950-5c7c-4835-b607-70e054bcadd2,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba28
 9b56f019-43a6-4645-a9e4-60b0fa791e6b,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.uploadForm,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""conditions"": [
     {
-      ""when"": ""NOT_EXISTS"",
+      ""when"": ""EXISTS"",
+      ""field"": ""proposerDetails.panNumber"",
+      ""then"": {
+        ""sourceType"": ""STATIC_VALUE"",
+        ""value"": """"
+      }
+    },
+    {
+      ""when"": ""EXISTS"",
       ""field"": ""panNumber"",
       ""then"": {
-        ""sourceType"": ""CONTEXT"",
-        ""sourcePath"": ""form97""
+        ""sourceType"": ""STATIC_VALUE"",
+        ""value"": """"
       }
     },
     {
       ""when"": ""DEFAULT"",
       ""then"": {
-        ""sourceType"": ""STATIC_VALUE"",
-        ""value"": """"
+        ""sourceType"": ""CONTEXT"",
+        ""sourcePath"": ""form97""
       }
     }
   ],
@@ -2453,6 +2461,11 @@ def31950-5c7c-4835-b607-70e054bcadd2,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba28
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 16cd73a8-b45f-4759-a269-abf3183312e8,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.validatePan,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""conditions"": [
+    {
+      ""when"": ""EXISTS"",
+      ""field"": ""proposerDetails.panNumber"",
+      ""then"": ""Yes""
+    },
     {
       ""when"": ""EXISTS"",
       ""field"": ""panNumber"",
