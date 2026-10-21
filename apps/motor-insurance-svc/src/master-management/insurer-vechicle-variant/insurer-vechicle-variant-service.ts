@@ -250,184 +250,139 @@ export class InsurerVariantService {
     try {
       const relations = {
         model: { select: { name: true, isDeleted: true } },
-        fuelType: { select: { keyName: true, code: true, baseKvsId: true, isDeleted: true } },
+        fuelType: { select: { baseKvsId: true, keyName: true, code: true, isDeleted: true } },
         bodyType: { select: { name: true, isDeleted: true } },
         bodyStyle: { select: { name: true, isDeleted: true } },
       };
 
-      let variant: any = null;
-
-      // 1. If fuelTypeId is provided, first try matching insurerVariant by fuel directly
-      if (fuelTypeId) {
-        variant = await this.repo.findFirst(
-          "insurerVariant",
-          {
-            mVariantId: variantId,
-            gInsurerId,
-            fuelType: {
-              OR: [
-                { id: fuelTypeId },
-                { baseKvsId: fuelTypeId },
-                { code: { equals: fuelTypeId, mode: 'insensitive' } },
-                { keyName: { equals: fuelTypeId, mode: 'insensitive' } },
-              ]
-            }
-          },
-          undefined,
-          relations
-        );
-
-        // 2. If not found by fuel, variantId may belong to a sibling fuel variant (e.g. Petrol instead of Diesel).
-        // Find the sibling master variant matching this fuelTypeId under the same model and name.
-        if (!variant) {
-          const masterData: any = await safe(
-            this.grpcValidator.verify(
-              "masters",
-              "GetVariant",
-              { id: variantId },
-              "motor variant",
-              { returnData: true }
-            )
-          );
-
-          if (masterData?.motorModelId && masterData?.name) {
-            const siblingVariants: any = await safe(
-              this.grpcValidator.verify(
-                "masters",
-                "ListVariants",
-                {
-                  filters: {
-                    motorModelId: masterData.motorModelId,
-                    name: masterData.name,
-                    fuelTypeId: fuelTypeId,
-                  }
-                },
-                "motor variant list",
-                { returnData: true }
-              )
-            );
-
-            const matchingMaster = siblingVariants?.items?.[0] || siblingVariants?.[0];
-            if (matchingMaster?.id) {
-              variant = await this.repo.findFirst(
-                "insurerVariant",
-                { mVariantId: matchingMaster.id, gInsurerId },
-                undefined,
-                relations
-              );
-            }
-          }
-        }
-      }
-
-      // 3. Fallback: match by mVariantId and gInsurerId directly
-      if (!variant) {
-        variant = await this.repo.findFirst(
-          "insurerVariant",
-          { mVariantId: variantId, gInsurerId },
-          undefined,
-          relations
-        );
-      }
-
-      if (!variant) throw ResponseFactory.notFound(`Variant with ID ${variantId} not found`);
-      const [insurer, masterVariant] = await Promise.all([
-        variant.gInsurerId
-          ? safe(
-            this.grpcValidator.verify(
-              "masters",
-              "GetInsurer",
-              { id: variant.gInsurerId },
-              "insurer master",
-              { returnData: true }
-            )
-          )
-          : null,
-        variant.mVariantId
-          ? safe(
-            this.grpcValidator.verify(
-              "masters",
-              "GetVariant",
-              { id: variant.mVariantId },
-              "motor variant",
-              { returnData: true }
-            )
-          )
-          : null,
-      ]);
-      if (!insurer?.companyName || !masterVariant?.name) {
+      // 1. Validate master variant exists
+      const masterVariant: any = await safe(
+        this.grpcValidator.verify(
+          "masters",
+          "GetVariant",
+          { id: variantId },
+          "motor variant",
+          { returnData: true }
+        )
+      );
+      if (!masterVariant?.name) {
         return ResponseFactory.notFound(`Variant with ID ${variantId} not found`);
       }
 
-      if (variant.model?.isDeleted)
-        return ResponseFactory.notFound(`Variant with ID ${variantId} not found - Model is deleted`);
-      if (variant.fuelType?.isDeleted)
-        return ResponseFactory.notFound(`Variant with ID ${variantId} not found - Fuel Type is deleted`);
-      if (variant.bodyType?.isDeleted)
-        return ResponseFactory.notFound(`Variant with ID ${variantId} not found - Body Type is deleted`);
-      if (variant.bodyStyle?.isDeleted)
-        return ResponseFactory.notFound(`Variant with ID ${variantId} not found - Body Style is deleted`);
-
-      // Audit log (optional)
-      if (meta?.authorization) {
-        await this.auditHelper.log({
-          entityTypeId: "insurerVariant",
-          entityId: variantId,
-          actionDesc: "VIEW",
-          sourceService: "motor-insurance-svc",
-          severity: "INFO",
-          deltaData: variant,
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: "DOMAIN",
-        }).catch((err) => console.error("Audit log failed", err));
+      // 2. Fetch all insurer rows for this master variant + insurer
+      const candidates: any[] = await this.repo.findAll("insurerVariant", {
+        where: { mVariantId: variantId, gInsurerId, isDeleted: false },
+        include: relations,
+      });
+      if (!candidates?.length) {
+        throw ResponseFactory.notFound(`Variant with ID ${variantId} not found`);
       }
 
-      let result = {
+      // 3. Pick the correct variant record:
+      //    - mFuelTypeId given → match candidate where fuelType.baseKvsId === mFuelTypeId
+      //      (InsurerKeyValueStore.baseKvsId stores the master fuel type UUID)
+      //    - mFuelTypeId NOT given → return first record
+      let variant: any;
+
+      if (fuelTypeId) {
+        variant = candidates.find((r) => r.fuelType?.baseKvsId === fuelTypeId);
+        if (!variant) {
+          throw ResponseFactory.notFound(
+            `Variant with ID ${variantId} not found for fuel type ${fuelTypeId}`
+          );
+        }
+      } else {
+        // No mFuelTypeId → return first record
+        variant = candidates[0];
+      }
+      // 4. Insurer master
+      const insurer: any = variant.gInsurerId
+        ? await safe(
+          this.grpcValidator.verify(
+            "masters",
+            "GetInsurer",
+            { id: variant.gInsurerId },
+            "insurer master",
+            { returnData: true }
+          )
+        )
+        : null;
+
+      if (!insurer?.companyName) {
+        return ResponseFactory.notFound(`Insurer not found for variant ID ${variantId}`);
+      }
+
+      // 5. Soft-delete guards
+      if (variant.model?.isDeleted)
+        return ResponseFactory.notFound(`Variant ${variantId} not found - Model is deleted`);
+      if (variant.fuelType?.isDeleted)
+        return ResponseFactory.notFound(`Variant ${variantId} not found - Fuel Type is deleted`);
+      if (variant.bodyType?.isDeleted)
+        return ResponseFactory.notFound(`Variant ${variantId} not found - Body Type is deleted`);
+      if (variant.bodyStyle?.isDeleted)
+        return ResponseFactory.notFound(`Variant ${variantId} not found - Body Style is deleted`);
+
+      // 6. Audit log (success)
+      if (meta?.authorization) {
+        await this.auditHelper
+          .log({
+            entityTypeId: "insurerVariant",
+            entityId: variantId,
+            actionDesc: "VIEW",
+            sourceService: "motor-insurance-svc",
+            severity: "INFO",
+            deltaData: variant,
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: "DOMAIN",
+          })
+          .catch((err) => console.error("Audit log failed", err));
+      }
+      console.log(masterVariant.fuelTypeId, "masterVariant.fuelTypeIdmasterVariant.fuelTypeId")
+      return {
         ...variant,
         iModelName: variant.model?.name || null,
         iFuelTypeName: variant.fuelType?.keyName || null,
         iFuelTypeCode: variant.fuelType?.code || null,
         iBodyTypeName: variant.bodyType?.name || null,
         iBodyStyleName: variant.bodyStyle?.name || null,
-        gInsurerName: insurer?.companyName || null,
-        mVariantName: masterVariant?.name || null,
-        mseatCapacity: masterVariant?.seatCapacity || null,
-        mcarryingCapacity: masterVariant?.carryingCapacity || null,
-        mFuelTypeId: masterVariant?.fuelTypeId || null,
-        miibCode: masterVariant?.iibCode || null,
-        mwheels: masterVariant?.wheels || null,
-        mengineCapacity: masterVariant?.engineCapacity || null,
-
-
+        gInsurerName: insurer.companyName,
+        mVariantName: masterVariant.name,
+        mseatCapacity: masterVariant.seatCapacity || null,
+        mcarryingCapacity: masterVariant.carryingCapacity || null,
+        mFuelTypeId: masterVariant.fuelTypeId || null,
+        miibCode: masterVariant.iibCode || null,
+        mwheels: masterVariant.wheels || null,
+        mengineCapacity: masterVariant.engineCapacity || null,
       };
-      return result;
-
     } catch (error) {
       if (meta?.authorization) {
-        await this.auditHelper.log({
-          entityTypeId: "insurerVariant",
-          entityId: variantId,
-          actionDesc: "VIEW",
-          sourceService: "motor-insurance-svc",
-          severity: "ERROR",
-          metadata: { error: error.message, stack: error.stack },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: "DOMAIN",
-        }).catch((err) => console.error("Audit log failed", err));
+        await this.auditHelper
+          .log({
+            entityTypeId: "insurerVariant",
+            entityId: variantId,
+            actionDesc: "VIEW",
+            sourceService: "motor-insurance-svc",
+            severity: "ERROR",
+            metadata: { error: error.message, stack: error.stack },
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: "DOMAIN",
+          })
+          .catch((err) => console.error("Audit log failed", err));
       }
       throw error;
     }
   }
+
 
 
   async updateVariant(id: string, dto: UpdateInsurerVariantDto, meta?: any) {

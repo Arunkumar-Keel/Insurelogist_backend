@@ -1253,6 +1253,8 @@ export class HttpClientService {
           );
         }
 
+        this.logger.log(`[REST REQUEST] Outbound ${method} ${url}`);
+
         this.logger.debug(
           `Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`,
           {
@@ -1423,6 +1425,7 @@ export class HttpClientService {
               duration: Date.now() - startTime,
               retryCount,
               metadata: {
+                url,
                 inputDataKeys: Object.keys(data),
               },
             };
@@ -1448,8 +1451,8 @@ export class HttpClientService {
           if (retryResponse.status === 401) {
             throw new Error(
               retryResponse.data?.description ??
-                retryResponse.data?.message ??
-                "Authentication failed after token refresh",
+              retryResponse.data?.message ??
+              "Authentication failed after token refresh",
             );
           }
 
@@ -1469,8 +1472,8 @@ export class HttpClientService {
         if (response.data?.code === "900901") {
           throw new Error(
             response.data?.description ??
-              response.data?.message ??
-              "Invalid credentials",
+            response.data?.message ??
+            "Invalid credentials",
           );
         }
 
@@ -1515,6 +1518,7 @@ export class HttpClientService {
           duration: Date.now() - startTime,
           retryCount,
           metadata: {
+            url,
             inputDataKeys: Object.keys(data),
           },
         };
@@ -2621,10 +2625,8 @@ export class HttpClientService {
     data?: Record<string, any>,
     contextData?: Record<string, any>,
   ): string {
-    if (!pathTemplate) return baseUrl;
-
-    let url = `${baseUrl}${pathTemplate}`;
-    const mergedData = { ...contextData, ...data };
+    let url = (pathTemplate ? `${baseUrl}${pathTemplate}` : baseUrl).trim();
+    const mergedData: Record<string, any> = { ...contextData, ...data };
 
     if (mergedData && Object.keys(mergedData).length > 0) {
       const toSnakeCase = (str: string) =>
