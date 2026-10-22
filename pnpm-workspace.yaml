@@ -9,5 +9,5 @@ allowBuilds:
   bcrypt: false
   prisma: false
   protobufjs: false
-  puppeteer: false
+  puppeteer: true
   unrs-resolver: false

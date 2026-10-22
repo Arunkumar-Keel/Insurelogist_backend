@@ -3,6 +3,7 @@
 /node_modules
 /build
 /exports
+/docker-compose.example.yml
 
 # Logs
 logs
