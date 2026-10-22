@@ -991,6 +991,7 @@ export class HttpClientService {
     const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
     const tokenSource = authConfig?.tokenSource?.toUpperCase();
     const hasAuth = !!(tokenSource && tokenSource !== "NONE");
+    const hasStaticAuthorization = this.hasStaticAuthorization(operation);
 
     // ═══════════════════════════════════════════════════════════════
     // HYBRID AUTH HANDLING
@@ -1057,12 +1058,11 @@ export class HttpClientService {
     } else if (operation.requiresEncryption === true) {
       try {
         const plainText = JSON.stringify(data);
-        const payloadKey = this.getEncryptionPayloadKey(
-          operation.encryptionLayers,
-        );
+        const encryptionConfig = this.getEncryptionConfig(operation.encryptionLayers);
+        const requestConfig = encryptionConfig.request;
         let encoded: string;
 
-        if (payloadKey === "enc_request") {
+        if (requestConfig.encoding === "base64") {
           encoded = Buffer.from(plainText, "utf8").toString("base64");
         } else {
           const crypto = require("crypto");
@@ -1086,13 +1086,9 @@ export class HttpClientService {
         }
 
         headers = await this.buildHeaders(endpoint, operation);
-        requestBody = { [payloadKey]: encoded };
+        requestBody = { [requestConfig.payloadKey]: encoded };
 
-        this.logger.debug(
-          payloadKey === "enc_request"
-            ? `Request Base64-encoded successfully using payload key: ${payloadKey}`
-            : `Request encrypted successfully using payload key: ${payloadKey}`,
-        );
+        this.logger.debug(`Request encoded using configured payload key: ${requestConfig.payloadKey}`);
       } catch (error) {
         this.logger.error("Failed to encrypt request using common config", {
           error: error.message,
@@ -1122,6 +1118,9 @@ export class HttpClientService {
       headers,
       timeout: perAttemptTimeoutMs,
       validateStatus: () => true,
+      ...(this.getEndpointOperationsConfig(endpoint).insecureHTTPParser === true
+        ? { insecureHTTPParser: true }
+        : {}),
     };
 
     if (["POST", "PUT", "PATCH"].includes(method)) {
@@ -1287,21 +1286,22 @@ export class HttpClientService {
 
         console.log("=======>>>>>>", response.data.results);
 
-        let payloadKey = "ciphertext";
-        if (
-          typeof operation.encryptionLayers === "string" &&
-          operation.encryptionLayers.trim() !== ""
-        ) {
-          payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
-        }
-        if (!payloadKey) payloadKey = "ciphertext";
+        const responseConfig = this.getEncryptionConfig(operation.encryptionLayers).response;
 
         const isEncryptedResponse =
           (operation.requiresEncryption === true ||
             authType === "aes_256_gcm") &&
-          response.data?.[payloadKey];
+          response.data?.[responseConfig.payloadKey];
         if (isEncryptedResponse) {
           try {
+            if (responseConfig.encoding === "base64-json") {
+              const decoded = Buffer.from(response.data[responseConfig.payloadKey], "base64").toString("utf8");
+              response.data = JSON.parse(decoded);
+              this.logger.debug("Decoded configured base64 JSON API response", {
+                payloadKey: responseConfig.payloadKey,
+                operationCode: operation.operationCode,
+              });
+            } else {
             const crypto = require("crypto");
             const secretKey =
               process.env.COMMON_ENCRYPTION_KEY ||
@@ -1309,7 +1309,7 @@ export class HttpClientService {
             const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
             const keyBuffer = Buffer.from(secretKey, "utf-8");
             const ivBuffer = Buffer.from(iv, "utf-8");
-            const combined = Buffer.from(response.data[payloadKey], "base64");
+            const combined = Buffer.from(response.data[responseConfig.payloadKey], "base64");
             const authTag = combined.slice(-16);
             const encrypted = combined.slice(0, -16);
             const decipher = crypto.createDecipheriv(
@@ -1331,6 +1331,7 @@ export class HttpClientService {
             console.log(
               "=======================================================\n",
             );
+            }
           } catch (e) {
             this.logger.error("Failed to decrypt response", {
               error: e.message,
@@ -1399,9 +1400,15 @@ export class HttpClientService {
 
         // ✅ 2. Handle 401
         if (response.status === 401) {
+          if (!hasAuth && hasStaticAuthorization) {
+            throw new Error(
+              `API operation ${operation.operationCode} returned 401 Unauthorized. The configured static Authorization header was sent and rejected; verify the credential with the insurer.`,
+            );
+          }
+
           if (!hasAuth) {
             this.logger.warn(
-              "Received 401 but no auth configured — returning response as-is",
+              "Received 401 and no token-based or static Authorization is configured — returning response as-is",
               {
                 url,
                 operationCode: operation.operationCode,
@@ -2687,6 +2694,92 @@ export class HttpClientService {
 
     return headers;
   }
+
+  private getEncryptionConfig(encryptionLayers?: string | Record<string, any> | string[]): {
+    request: { payloadKey: string; encoding: string };
+    response: { payloadKey: string; encoding: string };
+  } {
+    const defaults = {
+      request: { payloadKey: "ciphertext", encoding: "aes-256-gcm" },
+      response: { payloadKey: "ciphertext", encoding: "aes-256-gcm" },
+    };
+    if (!encryptionLayers) return defaults;
+    const configuredValue = typeof encryptionLayers === "string"
+      ? encryptionLayers.trim()
+      : "";
+    try {
+      const parsed = typeof encryptionLayers === "string"
+        ? JSON.parse(configuredValue)
+        : encryptionLayers;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && parsed.request) {
+        return {
+          request: { ...defaults.request, ...(parsed.request || {}) },
+          response: { ...defaults.response, ...(parsed.response || {}) },
+        };
+      }
+      if (Array.isArray(parsed) && typeof parsed[0] === "string") {
+        return {
+          request: { ...defaults.request, payloadKey: parsed[0] },
+          response: { ...defaults.response, payloadKey: parsed[0] },
+        };
+      }
+      if (parsed && typeof parsed === "object") {
+        const firstKey = Object.keys(parsed)[0];
+        if (firstKey) {
+          const legacy = { payloadKey: firstKey, encoding: "aes-256-gcm" };
+          return { request: legacy, response: legacy };
+        }
+      }
+      if (typeof parsed === "string" && parsed.trim()) {
+        const legacy = { payloadKey: parsed.trim(), encoding: "aes-256-gcm" };
+        return { request: legacy, response: legacy };
+      }
+    } catch {
+      // Preserve compatibility with legacy key-only seed values.
+    }
+
+    const key = configuredValue.match(/[A-Za-z_][A-Za-z0-9_]*/)?.[0];
+    const legacy = { payloadKey: key || defaults.request.payloadKey, encoding: "aes-256-gcm" };
+    return { request: legacy, response: legacy };
+  }
+
+  private getEndpointOperationsConfig(
+    endpoint: ApiEndpointConfig,
+  ): Record<string, any> {
+    if (!endpoint.operationsConfig) return {};
+    if (typeof endpoint.operationsConfig === "object") {
+      return endpoint.operationsConfig;
+    }
+    try {
+      const parsed = JSON.parse(endpoint.operationsConfig);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? parsed
+        : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private hasStaticAuthorization(operation: ApiOperationConfig): boolean {
+    try {
+      let headers: any = operation.headersConfig;
+      if (typeof headers === "string") {
+        headers = JSON.parse(headers);
+        if (typeof headers === "string") headers = JSON.parse(headers);
+      }
+      if (!headers || typeof headers !== "object") return false;
+
+      return Object.entries(headers).some(
+        ([name, value]) =>
+          name.toLowerCase() === "authorization" &&
+          typeof value === "string" &&
+          value.trim().length > 0,
+      );
+    } catch {
+      return false;
+    }
+  }
+
   private tokenCache = new Map<
     string,
     { token: string; expiresAt: number; headerName: string }

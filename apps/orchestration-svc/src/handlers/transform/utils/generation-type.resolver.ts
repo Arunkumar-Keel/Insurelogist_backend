@@ -451,27 +451,78 @@ export async function resolveBySourceType(
         }
 
         // -------------------------------------------------------
-        // SINGLE SOURCE — fan-out GRPC per row, collect results
+        // SINGLE SOURCE - fan-out GRPC per row, collect results
+        //
+        // A resolver may declare `fallbacks`: additional resolver
+        // configs tried in order when the primary lookup fails
+        // (gRPC error) or resolves to an empty value. The first
+        // non-empty result wins. This lets a field prefer a more
+        // specific source (e.g. trim-level insurer code) while
+        // still degrading to a broader one (model-level code).
+        //
+        // Behaviour without `fallbacks` is unchanged.
         // -------------------------------------------------------
-        const rows = Array.isArray(resolver.params)
-          ? buildParamRows(
-            resolver.params,
-            resolver.payloadKeys,
-            resolver.payloadKey,
-            contextData,
-            inputValue,
-          )
-          : [{}];
+        async function resolveVia(cfg: any): Promise<any> {
+          const cfgRows = Array.isArray(cfg.params)
+            ? buildParamRows(
+                cfg.params,
+                cfg.payloadKeys,
+                cfg.payloadKey,
+                contextData,
+                inputValue,
+              )
+            : [{}];
 
-        const rowResults: any[] = [];
-        for (const row of rows) {
-          const res = await cachedGrpc(resolver.service, resolver.method, row);
-          rowResults.push(
-            resolver.responseKey ? res?.[resolver.responseKey] : res,
-          );
+          const cfgResults: any[] = [];
+          for (const row of cfgRows) {
+            const res = await cachedGrpc(cfg.service, cfg.method, row);
+            cfgResults.push(
+              cfg.responseKey ? res?.[cfg.responseKey] : res,
+            );
+          }
+
+          return normalise(cfgResults);
         }
 
-        resolvedValue = normalise(rowResults);
+        const chain: any[] = [resolver];
+        if (Array.isArray(resolver.fallbacks)) {
+          chain.push(...resolver.fallbacks.filter(Boolean));
+        }
+
+        let resolved = false;
+        let sawEmpty = false;
+        let emptyValue: any = undefined;
+        let lastError: any = null;
+
+        for (const cfg of chain) {
+          try {
+            const value = await resolveVia(cfg);
+            if (value !== null && value !== undefined && value !== "") {
+              resolvedValue = value;
+              resolved = true;
+              break;
+            }
+            if (!sawEmpty) {
+              emptyValue = value;
+              sawEmpty = true;
+            }
+          } catch (err) {
+            lastError = err;
+          }
+        }
+
+        if (!resolved) {
+          // No attempt produced a value.
+          // - every attempt errored     -> surface the last error
+          // - an attempt resolved empty -> keep the empty value
+          //   (preserves the previous silent-null behaviour)
+          if (lastError && !sawEmpty) {
+            throw lastError;
+          }
+          if (sawEmpty) {
+            resolvedValue = emptyValue;
+          }
+        }
       } catch (err) {
         console.error(
           "[MASTER_TABLE_LOOKUP ERROR]",

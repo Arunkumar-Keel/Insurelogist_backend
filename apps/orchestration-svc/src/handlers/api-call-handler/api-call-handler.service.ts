@@ -314,6 +314,10 @@ export class ApiCallHandler implements IApiCallHandler {
       // console.log('response.body response.body',  JSON.stringify(response.body, null, 2));
 
       const skipResponseMapping = stepConfig?.skipResponseMapping === true;
+      const mappingResponseBody = this.decodeConfiguredResponseBody(
+        response.body,
+        apiOperation.encryptionLayers,
+      );
       let transformedResponse;
 
       if (skipResponseMapping) {
@@ -348,7 +352,7 @@ export class ApiCallHandler implements IApiCallHandler {
       } else {
         // Step 9: Transform Response
         transformedResponse = await this.fieldMappingService.transformResponse(
-          response.body,
+          mappingResponseBody,
           insurerRegistryId,
           apiOperation.apiCategoryId,
           apiOperation.responseSchemaId ?? "",
@@ -678,6 +682,58 @@ export class ApiCallHandler implements IApiCallHandler {
           timestamp: new Date(),
         },
       };
+    }
+  }
+
+  /** Decode a response wrapper only when the API operation explicitly configures one. */
+  private decodeConfiguredResponseBody(body: any, encryptionLayers?: string): any {
+    let responseConfig: any;
+    try {
+      const config = typeof encryptionLayers === "string"
+        ? JSON.parse(encryptionLayers)
+        : encryptionLayers;
+      responseConfig = config?.response;
+    } catch {
+      return body;
+    }
+    if (responseConfig?.encoding !== "base64-json" || !responseConfig.payloadKey) return body;
+
+    const parsedBody = typeof body === "string"
+      ? (() => {
+          try {
+            return JSON.parse(body);
+          } catch {
+            return body;
+          }
+        })()
+      : body;
+
+    if (
+      !parsedBody ||
+      typeof parsedBody !== "object" ||
+      typeof parsedBody[responseConfig.payloadKey] !== "string"
+    ) {
+      return parsedBody;
+    }
+
+    const encoded = parsedBody[responseConfig.payloadKey].trim();
+    if (!encoded || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded) || encoded.length % 4 === 1) {
+      return parsedBody;
+    }
+
+    try {
+      const decoded = Buffer.from(encoded, "base64").toString("utf8");
+      const decodedJson = JSON.parse(decoded);
+      if (!decodedJson || typeof decodedJson !== "object" || Array.isArray(decodedJson)) {
+        return parsedBody;
+      }
+      this.logger.debug("Decoded base64 JSON insurer response", {
+        wrapperField: responseConfig.payloadKey,
+        decodedKeys: Object.keys(decodedJson),
+      });
+      return decodedJson;
+    } catch {
+      return parsedBody;
     }
   }
 
