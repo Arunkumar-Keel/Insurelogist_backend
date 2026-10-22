@@ -128,7 +128,7 @@ model GeneralPincode {
   city      GeneralCity      @relation(fields: [cityId], references: [id])
   addresses GeneralAddress[]
 
-  //@@unique([pincode, isDeleted])
+  @@index([pincode])
   @@index([cityId])
   @@index([isActive])
   @@index([isDeleted])
