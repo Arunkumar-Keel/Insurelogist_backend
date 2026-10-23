@@ -1820,10 +1820,10 @@ export async function resolveBySourceType(
            contextKey    – key under which to store the full URL in
                            contextData (default: "cholaPaymentUrl")
 
-         Expected pipe field order (21 segments, matches Chola UAT):
-           [0]  merchantId        e.g. CHMSGIUAT1
+         Expected pipe field order (22 segments before checksum, BillDesk PG v2.0):
+           [0]  merchantId        e.g. CHOLABKAGR (or CHMSGIUAT1)
            [1]  txnRef            e.g. PY000000186881
-           [2]  txnDate           e.g. NA
+           [2]  txnDate           NA
            [3]  amount            e.g. 24640.00
            [4]  na1               NA
            [5]  na2               NA
@@ -1831,17 +1831,18 @@ export async function resolveBySourceType(
            [7]  currency          INR
            [8]  na4               NA
            [9]  returnType2       R
-           [10] merchantIdLower   e.g. chmsgiuat1
+           [10] securityId        e.g. cholabkagr (or chmsgiuat1)
            [11] na5               NA
            [12] na6               NA
            [13] paymentMode       F
-           [14] na7               NA
-           [15] na8               NA
-           [16] na9               NA
-           [17] na10              NA
-           [18] na11              NA
-           [19] na12              NA
-           [20] redirectUrl       ← from PAYMENT_REDIRECT_URL env
+           [14] txtadditional1    NA
+           [15] txtadditional2    EVERGUARDIBPLTD (Mandatory Sub Biller ID)
+           [16] txtadditional3    NA
+           [17] txtadditional4    NA
+           [18] txtadditional5    NA
+           [19] txtadditional6    NA
+           [20] txtadditional7    NA
+           [21] redirectUrl       ← from CALLBACK_BASE_URL
            then  |  <HMAC-SHA256 checksum>
       ------------------------------------------------------- */
        if (formula === "buildCholaMotorPaymentMsg") {
