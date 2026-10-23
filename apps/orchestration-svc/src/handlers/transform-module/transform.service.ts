@@ -1396,7 +1396,7 @@ export class TransformService {
         "insurer",
         { returnData: true },
       );
-       contextData.insurerLogoPath = motorInsurerRes?.logo
+      contextData.insurerLogoPath = motorInsurerRes?.logo
         ? (/^https?:\/\//i.test(motorInsurerRes.logo)
             ? (motorInsurerRes.logo.includes("/master-management/insurer/")
                 ? motorInsurerRes.logo
