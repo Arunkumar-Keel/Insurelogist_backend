@@ -12,6 +12,8 @@ export class CreateFieldMappingDto {
     version: string;
     isActive?: boolean;
     isExternalOnlyField?:boolean;
+    gSubProductId?: string;
+    iPlanVariantId?: string;
 }
 
 
