@@ -1,24 +1,25 @@
+
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateInsurerDto, UpdateInsurerDto } from '../../motor-master/dtos/insurer-master.dto';
+import { ConfigService } from '@nestjs/config';
+import {
+  CreateInsurerDto,
+  UpdateInsurerDto,
+} from '../../motor-master/dtos/insurer-master.dto';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { ResponseFactory } from '@app/shared';
 import { GeneralInsurer } from './interface/general-insurer.interface';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
-import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class GeneralInsurerService {
-
   constructor(
     private readonly repo: RepositoryService,
     private readonly configService: ConfigService,
     private readonly auditHelper: AuditPublisher,
-    private readonly configService: ConfigService,
-
     @Inject('LOGGER') private readonly logger: Logger,
-  ) { }
+  ) {}
 
   private insurerResponse(item: any) {
     const logo = item?.logo;
@@ -70,13 +71,13 @@ export class GeneralInsurerService {
     };
   }
 
-
   private transformListToResponse(items: any[]): any[] {
     return items.map((item) => this.insurerResponse(item));
   }
 
   async createInsurerMaster(payload: { meta?: any } & CreateInsurerDto) {
     const { meta, ...dto } = payload;
+
     try {
       const existing = await this.repo.findFirst('generalInsurer', {
         companyName: dto.companyName,
@@ -89,13 +90,18 @@ export class GeneralInsurerService {
             action: 'CREATE_INSURER_DUPLICATE',
             companyName: dto.companyName,
           },
-          `Insurer with name "${dto.companyName}" already exists`
+          `Insurer with name "${dto.companyName}" already exists`,
         );
-        return ResponseFactory.conflict(`Insurer with name "${dto.companyName}" already exists`);
+
+        return ResponseFactory.conflict(
+          `Insurer with name "${dto.companyName}" already exists`,
+        );
       }
 
-      const newInsurer = await this.repo.create<GeneralInsurer, Partial<GeneralInsurer>>(
-        'generalInsurer', {
+      const newInsurer = await this.repo.create<
+        GeneralInsurer,
+        Partial<GeneralInsurer>
+      >('generalInsurer', {
         companyName: dto.companyName,
         companyCode: dto.companyCode,
         companyType: dto.companyType,
@@ -115,76 +121,17 @@ export class GeneralInsurerService {
           action: 'CREATE_INSURER_SUCCESS',
           insurerId: newInsurer.id,
         },
-        'New insurer created successfully'
+        'New insurer created successfully',
       );
 
-      await this.auditHelper.log({
-        entityTypeId: 'generalInsurer',
-        entityId: newInsurer.id,
-        actionDesc: 'CREATE',
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
-        deltaData: newInsurer,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-      return this.insurerResponse(newInsurer);
-    } catch (error) {
-      this.logger.error(
-        { action: 'CREATE_INSURER_ERROR', error: error.message },
-        'Failed to create insurer',
-      );
-
-      await this.auditHelper.log({
-        entityTypeId: 'generalInsurer',
-        actionDesc: 'CREATE',
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
-
-      throw error;
-    }
-  }
-
-  async getInsurerMaster(id: string, meta?: any) {
-    try {
-      const insurer = await this.repo.findActiveById('generalInsurer',
-        id
-      ) as any;
-
-      if (!insurer) {
-        this.logger.warn(
-          { action: 'GET_INSURER_NOT_FOUND', insurerId: id },
-          `Insurer with ID ${id} not found`,
-        );
-        return ResponseFactory.notFound(`Insurer master with ID ${id} not found`);
-      }
-
-      this.logger.info(
-        { action: 'GET_INSURER_SUCCESS', insurerId: id },
-        'Insurer fetched successfully',
-      );
-      if (meta?.authorization) {
-        await this.auditHelper.log({
+      await this.auditHelper
+        .log({
           entityTypeId: 'generalInsurer',
-          entityId: insurer.id,
-          actionDesc: 'VIEW',
+          entityId: newInsurer.id,
+          actionDesc: 'CREATE',
           sourceService: 'master-management-svc',
           severity: 'INFO',
-          deltaData: insurer,
+          deltaData: newInsurer,
           requestId: meta?.requestId,
           correlationId: meta?.correlationId,
           ipAddress: meta?.ipAddress,
@@ -192,19 +139,20 @@ export class GeneralInsurerService {
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
-        }).catch(err => console.error('Audit log failed', err));
-      }
-      return this.insurerResponse(insurer);
+        })
+        .catch((err) => console.error('Audit log failed', err));
 
+      return this.insurerResponse(newInsurer);
     } catch (error) {
       this.logger.error(
-        { action: 'GET_INSURER_ERROR', insurerId: id, error: error.message },
-        'Failed to fetch insurer',
+        { action: 'CREATE_INSURER_ERROR', error: error.message },
+        'Failed to create insurer',
       );
-      if (meta?.authorization) {
-        await this.auditHelper.log({
+
+      await this.auditHelper
+        .log({
           entityTypeId: 'generalInsurer',
-          actionDesc: 'VIEW',
+          actionDesc: 'CREATE',
           sourceService: 'master-management-svc',
           severity: 'ERROR',
           metadata: { error: error.message, stack: error.stack },
@@ -215,28 +163,119 @@ export class GeneralInsurerService {
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
           eventCategory: 'DOMAIN',
-        }).catch(err => console.error('Audit log failed', err));
-      }
+        })
+        .catch((err) => console.error('Audit log failed', err));
+
       throw error;
     }
   }
 
-  async updateInsurerMaster(id: string, dto: UpdateInsurerDto, meta?: any) {
+  async getInsurerMaster(id: string, meta?: any) {
     try {
-      const existing = await this.repo.findFirst<GeneralInsurer>('generalInsurer', {
+      const insurer = (await this.repo.findActiveById(
+        'generalInsurer',
         id,
-        isDeleted: false,
-      });
+      )) as any;
+
+      if (!insurer) {
+        this.logger.warn(
+          { action: 'GET_INSURER_NOT_FOUND', insurerId: id },
+          `Insurer with ID ${id} not found`,
+        );
+
+        return ResponseFactory.notFound(
+          `Insurer master with ID ${id} not found`,
+        );
+      }
+
+      this.logger.info(
+        { action: 'GET_INSURER_SUCCESS', insurerId: id },
+        'Insurer fetched successfully',
+      );
+
+      if (meta?.authorization) {
+        await this.auditHelper
+          .log({
+            entityTypeId: 'generalInsurer',
+            entityId: insurer.id,
+            actionDesc: 'VIEW',
+            sourceService: 'master-management-svc',
+            severity: 'INFO',
+            deltaData: insurer,
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: 'DOMAIN',
+          })
+          .catch((err) => console.error('Audit log failed', err));
+      }
+
+      return this.insurerResponse(insurer);
+    } catch (error) {
+      this.logger.error(
+        {
+          action: 'GET_INSURER_ERROR',
+          insurerId: id,
+          error: error.message,
+        },
+        'Failed to fetch insurer',
+      );
+
+      if (meta?.authorization) {
+        await this.auditHelper
+          .log({
+            entityTypeId: 'generalInsurer',
+            actionDesc: 'VIEW',
+            sourceService: 'master-management-svc',
+            severity: 'ERROR',
+            metadata: { error: error.message, stack: error.stack },
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: 'DOMAIN',
+          })
+          .catch((err) => console.error('Audit log failed', err));
+      }
+
+      throw error;
+    }
+  }
+
+  async updateInsurerMaster(
+    id: string,
+    dto: UpdateInsurerDto,
+    meta?: any,
+  ) {
+    try {
+      const existing = await this.repo.findFirst<GeneralInsurer>(
+        'generalInsurer',
+        {
+          id,
+          isDeleted: false,
+        },
+      );
 
       if (!existing) {
         this.logger.warn(
           { action: 'UPDATE_INSURER_NOT_FOUND', insurerId: id },
           `Insurer with ID ${id} not found`,
         );
-        return ResponseFactory.notFound(`Insurer master with ID ${id} not found`);
+
+        return ResponseFactory.notFound(
+          `Insurer with ID ${id} not found`,
+        );
       }
 
-      const updated = await this.repo.update<GeneralInsurer, Partial<GeneralInsurer>>(
+      const updated = await this.repo.update<
+        GeneralInsurer,
+        Partial<GeneralInsurer>
+      >(
         'generalInsurer',
         { id },
         {
@@ -252,54 +291,63 @@ export class GeneralInsurerService {
           isDeleted: dto.deleted ?? existing.isDeleted,
           updatedBy: meta?.updatedBy,
           updatedAt: new Date(),
-        }
+        },
       );
 
       this.logger.info(
-        { action: 'UPDATE_INSURER_SUCCESS', insurerId: updated.id },
+        {
+          action: 'UPDATE_INSURER_SUCCESS',
+          insurerId: updated.id,
+        },
         'Insurer updated successfully',
       );
 
-      await this.auditHelper.log({
-        entityTypeId: 'generalInsurer',
-        entityId: id,
-        actionDesc: 'UPDATE',
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
-        fullBeforeData: existing,
-        fullAfterData: updated,
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
+      await this.auditHelper
+        .log({
+          entityTypeId: 'generalInsurer',
+          entityId: id,
+          actionDesc: 'UPDATE',
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          fullBeforeData: existing,
+          fullAfterData: updated,
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error('Audit log failed', err));
 
       return this.insurerResponse(updated);
-
     } catch (error) {
       this.logger.error(
-        { action: 'UPDATE_INSURER_ERROR', error: error.message },
+        {
+          action: 'UPDATE_INSURER_ERROR',
+          error: error.message,
+        },
         'Failed to update insurer',
       );
 
-      await this.auditHelper.log({
-        entityTypeId: 'generalInsurer',
-        entityId: id,
-        actionDesc: 'UPDATE',
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
+      await this.auditHelper
+        .log({
+          entityTypeId: 'generalInsurer',
+          entityId: id,
+          actionDesc: 'UPDATE',
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error('Audit log failed', err));
 
       throw error;
     }
@@ -335,8 +383,12 @@ export class GeneralInsurerService {
       const enforcedFilters = {
         isDeleted,
         ...(isActive !== undefined && { isActive }),
-        ...(isHealth !== undefined && { isHealth: isHealth === true || isHealth === 'true' as any }),
-        ...(isMotor !== undefined && { isMotor: isMotor === true || isMotor === 'true' as any }),
+        ...(isHealth !== undefined && {
+          isHealth: isHealth === true || (isHealth as any) === 'true',
+        }),
+        ...(isMotor !== undefined && {
+          isMotor: isMotor === true || (isMotor as any) === 'true',
+        }),
       };
 
       const { where, orderBy, take, skip, select } = buildQueryOptions({
@@ -380,13 +432,12 @@ export class GeneralInsurerService {
     } catch (error) {
       this.logger.error(
         {
-          action: "LIST_INSURER_ERROR",
+          action: 'LIST_INSURER_ERROR',
           error: error.message,
           stack: error.stack,
           filters,
-
         },
-        "Error occurred while listing insurer master"
+        'Error occurred while listing insurer master',
       );
 
       throw error;
@@ -397,78 +448,97 @@ export class GeneralInsurerService {
     try {
       const idArray = Array.isArray(ids)
         ? ids.filter(Boolean)
-        : ids.split(',').map(id => id.trim()).filter(Boolean);
+        : ids.split(',').map((id) => id.trim()).filter(Boolean);
 
-      const existing = await this.repo.findAll<GeneralInsurer>('generalInsurer', {
-        where: { id: { in: idArray }, isDeleted: false },
-      });
+      const existing = await this.repo.findAll<GeneralInsurer>(
+        'generalInsurer',
+        {
+          where: { id: { in: idArray }, isDeleted: false },
+        },
+      );
 
-      const foundIds = existing.map(insurer => insurer.id);
-      const notFoundIds = idArray.filter(id => !foundIds.includes(id));
+      const foundIds = existing.map((insurer) => insurer.id);
+      const notFoundIds = idArray.filter((id) => !foundIds.includes(id));
 
       if (notFoundIds.length > 0) {
         this.logger.warn(
           { action: 'DELETE_INSURER_NOT_FOUND', ids: notFoundIds },
-          `Insurer(s) not found or already deleted`,
+          'Insurer(s) not found or already deleted',
         );
+
         return ResponseFactory.notFound(
-          `Insurer(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`
+          `Insurer(s) with ID(s) ${notFoundIds.join(', ')} not found or already deleted`,
         );
       }
 
       await Promise.all(
-        foundIds.map(id =>
+        foundIds.map((id) =>
           this.repo.update<GeneralInsurer, Partial<GeneralInsurer>>(
             'generalInsurer',
             { id },
-            { isDeleted: true, deletedAt: new Date(), deletedBy: meta?.createdBy, }
-          )
-        )
+            {
+              isDeleted: true,
+              deletedAt: new Date(),
+              deletedBy: meta?.createdBy,
+            },
+          ),
+        ),
       );
 
       this.logger.info(
-        { action: 'DELETE_INSURER_SUCCESS', ids: foundIds },
+        {
+          action: 'DELETE_INSURER_SUCCESS',
+          ids: foundIds,
+        },
         'Insurer(s) marked as deleted successfully',
       );
 
-      await this.auditHelper.log({
-        entityTypeId: 'generalInsurer',
-        entityId: foundIds.join(','),
-        actionDesc: 'DELETE',
-        sourceService: 'master-management-svc',
-        severity: 'INFO',
-        metadata: { deletedIds: foundIds },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
+      await this.auditHelper
+        .log({
+          entityTypeId: 'generalInsurer',
+          entityId: foundIds.join(','),
+          actionDesc: 'DELETE',
+          sourceService: 'master-management-svc',
+          severity: 'INFO',
+          metadata: { deletedIds: foundIds },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error('Audit log failed', err));
     } catch (error) {
       this.logger.error(
-        { action: 'DELETE_INSURER_ERROR', error: error.message, stack: error.stack },
-        'Error occurred while deleting insurer'
+        {
+          action: 'DELETE_INSURER_ERROR',
+          error: error.message,
+          stack: error.stack,
+        },
+        'Error occurred while deleting insurer',
       );
 
-      await this.auditHelper.log({
-        entityTypeId: 'generalInsurer',
-        actionDesc: 'DELETE',
-        sourceService: 'master-management-svc',
-        severity: 'ERROR',
-        metadata: { error: error.message, stack: error.stack },
-        requestId: meta?.requestId,
-        correlationId: meta?.correlationId,
-        ipAddress: meta?.ipAddress,
-        userAgent: meta?.userAgent,
-        performedByName: meta?.username,
-        performedBy: meta?.createdBy,
-        eventCategory: 'DOMAIN',
-      }).catch(err => console.error('Audit log failed', err));
+      await this.auditHelper
+        .log({
+          entityTypeId: 'generalInsurer',
+          actionDesc: 'DELETE',
+          sourceService: 'master-management-svc',
+          severity: 'ERROR',
+          metadata: { error: error.message, stack: error.stack },
+          requestId: meta?.requestId,
+          correlationId: meta?.correlationId,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          performedByName: meta?.username,
+          performedBy: meta?.createdBy,
+          eventCategory: 'DOMAIN',
+        })
+        .catch((err) => console.error('Audit log failed', err));
 
       throw error;
     }
   }
-
 }
+
