@@ -3,9 +3,14 @@ import * as crypto from 'crypto';
 import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import * as forge from 'node-forge';
 
+export const DEFAULT_PBKDF2_SALT = Buffer.from([
+  0x26, 0xdc, 0xff, 0x00, 0xad, 0xed, 0x7a, 0xee,
+  0xc5, 0xfe, 0x07, 0xaf, 0x4d, 0x08, 0x22, 0x3c,
+]);
+
 export interface Pbkdf2AesCbcOptions {
-  key: string;
-  salt: Buffer | string;
+  key?: string;
+  salt?: Buffer | string;
   iterations?: number;    // default: 1000 (standard RFC2898)
   digest?: string;        // default: 'sha1' (.NET default)
   keyLength?: number;     // default: 32 (AES-256)
@@ -522,10 +527,10 @@ export class CryptoTransformService {
    * Generic AES-256-CBC Encryption with PBKDF2 key derivation (RFC 2898)
    * Compatible with .NET RijndaelManaged / Rfc2898DeriveBytes
    */
-  encryptAES_CBC_PBKDF2(plainText: string, options: Pbkdf2AesCbcOptions): string {
+  encryptAES_CBC_PBKDF2(plainText: string, options: Pbkdf2AesCbcOptions = {}): string {
     const {
-      key,
-      salt,
+      key = process.env.PAYMENT_SECRET_KEY || process.env.NIVABUPA_PAYMENT_SECRET_KEY || "nivabupauat@(!!*()@",
+      salt = DEFAULT_PBKDF2_SALT,
       iterations = 1000,
       digest = 'sha1',
       keyLength = 32,
@@ -548,10 +553,10 @@ export class CryptoTransformService {
    * Generic AES-256-CBC Decryption with PBKDF2 key derivation (RFC 2898)
    * Compatible with .NET RijndaelManaged / Rfc2898DeriveBytes
    */
-  decryptAES_CBC_PBKDF2(cipherText: string, options: Pbkdf2AesCbcOptions): string {
+  decryptAES_CBC_PBKDF2(cipherText: string, options: Pbkdf2AesCbcOptions = {}): string {
     const {
-      key,
-      salt,
+      key = process.env.PAYMENT_SECRET_KEY || process.env.NIVABUPA_PAYMENT_SECRET_KEY || "nivabupauat@(!!*()@",
+      salt = DEFAULT_PBKDF2_SALT,
       iterations = 1000,
       digest = 'sha1',
       keyLength = 32,
