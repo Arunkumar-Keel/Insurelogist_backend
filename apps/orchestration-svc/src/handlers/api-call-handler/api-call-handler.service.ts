@@ -42,10 +42,22 @@ export class ApiCallHandler implements IApiCallHandler {
     const startTime = Date.now();
     let retryCount = 0;
     let apiOperation: any = null;
+    let apiEndpoint: any = null;
+    let endpointToExecute: any = null;
+    let apiRegistryData: any = null;
+    let transformedRequest: any = null;
+
+    const instanceKey =
+      workFlowInPut?.instanceKey ||
+      workFlowInPut?.workFlowInPut?.instanceKey ||
+      workflowStepInstance?.instanceKey ||
+      undefined;
+
+    const workflowInstanceId =
+      workflowStepInstance.workflowInstanceId ||
+      workflowStep?.config?.executionContext?.workflowInstanceId;
+
     try {
-      const workflowInstanceId =
-        workflowStepInstance.workflowInstanceId ||
-        workflowStep?.config?.executionContext?.workflowInstanceId;
 
       // Validate inputs
       this.validateExecuteInputs(
@@ -67,7 +79,7 @@ export class ApiCallHandler implements IApiCallHandler {
       apiOperation = await this.loadApiOperationFromBinding(binding);
 
       // Step 3: Load API Endpoint
-      const apiEndpoint = await this.loadApiEndpoint(
+      apiEndpoint = await this.loadApiEndpoint(
         apiOperation.apiEndpointId,
       );
 
@@ -82,8 +94,6 @@ export class ApiCallHandler implements IApiCallHandler {
           },
         );
       }
-
-      let apiRegistryData: any;
 
       if (apiEndpoint.apiRegistryId) {
         apiRegistryData = await this.grpcValidation.verify(
@@ -119,8 +129,6 @@ export class ApiCallHandler implements IApiCallHandler {
       //   );
       const hasRequestSchema = !!apiOperation.requestSchemaId?.trim();
 
-      let transformedRequest: Record<string, any>;
-
       if (!hasRequestSchema) {
         this.logger.debug(
           "Skipping request transformation — no requestSchemaId, passing raw input",
@@ -154,7 +162,7 @@ export class ApiCallHandler implements IApiCallHandler {
         transformedRequest,
       );
       console.log(
-        "transformedRequesttransformedRequest",
+        "Request After Transformation – Insurer Side",
         JSON.stringify(transformedRequest, null, 2),
       );
 
@@ -164,7 +172,7 @@ export class ApiCallHandler implements IApiCallHandler {
         workflowInstanceId,
       });
 
-      // // Step 6: Validate Request Schema (if defined)
+      // Step 6: Validate Request Schema (if defined)
       // if (apiOperation.requestSchemaId) {
       //   await this.validateRequestSchema(
       //     apiOperation.requestSchemaId,
@@ -173,13 +181,114 @@ export class ApiCallHandler implements IApiCallHandler {
       // }
 
       // Step 7: Execute API Call
+      const instance = workflowInstanceId
+        ? await this.repo.findActiveById<any>(
+          "workflowInstance",
+          workflowInstanceId,
+        )
+        : null;
+
+      const contextData =
+        typeof instance?.contextData === "string"
+          ? JSON.parse(instance.contextData)
+          : instance?.contextData || {};
+
+      const stepConfig =
+        typeof workflowStep.config === "string"
+          ? JSON.parse(workflowStep.config || "{}")
+          : workflowStep.config || {};
+
+      // Generic URL variables resolver from workflowStep.config
+      if (stepConfig?.urlVariables && typeof stepConfig.urlVariables === "object") {
+        const mergedForUrl = {
+          ...contextData,
+          ...workFlowInPut,
+          ...transformedRequest,
+        };
+
+        for (const [varName, varDef] of Object.entries(
+          stepConfig.urlVariables as Record<string, any>,
+        )) {
+          const candidateFields: string[] = [];
+          if (Array.isArray(varDef?.sourceFields)) {
+            candidateFields.push(...varDef.sourceFields);
+          } else if (typeof varDef?.sourceField === "string") {
+            candidateFields.push(
+              ...varDef.sourceField.split(",").map((s: string) => s.trim()),
+            );
+          }
+
+          let rawValue = "";
+          for (const f of candidateFields) {
+            const val = mergedForUrl[f];
+            if (val !== undefined && val !== null && String(val).trim() !== "") {
+              rawValue = String(val).trim();
+              break;
+            }
+          }
+
+          let resolvedVal: string | undefined = undefined;
+          if (varDef?.mappings && typeof varDef.mappings === "object") {
+            const upperRaw = rawValue.toUpperCase();
+            for (const [mapKey, mapVal] of Object.entries(
+              varDef.mappings as Record<string, string>,
+            )) {
+              const upperKey = mapKey.toUpperCase();
+              if (upperRaw === upperKey || upperRaw.includes(upperKey)) {
+                resolvedVal = mapVal;
+                break;
+              }
+            }
+          }
+
+          const finalVal =
+            resolvedVal ?? varDef?.defaultValue ?? (rawValue || undefined);
+          if (finalVal !== undefined) {
+            contextData[varName] = finalVal;
+          }
+        }
+      }
+
+      endpointToExecute = apiEndpoint;
+      if (apiEndpoint.endpointUrl && apiEndpoint.endpointUrl.includes("{")) {
+        const toSnakeCase = (str: string) =>
+          str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+
+        const mergedForUrl = {
+          ...contextData,
+          ...workFlowInPut,
+          ...transformedRequest,
+        };
+
+        const lookup: Record<string, any> = {};
+        for (const [k, v] of Object.entries(mergedForUrl)) {
+          lookup[k] = v;
+          lookup[toSnakeCase(k)] = v;
+        }
+
+        const resolvedEndpointUrl = apiEndpoint.endpointUrl
+          .replace(/\{(\w+)\}/g, (match, placeholder) => {
+            const val = lookup[placeholder];
+            return val !== undefined && val !== null
+              ? encodeURIComponent(String(val))
+              : match;
+          })
+          .trim();
+
+        endpointToExecute = {
+          ...apiEndpoint,
+          endpointUrl: resolvedEndpointUrl,
+        };
+      }
+
       const response = await this.httpClient.executeRequest(
-        apiEndpoint,
+        endpointToExecute,
         apiOperation,
         transformedRequest,
         apiEndpoint.retryPolicy,
         protocolName,
         authTypeName,
+        contextData,
       );
 
       retryCount = response.retryCount || 0;
@@ -206,10 +315,6 @@ export class ApiCallHandler implements IApiCallHandler {
 
       // console.log('response.body response.body',  JSON.stringify(response.body, null, 2));
 
-      const stepConfig =
-        typeof workflowStep.config === "string"
-          ? JSON.parse(workflowStep.config || "{}")
-          : workflowStep.config || {};
       const skipResponseMapping = stepConfig?.skipResponseMapping === true;
       let transformedResponse;
 
@@ -291,6 +396,138 @@ export class ApiCallHandler implements IApiCallHandler {
         .catch((err) =>
           this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
+
+      if (transformedResponse && typeof transformedResponse === "object") {
+        const stepCodeUpper = String(workflowStep?.stepCode || "").toUpperCase();
+        if (
+          stepCodeUpper.includes("POLICY") ||
+          stepCodeUpper.includes("DOCUMENT") ||
+          stepCodeUpper.includes("DOWNLOAD") ||
+          stepCodeUpper.includes("VERIFY")
+        ) {
+          const ctxData = (workflowStepInstance as any)?.workflowInstance?.contextData || workFlowInPut?.contextData || workFlowInPut;
+          const fallbackPolicyNo =
+            (workFlowInPut?.policyNo && String(workFlowInPut.policyNo).trim()) ||
+            (workFlowInPut?.policyNumber && String(workFlowInPut.policyNumber).trim()) ||
+            (ctxData?.policyNo && String(ctxData.policyNo).trim()) ||
+            (ctxData?.policyNumber && String(ctxData.policyNumber).trim()) ||
+            (instanceKey &&
+              !String(instanceKey).startsWith("PY") &&
+              !String(instanceKey).startsWith("Q") &&
+              !String(instanceKey).startsWith("PR")
+              ? String(instanceKey)
+              : undefined);
+
+          if (
+            (!transformedResponse.policyNo || String(transformedResponse.policyNo).trim() === "") &&
+            fallbackPolicyNo
+          ) {
+            transformedResponse.policyNo = fallbackPolicyNo;
+          }
+
+          const fallbackPolicyId =
+            (workFlowInPut?.policyId && String(workFlowInPut.policyId).trim()) ||
+            (ctxData?.policyId && String(ctxData.policyId).trim());
+
+          if (
+            (!transformedResponse.policyId || String(transformedResponse.policyId).trim() === "") &&
+            fallbackPolicyId
+          ) {
+            transformedResponse.policyId = fallbackPolicyId;
+          }
+        }
+      }
+
+      let responseInstanceKey = transformedResponse?.instanceKey;
+      if (!responseInstanceKey && stepConfig?.instanceKeyPath) {
+        const parts = stepConfig.instanceKeyPath.split(".");
+        let curr = transformedResponse;
+        for (const p of parts) {
+          if (curr == null) break;
+          curr = curr[p];
+        }
+        if (curr && String(curr).trim() !== "") responseInstanceKey = String(curr);
+      }
+
+      if (!responseInstanceKey && transformedResponse && typeof transformedResponse === "object") {
+        const code = String(workflowStep?.stepCode || "").toUpperCase();
+        if (code.includes("POLICY") || code.includes("DOCUMENT") || code.includes("DOWNLOAD") || code.includes("VERIFY")) {
+          responseInstanceKey =
+            (transformedResponse?.policyNo && String(transformedResponse.policyNo).trim()) ||
+            (transformedResponse?.policyNumber && String(transformedResponse.policyNumber).trim()) ||
+            (transformedResponse?.policyId && String(transformedResponse.policyId).trim()) ||
+            (transformedResponse?.policyResponse?.policyNo && String(transformedResponse.policyResponse.policyNo).trim()) ||
+            (transformedResponse?.policyResponse?.policyNumber && String(transformedResponse.policyResponse.policyNumber).trim()) ||
+            (transformedResponse?.instanceKey && !String(transformedResponse.instanceKey).startsWith("PY") && !String(transformedResponse.instanceKey).startsWith("Q") ? String(transformedResponse.instanceKey) : undefined);
+        } else if (code.includes("PAYMENT") || code.includes("PYMT") || code.includes("PAY") || code.includes("ORDER") || code.includes("WEBHOOK")) {
+          responseInstanceKey =
+            (transformedResponse?.paymentId && String(transformedResponse.paymentId).trim()) ||
+            (transformedResponse?.payment_id && String(transformedResponse.payment_id).trim()) ||
+            (transformedResponse?.orderId && String(transformedResponse.orderId).trim()) ||
+            (transformedResponse?.transactionId && String(transformedResponse.transactionId).trim()) ||
+            (transformedResponse?.paymentResponse?.paymentId && String(transformedResponse.paymentResponse.paymentId).trim());
+        } else if (code.includes("PROPOSAL")) {
+          responseInstanceKey =
+            (transformedResponse?.proposalId && String(transformedResponse.proposalId).trim()) ||
+            (transformedResponse?.proposalNumber && String(transformedResponse.proposalNumber).trim()) ||
+            (transformedResponse?.proposalNo && String(transformedResponse.proposalNo).trim()) ||
+            (transformedResponse?.insurerProposalId && String(transformedResponse.insurerProposalId).trim()) ||
+            (transformedResponse?.proposalResponse?.proposalNumber && String(transformedResponse.proposalResponse.proposalNumber).trim()) ||
+            (transformedResponse?.proposalResponse?.proposalNo && String(transformedResponse.proposalResponse.proposalNo).trim());
+        } else if (code.includes("QUOTE")) {
+          responseInstanceKey =
+            (transformedResponse?.quoteNumber && String(transformedResponse.quoteNumber).trim()) ||
+            (transformedResponse?.quoteId && String(transformedResponse.quoteId).trim()) ||
+            (transformedResponse?.quote_Id && String(transformedResponse.quote_Id).trim()) ||
+            (transformedResponse?.quoteResponse?.quoteId && String(transformedResponse.quoteResponse.quoteId).trim());
+        }
+
+        if (!responseInstanceKey) {
+          responseInstanceKey =
+            (transformedResponse?.policyNo && String(transformedResponse.policyNo).trim()) ||
+            (transformedResponse?.policyNumber && String(transformedResponse.policyNumber).trim()) ||
+            (transformedResponse?.paymentId && String(transformedResponse.paymentId).trim()) ||
+            (transformedResponse?.payment_id && String(transformedResponse.payment_id).trim()) ||
+            (transformedResponse?.orderId && String(transformedResponse.orderId).trim()) ||
+            (transformedResponse?.proposalId && String(transformedResponse.proposalId).trim()) ||
+            (transformedResponse?.proposalNumber && String(transformedResponse.proposalNumber).trim()) ||
+            (transformedResponse?.proposalNo && String(transformedResponse.proposalNo).trim()) ||
+            (transformedResponse?.quoteNumber && String(transformedResponse.quoteNumber).trim()) ||
+            (transformedResponse?.quoteId && String(transformedResponse.quoteId).trim());
+        }
+
+        if (responseInstanceKey) {
+          responseInstanceKey = String(responseInstanceKey);
+          transformedResponse.instanceKey = responseInstanceKey;
+        }
+      }
+
+      const actualEndpointUrl =
+        response.metadata?.url ||
+        endpointToExecute?.endpointUrl ||
+        apiEndpoint?.endpointUrl ||
+        'UNKNOWN';
+
+      await this.auditHelper
+        .logThirdparty({
+          partner: apiRegistryData?.name || apiRegistryData?.insurerName || apiRegistryData?.insurerRegistry?.name || 'UNKNOWN',
+          partnerEndpoint: actualEndpointUrl,
+          requestId: metadata?.requestId,
+          correlationId: metadata?.correlationId || workflowInstanceId,
+          referenceNumber: responseInstanceKey || instanceKey,
+          sourceService: "orchestration-svc",
+          method: apiEndpoint?.method || 'POST',
+          statusCode: response.statusCode,
+          status: response.statusCode >= 200 && response.statusCode < 300 ? 'COMPLETED' : 'FAILED',
+          durationMs: Date.now() - startTime,
+          requestPayload: typeof transformedRequest === 'object' ? JSON.stringify(transformedRequest) : String(transformedRequest),
+          responsePayload: typeof response.body === 'object' ? JSON.stringify(response.body) : String(response.body),
+          retryCount,
+        })
+        .catch((err) =>
+          this.logger.error({ action: "THIRDPARTY_AUDIT_LOG_FAILED", error: err.message }),
+        );
+
       return {
         success: true,
         outputData: transformedResponse,
@@ -366,6 +603,57 @@ export class ApiCallHandler implements IApiCallHandler {
             action: "AUDIT_LOG_FAILED",
             error: err.message,
           }),
+        );
+
+      let responsePayload;
+      let requestPayloadStr;
+
+      try {
+        if (typeof transformedRequest === 'object') {
+          requestPayloadStr = JSON.stringify(transformedRequest);
+        } else if (transformedRequest !== undefined) {
+          requestPayloadStr = String(transformedRequest);
+        } else {
+          requestPayloadStr = workFlowInPut ? JSON.stringify(workFlowInPut) : undefined;
+        }
+
+        if (error.response?.data) {
+          responsePayload = typeof error.response.data === 'object' ? JSON.stringify(error.response.data) : String(error.response.data);
+        } else if (error.body) {
+          responsePayload = typeof error.body === 'object' ? JSON.stringify(error.body) : String(error.body);
+        } else {
+          responsePayload = error.message;
+        }
+      } catch (e) {
+        responsePayload = "Could not parse response";
+      }
+
+      const actualErrorEndpointUrl =
+        error?.response?.config?.url ||
+        error?.config?.url ||
+        endpointToExecute?.endpointUrl ||
+        apiEndpoint?.endpointUrl ||
+        'UNKNOWN';
+
+      await this.auditHelper
+        .logThirdparty({
+          partner: apiRegistryData?.name || apiRegistryData?.insurerName || apiRegistryData?.insurerRegistry?.name || 'UNKNOWN',
+          partnerEndpoint: actualErrorEndpointUrl,
+          requestId: metadata?.requestId,
+          correlationId: metadata?.correlationId || workflowInstanceId,
+          referenceNumber: instanceKey,
+          sourceService: "orchestration-svc",
+          method: apiEndpoint?.method || 'POST',
+          statusCode: error.response?.status || error.statusCode || 500,
+          status: 'FAILED',
+          durationMs: Date.now() - startTime,
+          requestPayload: requestPayloadStr,
+          responsePayload: responsePayload,
+          errorMessage: error.message,
+          retryCount,
+        })
+        .catch((err) =>
+          this.logger.error({ action: "THIRDPARTY_AUDIT_LOG_FAILED", error: err.message }),
         );
 
       // Re-throw if it's already a formatted error
@@ -767,5 +1055,48 @@ export class ApiCallHandler implements IApiCallHandler {
         `Failed to resolve configuration: ${error.message}`,
       );
     }
+  }
+
+  public async getMappedRequest(
+    workflowStepInstance: WorkflowStepInstance,
+    workflowStep: WorkflowStep,
+    workFlowInPut: Record<string, any>,
+    workflowInstanceId?: string,
+  ): Promise<Record<string, any>> {
+    this.logger.log(`Executing mapping logic for step: ${workflowStep.stepCode}`);
+
+    const binding = await this.loadWorkflowBinding(workflowStep.id);
+    const apiOperation: any = await this.loadApiOperationFromBinding(binding);
+    const apiEndpoint = await this.loadApiEndpoint(apiOperation.apiEndpointId);
+
+    let apiRegistryData: any;
+    if (apiEndpoint.apiRegistryId) {
+      apiRegistryData = await this.grpcValidation.verify(
+        "api_engine",
+        "GetApiRegistry",
+        { id: apiEndpoint.apiRegistryId },
+        "API registry",
+        { returnData: true },
+      );
+    }
+
+    const hasRequestSchema = !!apiOperation.requestSchemaId?.trim();
+    let transformedRequest: Record<string, any>;
+
+    if (!hasRequestSchema) {
+      this.logger.debug("Skipping request transformation");
+      transformedRequest = workFlowInPut;
+    } else {
+      transformedRequest = await this.fieldMappingService.transformRequest(
+        workFlowInPut,
+        apiOperation?.apiRegistry?.iRegistryId,
+        apiOperation.apiCategoryId,
+        apiOperation.requestSchemaId as string,
+        workflowInstanceId as string,
+        apiRegistryData?.gSubProductId,
+      );
+    }
+
+    return transformedRequest;
   }
 }

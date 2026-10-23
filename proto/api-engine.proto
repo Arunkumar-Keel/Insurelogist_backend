@@ -1626,6 +1626,8 @@ product graphqlOperationType=27;
 notificationSchema notificationSchema=28;
 notificationSchema responseSchema=29;
 notificationSchema requestSchema=30;
+bool requiresEncryption=31;
+string encryptionLayers=32;
 }
 message notificationSchema{
  string id =1;

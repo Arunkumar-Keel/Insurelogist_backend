@@ -17,7 +17,7 @@ export class WorkflowOrchestratorService {
     private readonly workflowExecutor: WorkflowExecutorService,
     private readonly httpClient: HttpClientService,
     private readonly workflowJourneyService: WorkflowJourneyService,
-  ) { }
+  ) {}
 
   /**
    * Main entry point - Create and execute workflow orchestration
@@ -122,6 +122,36 @@ export class WorkflowOrchestratorService {
         hasInsurerOverride: !!request.insurerRegistryId,
       });
 
+      // Filter steps applicable to this insurer
+      const applicableSteps = (workflowDefinition.steps || []).filter(
+        (step: any) => {
+          if (!step.iRegistryId) return true;
+          return step.iRegistryId === request.insurerRegistryId;
+        },
+      );
+
+      // If no steps exist for this insurer in a callback workflow, acknowledge without error
+      if (!applicableSteps.length && request.workflowCode?.includes("CALLBACK")) {
+        this.logger.log(
+          `No callback steps configured for workflow: ${request.workflowCode} and insurer: ${request.insurerId || "generic"}. Acknowledging callback without execution.`,
+        );
+        return ResponseFactory.success(
+          {
+            workflowInstanceId: null,
+            entityId: request.entityId || "N/A",
+            entityTypeId: request.entityTypeId || null,
+            instanceKey: null,
+            nextWorkflowCode: null,
+            status: "completed",
+            mode: "sync",
+            success: true,
+            outputData: null,
+            error: null,
+          },
+          "Callback acknowledged - no steps to execute",
+        );
+      }
+
       // Extract entityId from workFlowInPut if missing at top level
       if (!request.entityId && request.workFlowInPut?.entityId) {
         request.entityId = request.workFlowInPut.entityId;
@@ -149,28 +179,40 @@ export class WorkflowOrchestratorService {
 
         // Fallbacks for callback generic strings — detect motor vs health from workflowCode
         if (!entityTypeCode) {
-          const wfCode = (request.workflowCode || '').toUpperCase();
+          const wfCode = (request.workflowCode || "").toUpperCase();
           // workFlowInPut may arrive as a JSON string (e.g. from gRPC), so parse it safely
           const parsedInput =
-            typeof request.workFlowInPut === 'string'
-              ? (() => { try { return JSON.parse(request.workFlowInPut); } catch { return {}; } })()
-              : (request.workFlowInPut || {});
+            typeof request.workFlowInPut === "string"
+              ? (() => {
+                  try {
+                    return JSON.parse(request.workFlowInPut);
+                  } catch {
+                    return {};
+                  }
+                })()
+              : request.workFlowInPut || {};
 
-          const insurerCode = (parsedInput.insurerCode || '').toUpperCase();
+          const insurerCode = (parsedInput.insurerCode || "").toUpperCase();
           const isMotorContext =
-            wfCode.includes('MOTOR') ||
-            wfCode.includes('MTOR') ||
-            // For PAYMENT_CALLBACK_WF: CHOLA = motor, GHI = health
-            (wfCode.startsWith('PAYMENT_CALLBACK') && insurerCode !== 'GHI');
+            wfCode.includes("MOTOR") ||
+            wfCode.includes("MTOR") ||
+            ((wfCode.startsWith("PAYMENT_CALLBACK") ||
+              wfCode.startsWith("KYC_CALLBACK")) &&
+              insurerCode !== "GHI");
 
           if (request.entityTypeId === "order")
-            entityTypeCode = isMotorContext ? "MOTOR_PAYMENT" : "HEALTH_PAYMENT";
+            entityTypeCode = isMotorContext
+              ? "MOTOR_PAYMENT"
+              : "HEALTH_PAYMENT";
           if (request.entityTypeId === "proposal")
-            entityTypeCode = isMotorContext ? "MOTOR_SAVE_PROPOSAL" : "HEALTH_SAVE_PROPOSAL";
+            entityTypeCode = isMotorContext
+              ? "MOTOR_SAVE_PROPOSAL"
+              : "HEALTH_SAVE_PROPOSAL";
           if (request.entityTypeId === "customer")
-            entityTypeCode = isMotorContext ? "MOTOR_SAVE_PROPOSAL" : "HEALTH_SAVE_PROPOSAL";
+            entityTypeCode = isMotorContext
+              ? "MOTOR_SAVE_PROPOSAL"
+              : "HEALTH_SAVE_PROPOSAL";
         }
-
 
         if (entityTypeCode) {
           const entityType = await this.prisma.entityType.findFirst({
@@ -193,7 +235,12 @@ export class WorkflowOrchestratorService {
           }
         } else {
           // If we couldn't even resolve a code, we must also clear it if it's a generic string
-          if (request.entityTypeId && ["order", "proposal", "customer", "quote", "policy"].includes(request.entityTypeId)) {
+          if (
+            request.entityTypeId &&
+            ["order", "proposal", "customer", "quote", "policy"].includes(
+              request.entityTypeId,
+            )
+          ) {
             request.entityTypeId = undefined;
           }
         }
@@ -211,6 +258,7 @@ export class WorkflowOrchestratorService {
         request.metadata,
         request.entityTypeId,
         request.entityId,
+        workflowDefinition.code,
       );
       // console.log('workflowInstance in executor svc', workflowInstance);
 
@@ -219,45 +267,50 @@ export class WorkflowOrchestratorService {
       });
 
       // Check if workflow has any parallel steps for this insurer config
-      const filteredStepsForCheck = (workflowDefinition.steps || []).filter(
-        (step: any) => {
-          if (!step.iRegistryId) return true;
-          return step.iRegistryId === request.insurerRegistryId;
-        },
+      const filteredStepsForCheck = applicableSteps;
+      const hasParallelSteps = filteredStepsForCheck.some(
+        (step: any) => step.isParallel,
       );
-      const hasParallelSteps = filteredStepsForCheck.some((step: any) => step.isParallel);
 
       if (hasParallelSteps) {
         // Step 3: Run execution in background
-        await this.updateWorkflowInstance(
-          workflowInstance.id,
-          "processing",
-          { error: null },
+        await this.updateWorkflowInstance(workflowInstance.id, "processing", {
+          error: null,
+        });
+
+        this.logger.log(
+          "Executing workflow in background (contains parallel steps)",
+          {
+            workflowInstanceId: workflowInstance.id,
+          },
         );
 
-        this.logger.log("Executing workflow in background (contains parallel steps)", {
-          workflowInstanceId: workflowInstance.id,
-        });
-
-        this.workflowExecutor.executeWorkflow(
-          workflowInstance,
-          workflowDefinition,
-          workflowInstance.contextData,
-        ).then(async (executionResult: any) => {
-          if (executionResult?.metadata?.mode !== "async") {
-            const isPaused = executionResult?.metadata?.paused;
-            await this.updateWorkflowInstance(
-              workflowInstance.id,
-              isPaused ? "paused" : (executionResult.success ? "completed" : "failed"),
-              executionResult
+        this.workflowExecutor
+          .executeWorkflow(
+            workflowInstance,
+            workflowDefinition,
+            workflowInstance.contextData,
+          )
+          .then(async (executionResult: any) => {
+            if (executionResult?.metadata?.mode !== "async") {
+              const isPaused = executionResult?.metadata?.paused;
+              await this.updateWorkflowInstance(
+                workflowInstance.id,
+                isPaused
+                  ? "paused"
+                  : executionResult.success
+                    ? "completed"
+                    : "failed",
+                executionResult,
+              );
+            }
+          })
+          .catch((err) => {
+            this.logger.error(
+              `Background workflow execution failed for instance ${workflowInstance.id}: ${err.message}`,
+              err.stack,
             );
-          }
-        }).catch(err => {
-          this.logger.error(
-            `Background workflow execution failed for instance ${workflowInstance.id}: ${err.message}`,
-            err.stack,
-          );
-        });
+          });
 
         const nextWorkflowCode = await this.resolveNextWorkflowCode(
           request.workflowCode,
@@ -819,14 +872,77 @@ export class WorkflowOrchestratorService {
     metadata?: Record<string, any>,
     entityTypeIdId?: string,
     entityId?: string,
+    workflowCode?: string,
   ): Promise<any> {
-    // Resolve the incoming instanceKey reference (quoteId, proposalId, etc.)
-    // to store on the workflow instance for traceability.
-    const instanceKey =
-      workFlowInPut?.instanceKey ||
-      workFlowInPut?.quoteId ||
-      workFlowInPut?.proposalId ||
-      undefined;
+    const code = String(workflowCode || "").toUpperCase();
+
+    let stageKey: string | undefined = undefined;
+
+    let instanceKey: string | undefined;
+
+    if (code.includes("POLICY") || code.includes("DOCUMENT") || code.includes("VERIFY")) {
+      const explicitKey =
+        workFlowInPut?.instanceKey &&
+        String(workFlowInPut.instanceKey).trim() &&
+        !String(workFlowInPut.instanceKey).startsWith("PY") &&
+        !String(workFlowInPut.instanceKey).startsWith("Q0") &&
+        !String(workFlowInPut.instanceKey).startsWith("PR")
+          ? String(workFlowInPut.instanceKey).trim()
+          : undefined;
+
+      instanceKey =
+        (workFlowInPut?.policyNo && String(workFlowInPut.policyNo).trim()) ||
+        (workFlowInPut?.policyNumber && String(workFlowInPut.policyNumber).trim()) ||
+        (workFlowInPut?.policyId && String(workFlowInPut.policyId).trim()) ||
+        explicitKey ||
+        undefined;
+    } else {
+      if (code.includes("PAYMENT") || code.includes("PYMT") || code.includes("PAY")) {
+        stageKey =
+          workFlowInPut?.paymentId ||
+          workFlowInPut?.payment_id ||
+          workFlowInPut?.orderId ||
+          workFlowInPut?.transactionId ||
+          workFlowInPut?.Transaction_ID ||
+          undefined;
+      } else if (code.includes("PROPOSAL")) {
+        stageKey =
+          workFlowInPut?.proposalId ||
+          workFlowInPut?.proposalNumber ||
+          workFlowInPut?.proposalNo ||
+          undefined;
+      } else if (code.includes("QUOTE")) {
+        stageKey =
+          workFlowInPut?.quoteNumber ||
+          workFlowInPut?.quoteId ||
+          workFlowInPut?.quote_Id ||
+          undefined;
+      }
+
+      // Resolve the incoming instanceKey reference (most specific first: stageKey -> Policy -> Payment -> Proposal -> Quote)
+      instanceKey =
+        stageKey ||
+        workFlowInPut?.instanceKey ||
+        // Policy
+        workFlowInPut?.policyNo ||
+        workFlowInPut?.policyNumber ||
+        workFlowInPut?.policyId ||
+        // Payment
+        workFlowInPut?.paymentId ||
+        workFlowInPut?.payment_id ||
+        workFlowInPut?.orderId ||
+        workFlowInPut?.transactionId ||
+        workFlowInPut?.Transaction_ID ||
+        // Proposal
+        workFlowInPut?.proposalId ||
+        workFlowInPut?.proposalNumber ||
+        workFlowInPut?.proposalNo ||
+        // Quote (LAST!)
+        workFlowInPut?.quoteNumber ||
+        workFlowInPut?.quoteId ||
+        workFlowInPut?.quote_Id ||
+        undefined;
+    }
 
     // Resolve user ID and user_name from metadata (or workFlowInPut.metadata)
     const meta = metadata || workFlowInPut?.metadata;
@@ -836,6 +952,7 @@ export class WorkflowOrchestratorService {
     return await this.prisma.workflowInstance.create({
       data: {
         workflowDictionaryId,
+        instanceKey: instanceKey != null ? String(instanceKey) : undefined,
         iRegistryId: insurerRegistryId,
         workflowStatus: "running",
         contextData: {
@@ -892,6 +1009,10 @@ export class WorkflowOrchestratorService {
       const isFinalStatus =
         statusName === "completed" || statusName === "failed";
 
+      const resolvedInstanceKey =
+        executionResult?.instanceKey ||
+        executionResult?.outputData?.instanceKey;
+
       // ✅ FIX: Don't overwrite if already in a final status
       await this.prisma.workflowInstance.updateMany({
         where: {
@@ -902,8 +1023,25 @@ export class WorkflowOrchestratorService {
           workflowStatus: statusName,
           errorMessage: executionResult.error?.message || null,
           completedAt: isFinalStatus ? new Date() : null,
+          ...(resolvedInstanceKey ? { instanceKey: String(resolvedInstanceKey) } : {}),
         },
       });
+
+      // Ensure the generated instanceKey is updated on the workflow instance
+      if (resolvedInstanceKey) {
+        await this.prisma.workflowInstance
+          .update({
+            where: { id: workflowInstanceId },
+            data: {
+              instanceKey: String(resolvedInstanceKey),
+            },
+          })
+          .catch((err) =>
+            this.logger.warn(
+              `Failed to sync instanceKey on workflow completion: ${err.message}`,
+            ),
+          );
+      }
     } catch (error) {
       this.logger.error("Failed to update workflow instance", {
         workflowInstanceId,
@@ -1127,7 +1265,11 @@ export class WorkflowOrchestratorService {
       if (name) return name;
       if (p.fullName?.trim()) return p.fullName.trim();
     }
-    const rootFirst = (ctx.firstName || ctx.workFlowInPut?.firstName || "").trim();
+    const rootFirst = (
+      ctx.firstName ||
+      ctx.workFlowInPut?.firstName ||
+      ""
+    ).trim();
     const rootLast = (ctx.lastName || ctx.workFlowInPut?.lastName || "").trim();
     return `${rootFirst} ${rootLast}`.trim();
   }
@@ -1151,7 +1293,14 @@ export class WorkflowOrchestratorService {
     message: string;
   }> {
     try {
-      const { entityId, userId, page = 1, limit = 10, status, gProductId } = query;
+      const {
+        entityId,
+        userId,
+        page = 1,
+        limit = 10,
+        status,
+        gProductId,
+      } = query;
 
       const where: any = {
         isDeleted: false,
@@ -1214,7 +1363,12 @@ export class WorkflowOrchestratorService {
 
         const inputData = ctx.workFlowInPut || {};
         const extractedProposer = this.extractProposerNameFromContext(ctx);
-        const extractedVariant = ctx.variantName || inputData.variantName || ctx.planName || inputData.planName || "";
+        const extractedVariant =
+          ctx.variantName ||
+          inputData.variantName ||
+          ctx.planName ||
+          inputData.planName ||
+          "";
         const extractedSubProduct =
           ctx.gSubProductName ||
           inputData.gSubProductName ||
@@ -1225,30 +1379,44 @@ export class WorkflowOrchestratorService {
           ctx.productName ||
           inputData.productName ||
           "";
-        const extractedCompany = ctx.companyName || inputData.companyName || ctx.insurerName || inputData.insurerName || "";
-        const extractedProposalNo = ctx.proposalNumber || inputData.proposalNumber || "";
-        const extractedPolicyNo = ctx.policyNumber || inputData.policyNumber || "";
-        const extractedTransactionId = ctx.transactionId || inputData.transactionId || wf.instanceKey || "";
-        const extractedInsurerId = ctx.insurerId || inputData.insurerId || ctx.insurerCode || inputData.insurerCode || wf.iRegistryId || "";
+        const extractedCompany =
+          ctx.companyName ||
+          inputData.companyName ||
+          ctx.insurerName ||
+          inputData.insurerName ||
+          "";
+        const extractedProposalNo =
+          ctx.proposalNumber || inputData.proposalNumber || "";
+        const extractedPolicyNo =
+          ctx.policyNumber || inputData.policyNumber || "";
+        const extractedTransactionId =
+          ctx.transactionId || inputData.transactionId || wf.instanceKey || "";
+        const extractedInsurerId =
+          ctx.insurerId ||
+          inputData.insurerId ||
+          ctx.insurerCode ||
+          inputData.insurerCode ||
+          wf.iRegistryId ||
+          "";
         const extractedPaymentAmount =
           Number(
             ctx.paymentAmount ??
-            inputData.paymentAmount ??
-            ctx.amount ??
-            inputData.amount ??
-            ctx.finalPremium ??
-            inputData.finalPremium ??
-            ctx.totalPremium ??
-            inputData.totalPremium ??
-            ctx.grossPremium ??
-            inputData.grossPremium ??
-            ctx.premiumAmount ??
-            inputData.premiumAmount ??
-            ctx.netPremium ??
-            inputData.netPremium ??
-            ctx.premium ??
-            inputData.premium ??
-            0,
+              inputData.paymentAmount ??
+              ctx.amount ??
+              inputData.amount ??
+              ctx.finalPremium ??
+              inputData.finalPremium ??
+              ctx.totalPremium ??
+              inputData.totalPremium ??
+              ctx.grossPremium ??
+              inputData.grossPremium ??
+              ctx.premiumAmount ??
+              inputData.premiumAmount ??
+              ctx.netPremium ??
+              inputData.netPremium ??
+              ctx.premium ??
+              inputData.premium ??
+              0,
           ) || 0;
 
         if (!journeyMap.has(journeyKey)) {
@@ -1258,8 +1426,16 @@ export class WorkflowOrchestratorService {
             user_name: userName,
             userName,
             agentName: userName,
-            startedAt: (wf.startedAt || wf.createdAt || new Date()).toISOString(),
-            updatedAt: (wf.completedAt || wf.updatedAt || new Date()).toISOString(),
+            startedAt: (
+              wf.startedAt ||
+              wf.createdAt ||
+              new Date()
+            ).toISOString(),
+            updatedAt: (
+              wf.completedAt ||
+              wf.updatedAt ||
+              new Date()
+            ).toISOString(),
             latestStatus: wf.workflowStatus,
             lastStepStatus: lastWorkflowCode,
             gProductId: wf.workflowDefinition?.gProductId || undefined,
@@ -1336,7 +1512,9 @@ export class WorkflowOrchestratorService {
           status: wf.workflowStatus,
           instanceKey: wf.instanceKey || undefined,
           startedAt: (wfStartedAt || new Date()).toISOString(),
-          completedAt: wf.completedAt ? wf.completedAt.toISOString() : undefined,
+          completedAt: wf.completedAt
+            ? wf.completedAt.toISOString()
+            : undefined,
           errorMessage: wf.errorMessage || undefined,
           steps: (wf.stepInstances || []).map((si: any) => ({
             stepInstanceId: si.id,
@@ -1344,7 +1522,9 @@ export class WorkflowOrchestratorService {
             stepName: si.step?.stepName || "",
             status: si.stepStatus,
             startedAt: si.startedAt ? si.startedAt.toISOString() : undefined,
-            completedAt: si.completedAt ? si.completedAt.toISOString() : undefined,
+            completedAt: si.completedAt
+              ? si.completedAt.toISOString()
+              : undefined,
             errorMessage: si.errorMessage || undefined,
           })),
         });
@@ -1354,26 +1534,35 @@ export class WorkflowOrchestratorService {
       for (const group of journeyMap.values()) {
         if (!group.proposerName) {
           try {
-            const latestHealthWf = await this.prisma.workflowInstance.findFirst({
-              where: {
-                entityId: group.entityId,
-                isDeleted: false,
-                OR: [
-                  { workflowDictionaryId: "d9b33167-8a66-469b-b7c3-c2cd769f2f36" },
-                  { workflowDefinition: { code: { startsWith: "HLTH_" } } },
-                ],
+            const latestHealthWf = await this.prisma.workflowInstance.findFirst(
+              {
+                where: {
+                  entityId: group.entityId,
+                  isDeleted: false,
+                  OR: [
+                    {
+                      workflowDictionaryId:
+                        "d9b33167-8a66-469b-b7c3-c2cd769f2f36",
+                    },
+                    { workflowDefinition: { code: { startsWith: "HLTH_" } } },
+                  ],
+                },
+                orderBy: { startedAt: "desc" },
+                select: { contextData: true },
               },
-              orderBy: { startedAt: "desc" },
-              select: { contextData: true },
-            });
+            );
             if (latestHealthWf?.contextData) {
-              const pName = this.extractProposerNameFromContext(latestHealthWf.contextData);
+              const pName = this.extractProposerNameFromContext(
+                latestHealthWf.contextData,
+              );
               if (pName) {
                 group.proposerName = pName;
               }
             }
           } catch (lookupErr: any) {
-            this.logger.warn(`Failed to resolve health proposerName for entity ${group.entityId}: ${lookupErr?.message}`);
+            this.logger.warn(
+              `Failed to resolve health proposerName for entity ${group.entityId}: ${lookupErr?.message}`,
+            );
           }
         }
         group.proposerName = group.proposerName || "";
@@ -1392,7 +1581,10 @@ export class WorkflowOrchestratorService {
       const total = allGroups.length;
       const pageNum = Number(page) || 1;
       const limitNum = Number(limit) || 10;
-      const paginatedGroups = allGroups.slice((pageNum - 1) * limitNum, pageNum * limitNum);
+      const paginatedGroups = allGroups.slice(
+        (pageNum - 1) * limitNum,
+        pageNum * limitNum,
+      );
 
       return {
         items: paginatedGroups,
@@ -1403,7 +1595,9 @@ export class WorkflowOrchestratorService {
         message: "Journey workflows fetched successfully",
       };
     } catch (error) {
-      this.logger.error("Failed to list journey workflows", { error: error.message });
+      this.logger.error("Failed to list journey workflows", {
+        error: error.message,
+      });
       return {
         items: [],
         total: 0,

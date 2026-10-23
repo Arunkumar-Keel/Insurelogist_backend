@@ -9,6 +9,8 @@ import { ProposalValidationHandler } from '../handlers/proposal-validation-handl
 import { FormLoaderHandler } from '../handlers/form-loader-handler/form-loader-handler.service';
 import { FieldMappingService } from '../handlers/api-call-handler/field-mapping.service';
 import { QuoteComparisonHandler } from '../handlers/quote-comparison-handler/quote-comparison.handler';
+import { HtmlFormGeneratorHandler } from '../handlers/html-form-handler/html-form-handler.service';
+import { PdfGeneratorHandler } from '../handlers/pdf-generator-handler/pdf-generator-handler.service';
 
 @Injectable()
 export class StepExecutorService {
@@ -25,6 +27,8 @@ export class StepExecutorService {
     private readonly formLoaderHandler: FormLoaderHandler,
     private readonly fieldMappingService: FieldMappingService,
     private readonly quoteComparisonHandler: QuoteComparisonHandler,
+    private readonly htmlFormGeneratorHandler: HtmlFormGeneratorHandler,
+    private readonly pdfGeneratorHandler: PdfGeneratorHandler,
   ) { }
 
   private async markStepInstanceSkipped(stepInstanceId: string) {
@@ -162,6 +166,20 @@ export class StepExecutorService {
             step,
             workFlowInPut,
             executionContext
+          );
+
+        case 'HTML_FORM_GENERATION':
+          return await this.htmlFormGeneratorHandler.execute(
+            stepInstance,
+            step,
+            workFlowInPut
+          );
+
+        case 'PDF_GENERATION':
+          return await this.pdfGeneratorHandler.execute(
+            stepInstance,
+            step,
+            workFlowInPut
           );
 
         default:
