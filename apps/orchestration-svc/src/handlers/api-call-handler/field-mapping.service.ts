@@ -32,8 +32,10 @@ export class FieldMappingService {
     insurerRegistryId: string,
     apiCategoryId: string,
     requestSchemaId: string,
-    workflowInstanceId: string,
-    gSubProductId?: string
+    workflowInstanceId:string,
+    gSubProductId?:string,
+    gProductId?:string,
+    variantId?:string,
   ): Promise<Record<string, any>> {
 
     this.logger.error("Transform input debug", {
@@ -42,7 +44,9 @@ export class FieldMappingService {
       apiCategoryId,
       requestSchemaId,
       workflowInstanceId,
-      gSubProductId
+      gSubProductId,
+      gProductId,
+      variantId,
     });
 
     // Validate inputs
@@ -61,7 +65,9 @@ export class FieldMappingService {
       requestSchemaId,
       dataDirection: "request",
       workflowInstanceId,
-      gSubProductId
+      gSubProductId,
+      gProductId,
+      variantId,
     });
   }
 

@@ -96,6 +96,16 @@ export class CreateFieldMappingDto {
   @IsOptional()
   @IsBoolean()
   isExternalOnlyField?: boolean;
+
+  @ApiPropertyOptional({ example: "uuid", description: "Sub-Product ID" })
+  @IsOptional()
+  @IsString()
+  gSubProductId?: string;
+
+  @ApiPropertyOptional({ example: "uuid", description: "Plan Variant ID" })
+  @IsOptional()
+  @IsString()
+  iPlanVariantId?: string;
 }
 
 
@@ -194,6 +204,16 @@ export class UpdateFieldMappingDto {
   @IsOptional()
   @IsBoolean()
   isExternalOnlyField?: boolean;
+
+  @ApiPropertyOptional({ example: "uuid", description: "Sub-Product ID" })
+  @IsOptional()
+  @IsString()
+  gSubProductId?: string;
+
+  @ApiPropertyOptional({ example: "uuid", description: "Plan Variant ID" })
+  @IsOptional()
+  @IsString()
+  iPlanVariantId?: string;
 }
 
 
@@ -220,6 +240,15 @@ export class ListFieldMappingDto extends PaginationDto{
   @IsOptional()
   dataDirectionId?: string;
 
+  @ApiProperty({ description: 'gSubProductId', required: false })
+  @IsString()
+  @IsOptional()
+  gSubProductId?: string;
+
+  @ApiProperty({ description: 'iPlanVariantId', required: false })
+  @IsString()
+  @IsOptional()
+  iPlanVariantId?: string;
 }
 
 

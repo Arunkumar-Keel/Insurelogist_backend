@@ -978,6 +978,7 @@ export class TransformService {
     apiCategoryId: string,
     dataDirectionId: string,
     gSubProductId?: string,
+    iPlanVariantId?: string,
   ) =>
     this.grpc.verify(
       "api_engine",
@@ -987,6 +988,7 @@ export class TransformService {
         apiCategoryId,
         dataDirectionId,
         ...(gSubProductId ? { gSubProductId } : {}),
+        ...(iPlanVariantId ? { iPlanVariantId } : {}),
       },
       "getFieldMapping",
       { returnData: true },
@@ -1904,20 +1906,21 @@ export class TransformService {
     if (isSafeError(directionItem)) return directionItem;
 
     // ── Step 10: Fetch field mappings ──────────────────────────────────────
+    const variantId = mappings?.variantId;
+    const isValidVariantId =
+      variantId !== undefined &&
+      variantId !== null &&
+      variantId !== "";
+
     const mappingRes = await safeCall<{ items: FieldMapping[] }>(
       () =>
-        isValidGSubProductId
-          ? this.getFieldMapping(
-            mappings.iRegistryId,
-            mappings.apiCategoryId,
-            directionItem.id,
-            gSubProductId,
-          )
-          : this.getFieldMapping(
-            mappings.iRegistryId,
-            mappings.apiCategoryId,
-            directionItem.id,
-          ),
+        this.getFieldMapping(
+          mappings.iRegistryId,
+          mappings.apiCategoryId,
+          directionItem.id,
+          isValidGSubProductId ? gSubProductId : undefined,
+          isValidVariantId ? variantId : undefined,
+        ),
       "MAPPING",
       directionItem.id,
     );
