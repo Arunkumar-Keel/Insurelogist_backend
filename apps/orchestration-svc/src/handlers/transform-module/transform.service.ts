@@ -978,6 +978,7 @@ export class TransformService {
     apiCategoryId: string,
     dataDirectionId: string,
     gSubProductId?: string,
+    iPlanVariantId?: string,
   ) =>
     this.grpc.verify(
       "api_engine",
@@ -987,6 +988,7 @@ export class TransformService {
         apiCategoryId,
         dataDirectionId,
         ...(gSubProductId ? { gSubProductId } : {}),
+        ...(iPlanVariantId ? { iPlanVariantId } : {}),
       },
       "getFieldMapping",
       { returnData: true },
@@ -1037,9 +1039,9 @@ export class TransformService {
     const variantId =
       contextData?.variantId ?? contextData?.vaahanData?.mVariantId;
     const fuelTypeId =
+      contextData?.fuelTypeId ??
       contextData?.fuelId ??
-      contextData?.vaahanData?.fuelTypeId
-
+      contextData?.vaahanData?.fuelTypeId;
 
     if (makeId) contextData.makeId = makeId;
     if (modelId) contextData.modelId = modelId;
@@ -1287,11 +1289,14 @@ export class TransformService {
       .filter(Boolean);
     console.log(contextData.discountKeyNames, "DiscountKeyNames");
 
-    const [businessRes, policyTypeRes, subProductRes] = await Promise.all([
+    const [businessRes, policyTypeRes, subProductRes, fuelRes] = await Promise.all([
       contextData.businessTypeId ? getKvs(contextData.businessTypeId) : null,
       contextData.policyTypeId ? getKvs(contextData.policyTypeId) : null,
       contextData.subProductId ? getKvs(contextData.subProductId) : null,
+      contextData.fuelTypeId ? getKvs(contextData.fuelTypeId) : null,
     ]);
+
+    contextData.fuelKeyName = fuelRes?.keyName ?? null;
 
     contextData.businessKeyName = businessRes?.keyName ?? null;
     console.log(contextData.businessKeyName, "BusinessKeyName");
@@ -1901,20 +1906,21 @@ export class TransformService {
     if (isSafeError(directionItem)) return directionItem;
 
     // ── Step 10: Fetch field mappings ──────────────────────────────────────
+    const variantId = mappings?.variantId;
+    const isValidVariantId =
+      variantId !== undefined &&
+      variantId !== null &&
+      variantId !== "";
+
     const mappingRes = await safeCall<{ items: FieldMapping[] }>(
       () =>
-        isValidGSubProductId
-          ? this.getFieldMapping(
-            mappings.iRegistryId,
-            mappings.apiCategoryId,
-            directionItem.id,
-            gSubProductId,
-          )
-          : this.getFieldMapping(
-            mappings.iRegistryId,
-            mappings.apiCategoryId,
-            directionItem.id,
-          ),
+        this.getFieldMapping(
+          mappings.iRegistryId,
+          mappings.apiCategoryId,
+          directionItem.id,
+          isValidGSubProductId ? gSubProductId : undefined,
+          isValidVariantId ? variantId : undefined,
+        ),
       "MAPPING",
       directionItem.id,
     );

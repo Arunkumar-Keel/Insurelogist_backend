@@ -60,6 +60,8 @@ export class FieldmappingService {
         keyName: item?.dataDirection?.keyName,
       } : null,
       isExternalOnlyField: item?.isExternalOnlyField,
+      gSubProductId: item?.gSubProductId ?? null,
+      iPlanVariantId: item?.iPlanVariantId ?? null,
       transformFn:item?.dataDirection ? {
         id: item?.transformFns?.id,
         name: item?.transformFns?.name,
@@ -182,6 +184,8 @@ private async getInsurerName(gInsurerId: string): Promise<string | null> {
           dataDirectionId: dto.dataDirectionId,
           externalFieldPath: dto.externalFieldPath,
           version: dto.version,
+          gSubProductId: dto.gSubProductId ?? null,
+          iPlanVariantId: dto.iPlanVariantId ?? null,
           isDeleted: false,
         },
       });
@@ -214,6 +218,8 @@ private async getInsurerName(gInsurerId: string): Promise<string | null> {
         version: dto.version,
         isActive: dto.isActive ?? true,
         isExternalOnlyField: dto.isExternalOnlyField ?? false,
+        gSubProductId: dto.gSubProductId,
+        iPlanVariantId: dto.iPlanVariantId,
       });
 
       await this.auditHelper
@@ -394,42 +400,46 @@ private async getInsurerName(gInsurerId: string): Promise<string | null> {
     }
   }
 
-  async getFieldMap(iRegistryId: string, apiCategoryId: string, dataDirectionId?: string,gSubProductId?: string) {
+  async getFieldMap(
+    iRegistryId: string,
+    apiCategoryId: string,
+    dataDirectionId?: string,
+    gSubProductId?: string,
+    iPlanVariantId?: string,
+  ) {
     try {
       const whereClause: any = {
-      iRegistryId,
-      apiCategoryId,
-      isDeleted: false,
-    };
+        iRegistryId,
+        apiCategoryId,
+        dataDirectionId,
+        isDeleted: false,
+      };
 
-    if (dataDirectionId && dataDirectionId.trim() !== "") {
-      whereClause.dataDirectionId = dataDirectionId;
-    }
+      // Only filter by gSubProductId if it's valid
+      if (gSubProductId !== undefined && gSubProductId !== null && gSubProductId !== "") {
+        whereClause.gSubProductId = gSubProductId;
+      }
 
-    // Only filter by gSubProductId if it's valid
-    if (gSubProductId !== undefined && gSubProductId !== null && gSubProductId !== "") {
-      whereClause.gSubProductId = gSubProductId;
-    }
+      if (iPlanVariantId !== undefined && iPlanVariantId !== null && iPlanVariantId !== "") {
+        whereClause.iPlanVariantId = iPlanVariantId;
+      }
 
-    const fields = await this.repo.findAll<any>('fieldMapping', { where: whereClause });
+      const fields = await this.repo.findAll<any>('fieldMapping', { where: whereClause });
 
       if (!fields || fields.length === 0) {
         this.logger.warn(
-          { action: 'GET_FIELD_MAPPING_NOT_FOUND', iRegistryId, apiCategoryId },
+          { action: 'GET_FIELD_MAPPING_NOT_FOUND', iRegistryId, apiCategoryId, iPlanVariantId },
           'Field mappings not found'
         );
         return ResponseFactory.notFound(ResponseMessages.FIELD_MAPPING.NOT_FOUND);
       }
 
-      const result = fields; // Already an array, no need to spread
-
       this.logger.info(
-        { action: 'GET_FIELD_MAPPING_SUCCESS', iRegistryId, apiCategoryId },
+        { action: 'GET_FIELD_MAPPING_SUCCESS', iRegistryId, apiCategoryId, iPlanVariantId },
         'Field mappings fetched successfully'
       );
 
-
-      return result;
+      return fields;
     } catch (error) {
       this.logger.error(
         {
@@ -520,13 +530,14 @@ private async getInsurerName(gInsurerId: string): Promise<string | null> {
         );
       }
       const duplicate = await this.repo.findFirst('fieldMapping', {
-       
           id: { not: id },
           iRegistryId: dto.iRegistryId ?? existing.iRegistryId,
           apiCategoryId: dto.apiCategoryId ?? existing.apiCategoryId,
           dataDirectionId: dto.dataDirectionId ?? existing.dataDirectionId,
           externalFieldPath: dto.externalFieldPath ?? existing.externalFieldPath,
           version: dto.version ?? existing.version,
+          gSubProductId: dto.gSubProductId !== undefined ? dto.gSubProductId : existing.gSubProductId,
+          iPlanVariantId: dto.iPlanVariantId !== undefined ? dto.iPlanVariantId : existing.iPlanVariantId,
           isDeleted: false,
         },
       );
@@ -550,8 +561,8 @@ private async getInsurerName(gInsurerId: string): Promise<string | null> {
           version: dto.version ?? existing.version,
           isActive: dto.isActive ?? existing.isActive,
           isExternalOnlyField: dto.isExternalOnlyField ?? existing.isExternalOnlyField,
-
-
+          gSubProductId: dto.gSubProductId !== undefined ? dto.gSubProductId : existing.gSubProductId,
+          iPlanVariantId: dto.iPlanVariantId !== undefined ? dto.iPlanVariantId : existing.iPlanVariantId,
         },
       );
 

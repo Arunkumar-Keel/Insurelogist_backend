@@ -14,6 +14,6 @@ export interface FieldMapping {
   createdAt:Date;
   isDeleted?:boolean;
   isExternalOnlyField?:boolean;
-
-  
+  gSubProductId?: string | null;
+  iPlanVariantId?: string | null;
 }
