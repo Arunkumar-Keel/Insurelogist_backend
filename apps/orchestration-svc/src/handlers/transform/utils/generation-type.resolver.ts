@@ -1658,10 +1658,10 @@ export async function resolveBySourceType(
            contextKey    – key under which to store the full URL in
                            contextData (default: "cholaPaymentUrl")
 
-         Expected pipe field order (21 segments, matches Chola UAT):
-           [0]  merchantId        e.g. CHMSGIUAT1
+         Expected pipe field order (22 segments before checksum, BillDesk PG v2.0):
+           [0]  merchantId        e.g. CHOLABKAGR (or CHMSGIUAT1)
            [1]  txnRef            e.g. PY000000186881
-           [2]  txnDate           e.g. NA
+           [2]  txnDate           NA
            [3]  amount            e.g. 24640.00
            [4]  na1               NA
            [5]  na2               NA
@@ -1669,17 +1669,18 @@ export async function resolveBySourceType(
            [7]  currency          INR
            [8]  na4               NA
            [9]  returnType2       R
-           [10] merchantIdLower   e.g. chmsgiuat1
+           [10] securityId        e.g. cholabkagr (or chmsgiuat1)
            [11] na5               NA
            [12] na6               NA
            [13] paymentMode       F
-           [14] na7               NA
-           [15] na8               NA
-           [16] na9               NA
-           [17] na10              NA
-           [18] na11              NA
-           [19] na12              NA
-           [20] redirectUrl       ← from PAYMENT_REDIRECT_URL env
+           [14] txtadditional1    NA
+           [15] txtadditional2    EVERGUARDIBPLTD (Mandatory Sub Biller ID)
+           [16] txtadditional3    NA
+           [17] txtadditional4    NA
+           [18] txtadditional5    NA
+           [19] txtadditional6    NA
+           [20] txtadditional7    NA
+           [21] redirectUrl       ← from CALLBACK_BASE_URL
            then  |  <HMAC-SHA256 checksum>
       ------------------------------------------------------- */
       if (formula === "buildCholaMotorPaymentMsg") {
@@ -1692,9 +1693,11 @@ export async function resolveBySourceType(
             const fromCtx =
               resolvePath(contextData, pathOrLiteral) ??
               getNestedValue(contextData, pathOrLiteral);
-            return fromCtx !== undefined && fromCtx !== null
-              ? String(fromCtx)
-              : pathOrLiteral; // treat as static literal
+            const val =
+              fromCtx !== undefined && fromCtx !== null
+                ? String(fromCtx)
+                : pathOrLiteral; // treat as static literal
+            return typeof val === "string" ? val.trim() : val;
           };
 
           // ── Field defaults (all configurable via config.fields) ───────
@@ -1707,28 +1710,70 @@ export async function resolveBySourceType(
             return !isNaN(num) ? num.toFixed(2) : raw;
           };
 
+          // ── Resolve MerchantID (Biller ID) & SecurityID ───────────────
+          const envMerchantId = process.env.CHOLA_BILLDESK_MERCHANT_ID?.trim();
+          const configuredMerchantId = f.merchantId ? resolveField(f.merchantId) : "";
+          const resolvedMerchantId =
+            envMerchantId ||
+            (configuredMerchantId && configuredMerchantId !== "NA" && configuredMerchantId !== "CHMSGIUAT1"
+              ? configuredMerchantId
+              : envMerchantId || configuredMerchantId || "CHOLABKAGR");
+
+          const envSecurityId = process.env.CHOLA_BILLDESK_SECURITY_ID?.trim();
+          const configuredSecurityId = f.securityId ?? f.merchantIdLower;
+          const resolvedSecurityId =
+            envSecurityId ||
+            (configuredSecurityId && configuredSecurityId !== "NA" && configuredSecurityId !== "chmsgiuat1"
+              ? resolveField(configuredSecurityId)
+              : resolvedMerchantId.toLowerCase());
+
+          // ── Resolve Additional Info 2 (Sub Biller ID: EVERGUARDIBPLTD) ─
+          // Note: Sub biller ID should be passed mandatorily in Additional info 2 in PG request.
+          const envSubBillerId = process.env.CHOLA_SUB_BILLER_ID?.trim();
+          const configuredAdditionalInfo2 =
+            f.additionalInfo2 ??
+            f.txtadditional2 ??
+            f.subBillerId ??
+            (f.na8 && f.na8 !== "NA" ? f.na8 : undefined);
+          const fromCtxSubBiller =
+            contextData?.additionalInfo2 ??
+            contextData?.subBillerId ??
+            contextData?.txtadditional2;
+
+          let resolvedAdditionalInfo2 = "EVERGUARDIBPLTD";
+          if (configuredAdditionalInfo2) {
+            const resolved = resolveField(configuredAdditionalInfo2);
+            if (resolved && resolved !== "NA") {
+              resolvedAdditionalInfo2 = resolved;
+            }
+          } else if (fromCtxSubBiller && String(fromCtxSubBiller).trim() && String(fromCtxSubBiller) !== "NA") {
+            resolvedAdditionalInfo2 = String(fromCtxSubBiller).trim();
+          } else if (envSubBillerId) {
+            resolvedAdditionalInfo2 = envSubBillerId;
+          }
+
           const segments: string[] = [
-            resolveField(f.merchantId ?? "CHMSGIUAT1"),
-            resolveField(f.txnRef ?? "payment_id"),
-            resolveField(f.txnDate ?? "NA"),
-            resolveAmount(f.amount ?? "total_amount"),
-            resolveField(f.na1 ?? "NA"),
-            resolveField(f.na2 ?? "NA"),
-            resolveField(f.na3 ?? "NA"),
-            resolveField(f.currency ?? "INR"),
-            resolveField(f.na4 ?? "NA"),
-            resolveField(f.returnType2 ?? "R"),
-            resolveField(f.merchantIdLower ?? "chmsgiuat1"),
-            resolveField(f.na5 ?? "NA"),
-            resolveField(f.na6 ?? "NA"),
-            resolveField(f.paymentMode ?? "F"),
-            resolveField(f.na7 ?? "NA"),
-            resolveField(f.na8 ?? "NA"),
-            resolveField(f.na9 ?? "NA"),
-            resolveField(f.na10 ?? "NA"),
-            resolveField(f.na11 ?? "NA"),
-            resolveField(f.na12 ?? "NA"),
-            resolveField(f.na13 ?? "NA"),
+            resolvedMerchantId,                                                                      // [0] MerchantID (Biller ID: CHOLABKAGR)
+            resolveField(f.txnRef ?? "payment_id"),                                                   // [1] UniqueTxnID
+            resolveField(f.txnDate ?? "NA"),                                                          // [2] NA / TxnDate
+            resolveAmount(f.amount ?? "total_amount"),                                                // [3] TxnAmount
+            resolveField(f.na1 ?? "NA"),                                                              // [4] NA
+            resolveField(f.na2 ?? "NA"),                                                              // [5] NA
+            resolveField(f.na3 ?? "NA"),                                                              // [6] NA
+            resolveField(f.currency ?? "INR"),                                                        // [7] CurrencyType (INR)
+            resolveField(f.na4 ?? "NA"),                                                              // [8] NA
+            resolveField(f.returnType2 ?? "R"),                                                       // [9] TypeField1 (R)
+            resolvedSecurityId,                                                                       // [10] SecurityID (cholabkagr)
+            resolveField(f.na5 ?? "NA"),                                                              // [11] NA
+            resolveField(f.na6 ?? "NA"),                                                              // [12] NA
+            resolveField(f.paymentMode ?? "F"),                                                       // [13] TypeField2 (F)
+            resolveField(f.additionalInfo1 ?? f.txtadditional1 ?? f.na7 ?? "NA"),                      // [14] txtadditional1 (Additional Info 1)
+            resolvedAdditionalInfo2,                                                                  // [15] txtadditional2 (Additional Info 2: Mandatory Sub Biller ID)
+            resolveField(f.additionalInfo3 ?? f.txtadditional3 ?? f.na9 ?? "NA"),                      // [16] txtadditional3 (Additional Info 3)
+            resolveField(f.additionalInfo4 ?? f.txtadditional4 ?? f.na10 ?? "NA"),                     // [17] txtadditional4 (Additional Info 4)
+            resolveField(f.additionalInfo5 ?? f.txtadditional5 ?? f.na11 ?? "NA"),                     // [18] txtadditional5 (Additional Info 5)
+            resolveField(f.additionalInfo6 ?? f.txtadditional6 ?? f.na12 ?? "NA"),                     // [19] txtadditional6 (Additional Info 6)
+            resolveField(f.additionalInfo7 ?? f.txtadditional7 ?? f.na13 ?? "NA"),                     // [20] txtadditional7 (Additional Info 7)
           ];
 
           // ── Redirect URL (constructed dynamically from CALLBACK_BASE_URL) ────────
@@ -1799,6 +1844,7 @@ export async function resolveBySourceType(
             contextData[contextKey] = fullUrl;
             contextData["cholaPaymentMsg"] = msgParam;
             contextData["cholaPaymentChecksum"] = checksum;
+            contextData["cholaSubBillerId"] = resolvedAdditionalInfo2;
           }
 
           // ── Return value based on returnType ──────────────────────────
