@@ -959,6 +959,68 @@ export class HttpClientService {
 
   //   this.handleRequestError(lastError, retryCount);
   // }
+
+  /**
+   * Encrypts payment payload for Niva Bupa (.NET RijndaelManaged / Rfc2898DeriveBytes AES-256-CBC)
+   */
+  private encryptNivaBupaPayment(data: Record<string, any>): string {
+    const crypto = require("crypto");
+    const plainText = [
+      `unqPolicyNumber=${data.unqPolicyNumber ?? ""}`,
+      `premiumValue=${data.premiumValue ?? ""}`,
+      `otherParam=${data.otherParam ?? "OnlineSales01"}`,
+      `paymentType=${data.paymentType ?? "mxbpofflinewithoutemi"}`,
+      `additionalComment=${data.additionalComment ?? ""}`,
+      `returnPath=${data.returnPath ?? ""}`,
+      `isjuspay=${data.isjuspay ?? "yes"}`,
+      `channel=${data.channel ?? "Agency"}`,
+      `subchannel=${data.subchannel ?? "Retail"}`,
+      `sourcingsystem=${data.sourcingsystem ?? data.sourcingsytem ?? "Website"}`,
+      `productname=${data.productname ?? "ReAssure3.0"}`,
+      `policynumber=${data.policynumber ?? ""}`,
+      `mobile=${data.mobile ?? ""}`,
+      `email=${data.email ?? ""}`,
+      `agentid=${data.agentid ?? ""}`,
+      `suminsured=${data.suminsured ?? ""}`,
+      `tenure=${data.tenure ?? "1"}`,
+      `zone=${data.zone ?? "Zone 1"}`,
+    ].join("|");
+
+    this.logger.debug(
+      `[Niva Bupa Payment] Plaintext for encryption: ${plainText}`,
+    );
+
+    console.log("\n=======================================================");
+    console.log("🔗 [NIVA BUPA PAYMENT 18 PIPE-DELIMITED REQUEST STRING]:");
+    console.log(plainText);
+    console.log("=======================================================\n");
+
+    const secretKey =
+      process.env.NIVABUPA_PAYMENT_SECRET_KEY || "nivabupauat@(!!*()@";
+    const saltBuffer = Buffer.from([
+      0x26, 0xdc, 0xff, 0x00, 0xad, 0xed, 0x7a, 0xee,
+      0xc5, 0xfe, 0x07, 0xaf, 0x4d, 0x08, 0x22, 0x3c,
+    ]);
+
+    const derived = crypto.pbkdf2Sync(secretKey, saltBuffer, 1000, 48, "sha1");
+    const keyBuffer = derived.subarray(0, 32);
+    const ivBuffer = derived.subarray(32, 48);
+
+    const cipher = crypto.createCipheriv("aes-256-cbc", keyBuffer, ivBuffer);
+    const encrypted = Buffer.concat([
+      cipher.update(plainText, "utf8"),
+      cipher.final(),
+    ]);
+
+    const encparam = encrypted.toString("base64");
+
+    console.log("🔒 [NIVA BUPA PAYMENT ENCRYPTED ENCPARAM CIPHERTEXT]:");
+    console.log(`encparam=${encparam}`);
+    console.log("=======================================================\n");
+
+    return encparam;
+  }
+
   private async executeRestRequest(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
@@ -1054,51 +1116,79 @@ export class HttpClientService {
           `Failed to encrypt request: ${error.message}`,
         );
       }
-    } else if (operation.requiresEncryption === true) {
-      try {
-        const crypto = require("crypto");
-        const secretKey =
-          process.env.COMMON_ENCRYPTION_KEY ||
-          "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
-        const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
-        const keyBuffer = Buffer.from(secretKey, "utf-8");
-        const ivBuffer = Buffer.from(iv, "utf-8");
+    } else if (
+      operation.requiresEncryption === true ||
+      url.toLowerCase().includes("nivabupa")
+    ) {
+      const isNivaBupa = url.toLowerCase().includes("nivabupa");
 
-        const plainText = JSON.stringify(data);
-        const cipher = crypto.createCipheriv(
-          "aes-256-gcm",
-          keyBuffer,
-          ivBuffer,
-        );
-        const encrypted = Buffer.concat([
-          cipher.update(plainText, "utf8"),
-          cipher.final(),
-        ]);
-        const authTag = cipher.getAuthTag();
-        const encoded = Buffer.concat([encrypted, authTag]).toString("base64");
+      if (isNivaBupa) {
+        try {
+          const encparam = this.encryptNivaBupaPayment(data);
+          headers = await this.buildHeaders(endpoint, operation);
+          headers["Content-Type"] = "application/x-www-form-urlencoded";
 
-        let payloadKey = "ciphertext";
-        if (
-          typeof operation.encryptionLayers === "string" &&
-          operation.encryptionLayers.trim() !== ""
-        ) {
-          payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
+          const querystring = require("querystring");
+          requestBody = querystring.stringify({ encparam });
+
+          this.logger.debug(
+            `[NIVA BUPA PAYMENT] Request encrypted successfully into encparam (${encparam.length} chars)`,
+          );
+        } catch (error) {
+          this.logger.error("Failed to encrypt Niva Bupa payment request", {
+            error: error.message,
+            stack: error.stack,
+          });
+          throw ResponseFactory.internalError(
+            `Failed to encrypt Niva Bupa payment request: ${error.message}`,
+          );
         }
-        if (!payloadKey) payloadKey = "ciphertext";
+      } else {
+        try {
+          const crypto = require("crypto");
+          const secretKey =
+            process.env.COMMON_ENCRYPTION_KEY ||
+            "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
+          const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
+          const keyBuffer = Buffer.from(secretKey, "utf-8");
+          const ivBuffer = Buffer.from(iv, "utf-8");
 
-        headers = await this.buildHeaders(endpoint, operation);
-        requestBody = { [payloadKey]: encoded };
+          const plainText = JSON.stringify(data);
+          const cipher = crypto.createCipheriv(
+            "aes-256-gcm",
+            keyBuffer,
+            ivBuffer,
+          );
+          const encrypted = Buffer.concat([
+            cipher.update(plainText, "utf8"),
+            cipher.final(),
+          ]);
+          const authTag = cipher.getAuthTag();
+          const encoded = Buffer.concat([encrypted, authTag]).toString("base64");
 
-        this.logger.debug(
-          `Request encrypted successfully using payload key: ${payloadKey}`,
-        );
-      } catch (error) {
-        this.logger.error("Failed to encrypt request using common config", {
-          error: error.message,
-        });
-        throw ResponseFactory.internalError(
-          `Failed to encrypt request: ${error.message}`,
-        );
+          let payloadKey = "ciphertext";
+          if (
+            typeof operation.encryptionLayers === "string" &&
+            operation.encryptionLayers.trim() !== ""
+          ) {
+            payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
+          }
+          if (!payloadKey) payloadKey = "ciphertext";
+
+          headers = await this.buildHeaders(endpoint, operation);
+          requestBody = { [payloadKey]: encoded };
+
+          this.logger.debug(
+            `Request encrypted successfully using payload key: ${payloadKey}`,
+          );
+        } catch (error) {
+          this.logger.error("Failed to encrypt request using common config", {
+            error: error.message,
+          });
+          throw ResponseFactory.internalError(
+            `Failed to encrypt request: ${error.message}`,
+          );
+        }
       }
     } else {
       headers = await this.buildHeaders(endpoint, operation);

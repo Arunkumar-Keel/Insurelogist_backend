@@ -3,6 +3,17 @@ import * as crypto from 'crypto';
 import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import * as forge from 'node-forge';
 
+export interface Pbkdf2AesCbcOptions {
+  key: string;
+  salt: Buffer | string;
+  iterations?: number;    // default: 1000 (standard RFC2898)
+  digest?: string;        // default: 'sha1' (.NET default)
+  keyLength?: number;     // default: 32 (AES-256)
+  ivLength?: number;      // default: 16 (AES block size)
+}
+
+
+
 @Injectable()
 export class CryptoTransformService {
   constructor(private readonly jwtService: JwtService) {}
@@ -34,11 +45,11 @@ export class CryptoTransformService {
       // Ensure key is 32 bytes for AES-256
       const key = crypto.scryptSync(secretKey, 'salt', 32);
       const iv = crypto.randomBytes(16);
-      
+
       const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
       let encrypted = cipher.update(data, 'utf8', 'hex');
       encrypted += cipher.final('hex');
-      
+
       // Return IV + encrypted data (IV needed for decryption)
       return iv.toString('hex') + ':' + encrypted;
     } catch (error) {
@@ -58,13 +69,13 @@ export class CryptoTransformService {
 
       const iv = Buffer.from(parts[0], 'hex');
       const encrypted = parts[1];
-      
+
       const key = crypto.scryptSync(secretKey, 'salt', 32);
       const decipher = crypto.createDecipheriv('aes-256-cbc', key, iv);
-      
+
       let decrypted = decipher.update(encrypted, 'hex', 'utf8');
       decrypted += decipher.final('utf8');
-      
+
       return decrypted;
     } catch (error) {
       throw new Error(`Decryption failed: ${error.message}`);
@@ -210,7 +221,7 @@ export class CryptoTransformService {
     const base64 = data
       .replace(/-/g, '+')
       .replace(/_/g, '/');
-    
+
     return Buffer.from(base64, 'base64').toString('utf8');
   }
 
@@ -232,23 +243,23 @@ export class CryptoTransformService {
     try {
       // Ensure key is exactly 32 bytes (256 bits)
       const keyBuffer = Buffer.from(key.padEnd(32, '0').slice(0, 32), 'utf-8');
-      
+
       // Generate random IV (12 bytes for GCM)
       const iv = crypto.randomBytes(12);
-      
+
       // Create cipher
       const cipher = crypto.createCipheriv('aes-256-gcm', keyBuffer, iv);
-      
+
       // Encrypt
       let encrypted = cipher.update(plainText, 'utf8');
       encrypted = Buffer.concat([encrypted, cipher.final()]);
-      
+
       // Get auth tag
       const authTag = cipher.getAuthTag();
-      
+
       // Combine: IV + encrypted + authTag
       const combined = Buffer.concat([iv, encrypted, authTag]);
-      
+
       return combined.toString('base64');
     } catch (error) {
       throw new Error(`AES-GCM encryption failed: ${error.message}`);
@@ -268,23 +279,23 @@ export class CryptoTransformService {
     try {
       // Ensure key is exactly 32 bytes
       const keyBuffer = Buffer.from(key.padEnd(32, '0').slice(0, 32), 'utf-8');
-      
+
       // Decode from base64
       const combined = Buffer.from(encryptedBase64, 'base64');
-      
+
       // Extract components
       const iv = combined.slice(0, 12);
       const authTag = combined.slice(-16);
       const encrypted = combined.slice(12, -16);
-      
+
       // Create decipher
       const decipher = crypto.createDecipheriv('aes-256-gcm', keyBuffer, iv);
       decipher.setAuthTag(authTag);
-      
+
       // Decrypt
       let decrypted = decipher.update(encrypted);
       decrypted = Buffer.concat([decrypted, decipher.final()]);
-      
+
       return decrypted.toString('utf8');
     } catch (error) {
       throw new Error(`AES-GCM decryption failed: ${error.message}`);
@@ -501,4 +512,89 @@ export class CryptoTransformService {
     const formatted = base64Key.match(/.{1,64}/g)?.join('\n') || base64Key;
     return `-----BEGIN PUBLIC KEY-----\n${formatted}\n-----END PUBLIC KEY-----`;
   }
+
+
+    // ════════════════════════════════════════════════════════════════════════
+  // GENERIC AES-CBC WITH PBKDF2 (RFC 2898)
+  // ════════════════════════════════════════════════════════════════════════
+
+  /**
+   * Generic AES-256-CBC Encryption with PBKDF2 key derivation (RFC 2898)
+   * Compatible with .NET RijndaelManaged / Rfc2898DeriveBytes
+   */
+  encryptAES_CBC_PBKDF2(plainText: string, options: Pbkdf2AesCbcOptions): string {
+    const {
+      key,
+      salt,
+      iterations = 1000,
+      digest = 'sha1',
+      keyLength = 32,
+      ivLength = 16,
+    } = options;
+
+    const saltBuffer = Buffer.isBuffer(salt) ? salt : Buffer.from(salt, 'utf-8');
+    const totalBytes = keyLength + ivLength;
+
+    const derived = crypto.pbkdf2Sync(key, saltBuffer, iterations, totalBytes, digest);
+    const keyBuffer = derived.subarray(0, keyLength);
+    const ivBuffer = derived.subarray(keyLength, totalBytes);
+
+    const cipher = crypto.createCipheriv('aes-256-cbc', keyBuffer, ivBuffer);
+    const encrypted = Buffer.concat([cipher.update(plainText, 'utf8'), cipher.final()]);
+    return encrypted.toString('base64');
+  }
+
+  /**
+   * Generic AES-256-CBC Decryption with PBKDF2 key derivation (RFC 2898)
+   * Compatible with .NET RijndaelManaged / Rfc2898DeriveBytes
+   */
+  decryptAES_CBC_PBKDF2(cipherText: string, options: Pbkdf2AesCbcOptions): string {
+    const {
+      key,
+      salt,
+      iterations = 1000,
+      digest = 'sha1',
+      keyLength = 32,
+      ivLength = 16,
+    } = options;
+
+    const cleanCipherText = cipherText.trim().replace(/^["']|["']$/g, '');
+    const saltBuffer = Buffer.isBuffer(salt) ? salt : Buffer.from(salt, 'utf-8');
+    const totalBytes = keyLength + ivLength;
+
+    const derived = crypto.pbkdf2Sync(key, saltBuffer, iterations, totalBytes, digest);
+    const keyBuffer = derived.subarray(0, keyLength);
+    const ivBuffer = derived.subarray(keyLength, totalBytes);
+
+    const decipher = crypto.createDecipheriv('aes-256-cbc', keyBuffer, ivBuffer);
+    const decrypted = Buffer.concat([
+      decipher.update(Buffer.from(cleanCipherText, 'base64')),
+      decipher.final(),
+    ]);
+    return decrypted.toString('utf8');
+  }
+  /**
+   * Generic Delimited String Parser (Pipes, commas, tabs, etc.)
+   * Maps an array of tokens to specified field names.
+   */
+  parseDelimitedString<T = Record<string, string>>(
+    rawString: string,
+    fieldNames: (keyof T | string)[],
+    delimiter: string = '|',
+  ): Partial<T> {
+    const parts = rawString.split(delimiter).map((p) => p.trim());
+    const result: any = {};
+
+    fieldNames.forEach((field, index) => {
+      if (field) {
+        result[field] = parts[index] ?? '';
+      }
+    });
+
+    return result;
+  }
+
+
 }
+
+
