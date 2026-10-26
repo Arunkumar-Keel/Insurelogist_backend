@@ -24,6 +24,9 @@ import { QuoteComparisonHandler } from "../handlers/quote-comparison-handler/quo
 import { FileUploadModule } from "@app/shared/uploads/file-upload/file-upload.module";
 import { WorkflowJourneyModule } from "../workflow-journey/workflow-journey.module";
 
+import { HtmlFormGeneratorHandler } from "../handlers/html-form-handler/html-form-handler.service";
+import { PdfGeneratorHandler } from "../handlers/pdf-generator-handler/pdf-generator-handler.service";
+
 @Module({
   imports: [
     WorkflowJourneyModule,
@@ -77,6 +80,8 @@ import { WorkflowJourneyModule } from "../workflow-journey/workflow-journey.modu
     ProposalValidationHandler,
     FormLoaderHandler,
     QuoteComparisonHandler,
+    HtmlFormGeneratorHandler,
+    PdfGeneratorHandler,
   ],
   exports: [
     WorkflowOrchestratorService,

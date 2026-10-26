@@ -160,6 +160,7 @@ export class HttpClientService {
     retryPolicy?: RetryPolicyConfig,
     protocolName?: string,
     authTypeName?: string,
+    contextData?: Record<string, any>,
   ): Promise<HttpResponse> {
     // Validate inputs
     this.validateRequestInputs(endpoint, operation, transformedData);
@@ -182,6 +183,7 @@ export class HttpClientService {
           retryPolicy,
           protocolName,
           authTypeName,
+          contextData,
         ),
       );
     } catch (error) {
@@ -244,6 +246,7 @@ export class HttpClientService {
     retryPolicy?: RetryPolicyConfig,
     protocolName?: string,
     authTypeName?: string,
+    contextData?: Record<string, any>,
   ): Promise<HttpResponse> {
     const protocol = (protocolName || "rest").toLowerCase();
     //  NEW: detect XML request
@@ -256,6 +259,7 @@ export class HttpClientService {
           data,
           retryPolicy,
           authTypeName,
+          contextData,
         );
       case "soap":
         return this.executeSoapRequest(
@@ -280,6 +284,7 @@ export class HttpClientService {
           data,
           retryPolicy,
           authTypeName,
+          contextData,
         );
       default:
         ResponseFactory.badRequest(`Unsupported protocol: ${protocol}`);
@@ -291,6 +296,7 @@ export class HttpClientService {
     data: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
     authTypeName?: string,
+    contextData?: Record<string, any>,
   ): Promise<HttpResponse> {
     const axios = require("axios");
     const startTime = Date.now();
@@ -300,6 +306,7 @@ export class HttpClientService {
       endpoint.endpointUrl,
       operation.pathTemplate,
       data,
+      contextData,
     );
 
     // ── [3] HTTP METHOD ────────────────────────────────────────────────────
@@ -958,6 +965,7 @@ export class HttpClientService {
     data: Record<string, any>,
     retryPolicy?: RetryPolicyConfig,
     authTypeName?: string,
+    contextData?: Record<string, any>,
   ): Promise<HttpResponse> {
     const axios = require("axios");
     const startTime = Date.now();
@@ -966,6 +974,7 @@ export class HttpClientService {
       endpoint.endpointUrl,
       operation.pathTemplate,
       data,
+      contextData,
     );
     const method = (
       await this.resolveKeyValueName(operation.httpMethodId || "POST")
@@ -1045,6 +1054,52 @@ export class HttpClientService {
           `Failed to encrypt request: ${error.message}`,
         );
       }
+    } else if (operation.requiresEncryption === true) {
+      try {
+        const crypto = require("crypto");
+        const secretKey =
+          process.env.COMMON_ENCRYPTION_KEY ||
+          "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
+        const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
+        const keyBuffer = Buffer.from(secretKey, "utf-8");
+        const ivBuffer = Buffer.from(iv, "utf-8");
+
+        const plainText = JSON.stringify(data);
+        const cipher = crypto.createCipheriv(
+          "aes-256-gcm",
+          keyBuffer,
+          ivBuffer,
+        );
+        const encrypted = Buffer.concat([
+          cipher.update(plainText, "utf8"),
+          cipher.final(),
+        ]);
+        const authTag = cipher.getAuthTag();
+        const encoded = Buffer.concat([encrypted, authTag]).toString("base64");
+
+        let payloadKey = "ciphertext";
+        if (
+          typeof operation.encryptionLayers === "string" &&
+          operation.encryptionLayers.trim() !== ""
+        ) {
+          payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
+        }
+        if (!payloadKey) payloadKey = "ciphertext";
+
+        headers = await this.buildHeaders(endpoint, operation);
+        requestBody = { [payloadKey]: encoded };
+
+        this.logger.debug(
+          `Request encrypted successfully using payload key: ${payloadKey}`,
+        );
+      } catch (error) {
+        this.logger.error("Failed to encrypt request using common config", {
+          error: error.message,
+        });
+        throw ResponseFactory.internalError(
+          `Failed to encrypt request: ${error.message}`,
+        );
+      }
     } else {
       headers = await this.buildHeaders(endpoint, operation);
       requestBody = data;
@@ -1069,11 +1124,12 @@ export class HttpClientService {
     };
 
     if (["POST", "PUT", "PATCH"].includes(method)) {
-      const contentType = config.headers["Content-Type"] || config.headers["content-type"] || "";
+      const contentType =
+        config.headers["Content-Type"] || config.headers["content-type"] || "";
       if (contentType.includes("multipart/form-data")) {
         const FormData = require("form-data");
         const formData = new FormData();
-        const payloadData = isHybridAuth ? requestBody : data;
+        const payloadData = requestBody;
 
         for (const [key, value] of Object.entries(payloadData)) {
           if (value && typeof value === "object" && (value as any).fileBase64) {
@@ -1086,7 +1142,7 @@ export class HttpClientService {
           } else {
             formData.append(
               key,
-              typeof value === "object" ? JSON.stringify(value) : String(value)
+              typeof value === "object" ? JSON.stringify(value) : String(value),
             );
           }
         }
@@ -1095,7 +1151,7 @@ export class HttpClientService {
         delete config.headers["content-type"];
         Object.assign(config.headers, formData.getHeaders());
       } else {
-        config.data = isHybridAuth ? requestBody : data;
+        config.data = requestBody;
       }
     } else if (method === "GET") {
       config.params = data;
@@ -1197,6 +1253,8 @@ export class HttpClientService {
           );
         }
 
+        this.logger.log(`[REST REQUEST] Outbound ${method} ${url}`);
+
         this.logger.debug(
           `Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`,
           {
@@ -1223,6 +1281,61 @@ export class HttpClientService {
           (typeof response.data === "string" && response.data.length > 30
             ? response.data
             : null);
+        console.log(`[REST Response] URL: ${url} Status: ${response.status}`);
+        console.log("[REST Response Body]:", response.data);
+
+        console.log("=======>>>>>>", response.data.results);
+
+        let payloadKey = "ciphertext";
+        if (
+          typeof operation.encryptionLayers === "string" &&
+          operation.encryptionLayers.trim() !== ""
+        ) {
+          payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
+        }
+        if (!payloadKey) payloadKey = "ciphertext";
+
+        const isEncryptedResponse =
+          (operation.requiresEncryption === true ||
+            authType === "aes_256_gcm") &&
+          response.data?.[payloadKey];
+        if (isEncryptedResponse) {
+          try {
+            const crypto = require("crypto");
+            const secretKey =
+              process.env.COMMON_ENCRYPTION_KEY ||
+              "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
+            const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
+            const keyBuffer = Buffer.from(secretKey, "utf-8");
+            const ivBuffer = Buffer.from(iv, "utf-8");
+            const combined = Buffer.from(response.data[payloadKey], "base64");
+            const authTag = combined.slice(-16);
+            const encrypted = combined.slice(0, -16);
+            const decipher = crypto.createDecipheriv(
+              "aes-256-gcm",
+              keyBuffer,
+              ivBuffer,
+            );
+            decipher.setAuthTag(authTag);
+            const decrypted = Buffer.concat([
+              decipher.update(encrypted),
+              decipher.final(),
+            ]);
+            response.data = JSON.parse(decrypted.toString("utf8"));
+            console.log(
+              "\n=======================================================",
+            );
+            console.log(`🔓 [DECRYPTED RESPONSE BODY RECEIVED]:`);
+            console.dir(response.data, { depth: null, colors: true });
+            console.log(
+              "=======================================================\n",
+            );
+          } catch (e) {
+            this.logger.error("Failed to decrypt response", {
+              error: e.message,
+            });
+          }
+        }
 
         const encryptedApiKey =
           response.headers?.["apikey"] ?? response.headers?.["apiKey"];
@@ -1312,6 +1425,7 @@ export class HttpClientService {
               duration: Date.now() - startTime,
               retryCount,
               metadata: {
+                url,
                 inputDataKeys: Object.keys(data),
               },
             };
@@ -1337,8 +1451,8 @@ export class HttpClientService {
           if (retryResponse.status === 401) {
             throw new Error(
               retryResponse.data?.description ??
-                retryResponse.data?.message ??
-                "Authentication failed after token refresh",
+              retryResponse.data?.message ??
+              "Authentication failed after token refresh",
             );
           }
 
@@ -1358,8 +1472,8 @@ export class HttpClientService {
         if (response.data?.code === "900901") {
           throw new Error(
             response.data?.description ??
-              response.data?.message ??
-              "Invalid credentials",
+            response.data?.message ??
+            "Invalid credentials",
           );
         }
 
@@ -1404,6 +1518,7 @@ export class HttpClientService {
           duration: Date.now() - startTime,
           retryCount,
           metadata: {
+            url,
             inputDataKeys: Object.keys(data),
           },
         };
@@ -2044,7 +2159,7 @@ export class HttpClientService {
   }
 
   /**
-   * Parse unusual Hybrid XML+JSON Responses that some APIs (like Reliance) return
+   * Parse unusual Hybrid XML+JSON Responses that some APIs (like IndusInd) return
    */
   private parseHybridResponse(data: any): any {
     if (typeof data !== "string") return data;
@@ -2508,29 +2623,26 @@ export class HttpClientService {
     baseUrl: string,
     pathTemplate?: string,
     data?: Record<string, any>,
+    contextData?: Record<string, any>,
   ): string {
-    if (!pathTemplate) return baseUrl;
+    let url = (pathTemplate ? `${baseUrl}${pathTemplate}` : baseUrl).trim();
+    const mergedData: Record<string, any> = { ...contextData, ...data };
 
-    let url = `${baseUrl}${pathTemplate}`;
-
-    if (data) {
-      // Helper: convert camelCase to snake_case
+    if (mergedData && Object.keys(mergedData).length > 0) {
       const toSnakeCase = (str: string) =>
         str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 
-      // Build a snake_case lookup map from the data
       const snakeMap: Record<string, any> = {};
-      for (const [key, value] of Object.entries(data)) {
-        snakeMap[toSnakeCase(key)] = value; // policyId → policy_id
-        snakeMap[key] = value; // keep original too
+      for (const [key, value] of Object.entries(mergedData)) {
+        snakeMap[toSnakeCase(key)] = value;
+        snakeMap[key] = value;
       }
 
-      // Replace all {placeholder} patterns
       url = url.replace(/\{(\w+)\}/g, (match, placeholder) => {
         const resolved = snakeMap[placeholder];
         return resolved !== undefined && resolved !== null
           ? encodeURIComponent(String(resolved))
-          : match; // leave unreplaced if not found
+          : match;
       });
     }
 

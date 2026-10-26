@@ -302,8 +302,8 @@ export async function resolveBySourceType(
               typeof param === "object"
                 ? param.key
                 : payloadKeys?.[paramPath] ||
-                  payloadKeyOverride ||
-                  resolveFinalKey(paramPath);
+                payloadKeyOverride ||
+                resolveFinalKey(paramPath);
 
             let val =
               resolvePath(contextData, paramPath) ??
@@ -381,12 +381,12 @@ export async function resolveBySourceType(
           for (const source of config.sources) {
             const rows = Array.isArray(source.resolver.params)
               ? buildParamRows(
-                  source.resolver.params,
-                  source.resolver.payloadKeys,
-                  source.resolver.payloadKey,
-                  contextData,
-                  inputValue,
-                )
+                source.resolver.params,
+                source.resolver.payloadKeys,
+                source.resolver.payloadKey,
+                contextData,
+                inputValue,
+              )
               : [{}];
 
             const rowResults: any[] = [];
@@ -454,12 +454,12 @@ export async function resolveBySourceType(
         // -------------------------------------------------------
         const rows = Array.isArray(resolver.params)
           ? buildParamRows(
-              resolver.params,
-              resolver.payloadKeys,
-              resolver.payloadKey,
-              contextData,
-              inputValue,
-            )
+            resolver.params,
+            resolver.payloadKeys,
+            resolver.payloadKey,
+            contextData,
+            inputValue,
+          )
           : [{}];
 
         const rowResults: any[] = [];
@@ -534,6 +534,8 @@ export async function resolveBySourceType(
     case "INTERNAL_GENERATION":
       if (generationType === "UUID_V4") {
         resolvedValue = uuidv4();
+      } else if (generationType === "UUID_V4_NO_HYPHENS") {
+        resolvedValue = uuidv4().replace(/-/g, "");
       } else {
         validator.addSimple(
           ValidationStage.GENERATION,
@@ -601,6 +603,7 @@ export async function resolveBySourceType(
     /* =========================
        COMPUTED FIELD
     ========================== */
+    case "FORMULA":
     case "COMPUTED_FIELD":
       if (!formula) {
         validator.addSimple(
@@ -612,13 +615,10 @@ export async function resolveBySourceType(
         return null;
       }
 
-      if (
-        formula === "uploadBase64Document" ||
-        formula === "uploadDocumentToS3"
-      ) {
-        const firstElem = Array.isArray(contextData)
-          ? contextData[0]
-          : contextData?.[0] || contextData?.["0"];
+      if (formula === "uploadBase64Document" || formula === "uploadDocumentToS3") {
+
+        const firstElem =
+          Array.isArray(contextData) ? contextData[0] : (contextData?.[0] || contextData?.["0"]);
 
         let rawBase64 =
           (config.sourcePath
@@ -628,7 +628,11 @@ export async function resolveBySourceType(
               getNestedValue(firstElem, config.sourcePath))
             : null) ?? inputValue;
 
-        if (!isLikelyBase64Document(rawBase64)) {
+        const isUrl =
+          typeof rawBase64 === "string" &&
+          (rawBase64.startsWith("http://") || rawBase64.startsWith("https://"));
+
+        if (!isUrl && !isLikelyBase64Document(rawBase64)) {
           rawBase64 =
             firstElem?.base64ByteArray ??
             resolvePath(contextData, "[0].base64ByteArray") ??
@@ -654,17 +658,22 @@ export async function resolveBySourceType(
             getNestedValue(contextData, "docId");
         }
 
-        if (!isLikelyBase64Document(rawBase64)) {
+        const isResolvedUrl =
+          typeof rawBase64 === "string" &&
+          (rawBase64.startsWith("http://") || rawBase64.startsWith("https://"));
+
+        if (!isResolvedUrl && !isLikelyBase64Document(rawBase64)) {
+          // In payment step where Data is an object, return null gracefully without warning
+          if (typeof rawBase64 === "object" && rawBase64 !== null) {
+            resolvedValue = null;
+            break;
+          }
           console.warn(
-            `[uploadBase64Document] No usable base64 payload found for fieldPath="${fieldPath}" — skipping upload`,
+            `[uploadBase64Document] No usable base64 or URL payload found for fieldPath="${fieldPath}" — skipping upload`,
           );
           resolvedValue = null;
           break;
         }
-
-        console.log(
-          `[uploadBase64Document] Resolved base64 payload for fieldPath="${fieldPath}", length=${rawBase64.trim().length} chars`,
-        );
 
         if (!fileUploadService?.uploadBuffer) {
           validator.addSimple(
@@ -682,8 +691,12 @@ export async function resolveBySourceType(
             getNestedValue(contextData, "proposalNumber") ??
             resolvePath(contextData, "proposalNo") ??
             getNestedValue(contextData, "proposalNo") ??
+            resolvePath(contextData, "policyNo") ??
+            getNestedValue(contextData, "policyNo") ??
             resolvePath(contextData, "policyNumber") ??
             getNestedValue(contextData, "policyNumber") ??
+            resolvePath(contextData, "policyId") ??
+            getNestedValue(contextData, "policyId") ??
             resolvePath(contextData, "orderId") ??
             getNestedValue(contextData, "orderId") ??
             resolvePath(contextData, "transactionId") ??
@@ -694,12 +707,31 @@ export async function resolveBySourceType(
             ? `${proposalNumber}.${extension}`
             : config.fileName || `policy_${Date.now()}.${extension}`;
           const pathEnvKey = config.pathEnvKey || "UPLOAD_INS_LEADS_POL_DOC";
-          const mimeType = config.mimeType || "application/pdf";
+          let mimeType = config.mimeType || "application/pdf";
+          let buffer: Buffer;
 
-          const cleanBase64 = rawBase64.includes(";base64,")
-            ? rawBase64.split(";base64,").pop()!
-            : rawBase64;
-          const buffer = Buffer.from(cleanBase64, "base64");
+          if (isResolvedUrl) {
+            console.log(`[uploadDocumentToS3] Downloading document from URL: ${rawBase64}`);
+            const axios = require("axios");
+            const dlResp = await axios.get(rawBase64, {
+              responseType: "arraybuffer",
+              timeout: 15000,
+            });
+            buffer = Buffer.from(dlResp.data);
+            const contentType = dlResp.headers?.["content-type"];
+            if (contentType && !contentType.includes("text/html")) {
+              mimeType = contentType;
+            }
+            console.log(`[uploadDocumentToS3] Downloaded ${buffer.length} bytes from URL`);
+          } else {
+            console.log(
+              `[uploadBase64Document] Resolved base64 payload for fieldPath="${fieldPath}", length=${rawBase64.trim().length} chars`,
+            );
+            const cleanBase64 = rawBase64.includes(";base64,")
+              ? rawBase64.split(";base64,").pop()!
+              : rawBase64;
+            buffer = Buffer.from(cleanBase64, "base64");
+          }
 
           console.log(
             `[uploadBase64Document] Uploading "${filename}" (${buffer.length} bytes, ${mimeType}) to pathEnvKey="${pathEnvKey}"`,
@@ -714,7 +746,7 @@ export async function resolveBySourceType(
             true,
           );
 
-          resolvedValue = uploadResult?.url || null;
+          resolvedValue = uploadResult?.url || (isResolvedUrl ? rawBase64 : null);
 
           if (resolvedValue) {
             console.log(
@@ -732,7 +764,7 @@ export async function resolveBySourceType(
             fieldPath,
             config,
           );
-          resolvedValue = null;
+          resolvedValue = isResolvedUrl ? rawBase64 : null;
         }
         break;
       }
@@ -916,8 +948,8 @@ export async function resolveBySourceType(
             .map((d: string) => new Date(d));
           resolvedValue = dates.length
             ? new Date(Math.min(...dates.map((d) => d.getTime())))
-                .toISOString()
-                .split("T")[0]
+              .toISOString()
+              .split("T")[0]
             : null;
         }
         break;
@@ -991,8 +1023,8 @@ export async function resolveBySourceType(
         const childItemCandidate = contextData?._childItem;
         let selectedCover: any =
           childItemCandidate &&
-          (childItemCandidate?.addonId === addonId ||
-            childItemCandidate?.gAddonId === addonId)
+            (childItemCandidate?.addonId === addonId ||
+              childItemCandidate?.gAddonId === addonId)
             ? childItemCandidate
             : null;
 
@@ -1059,7 +1091,7 @@ export async function resolveBySourceType(
           if (typeof configObj === "string") {
             try {
               configObj = JSON.parse(configObj);
-            } catch (_) {}
+            } catch (_) { }
           }
 
           if (
@@ -1110,7 +1142,7 @@ export async function resolveBySourceType(
           if (typeof configObj === "string") {
             try {
               configObj = JSON.parse(configObj);
-            } catch (_) {}
+            } catch (_) { }
           }
 
           const mappedVal =
@@ -1192,7 +1224,7 @@ export async function resolveBySourceType(
             if (typeof configObj === "string") {
               try {
                 configObj = JSON.parse(configObj);
-              } catch (_) {}
+              } catch (_) { }
             }
 
             if (configObj?.coverageGroup && configObj?.benefitCode) {
@@ -1297,17 +1329,17 @@ export async function resolveBySourceType(
 
         const ft = Number(
           currentItem?.heightFeet ??
-            currentItem?.heightFt ??
-            currentItem?.height_ft ??
-            currentItem?.feet ??
-            0,
+          currentItem?.heightFt ??
+          currentItem?.height_ft ??
+          currentItem?.feet ??
+          0,
         );
         const inch = Number(
           currentItem?.heightInch ??
-            currentItem?.heightInches ??
-            currentItem?.height_in ??
-            currentItem?.inches ??
-            0,
+          currentItem?.heightInches ??
+          currentItem?.height_in ??
+          currentItem?.inches ??
+          0,
         );
 
         if (ft > 0 || inch > 0) {
@@ -1333,13 +1365,13 @@ export async function resolveBySourceType(
             ? (resolvePath(contextData, config.heightFeetPath) ??
               getNestedValue(contextData, config.heightFeetPath))
             : undefined) ??
-            currentItem?.heightFeet ??
-            currentItem?.heightFt ??
-            currentItem?.height_ft ??
-            currentItem?.feet ??
-            currentItem?.memberDetails?.heightFeet ??
-            contextData?.heightFeet ??
-            0,
+          currentItem?.heightFeet ??
+          currentItem?.heightFt ??
+          currentItem?.height_ft ??
+          currentItem?.feet ??
+          currentItem?.memberDetails?.heightFeet ??
+          contextData?.heightFeet ??
+          0,
         );
 
         const inch = Number(
@@ -1347,13 +1379,13 @@ export async function resolveBySourceType(
             ? (resolvePath(contextData, config.heightInchPath) ??
               getNestedValue(contextData, config.heightInchPath))
             : undefined) ??
-            currentItem?.heightInch ??
-            currentItem?.heightInches ??
-            currentItem?.height_in ??
-            currentItem?.inches ??
-            currentItem?.memberDetails?.heightInch ??
-            contextData?.heightInch ??
-            0,
+          currentItem?.heightInch ??
+          currentItem?.heightInches ??
+          currentItem?.height_in ??
+          currentItem?.inches ??
+          currentItem?.memberDetails?.heightInch ??
+          contextData?.heightInch ??
+          0,
         );
 
         let heightCm = 0;
@@ -1365,14 +1397,14 @@ export async function resolveBySourceType(
               ? (resolvePath(contextData, config.heightCmPath) ??
                 getNestedValue(contextData, config.heightCmPath))
               : undefined) ??
-              currentItem?.heightCm ??
-              currentItem?.heightOfTheInsuredInCms ??
-              currentItem?.height ??
-              currentItem?.memberDetails?.heightCm ??
-              currentItem?.memberDetails?.heightOfTheInsuredInCms ??
-              contextData?.heightCm ??
-              contextData?.height ??
-              0,
+            currentItem?.heightCm ??
+            currentItem?.heightOfTheInsuredInCms ??
+            currentItem?.height ??
+            currentItem?.memberDetails?.heightCm ??
+            currentItem?.memberDetails?.heightOfTheInsuredInCms ??
+            contextData?.heightCm ??
+            contextData?.height ??
+            0,
           );
         }
 
@@ -1381,17 +1413,17 @@ export async function resolveBySourceType(
             ? (resolvePath(contextData, config.weightPath) ??
               getNestedValue(contextData, config.weightPath))
             : undefined) ??
-            currentItem?.weightKg ??
-            currentItem?.weightInKgs ??
-            currentItem?.weight ??
-            currentItem?.weight_kg ??
-            currentItem?.memberDetails?.weightKg ??
-            currentItem?.memberDetails?.weightInKgs ??
-            currentItem?.memberDetails?.weight ??
-            contextData?.weightKg ??
-            contextData?.weightInKgs ??
-            contextData?.weight ??
-            0,
+          currentItem?.weightKg ??
+          currentItem?.weightInKgs ??
+          currentItem?.weight ??
+          currentItem?.weight_kg ??
+          currentItem?.memberDetails?.weightKg ??
+          currentItem?.memberDetails?.weightInKgs ??
+          currentItem?.memberDetails?.weight ??
+          contextData?.weightKg ??
+          contextData?.weightInKgs ??
+          contextData?.weight ??
+          0,
         );
 
         if (heightCm > 0 && weight > 0) {
@@ -1918,8 +1950,8 @@ export async function resolveBySourceType(
           return {
             sumInsured: String(
               contextData.sumInsuredValue ??
-                contextData?.basicDetails?.applicableSumInsured ??
-                "",
+              contextData?.basicDetails?.applicableSumInsured ??
+              "",
             ),
             premiumFrequency: contextData.premiumFrequency ?? opt.frequency,
             policyTenure:
@@ -2233,10 +2265,8 @@ export async function resolveBySourceType(
       if (formula === "buildGHIPolicyTenure") {
         const rawTenure = String(
           resolvePath(contextData, "resolvedPolicyTenure") ??
-            getNestedValue(contextData, "resolvedPolicyTenure") ??
-            contextData?.policyTenure ??
-            contextData?.basicDetails?.policyTenure ??
-            "1",
+          getNestedValue(contextData, "resolvedPolicyTenure") ??
+          "1",
         );
         const match = rawTenure.match(/\d+/);
         const years = match ? parseInt(match[0], 10) : 1;
@@ -2382,304 +2412,7 @@ export async function resolveBySourceType(
         break;
       }
 
-      // if (formula === 'buildAddonsArray') {
-      //   // ── 1. Merge all fields (addon + coverage) ──
-      //   const toSafeArray = (val: any): any[] => (Array.isArray(val) ? val : []);
 
-      //   const fields = [
-      //     ...(config.addonFields ?? []),
-      //     ...(config.coverageFields ?? []),
-      //     ...(config.discountFields ?? []),
-      //   ];
-
-      //   const userSelectedIds = new Set(
-      //     [
-      //       ...toSafeArray(resolvePath(contextData, 'addons') ?? getNestedValue(contextData, 'addons')),
-      //       ...toSafeArray(resolvePath(contextData, 'coverages') ?? getNestedValue(contextData, 'coverages')),
-      //       ...toSafeArray(resolvePath(contextData, 'discounts') ?? getNestedValue(contextData, 'discounts')),
-      //     ].map((i: any) => i?.id)
-      //   );
-      //   // ── 3. Meta maps ──
-      //   const gInsurerId =
-      //     resolvePath(contextData, 'gInsurerId') ??
-      //     getNestedValue(contextData, 'gInsurerId');
-
-      //   const getMetaMap = (byInsurerKey: string, fallbackKey: string) => {
-      //     const byInsurer =
-      //       resolvePath(contextData, byInsurerKey) ??
-      //       getNestedValue(contextData, byInsurerKey) ??
-      //       {};
-      //     const list =
-      //       (gInsurerId && byInsurer[gInsurerId]) ||
-      //       resolvePath(contextData, fallbackKey) ||
-      //       getNestedValue(contextData, fallbackKey) ||
-      //       [];
-      //     return new Map(list.map((x: any) => [x.id, x.isAvailable]));
-      //   };
-
-      //   const coverageMetaMap = getMetaMap('coverageMetaByInsurer', 'resolvedCoverageMeta');
-      //   const addonMetaMap = getMetaMap('addonMetaByInsurer', 'resolvedAddonMeta');
-      //   const discountMetaMap = getMetaMap('discountMetaByInsurer', 'resolvedDiscountMeta');
-      //   const getAvailability = (id: string) => {
-      //     if (coverageMetaMap.has(id)) return coverageMetaMap.get(id)!;
-      //     if (addonMetaMap.has(id)) return addonMetaMap.get(id)!;
-      //     if (discountMetaMap.has(id)) return discountMetaMap.get(id)!;
-      //     return true;
-      //   };
-
-      //   // ── 4. Premium extractor ──
-      //   const getPremium = async (entry: any) => {
-      //     try {
-      //       let raw: any = null;
-      //       if (entry.resolver) {
-      //         raw = await resolveBySourceType(
-      //           null,
-      //           entry.resolver,
-      //           grpc,
-      //           validator,
-      //           `${fieldPath}.${entry.name}`,
-      //           contextData,
-      //           fileUploadService,
-      //         );
-      //       } else {
-      //         raw =
-      //           resolvePath(contextData, entry.premiumField || entry.sourcePath) ??
-      //           getNestedValue(contextData, entry.premiumField || entry.sourcePath);
-      //       }
-      //       if (!raw && raw !== 0) return null;
-      //       const num =
-      //         typeof raw === 'string'
-      //           ? Number(raw.replace(/[^0-9.-]+/g, ''))
-      //           : Number(raw);
-      //       return isNaN(num) ? null : num;
-      //     } catch {
-      //       return null;
-      //     }
-      //   };
-
-      //   // ── 5. Map fields and resolve ──
-      //   const results = await Promise.all(
-      //     fields.map(async (entry: any) => {
-      //       // If no id, always include (don't gate on userSelectedIds)
-      //       const hasId = entry.id !== undefined && entry.id !== null;
-
-      //       if (hasId && !userSelectedIds.has(entry.id)) return null;
-
-      //       let isAvailable = hasId ? getAvailability(entry.id) : true;
-
-      //       const premium = isAvailable ? await getPremium(entry) : null;
-
-      //       if (!premium || premium === 0) {
-      //         isAvailable = false;
-      //       }
-
-      //       if (!hasId && isAvailable === false) {
-      //         return null;
-      //       } else {
-      //         return {
-      //           ...(hasId && { id: entry.id }),
-      //           name: entry.name,
-      //           premium,
-      //           isAvailable,
-      //           ...(entry.status !== undefined && { status: entry.status }),
-      //         };
-      //       }
-      //     })
-      //   );
-
-      //   resolvedValue = results.filter(Boolean);
-      //   break;
-      // }
-      //       if (formula === 'buildAddonsArray') {
-      //   // ── 1. Merge all fields (addon + coverage) ──
-      //   const toSafeArray = (val: any): any[] => (Array.isArray(val) ? val : []);
-
-      //   const fields = [
-      //     ...(config.addonFields ?? []),
-      //     ...(config.coverageFields ?? []),
-      //     ...(config.discountFields ?? []),
-      //   ];
-
-      //   const userSelectedIds = new Set(
-      //     [
-      //       ...toSafeArray(resolvePath(contextData, 'addons') ?? getNestedValue(contextData, 'addons')),
-      //       ...toSafeArray(resolvePath(contextData, 'coverages') ?? getNestedValue(contextData, 'coverages')),
-      //       ...toSafeArray(resolvePath(contextData, 'discounts') ?? getNestedValue(contextData, 'discounts')),
-      //     ].map((i: any) => i?.id).filter(Boolean)
-      //   );
-
-      //   // ── 3. Meta maps ──
-      //   const gInsurerId =
-      //     resolvePath(contextData, 'gInsurerId') ??
-      //     getNestedValue(contextData, 'gInsurerId');
-
-      //   const getMetaMap = (byInsurerKey: string, fallbackKey: string) => {
-      //     const byInsurer =
-      //       resolvePath(contextData, byInsurerKey) ??
-      //       getNestedValue(contextData, byInsurerKey) ??
-      //       {};
-      //     const list =
-      //       (gInsurerId && byInsurer[gInsurerId]) ||
-      //       resolvePath(contextData, fallbackKey) ||
-      //       getNestedValue(contextData, fallbackKey) ||
-      //       [];
-      //     return new Map(list.map((x: any) => [x.id, x.isAvailable]));
-      //   };
-
-      //   const coverageMetaMap = getMetaMap('coverageMetaByInsurer', 'resolvedCoverageMeta');
-      //   const addonMetaMap = getMetaMap('addonMetaByInsurer', 'resolvedAddonMeta');
-      //   const discountMetaMap = getMetaMap('discountMetaByInsurer', 'resolvedDiscountMeta');
-
-      //   const getAvailability = (id: string) => {
-      //     if (coverageMetaMap.has(id)) return coverageMetaMap.get(id)!;
-      //     if (addonMetaMap.has(id)) return addonMetaMap.get(id)!;
-      //     if (discountMetaMap.has(id)) return discountMetaMap.get(id)!;
-      //     return true;
-      //   };
-
-      //   // ── 4. Premium extractor ──
-      //   const getPremium = async (entry: any) => {
-      //     try {
-      //       let raw: any = null;
-      //       if (entry.resolver) {
-      //         raw = await resolveBySourceType(
-      //           null,
-      //           entry.resolver,
-      //           grpc,
-      //           validator,
-      //           `${fieldPath}.${entry.name}`,
-      //           contextData,
-      //           fileUploadService,
-      //         );
-      //       } else {
-      //         raw =
-      //           resolvePath(contextData, entry.premiumField || entry.sourcePath) ??
-      //           getNestedValue(contextData, entry.premiumField || entry.sourcePath);
-      //       }
-      //       if (!raw && raw !== 0) return null;
-      //       const num =
-      //         typeof raw === 'string'
-      //           ? Number(raw.replace(/[^0-9.-]+/g, ''))
-      //           : Number(raw);
-      //       return isNaN(num) ? null : num;
-      //     } catch {
-      //       return null;
-      //     }
-      //   };
-
-      //   // ── 5. Map fields and resolve ──
-      //   const results = await Promise.all(
-      //     fields.map(async (entry: any) => {
-      //       // ── HANDLE CONDITIONAL_LOGIC ──
-      //       if (entry.sourceType === 'CONDITIONAL_LOGIC' && entry.conditions) {
-      //         let result: any = null;
-
-      //         for (const condition of entry.conditions) {
-      //           let conditionMet = false;
-
-      //           if (condition.when === 'EQUALS') {
-      //             // Try multiple ways to resolve the field value
-      //             let fieldValue = resolvePath(contextData, condition.field);
-      //             if (fieldValue === undefined) {
-      //               fieldValue = getNestedValue(contextData, condition.field);
-      //             }
-      //             // Try without "contract." prefix
-      //             if (fieldValue === undefined) {
-      //               const altPath = condition.field.replace(/^contract\./, '');
-      //               fieldValue = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
-      //             }
-      //             // Try with "insurerResponse." prefix
-      //             if (fieldValue === undefined) {
-      //               const altPath = `insurerResponse.${condition.field}`;
-      //               fieldValue = resolvePath(contextData, altPath) ?? getNestedValue(contextData, altPath);
-      //             }
-
-      //             // Compare values
-      //             if (typeof fieldValue === 'boolean' && typeof condition.equals === 'boolean') {
-      //               conditionMet = fieldValue === condition.equals;
-      //             } else if (typeof fieldValue === 'string' && typeof condition.equals === 'string') {
-      //               conditionMet = fieldValue.trim() === condition.equals.trim();
-      //             } else {
-      //               conditionMet = fieldValue === condition.equals;
-      //             }
-      //           } else if (condition.when === 'DEFAULT') {
-      //             conditionMet = true;
-      //           }
-
-      //           if (conditionMet && condition.then) {
-      //             const thenConfig = condition.then;
-
-      //             if (thenConfig.sourcePath) {
-      //               // Get premium from sourcePath
-      //               const premium = await getPremium({ sourcePath: thenConfig.sourcePath });
-      //               const isAvailable = thenConfig.isAvailable !== undefined ? thenConfig.isAvailable : true;
-
-      //               if (premium !== null && premium > 0 && isAvailable) {
-      //                 result = {
-      //                   name: entry.name,
-      //                   premium: premium,
-      //                   isAvailable: true,
-      //                 };
-      //               } else {
-      //                 result = null;
-      //               }
-      //             } else if (thenConfig.value !== undefined) {
-      //               // Direct value provided
-      //               result = {
-      //                 name: entry.name,
-      //                 premium: thenConfig.value,
-      //                 isAvailable: thenConfig.isAvailable !== undefined ? thenConfig.isAvailable : false,
-      //               };
-      //             }
-      //             break;
-      //           }
-      //         }
-
-      //         // Return the result if it has a premium > 0 and is available
-      //         if (result && result.isAvailable && result.premium !== null && result.premium !== undefined && result.premium > 0) {
-      //           return result;
-      //         }
-      //         return null;
-      //       }
-
-      //       // ── HANDLE REGULAR ENTRIES ──
-      //       const hasId = entry.id !== undefined && entry.id !== null;
-
-      //       // Skip if has ID and not selected by user
-      //       if (hasId && !userSelectedIds.has(entry.id)) return null;
-
-      //       let isAvailable = hasId ? getAvailability(entry.id) : true;
-
-      //       const premium = isAvailable ? await getPremium(entry) : null;
-
-      //       if (!premium || premium === 0) {
-      //         isAvailable = false;
-      //       }
-
-      //       if (!hasId && isAvailable === false) {
-      //         return null;
-      //       } else {
-      //         return {
-      //           ...(hasId && { id: entry.id }),
-      //           name: entry.name,
-      //           premium,
-      //           isAvailable,
-      //           ...(entry.status !== undefined && { status: entry.status }),
-      //         };
-      //       }
-      //     })
-      //   );
-
-      //   // Filter out null/undefined and entries with no valid premium
-      //   resolvedValue = results.filter((item): item is any =>
-      //     item !== null &&
-      //     item !== undefined &&
-      //     item.premium !== null &&
-      //     item.premium !== undefined &&
-      //     item.premium > 0
-      //   );
-      //   break;
-      // }
       if (formula === "buildAddonsArray") {
         // ── 1. Merge all fields (addon + coverage) ──
         const toSafeArray = (val: any): any[] =>
@@ -2695,15 +2428,15 @@ export async function resolveBySourceType(
           [
             ...toSafeArray(
               resolvePath(contextData, "addons") ??
-                getNestedValue(contextData, "addons"),
+              getNestedValue(contextData, "addons"),
             ),
             ...toSafeArray(
               resolvePath(contextData, "coverages") ??
-                getNestedValue(contextData, "coverages"),
+              getNestedValue(contextData, "coverages"),
             ),
             ...toSafeArray(
               resolvePath(contextData, "discounts") ??
-                getNestedValue(contextData, "discounts"),
+              getNestedValue(contextData, "discounts"),
             ),
           ]
             .map((i: any) => i?.id)
@@ -3077,7 +2810,546 @@ export async function resolveBySourceType(
         resolvedValue = coveragesResult;
         break;
       }
+      if (formula === "resolveSBIPolicyType") {
+        const businessType =
+          resolvePath(contextData, "businessKeyName") ??
+          getNestedValue(contextData, "businessKeyName");
 
+        if (businessType === "New Business") {
+          resolvedValue = "6"; // Bundled Product
+          break;
+        }
+
+        const policyType =
+          resolvePath(contextData, "policyTypeKeyName") ??
+          getNestedValue(contextData, "policyTypeKeyName");
+        const coverCode =
+          resolvePath(contextData, "coverCode") ??
+          resolvePath(contextData, "cover") ??
+          getNestedValue(contextData, "coverCode") ??
+          getNestedValue(contextData, "cover");
+
+        if (policyType === "Standalone Own Damage" || coverCode === "SAOD") {
+          resolvedValue = "9"; // Stand-alone OD
+        } else if (policyType === "Third Party Liability") {
+          resolvedValue = "2"; // Liability Only
+        } else {
+          resolvedValue = "1"; // Comprehensive renewal → Package
+        }
+        break;
+      }
+
+      // if (formula === "buildSBIGroupedCoverages") {
+      //   const getCtx = (p: string) =>
+      //     resolvePath(contextData, p) ?? getNestedValue(contextData, p);
+
+      //   const businessType = getCtx("businessKeyName");
+      //   const isBundled = businessType === "New Business";
+      //   const policyType = getCtx("policyTypeKeyName");
+      //   const coverCode = getCtx("coverCode") ?? getCtx("cover");
+
+      //   const isSAOD = policyType === "Standalone Own Damage" || coverCode === "SAOD";
+      //   const isSATP = policyType === "Third Party Liability" && !isBundled;
+
+      //   // ── Effective date ──
+      //   let effectiveMoment: moment.Moment;
+      //   const FORMATS = ["DD/MM/YYYY", "YYYY-MM-DD", "YYYY-MM-DDTHH:mm:ss"];
+
+      //   if (isBundled) {
+      //     effectiveMoment = moment(getCtx("registrationDate"), FORMATS);
+      //     if (!effectiveMoment.isValid()) effectiveMoment = moment().startOf("day");
+      //   } else {
+      //     // OD expiry drives comprehensive and SAOD; TP expiry only for TP-only
+      //     const expiryRaw = getCtx(isSATP ? "tpExpiryDate" : "odExpiryDate");
+      //     const expiryMoment = expiryRaw ? moment(expiryRaw, FORMATS) : null;
+
+      //     if (expiryMoment && expiryMoment.isValid()) {
+      //       const isPast = expiryMoment.clone().startOf("day").isBefore(moment().startOf("day"));
+      //       effectiveMoment = isPast
+      //         ? moment().startOf("day")
+      //         : expiryMoment.clone().add(1, "days").startOf("day");
+      //     } else {
+      //       effectiveMoment = moment().add(1, "days").startOf("day");
+      //     }
+      //   }
+
+      //   const effectiveDateStr = effectiveMoment.format("YYYY-MM-DDTHH:mm:ss");
+      //   const odExpiryDateStr = effectiveMoment.clone().add(1, "years").subtract(1, "days").format("YYYY-MM-DDT23:59:59");
+      //   const tpExpiryDateStr = effectiveMoment.clone().add(isBundled ? 3 : 1, "years").subtract(1, "days").format("YYYY-MM-DDT23:59:59");
+
+      //   // ── Nominee ──
+      //   const nomineeName = resolvePath(contextData, "nomineeFirstName") ?? resolvePath(contextData, "nomineeName") ?? "";
+      //   const nomineeAge = resolvePath(contextData, "nomineeAge") ?? "";
+      //   const nomineeDOB = resolvePath(contextData, "nomineeDOB") ?? "";
+      //   const nomineeRel = resolvePath(contextData, "nomineeRelationship") ?? "";
+
+      //   // ── CPA: included by default; opted out ONLY when explicitly false ──
+      //   const cpaRaw =
+      //     getCtx("CPACover") ?? getCtx("cpaCover") ?? getCtx("isCpaCover");
+      //   const cpaOptedOut = cpaRaw === false || cpaRaw === "false";
+
+      //   // ── Selected coverages (for B00013 / B00016) ──
+      //   const rawCovs = getCtx("coverages");
+      //   const covById = new Map<string, any>();
+      //   for (const c of Array.isArray(rawCovs) ? rawCovs : []) {
+      //     const id = c?.id ?? c?.coverageId;
+      //     if (id) covById.set(id, c);
+      //   }
+      //   const LL_PAID_DRIVER_IDS = [
+      //     "ca8ec081-1699-42c7-9f80-8840631f152e",
+      //     "f841cf1e-9eca-49a7-8e45-30181253d5c5",
+      //   ];
+      //   const UNNAMED_PA_IDS = [
+      //     "61986aea-99f9-4ce0-903c-38a11de0c108",
+      //     "2a07aec6-258f-4a54-b713-45a0a2ac0199",
+      //   ];
+      //   const llSelected = LL_PAID_DRIVER_IDS.some((id) => covById.has(id));
+      //   const unnamedSelected = UNNAMED_PA_IDS.map((id) => covById.get(id)).find(Boolean);
+
+      //   const coveragesResult: any[] = [];
+
+      //   // 1) Own Damage
+      //   if (!isSATP) {
+      //     coveragesResult.push({
+      //       ProductElementCode: "C101064",
+      //       EffectiveDate: effectiveDateStr,
+      //       ExpiryDate: odExpiryDateStr,
+      //       PolicyBenefitList: [{ ProductElementCode: "B00002" }],
+      //     });
+      //   }
+
+      //   // 1b) Add-ons
+      //   if (!isSATP) {
+      //     const ADDON_ID_TO_COVER: Record<string, string> = config.addonCoverMap ?? {
+      //       "7c2088a4-899a-4632-b0ce-7a4bab1ba1c9": "C101069", // RSA
+      //       "4a770ae2-ac63-49cf-ac98-40187ed28c9d": "C101069",
+      //       "c0bea10a-341a-4d5f-8cc0-c7da52947d4d": "C101069", // Towing (benefit inside RSA)
+      //       "f08b3fe3-102c-4e42-ad4b-0c95b85f45ea": "C101069",
+      //       "fbbb186b-60d5-4348-a744-1abb5af3e076": "C101072", // Zero Dep
+      //       "21532902-4047-4c6c-aee0-4650566ab822": "C101072",
+      //       "d3c324cc-909a-40cc-b41c-c9b1d25c31f6": "C101067", // Return To Invoice
+      //       "403195af-6929-482c-8ee5-cd874bf99c1b": "C101067",
+      //       "9da02772-55cd-4ca9-8dd2-c0cb63db8b00": "C101073", // Key Replacement
+      //       "2061ed22-e4a3-44a2-b79b-0cc33e72c354": "C101073",
+      //       "14167dd3-748a-4473-89f7-437e91e05388": "C101075", // Loss of Personal Belongings
+      //       "744ede6a-ecc2-4770-a707-58fb32fd8ad5": "C101075",
+      //       "67ab28e6-97c5-42c2-912c-23eb7a349388": "C101108", // Engine Protector
+      //       "495d17ad-17fc-4fbe-8280-e6997bdb49e0": "C101108",
+      //       "7db0a527-7e6a-4a05-87c6-b36383169ec7": "C101111", // Consumable
+      //       "4100418c-03fb-48b3-922c-50f67a71d9b5": "C101111",
+      //       "aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6": "C101098", // Tyre / Rim
+      //       "7f29b2ef-6143-41b8-a6df-94f1848fa091": "C101098",
+      //       "a4d470f9-bb28-4a28-a6e6-2656fb5305e7": "C101098",
+      //       "8d8c41ba-5429-491f-802c-7f3ffde76784": "C101098",
+      //       "01180ba3-01da-4c23-813b-d18112b49303": "C101074", // Daily Cash (confirm with SBI)
+      //       "b703419c-4d74-429c-9a14-a847b7d2820d": "C101074",
+      //     };
+
+      //     const ADDON_SUM_INSURED: Record<string, number> = config.addonSumInsured ?? {
+      //       C101067: 99999999999,
+      //       C101072: 1000,
+      //       C101074: 1000,
+      //       C101075: 12500,
+      //     };
+
+      //     const TOWING_ADDON_IDS = [
+      //       "c0bea10a-341a-4d5f-8cc0-c7da52947d4d",
+      //       "f08b3fe3-102c-4e42-ad4b-0c95b85f45ea",
+      //     ];
+
+      //     const rawAddons = getCtx("addons");
+      //     const selectedById = new Map<string, any>();
+      //     for (const a of Array.isArray(rawAddons) ? rawAddons : []) {
+      //       const id = a?.id ?? a?.addonId;
+      //       if (id) selectedById.set(id, a);
+      //     }
+
+      //     // Skip add-ons the UI marks unavailable
+      //     const metaList = getCtx("resolvedAddonMeta");
+      //     const unavailable = new Set(
+      //       (Array.isArray(metaList) ? metaList : [])
+      //         .filter((m: any) => m?.isAvailable === false)
+      //         .map((m: any) => m.id),
+      //     );
+
+      //     const tyreDetails = getCtx("tyreDetails");
+      //     const tyreDetailsKey: string = config.tyreDetailsKey ?? "TyreDetails";
+
+      //     const wantedCodes = new Set<string>();
+      //     for (const id of selectedById.keys()) {
+      //       if (unavailable.has(id)) continue;
+      //       const code = ADDON_ID_TO_COVER[id];
+      //       if (code) wantedCodes.add(code);
+      //     }
+
+      //     // Optional SAOD allowlist (fill after testing with SBI)
+      //     const saodAllowed: string[] | undefined = config.saodAllowedAddonCodes;
+      //     if (isSAOD && Array.isArray(saodAllowed)) {
+      //       for (const code of [...wantedCodes]) {
+      //         if (!saodAllowed.includes(code)) {
+      //           console.warn(`[SBI] ${code} not allowed for SAOD, dropped`);
+      //           wantedCodes.delete(code);
+      //         }
+      //       }
+      //     }
+
+      //     for (const code of wantedCodes) {
+      //       if (code === "C101069") {
+      //         const towing = TOWING_ADDON_IDS.map((id) => selectedById.get(id)).find(Boolean);
+      //         const benefit: any = { ProductElementCode: "B00026" };
+      //         if (towing) {
+      //           benefit.AdditionalTowingCharges = String(
+      //             towing.value ?? towing.selectedValue ?? config.defaultTowingCharge ?? "500",
+      //           );
+      //         }
+      //         coveragesResult.push({
+      //           ProductElementCode: code,
+      //           EffectiveDate: effectiveDateStr,
+      //           ExpiryDate: odExpiryDateStr,
+      //           PolicyBenefitList: [benefit],
+      //         });
+      //         continue;
+      //       }
+
+      //       if (code === "C101098") {
+      //         const cover: any = {
+      //           ProductElementCode: code,
+      //           EffectiveDate: effectiveDateStr,
+      //           ExpiryDate: odExpiryDateStr,
+      //         };
+      //         if (tyreDetails) cover[tyreDetailsKey] = tyreDetails;
+      //         coveragesResult.push(cover);
+      //         continue;
+      //       }
+
+      //       const cover: any = { ProductElementCode: code };
+      //       if (ADDON_SUM_INSURED[code] !== undefined) {
+      //         const src = [...selectedById.entries()].find(
+      //           ([id]) => ADDON_ID_TO_COVER[id] === code,
+      //         )?.[1];
+      //         const override = Number(src?.value ?? src?.selectedValue);
+      //         cover.SumInsured = Number.isFinite(override) && override > 0 ? override : ADDON_SUM_INSURED[code];
+      //       }
+      //       coveragesResult.push(cover);
+      //     }
+      //   }
+
+      //   // 2) Third Party (never for SAOD)
+      //   if (!isSAOD) {
+      //     coveragesResult.push({
+      //       ProductElementCode: "C101065",
+      //       EffectiveDate: effectiveDateStr,
+      //       ExpiryDate: tpExpiryDateStr,
+      //       PolicyBenefitList: [
+      //         { ProductElementCode: "B00009", SumInsured: 750000 },
+      //         { ProductElementCode: "B00008", SumInsured: 9999999 },
+      //         ...(llSelected ? [{ ProductElementCode: "B00013" }] : []),
+      //       ],
+      //     });
+      //   }
+
+      //   // 3) PA cover (never for SAOD). CPA B00015 is default; dropped only if CPACover === false
+      //   if (!isSAOD) {
+      //     const paBenefits: any[] = [
+      //       ...(cpaOptedOut
+      //         ? []
+      //         : [{
+      //           ProductElementCode: "B00015",
+      //           SumInsured: 1500000,
+      //           NomineeName: nomineeName,
+      //           NomineeRelToProposer: String(nomineeRel),
+      //           NomineeDOB: nomineeDOB,
+      //           NomineeAge: Number(nomineeAge),
+      //         }]),
+      //       ...(unnamedSelected
+      //         ? [{
+      //           ProductElementCode: "B00016",
+      //           SumInsuredPerUnit:
+      //             Number(unnamedSelected.value ?? unnamedSelected.selectedValue) || 10000,
+      //         }]
+      //         : []),
+      //     ];
+
+      //     // Only send C101066 if at least one benefit remains
+      //     if (paBenefits.length > 0) {
+      //       const paCover: any = {
+      //         ProductElementCode: "C101066",
+      //         EffectiveDate: effectiveDateStr,
+      //         ExpiryDate: tpExpiryDateStr,
+      //         PolicyBenefitList: paBenefits,
+      //       };
+      //       if (cpaOptedOut) {
+      //         // SBI's sample has these flags on C101066. Confirm the values with SBI.
+      //         paCover.OwnerHavingValidPACover = config.ownerHavingValidPACover ?? "1";
+      //         paCover.OwnerHavingValidDrivingLicence = config.ownerHavingValidDrivingLicence ?? "1";
+      //       }
+      //       coveragesResult.push(paCover);
+      //     }
+      //   }
+
+      //   resolvedValue = coveragesResult;
+      //   break;
+      // }
+if (formula === "buildSBIGroupedCoverages") {
+  const getCtx = (p: string) =>
+    resolvePath(contextData, p) ?? getNestedValue(contextData, p);
+
+  const isBundled = getCtx("businessKeyName") === "New Business";
+  const policyType = getCtx("policyTypeKeyName");
+  const coverCode = getCtx("coverCode") ?? getCtx("cover");
+  const isSAOD = policyType === "Standalone Own Damage" || coverCode === "SAOD";
+  const isSATP = policyType === "Third Party Liability" && !isBundled;
+
+  // ── Dates ──
+  let effectiveMoment: moment.Moment;
+  const FORMATS = ["DD/MM/YYYY", "YYYY-MM-DD", "YYYY-MM-DDTHH:mm:ss"];
+  if (isBundled) {
+    effectiveMoment = moment(getCtx("registrationDate"), FORMATS);
+    if (!effectiveMoment.isValid()) effectiveMoment = moment().startOf("day");
+  } else {
+    const expiryRaw = getCtx(isSATP ? "tpExpiryDate" : "odExpiryDate");
+    const expiryMoment = expiryRaw ? moment(expiryRaw, FORMATS) : null;
+    if (expiryMoment && expiryMoment.isValid()) {
+      const isPast = expiryMoment.clone().startOf("day").isBefore(moment().startOf("day"));
+      effectiveMoment = isPast
+        ? moment().startOf("day")
+        : expiryMoment.clone().add(1, "days").startOf("day");
+    } else {
+      effectiveMoment = moment().add(1, "days").startOf("day");
+    }
+  }
+  const effectiveDateStr = effectiveMoment.format("YYYY-MM-DDTHH:mm:ss");
+  const odExpiryDateStr = effectiveMoment.clone().add(1, "years").subtract(1, "days").format("YYYY-MM-DDT23:59:59");
+  const tpExpiryDateStr = effectiveMoment.clone().add(isBundled ? 3 : 1, "years").subtract(1, "days").format("YYYY-MM-DDT23:59:59");
+
+  // ── Nominee / CPA ──
+  const nomineeName = resolvePath(contextData, "nomineeFirstName") ?? resolvePath(contextData, "nomineeName") ?? "";
+  const nomineeAge = resolvePath(contextData, "nomineeAge") ?? "";
+  const nomineeDOB = resolvePath(contextData, "nomineeDOB") ?? "";
+  const nomineeRel = resolvePath(contextData, "nomineeRelationship") ?? "";
+  const cpaRaw = getCtx("CPACover") ?? getCtx("cpaCover") ?? getCtx("isCpaCover");
+  const cpaOptedOut = cpaRaw === false || cpaRaw === "false";
+
+  // ── Selected coverages ──
+  const rawCovs = getCtx("coverages");
+  const covById = new Map<string, any>();
+  for (const c of Array.isArray(rawCovs) ? rawCovs : []) {
+    const id = c?.id ?? c?.coverageId;
+    if (id) covById.set(id, c);
+  }
+  const findCov = (ids: string[]) => ids.map((i) => covById.get(i)).find(Boolean);
+  const covValue = (c: any, fallback?: number) => {
+    const n = Number(c?.value ?? c?.selectedValue);
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  };
+
+  const LL_DRIVER = findCov(["ca8ec081-1699-42c7-9f80-8840631f152e", "f841cf1e-9eca-49a7-8e45-30181253d5c5"]);
+  const LL_EMPLOYEE = findCov(["471b545e-2d42-4325-bb8c-9a00f4db661a", "8a5f5f42-fe47-4ccc-8697-1319fcc201f1"]);
+  const UNNAMED_PA = findCov(["61986aea-99f9-4ce0-903c-38a11de0c108", "2a07aec6-258f-4a54-b713-45a0a2ac0199"]);
+  const PA_PAID_DRIVER = findCov(["7028e1e0-60c3-46c2-8d7e-4f3b300b332d", "294e1b67-12f1-4332-80bb-a4d4446af458"]);
+  const NON_ELEC = findCov(["248c8b71-9d4a-4bc8-9187-4c52d15e4994", "541a98ea-1773-4509-a09e-108bdd39fd1e"]);
+  const ELEC = findCov(["5e4b7f34-3660-4d37-a94d-011c3a47b819", "926a9ade-0f17-41dc-91c0-991de9564daa"]);
+  const CNG = findCov(["0dd736fb-2de2-46a5-8c23-9984b6ff56f6", "6e0979b5-1532-415b-baf3-f1aa36ed9aed"]);
+  const LPG = findCov(["f79d4926-80eb-47ab-b9ff-1c9069e60155", "8fed613a-4c15-4e22-b96a-d43d42694613"]);
+  const kit = CNG ?? LPG;
+
+  const coveragesResult: any[] = [];
+
+  // 1) Own Damage (+ accessories, CNG/LPG kit)
+  if (!isSATP) {
+    const odBenefits: any[] = [{ ProductElementCode: "B00002" }];
+    if (NON_ELEC)
+      odBenefits.push({ ProductElementCode: "B00003", SumInsured: covValue(NON_ELEC), Description: NON_ELEC.description ?? NON_ELEC.name ?? "Non Electrical Accessories" });
+    if (ELEC)
+      odBenefits.push({ ProductElementCode: "B00004", SumInsured: covValue(ELEC), Description: ELEC.description ?? ELEC.name ?? "Electrical Accessories" });
+    if (kit)
+      odBenefits.push({ ProductElementCode: "B00005", SumInsured: covValue(kit) });
+
+    coveragesResult.push({
+      ProductElementCode: "C101064",
+      EffectiveDate: effectiveDateStr,
+      ExpiryDate: odExpiryDateStr,
+      PolicyBenefitList: odBenefits,
+    });
+  }
+
+  // 1b) Add-ons
+  if (!isSATP) {
+    const ADDON_ID_TO_COVER: Record<string, string> = config.addonCoverMap ?? {
+      "7c2088a4-899a-4632-b0ce-7a4bab1ba1c9": "C101069", // RSA
+      "4a770ae2-ac63-49cf-ac98-40187ed28c9d": "C101069",
+      "c0bea10a-341a-4d5f-8cc0-c7da52947d4d": "C101069", // Towing
+      "f08b3fe3-102c-4e42-ad4b-0c95b85f45ea": "C101069",
+      "fbbb186b-60d5-4348-a744-1abb5af3e076": "C101072", // Zero Dep
+      "21532902-4047-4c6c-aee0-4650566ab822": "C101072",
+      "d3c324cc-909a-40cc-b41c-c9b1d25c31f6": "C101067", // Return To Invoice
+      "403195af-6929-482c-8ee5-cd874bf99c1b": "C101067",
+      "9da02772-55cd-4ca9-8dd2-c0cb63db8b00": "C101073", // Key Replacement
+      "2061ed22-e4a3-44a2-b79b-0cc33e72c354": "C101073",
+      "14167dd3-748a-4473-89f7-437e91e05388": "C101075", // Loss of Belongings
+      "744ede6a-ecc2-4770-a707-58fb32fd8ad5": "C101075",
+      "67ab28e6-97c5-42c2-912c-23eb7a349388": "C101108", // Engine Protector
+      "495d17ad-17fc-4fbe-8280-e6997bdb49e0": "C101108",
+      "7db0a527-7e6a-4a05-87c6-b36383169ec7": "C101111", // Consumable
+      "4100418c-03fb-48b3-922c-50f67a71d9b5": "C101111",
+      "aeae1ec1-1351-4e5e-bc2c-b5b1dced5ee6": "C101098", // Tyre / Rim
+      "7f29b2ef-6143-41b8-a6df-94f1848fa091": "C101098",
+      "a4d470f9-bb28-4a28-a6e6-2656fb5305e7": "C101098",
+      "8d8c41ba-5429-491f-802c-7f3ffde76784": "C101098",
+      "01180ba3-01da-4c23-813b-d18112b49303": "C101074", // Inconvenience Allowance
+      "b703419c-4d74-429c-9a14-a847b7d2820d": "C101074",
+      "a8a2b9a9-ded6-4bbf-829c-7d74a4098df7": "C101097", // Battery Guard
+      "b43bdd74-1dd9-4be7-9250-835a3588f3e3": "C101097",
+      "b4521f84-8ee1-4c36-9f2f-8bcc07c9de09": "C101068", // NCB Protector
+      "379c988e-bba0-45e1-aa39-d4b2ac7e1376": "C101068",
+    };
+    const ADDON_SUM_INSURED: Record<string, number> = config.addonSumInsured ?? {
+      C101067: 99999999999,
+      C101072: 1000,
+      C101074: 1000,
+      C101075: 12500,
+    };
+    const RSA_IDS = ["7c2088a4-899a-4632-b0ce-7a4bab1ba1c9", "4a770ae2-ac63-49cf-ac98-40187ed28c9d"];
+    const TOWING_IDS = ["c0bea10a-341a-4d5f-8cc0-c7da52947d4d", "f08b3fe3-102c-4e42-ad4b-0c95b85f45ea"];
+
+    const rawAddons = getCtx("addons");
+    const selectedById = new Map<string, any>();
+    for (const a of Array.isArray(rawAddons) ? rawAddons : []) {
+      const id = a?.id ?? a?.addonId;
+      if (id) selectedById.set(id, a);
+    }
+
+    const metaList = getCtx("resolvedAddonMeta");
+    const unavailable = new Set(
+      (Array.isArray(metaList) ? metaList : [])
+        .filter((m: any) => m?.isAvailable === false)
+        .map((m: any) => m.id),
+    );
+
+    // Selected AND available ids only
+    const activeIds = [...selectedById.keys()].filter((id) => !unavailable.has(id));
+
+    const tyreDetails = getCtx("tyreDetails");
+    const tyreDetailsKey: string = config.tyreDetailsKey ?? "TyreDetails";
+
+    const wantedCodes = new Set<string>();
+    for (const id of activeIds) {
+      const code = ADDON_ID_TO_COVER[id];
+      if (code) wantedCodes.add(code);
+    }
+
+    const saodAllowed: string[] | undefined = config.saodAllowedAddonCodes;
+    if (isSAOD && Array.isArray(saodAllowed)) {
+      for (const code of [...wantedCodes]) {
+        if (!saodAllowed.includes(code)) {
+          console.warn(`[SBI] ${code} not allowed for SAOD, dropped`);
+          wantedCodes.delete(code);
+        }
+      }
+    }
+
+    for (const code of wantedCodes) {
+      // RSA cover: B00025 for RSA, B00026 for additional towing
+      if (code === "C101069") {
+        const rsa = activeIds.some((id) => RSA_IDS.includes(id));
+        const towingId = activeIds.find((id) => TOWING_IDS.includes(id));
+        const towing = towingId ? selectedById.get(towingId) : null;
+        const benefits: any[] = [];
+        if (rsa) benefits.push({ ProductElementCode: "B00025" });
+        if (towing) {
+          benefits.push({
+            ProductElementCode: "B00026",
+            AdditionalTowingCharges: String(
+              towing.value ?? towing.selectedValue ?? config.defaultTowingCharge ?? "500",
+            ),
+          });
+        }
+        if (!benefits.length) continue;
+        coveragesResult.push({
+          ProductElementCode: code,
+          EffectiveDate: effectiveDateStr,
+          ExpiryDate: odExpiryDateStr,
+          PolicyBenefitList: benefits,
+        });
+        continue;
+      }
+
+      if (code === "C101098") {
+        const cover: any = {
+          ProductElementCode: code,
+          EffectiveDate: effectiveDateStr,
+          ExpiryDate: odExpiryDateStr,
+        };
+        if (tyreDetails) cover[tyreDetailsKey] = tyreDetails;
+        coveragesResult.push(cover);
+        continue;
+      }
+
+      const cover: any = { ProductElementCode: code };
+      if (ADDON_SUM_INSURED[code] !== undefined) {
+        const src = activeIds
+          .filter((id) => ADDON_ID_TO_COVER[id] === code)
+          .map((id) => selectedById.get(id))[0];
+        cover.SumInsured = covValue(src, ADDON_SUM_INSURED[code]);
+      }
+      coveragesResult.push(cover);
+    }
+  }
+
+  // 2) Third Party (never for SAOD)
+  if (!isSAOD) {
+    const tpBenefits: any[] = [
+      { ProductElementCode: "B00009", SumInsured: 750000 },
+      { ProductElementCode: "B00008", SumInsured: 9999999 },
+    ];
+    if (LL_EMPLOYEE) tpBenefits.push({ ProductElementCode: "B00012" });
+    if (LL_DRIVER) tpBenefits.push({ ProductElementCode: "B00013" });
+    if (kit) tpBenefits.push({ ProductElementCode: "B00010", SumInsured: covValue(kit) });
+
+    coveragesResult.push({
+      ProductElementCode: "C101065",
+      EffectiveDate: effectiveDateStr,
+      ExpiryDate: tpExpiryDateStr,
+      PolicyBenefitList: tpBenefits,
+    });
+  }
+
+  // 3) PA cover (never for SAOD)
+  if (!isSAOD) {
+    const paBenefits: any[] = [];
+    if (!cpaOptedOut) {
+      paBenefits.push({
+        ProductElementCode: "B00015",
+        SumInsured: 1500000,
+        NomineeName: nomineeName,
+        NomineeRelToProposer: String(nomineeRel),
+        NomineeDOB: nomineeDOB,
+        NomineeAge: Number(nomineeAge),
+      });
+    }
+    if (UNNAMED_PA)
+      paBenefits.push({ ProductElementCode: "B00016", SumInsuredPerUnit: covValue(UNNAMED_PA, 10000) });
+    if (PA_PAID_DRIVER)
+      paBenefits.push({ ProductElementCode: "B00027", SumInsuredPerUnit: covValue(PA_PAID_DRIVER, 200000) });
+
+    if (paBenefits.length > 0) {
+      const paCover: any = {
+        ProductElementCode: "C101066",
+        EffectiveDate: effectiveDateStr,
+        ExpiryDate: tpExpiryDateStr,
+        PolicyBenefitList: paBenefits,
+      };
+      if (cpaOptedOut) {
+        paCover.OwnerHavingValidPACover = config.ownerHavingValidPACover ?? "1";
+        paCover.OwnerHavingValidDrivingLicence = config.ownerHavingValidDrivingLicence ?? "1";
+      }
+      coveragesResult.push(paCover);
+    }
+  }
+
+  resolvedValue = coveragesResult;
+  break;
+}
       if (formula === "injectNomineeInCoverages") {
         let coverages = resolvePath(contextData, "PolicyCoverageList") ?? getNestedValue(contextData, "PolicyCoverageList");
 
@@ -3364,7 +3636,7 @@ export async function resolveBySourceType(
         } else if (matches.length > 1) {
           item = matches.reduce((best: any, curr: any) =>
             Number(curr?.[config.returnField] ?? 0) >
-            Number(best?.[config.returnField] ?? 0)
+              Number(best?.[config.returnField] ?? 0)
               ? curr
               : best,
           );
@@ -3620,7 +3892,12 @@ function resolveConditionalLogic(
       const normalised =
         typeof compareValue === "string" ? Number(compareValue) : compareValue;
 
-      matches = compareValue === equals || normalised === equals;
+      matches =
+        compareValue === equals ||
+        normalised === equals ||
+        (typeof compareValue === "string" &&
+          typeof equals === "string" &&
+          compareValue.trim().toLowerCase() === equals.trim().toLowerCase());
     }
     if (when === "IN_ARRAY") {
       const compareValue = field
@@ -3767,6 +4044,10 @@ function applyTransformFn(
     pattern?: string;
     flags?: string;
     replacement?: string;
+    start?: number;
+    end?: number;
+    limit?: number;
+    length?: number;
   },
 ): any {
   if (!transformFn) return value;
@@ -3796,6 +4077,17 @@ function applyTransformFn(
       return typeof value === "string" ? value.toLowerCase() : value;
     case "trim":
       return typeof value === "string" ? value.trim() : value;
+    case "slice":
+    case "substring": {
+      if (value === undefined || value === null) return value;
+      const strVal = String(value);
+      const start = transformFn.start ?? 0;
+      const end =
+        transformFn.end ??
+        transformFn.limit ??
+        transformFn.length;
+      return end !== undefined ? strVal.slice(start, end) : strVal.slice(start);
+    }
     case "number":
       return Number(value);
     case "string":
@@ -3937,6 +4229,8 @@ function formatDate(value: any, format?: string): string | null {
   switch (format) {
     case "YYYY-MM-DD":
       return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    case "YYYY-MM-DD[T]00:00:00":
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T00:00:00`;
     case "DD/MM/YYYY":
       return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
     case "MM-DD-YYYY":

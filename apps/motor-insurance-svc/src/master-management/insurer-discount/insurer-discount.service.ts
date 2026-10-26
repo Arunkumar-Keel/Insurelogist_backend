@@ -250,6 +250,7 @@ async getInsurerDiscounts(
   meta?: any,
 ) {
   try {
+    console.log(gDiscountId, gInsurerId, "GetInsurerDiscounts");
    const discount: any = await this.repo.findFirst(
   "insurerDiscount",
   {
@@ -278,7 +279,7 @@ async getInsurerDiscounts(
     });
 
     const enriched = await this.enrichWithNames(discount);
-
+console.log(enriched, "EnrichedDiscount");
     if (enriched.gProductId && !enriched.gProductName) {
       return ResponseFactory.notFound(`Product not found`);
     }
@@ -973,6 +974,7 @@ async getInsurerDiscounts(
 
       // Remove the relation data from response
       const { mappings, ...discountData } = discount;
+      console.log(discountData,"discountData")
       return {
         ...discountData,
         gInsurerName: insurer?.companyName || null,

@@ -13,6 +13,8 @@ export interface ApiOperationConfig {
   requestSchemaId?: string;
   responseSchemaId?: string;
   headersConfig?: Record<string, string>;
+  requiresEncryption?: boolean;
+  encryptionLayers?: string;
 }
 
 export interface ApiEndpointConfig {
@@ -60,6 +62,7 @@ export interface WorkflowStepInstance {
   inputData?: Record<string, any>;
   outputData?: Record<string, any>;
   retryCount?: number;
+  instanceKey?: string;
 }
 
 export interface WorkflowStep {

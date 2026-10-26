@@ -733,7 +733,7 @@ model MotorModel {
 
 model MotorVariant {
   id               String    @id @default(uuid())
-  name             String
+  name             String?   @default("")
   motorCategoryId  String    @map("motor_category_id")
   motorModelId     String    @map("motor_model_id")
   normalizedMmv    String    @default("") @map("normalized_mmv")

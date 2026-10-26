@@ -2,8 +2,8 @@
 export class CreateAuditLogDto {
   eventTypeId: bigint;
   entityId?: string;
-  eventCategory?:string;
-  entityTypeId?:string;    
+  eventCategory?: string;
+  entityTypeId?: string;
   actionDesc?: string;
   sourceService: string;
   severity?: string;
@@ -24,14 +24,15 @@ export class CreateAuditLogDto {
 
 
 export class CreateThirdpartyAuditDto {
-  partner: string; 
+  partner: string;
   partnerEndpoint?: string;
   requestId?: string;
   correlationId?: string;
-  sourceService: string; 
-  method?: string; 
+  referenceNumber?: string;   // optional but recommended for tracking
+  sourceService: string;
+  method?: string;
   statusCode?: number;
-  status?: string; 
+  status?: string;
   durationMs?: number;
   requestHeaders?: any;
   requestPayload?: string;

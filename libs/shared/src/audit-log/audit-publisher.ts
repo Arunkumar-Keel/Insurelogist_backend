@@ -58,6 +58,7 @@ export class AuditPublisher {
         partnerEndpoint: data.partnerEndpoint,
         requestId: data.requestId,
         correlationId: data.correlationId,
+        referenceNumber: data.referenceNumber,
         sourceService: data.sourceService ?? 'orchestration-svc',
         method: data.method ?? 'POST',
         statusCode: data.statusCode,

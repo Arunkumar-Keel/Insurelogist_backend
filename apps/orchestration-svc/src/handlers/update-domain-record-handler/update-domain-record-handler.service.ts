@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import * as microservices from "@nestjs/microservices";
 import { firstValueFrom } from "rxjs";
+import { PrismaService } from "../../prisma/prisma.service";
 
 interface PaymentTransactionResponse {
   id: string;
@@ -54,7 +55,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
   private insurelogistService: any;
 
   constructor(
-    @Inject("INSURELOGIST") private readonly client: microservices.ClientGrpc
+    @Inject("INSURELOGIST") private readonly client: microservices.ClientGrpc,
+    private readonly prisma: PrismaService,
   ) { }
 
   onModuleInit() {
@@ -139,67 +141,184 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     webhookPayload: any,
     startTime: number
   ): Promise<any> {
-    // 1. Determine the search identifier from the callback payload
-    // GHI sends: referenceNo, policyNo, orderId, refId
-    // Others might send: proposalNo, policyNo, orderId, etc.
-    const searchId =
-      webhookPayload.refId ||
-      webhookPayload.referenceNo ||
-      webhookPayload.proposalNo ||
-      webhookPayload.proposalNumber ||
-      webhookPayload.orderId ||
-      webhookPayload.policyNo ||
-      webhookPayload.policyNumber ||
-      workFlowInput.proposalNumber ||
-      workFlowInput.proposalNo ||
-      workFlowInput.policyNumber ||
-      workFlowInput.orderId ||
-      workFlowInput.transactionId ||
-      workFlowInput.entityId;
+    // 1. Collect candidate identifiers to find the existing proposal transaction.
+    // Check orderId and proposal numbers first to match the exact transaction, avoiding creating duplicates.
+    const candidateIds = [
+      webhookPayload.orderId,
+      webhookPayload.proposalNo,
+      webhookPayload.proposalNumber,
+      webhookPayload.referenceNo,
+      webhookPayload.refId,
+      webhookPayload.policyNo,
+      webhookPayload.policyNumber,
+      webhookPayload.instanceKey,
+      workFlowInput.proposalTransactionId,
+      workFlowInput.proposalId,
+      workFlowInput.quoteId,
+      workFlowInput.quoteNumber,
+      workFlowInput.instanceKey,
+      workFlowInput.orderId,
+      workFlowInput.proposalNumber,
+      workFlowInput.proposalNo,
+      workFlowInput.payment_id,
+      workFlowInput.paymentId,
+      workFlowInput.Transaction_ID,
+      workFlowInput.policyNumber,
+      workFlowInput.policyNo,
+      workFlowInput.policyId,
+      workFlowInput.transactionId,
+      workFlowInput.entityId,
+    ].filter(
+      (id): id is string =>
+        typeof id === "string" &&
+        id.trim().length > 0 &&
+        id !== "UNKNOWN_ORDER"
+    );
 
-    if (!searchId) {
+    const uniqueCandidates = [...new Set(candidateIds)];
+
+    if (uniqueCandidates.length === 0 && workFlowInput.entityId) {
+      uniqueCandidates.push(workFlowInput.entityId);
+    }
+
+    if (uniqueCandidates.length === 0) {
       throw new Error("Missing referenceNo/proposalNo/orderId to identify the proposal record");
     }
 
-    this.logger.debug("Fetching existing proposal transaction by identifier", { searchId });
+    this.logger.debug("Searching for existing proposal transaction across candidates", { uniqueCandidates });
 
-    // 2. Fetch existing transaction from insurelogist-svc
-    const existingTx = await firstValueFrom<ProposalTransactionResponse>(
-      this.insurelogistService.GetProposalTransaction({ transactionId: searchId })
+    // Query candidates concurrently to minimize latency
+    const lookupResults = await Promise.all(
+      uniqueCandidates.map(async (candidate) => {
+        try {
+          const tx = await firstValueFrom<ProposalTransactionResponse>(
+            this.insurelogistService.GetProposalTransaction({ transactionId: candidate })
+          );
+          if (tx && tx.success && tx.id) {
+            return { tx, candidate };
+          }
+        } catch (err: any) {
+          this.logger.debug(`Proposal candidate lookup failed for ${candidate}: ${err.message}`);
+        }
+        return null;
+      })
     );
 
+    const match = lookupResults.find((res) => res !== null);
+    const existingTx: ProposalTransactionResponse | null = match?.tx || null;
+    const matchedCandidate: string | null = match?.candidate || null;
+
+    if (existingTx) {
+      this.logger.debug("Found existing proposal transaction", { matchedCandidate, txId: existingTx.id });
+    }
+
+    const searchId = matchedCandidate || uniqueCandidates[0];
+
+    // Resolve gProductId and gSubProductId from workFlowInput, existing record, or workflow definition/dictionary
+    let gProductId =
+      workFlowInput.gProductId ||
+      workFlowInput.g_product_id ||
+      existingTx?.gProductId;
+    let gSubProductId =
+      workFlowInput.gSubProductId ||
+      workFlowInput.g_sub_product ||
+      workFlowInput.subProductId ||
+      existingTx?.gSubProductId;
+
+    if (!gProductId || !gSubProductId) {
+      try {
+        const wfInstanceId = workflowStepInstance?.workflowInstanceId;
+        if (wfInstanceId) {
+          const wfInstance = await this.prisma.workflowInstance.findUnique({
+            where: { id: wfInstanceId },
+            include: { workflowDefinition: true },
+          });
+
+          if (wfInstance) {
+            if (!gProductId) gProductId = wfInstance.workflowDefinition?.gProductId;
+            if (!gSubProductId) gSubProductId = wfInstance.workflowDefinition?.gSubProductId;
+          }
+        }
+
+        if (!gProductId && workflowStep?.workflowDictionaryId) {
+          const wfDict = await this.prisma.workflowDictionary.findUnique({
+            where: { id: workflowStep.workflowDictionaryId },
+            select: { gProductId: true, gSubProductId: true },
+          });
+          if (wfDict) {
+            if (!gProductId) gProductId = wfDict.gProductId;
+            if (!gSubProductId) gSubProductId = wfDict.gSubProductId;
+          }
+        }
+      } catch (err: any) {
+        this.logger.warn(`Failed to resolve workflow gProductId: ${err.message}`);
+      }
+    }
+
     let txId: string;
-    const policyNumber = webhookPayload.policyNo || webhookPayload.policyNumber || workFlowInput.policyNumber || existingTx?.policyNumber;
-    const proposalNumber = webhookPayload.proposalNo || webhookPayload.proposalNumber || webhookPayload.referenceNo || workFlowInput.proposalNumber || existingTx?.proposalNumber;
-    const proposalStatus = webhookPayload.status || webhookPayload.proposalStatus || workFlowInput.proposalStatus || existingTx?.proposalStatus || (policyNumber ? 'CONVERTED_TO_POLICY' : 'SUBMITTED');
+    const policyNumber =
+      (webhookPayload.policyNo && String(webhookPayload.policyNo).trim()) ||
+      (webhookPayload.policyNumber && String(webhookPayload.policyNumber).trim()) ||
+      (workFlowInput.policyNumber && String(workFlowInput.policyNumber).trim()) ||
+      (workFlowInput.policyNo && String(workFlowInput.policyNo).trim()) ||
+      (existingTx?.policyNumber && String(existingTx.policyNumber).trim()) ||
+      undefined;
+
+    // Preserve existing proposalNumber if already found, rather than overwriting with referenceNo
+    const proposalNumber =
+      webhookPayload.proposalNo ||
+      webhookPayload.proposalNumber ||
+      existingTx?.proposalNumber ||
+      workFlowInput.proposalNumber ||
+      workFlowInput.proposalNo ||
+      webhookPayload.referenceNo;
+
+    const proposalStatus =
+      webhookPayload.status ||
+      webhookPayload.proposalStatus ||
+      workFlowInput.proposalStatus ||
+      existingTx?.proposalStatus ||
+      (policyNumber ? 'CONVERTED_TO_POLICY' : 'SUBMITTED');
+
+    const policyDocUrl =
+      webhookPayload.policyDocumentUrl ||
+      webhookPayload.PolicyUrl ||
+      workFlowInput.policyDocumentUrl ||
+      workFlowInput.PolicyUrl ||
+      existingTx?.policyDocumentUrl;
 
     if (!existingTx || !existingTx.success || !existingTx.id) {
       this.logger.warn(`No proposal transaction found for ${searchId}. Creating a new record from webhook callback.`);
 
-      const premium = parseFloat(webhookPayload.premiumAmount || webhookPayload.premium || '0');
+      const premium = parseFloat(webhookPayload.premiumAmount || webhookPayload.premium || workFlowInput.total_amount || '0');
       const loading = parseFloat(webhookPayload.loadingAmount || webhookPayload.loading || '0');
 
       const createResult = await firstValueFrom<ProposalTransactionResponse>(
         this.insurelogistService.CreateProposalTransaction({
           entityId: workFlowInput.entityId || workflowStepInstance.workflowInstance?.entityId,
           instanceKey: searchId,
-          transactionId: webhookPayload.referenceNo || webhookPayload.refId || webhookPayload.transactionId || searchId,
-          orderId: webhookPayload.orderId || searchId,
+          transactionId: webhookPayload.referenceNo || webhookPayload.refId || webhookPayload.transactionId || workFlowInput.payment_id || workFlowInput.Transaction_ID || searchId,
+          orderId: webhookPayload.orderId || workFlowInput.payment_id || searchId,
           proposalNumber,
           policyNumber,
           proposalStatus,
-          insurerCode: workFlowInput.insurerCode,
-          gProductId: workFlowInput.gProductId,
-          gSubProductId: workFlowInput.gSubProductId,
+          policyDocumentUrl: policyDocUrl,
+          insurerCode: workFlowInput.insurerCode || 'CM',
+          gProductId,
+          gSubProductId,
           variantId: workFlowInput.variantId || webhookPayload.variantId,
           uwDecision: webhookPayload.uwDecision || (policyNumber ? 'APPROVED' : undefined),
-          uwRemarks: webhookPayload.uwRemarks || webhookPayload.statusDescription,
+          uwRemarks: webhookPayload.uwRemarks || webhookPayload.statusDescription || workFlowInput.remarks,
           premiumAmount: isNaN(premium) ? 0 : premium,
           loadingAmount: isNaN(loading) ? 0 : loading,
           metadata: JSON.stringify({
             createdFromCallback: true,
             webhookCallbackAt: new Date().toISOString(),
             webhookPayload,
+            policyId: workFlowInput.policyId,
+            policyNo: policyNumber,
+            policyDocumentUrl: policyDocUrl,
+            remarks: workFlowInput.remarks,
           }),
           meta: { createdBy: 'system_webhook' },
         })
@@ -213,25 +332,44 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     } else {
       txId = existingTx.id;
 
+      let existingMetadata: any = {};
+      if (existingTx?.metadata) {
+        try {
+          existingMetadata =
+            typeof existingTx.metadata === 'string'
+              ? JSON.parse(existingTx.metadata)
+              : existingTx.metadata;
+        } catch (e) {
+          existingMetadata = { rawMetadata: existingTx.metadata };
+        }
+      }
+
       const updatePayload: any = {
         id: txId,
         proposalStatus,
         policyNumber,
         proposalNumber,
         orderId: webhookPayload.orderId || existingTx.orderId,
-        transactionId: webhookPayload.referenceNo || webhookPayload.refId || existingTx.transactionId,
+        transactionId: existingTx.transactionId || webhookPayload.referenceNo || webhookPayload.refId,
         uwDecision: webhookPayload.uwDecision || existingTx.uwDecision || (policyNumber ? 'APPROVED' : undefined),
         uwRemarks: webhookPayload.uwRemarks || webhookPayload.statusDescription || existingTx.uwRemarks,
         metadata: JSON.stringify({
-          ...(existingTx?.metadata ? JSON.parse(existingTx.metadata) : {}),
+          ...existingMetadata,
           webhookCallbackAt: new Date().toISOString(),
           webhookPayload,
         }),
         meta: { createdBy: 'system_webhook' },
       };
 
-      if (webhookPayload.policyDocumentUrl || workFlowInput.policyDocumentUrl) {
-        updatePayload.policyDocumentUrl = webhookPayload.policyDocumentUrl || workFlowInput.policyDocumentUrl;
+      if (gProductId) {
+        updatePayload.gProductId = gProductId;
+      }
+      if (gSubProductId) {
+        updatePayload.gSubProductId = gSubProductId;
+      }
+
+      if (webhookPayload.policyDocumentUrl || webhookPayload.PolicyUrl || workFlowInput.policyDocumentUrl || workFlowInput.PolicyUrl) {
+        updatePayload.policyDocumentUrl = webhookPayload.policyDocumentUrl || webhookPayload.PolicyUrl || workFlowInput.policyDocumentUrl || workFlowInput.PolicyUrl;
       }
 
       if (webhookPayload.premiumAmount || webhookPayload.premium) {
@@ -261,12 +399,17 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       duration: Date.now() - startTime,
     });
 
+    const finalPolicyNo = policyNumber || (workFlowInput.policyNo && String(workFlowInput.policyNo).trim()) || (workFlowInput.policyNumber && String(workFlowInput.policyNumber).trim()) || undefined;
+
     const updatedInput = {
       ...workFlowInput,
       proposalTransactionId: txId,
       proposalStatus,
-      policyNumber,
+      policyNumber: finalPolicyNo,
+      policyNo: finalPolicyNo,
       proposalNumber,
+      ...(gProductId ? { gProductId } : {}),
+      ...(gSubProductId ? { gSubProductId } : {}),
     };
 
     return {
@@ -276,7 +419,10 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         duration: Date.now() - startTime,
         proposalTransactionId: txId,
         proposalStatus,
-        policyNumber,
+        policyNumber: finalPolicyNo,
+        policyNo: finalPolicyNo,
+        ...(gProductId ? { gProductId } : {}),
+        ...(gSubProductId ? { gSubProductId } : {}),
       },
     };
   }

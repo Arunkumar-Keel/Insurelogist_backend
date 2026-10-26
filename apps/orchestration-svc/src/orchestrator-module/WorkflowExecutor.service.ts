@@ -193,6 +193,9 @@ export class WorkflowExecutorService {
       const executionBatches =
         this.groupStepsForParallelExecution(orderedSteps);
 
+      let latestInstanceKey: string | undefined =
+        workflowInstance.instanceKey || undefined;
+
       for (const batch of executionBatches) {
         // =========================
         // 🔹 SINGLE STEP (SYNC)
@@ -247,10 +250,24 @@ export class WorkflowExecutorService {
           }
 
           if (result.outputData) {
-            currentStepInput = { ...currentStepInput, ...result.outputData };
-            aggregatedOutput[step.stepCode] = result.outputData;
-            executionContext[step.stepCode] = result.outputData;
-            completedSteps.set(step.stepCode, result.outputData);
+            // Clean output: prevent empty strings ("") or null/undefined from clobbering existing valid non-empty values
+            const cleanOutput: Record<string, any> = { ...result.outputData };
+            for (const [k, v] of Object.entries(cleanOutput)) {
+              if (
+                (v === "" || v == null) &&
+                currentStepInput[k] != null &&
+                String(currentStepInput[k]).trim() !== ""
+              ) {
+                cleanOutput[k] = currentStepInput[k];
+              }
+            }
+            currentStepInput = { ...currentStepInput, ...cleanOutput };
+            aggregatedOutput[step.stepCode] = cleanOutput;
+            executionContext[step.stepCode] = cleanOutput;
+            completedSteps.set(step.stepCode, cleanOutput);
+            if (cleanOutput?.instanceKey) {
+              latestInstanceKey = String(cleanOutput.instanceKey);
+            }
           } else {
             completedSteps.set(step.stepCode, null);
           }
@@ -262,6 +279,7 @@ export class WorkflowExecutorService {
             );
             return {
               success: true,
+              instanceKey: latestInstanceKey,
               outputData: aggregatedOutput,
               metadata: {
                 mode: "sync",
@@ -310,6 +328,7 @@ export class WorkflowExecutorService {
 
       return {
         success: !hasRequiredFailures,
+        instanceKey: latestInstanceKey,
         outputData: aggregatedOutput,
         error: lastError ?? null,
         metadata: hasAsyncSteps
@@ -548,6 +567,7 @@ export class WorkflowExecutorService {
               metadata: { skipped: true },
             },
             step.config,
+            step.stepCode,
           );
 
           continue;
@@ -729,7 +749,7 @@ export class WorkflowExecutorService {
     );
 
     // Update with result
-    await this.updateStepInstance(stepInstance.id, stepResult, step.config);
+    await this.updateStepInstance(stepInstance.id, stepResult, step.config, step.stepCode);
 
     this.logger.debug("Step completed", {
       stepCode: step.stepCode,
@@ -826,6 +846,7 @@ export class WorkflowExecutorService {
     stepInstanceId: string,
     result: any,
     stepConfig?: any,
+    stepCode?: string,
   ) {
     try {
       const isSuccess =
@@ -837,6 +858,7 @@ export class WorkflowExecutorService {
       const instanceKey = this.extractInstanceKey(
         result.outputData,
         stepConfig,
+        stepCode,
       );
       console.log("instanceKeyinstanceKeyinstanceKey", instanceKey);
 
@@ -867,6 +889,19 @@ export class WorkflowExecutorService {
           workflowStepId: true, // ← ADD THIS
         },
       });
+
+      if (instanceKey && updated?.workflowInstanceId) {
+        await this.prisma.workflowInstance
+          .update({
+            where: { id: updated.workflowInstanceId },
+            data: { instanceKey: String(instanceKey) },
+          })
+          .catch((err) =>
+            this.logger.warn(
+              `Failed to update workflowInstance instanceKey: ${err.message}`,
+            ),
+          );
+      }
 
       // ← ADD THIS: cascade failure to dependent pending steps
       if (!isSuccess) {
@@ -1035,11 +1070,19 @@ export class WorkflowExecutorService {
   //     null
   //   );
   // }
-  public getInstanceKey(outputData: any, config?: any): string | null {
-    return this.extractInstanceKey(outputData, config);
+  public getInstanceKey(
+    outputData: any,
+    config?: any,
+    stepCode?: string,
+  ): string | null {
+    return this.extractInstanceKey(outputData, config, stepCode);
   }
 
-  private extractInstanceKey(outputData: any, config?: any): string | null {
+  private extractInstanceKey(
+    outputData: any,
+    config?: any,
+    stepCode?: string,
+  ): string | null {
     if (!outputData) return null;
 
     const configObj = typeof config === "string" ? JSON.parse(config) : config;
@@ -1055,25 +1098,116 @@ export class WorkflowExecutorService {
       if (current) return String(current);
     }
 
+    const code = String(stepCode || "").toUpperCase();
+
+    // 1. If step is a POLICY / DOCUMENT step, prioritize policy keys
+    if (
+      code.includes("POLICY") ||
+      code.includes("DOCUMENT") ||
+      code.includes("DOWNLOAD") ||
+      code.includes("VERIFY")
+    ) {
+      const policyKey =
+        (outputData?.policyNo && String(outputData.policyNo).trim()) ||
+        (outputData?.policyNumber && String(outputData.policyNumber).trim()) ||
+        (outputData?.policyId && String(outputData.policyId).trim()) ||
+        (outputData?.policyResponse?.policyNo && String(outputData.policyResponse.policyNo).trim()) ||
+        (outputData?.policyResponse?.policyNumber && String(outputData.policyResponse.policyNumber).trim()) ||
+        (outputData?.policyResponse?.policyId && String(outputData.policyResponse.policyId).trim()) ||
+        (outputData?.documentId && String(outputData.documentId).trim());
+      if (policyKey) return String(policyKey);
+
+      // If outputData already carries an instanceKey that is a policy key (not payment/quote/proposal)
+      if (
+        outputData?.instanceKey &&
+        !String(outputData.instanceKey).startsWith("PY") &&
+        !String(outputData.instanceKey).startsWith("Q") &&
+        !String(outputData.instanceKey).startsWith("PR")
+      ) {
+        return String(outputData.instanceKey);
+      }
+
+      // DO NOT fall through to payment or quote keys for a policy/document step!
+      return null;
+    }
+
+    // 2. If step is a PAYMENT step, prioritize payment keys
+    if (
+      code.includes("PAYMENT") ||
+      code.includes("PYMT") ||
+      code.includes("PAY") ||
+      code.includes("ORDER") ||
+      code.includes("WEBHOOK")
+    ) {
+      const paymentKey =
+        outputData?.paymentId ||
+        outputData?.payment_id ||
+        outputData?.orderId ||
+        outputData?.transactionId ||
+        outputData?.paymentResponse?.paymentId ||
+        outputData?.paymentResponse?.orderId ||
+        outputData?.webhookPayload?.orderId ||
+        outputData?.webhookPayload?.transactionId;
+      if (paymentKey != null) return String(paymentKey);
+    }
+
+    // 3. If step is a PROPOSAL step, prioritize proposal keys (NEVER quoteNumber!)
+    if (code.includes("PROPOSAL")) {
+      const proposalKey =
+        outputData?.proposalId ||
+        outputData?.proposalNumber ||
+        outputData?.proposalNo ||
+        outputData?.insurerProposalId ||
+        outputData?.proposalResponse?.proposalNumber ||
+        outputData?.proposalResponse?.proposalNo ||
+        outputData?.proposalResponse?.proposalId ||
+        outputData?.collResponse?.proposalNumber;
+      if (proposalKey != null) return String(proposalKey);
+    }
+
+    // 4. If step is a QUOTE step, prioritize quote keys
+    if (code.includes("QUOTE")) {
+      const quoteKey =
+        outputData?.quoteNumber ||
+        outputData?.quoteId ||
+        outputData?.quote_Id ||
+        outputData?.insurerQuoteId ||
+        outputData?.quoteResponse?.quoteId ||
+        outputData?.quoteResponse?.quoteNumber;
+      if (quoteKey != null) return String(quoteKey);
+    }
+
+    // 5. Fallback hierarchy: Most specific first (Policy -> Payment -> Proposal -> Quote)
     const fallbackKey =
-      outputData?.quoteResponse?.quoteId ||
-      outputData?.proposalResponse?.proposalNumber ||
-      outputData?.proposalResponse?.proposalNo ||
-      outputData?.proposalResponse?.quoteId ||
-      outputData?.quoteNumber ||
-      outputData?.proposalNumber ||
-      outputData?.proposalNo ||
-      outputData?.collResponse?.proposalNumber ||
-      outputData?.policyNumber ||
-      outputData?.paymentId ||
-      outputData?.orderId ||
-      outputData?.paymentResponse?.paymentId ||
-      outputData?.paymentResponse?.orderId ||
-      outputData?.documentId ||
-      outputData?.insurerQuoteId ||
-      outputData?.proposalId ||
-      outputData?.insurerProposalId ||
-      outputData?.transactionId ||
+      // Policy
+      (outputData?.policyNo && String(outputData.policyNo).trim()) ||
+      (outputData?.policyNumber && String(outputData.policyNumber).trim()) ||
+      (outputData?.policyId && String(outputData.policyId).trim()) ||
+      (outputData?.policyResponse?.policyNo && String(outputData.policyResponse.policyNo).trim()) ||
+      (outputData?.policyResponse?.policyNumber && String(outputData.policyResponse.policyNumber).trim()) ||
+      // Payment
+      (outputData?.paymentId && String(outputData.paymentId).trim()) ||
+      (outputData?.payment_id && String(outputData.payment_id).trim()) ||
+      (outputData?.orderId && String(outputData.orderId).trim()) ||
+      (outputData?.transactionId && String(outputData.transactionId).trim()) ||
+      (outputData?.paymentResponse?.paymentId && String(outputData.paymentResponse.paymentId).trim()) ||
+      (outputData?.paymentResponse?.orderId && String(outputData.paymentResponse.orderId).trim()) ||
+      // Proposal
+      (outputData?.proposalId && String(outputData.proposalId).trim()) ||
+      (outputData?.proposalNumber && String(outputData.proposalNumber).trim()) ||
+      (outputData?.proposalNo && String(outputData.proposalNo).trim()) ||
+      (outputData?.insurerProposalId && String(outputData.insurerProposalId).trim()) ||
+      (outputData?.proposalResponse?.proposalNumber && String(outputData.proposalResponse.proposalNumber).trim()) ||
+      (outputData?.proposalResponse?.proposalNo && String(outputData.proposalResponse.proposalNo).trim()) ||
+      (outputData?.proposalResponse?.proposalId && String(outputData.proposalResponse.proposalId).trim()) ||
+      (outputData?.collResponse?.proposalNumber && String(outputData.collResponse.proposalNumber).trim()) ||
+      // Quote (LAST!)
+      (outputData?.quoteNumber && String(outputData.quoteNumber).trim()) ||
+      (outputData?.quoteId && String(outputData.quoteId).trim()) ||
+      (outputData?.quote_Id && String(outputData.quote_Id).trim()) ||
+      (outputData?.insurerQuoteId && String(outputData.insurerQuoteId).trim()) ||
+      (outputData?.quoteResponse?.quoteId && String(outputData.quoteResponse.quoteId).trim()) ||
+      (outputData?.documentId && String(outputData.documentId).trim()) ||
       null;
 
     return fallbackKey != null ? String(fallbackKey) : null;

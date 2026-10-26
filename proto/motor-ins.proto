@@ -705,7 +705,7 @@ message CreateInsurerRtoRequest {
   string rtoName = 5;
  optional string iRtoRegionId = 6;
  optional string iRtoZoneId = 7;
-  string iCityId = 8;
+ optional string iCityId = 8;
   bool isActive = 9;
     RequestMetadata meta =10;
 
@@ -743,7 +743,7 @@ message InsurerRto {
   string rtoName = 6;
   string iRtoRegionId = 7;
   string iRtoZoneId = 8;
-  string iCityId = 9;
+ optional string iCityId = 9;
   bool isActive = 10;
   bool isDeleted = 11;
   string createdAt = 12;
@@ -1045,7 +1045,7 @@ message DeleteInsVariantRequest { repeated string ids = 1;  RequestMetadata meta
  }
 message GetInsVariantRequest { string id = 1;  RequestMetadata meta =2;
  }
- message GetVariantRequest {string variantId=1;string gInsurerId=2;}
+ message GetVariantRequest {string variantId=1;string gInsurerId=2;optional string fuelTypeId=3;}
 message InsVariant {
   string id = 1;
   string gInsurerId = 2;
