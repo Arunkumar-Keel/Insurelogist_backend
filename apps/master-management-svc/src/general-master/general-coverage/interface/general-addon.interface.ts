@@ -10,7 +10,8 @@ export interface GeneralAddon {
   updatedBy?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  isPreviousPolicy?:boolean;
+  isPreviousPolicy?: boolean;
+  sortOrder?: number;
 }
 
 export interface GeneralProductAddonMap {
