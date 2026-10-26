@@ -363,6 +363,7 @@ export class ApiCallHandler implements IApiCallHandler {
           apiRegistryData?.gProductId,
           apiRegistryData?.variantId,
           stepConfig?.persistFields ?? [],
+          transformedRequest,
         );
       }
 

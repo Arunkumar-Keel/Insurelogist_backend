@@ -144,6 +144,7 @@ export class InsurerAddonsService {
         gPolicyTypeId: policyType.id,
         ...(dto.gSubProductId ? { gSubProductId: dto.gSubProductId } : {}),
         ...(dto.iPlanVariantId ? { iPlanVariantId: dto.iPlanVariantId } : {}),
+        ...(dto.config ? { config: dto.config } : {}),
       });
       this.logger.info(
         { action: "CREATE_ADDON_SUCCESS", addonId: addon.id, name: addon.name },
@@ -295,9 +296,10 @@ export class InsurerAddonsService {
             this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
           );
       }
+      const effectiveConfig = mapping?.config ?? addon.config;
       return {
         ...addon,
-        config: addon.config ? JSON.stringify(addon.config) : null,
+        config: effectiveConfig ? JSON.stringify(effectiveConfig) : null,
         gInsurerName: insurer?.companyName || null,
         gAddonName: generalAddon?.addon?.name || null,
         gProductId: product?.id || null,
@@ -549,6 +551,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
               gPolicyTypeId: gPolicyTypeId ?? existingMap.gPolicyTypeId,
               ...(gSubProductId !== undefined ? { gSubProductId } : {}),
               ...(iPlanVariantId !== undefined ? { iPlanVariantId } : {}),
+              ...(dto.config !== undefined ? { config: dto.config } : {}),
               updatedAt: new Date(),
             }
           );
@@ -562,6 +565,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
             gPolicyTypeId,
             ...(gSubProductId ? { gSubProductId } : {}),
             ...(iPlanVariantId ? { iPlanVariantId } : {}),
+            ...(dto.config ? { config: dto.config } : {}),
           });
         }
       }
@@ -752,7 +756,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
         "insurerAddonMap",
         {
           where: { iAddonId: { in: addonIds }, isDeleted: false },
-          select: { iAddonId: true, gProductId: true, gSubProductId: true, iPlanVariantId: true, gPolicyTypeId: true },
+          select: { iAddonId: true, gProductId: true, gSubProductId: true, iPlanVariantId: true, gPolicyTypeId: true, config: true },
         }
       );
 
@@ -852,11 +856,12 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
           };
         }
 
+        const effectiveConfig = mapEntry?.config ?? addon.config;
         return {
           id: addon.id,
           name: addon.name,
           code: addon.code,
-          config: addon.config ? JSON.stringify(addon.config) : null,
+          config: effectiveConfig ? JSON.stringify(effectiveConfig) : null,
           gInsurerId: addon.gInsurerId,
           gInsurerName: insurer?.companyName ?? null,
           gAddonId: addon.gAddonId,
