@@ -1786,6 +1786,7 @@ export class TransformService {
     // ── Step 4: Merge internalData on top of fresh dbContext ──────────────
     const contextData: Record<string, any> = {
       ...dbContext,
+      ...(mappings?.stepInputData ?? {}),
       ...internalData,
     };
     // ── Step 5: PRESERVE FIELDS — fresh DB always wins for these ──────────
@@ -2055,8 +2056,13 @@ export class TransformService {
           output.quoteResponse.variantId = mappings.variantId;
         }
 
-        if (ghiData?.applicationNumber) {
-          output.quoteResponse.quoteId = String(ghiData.applicationNumber);
+        const appNumber =
+          ghiData?.applicationNumber ??
+          mappings?.stepInputData?.applicationNumber ??
+          contextData?.applicationNumber;
+
+        if (appNumber) {
+          output.quoteResponse.quoteId = String(appNumber);
         }
 
         if (ghiData?.productCode) {
