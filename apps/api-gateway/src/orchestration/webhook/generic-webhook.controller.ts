@@ -76,7 +76,7 @@ export class GenericWebhookController {
     name: "eventType",
     description: "The event type e.g. payment, kyc, document",
   })
-  async handleUnifiedCallback(
+ async handleUnifiedCallback(
     @Param("insurerCode") insurerCode: string,
     @Param("eventType") eventType: string,
     @Query() query: any,
@@ -144,6 +144,7 @@ export class GenericWebhookController {
           const amount = parts[3];
           const bankRefNo = parts[4];
           const authStatus = parts[14];
+          const subBillerId = parts[17] || "";
           const errorStatus = parts[23] || "";
           const errorDescription = parts[24] || "";
 
@@ -157,6 +158,8 @@ export class GenericWebhookController {
             errorDescription,
             billdeskTxnRef: parts[2],
             merchantId: parts[0],
+            subBillerId,
+            additionalInfo2: subBillerId,
           };
 
           targetUrl =

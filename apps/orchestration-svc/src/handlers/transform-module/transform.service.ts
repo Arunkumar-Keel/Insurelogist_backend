@@ -1330,12 +1330,17 @@ export class TransformService {
         "insurer",
         { returnData: true },
       );
-      contextData.insurerLogoPath = motorInsurerRes?.logo
-        ? (this.fileUploadService.buildFileUrl(
-            "UPLOAD_PATH_GENERAL_INSURER",
-            motorInsurerRes.logo,
-          ) ?? null)
+       contextData.insurerLogoPath = motorInsurerRes?.logo
+        ? (/^https?:\/\//i.test(motorInsurerRes.logo)
+            ? (motorInsurerRes.logo.includes("/master-management/insurer/")
+                ? motorInsurerRes.logo
+                : `${motorInsurerRes.logo.replace(/\/+$/, "") .replace(/\/[^/]*$/, "")}/master-management/insurer/${motorInsurerRes.logo.split("/").pop()}`)
+            : (this.fileUploadService.buildFileUrl(
+                "UPLOAD_PATH_GENERAL_INSURER",
+                motorInsurerRes.logo,
+              ) ?? null))
         : null;
+
     }
   }
 
