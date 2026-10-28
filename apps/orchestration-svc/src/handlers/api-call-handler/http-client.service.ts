@@ -10,6 +10,7 @@ import { CircuitBreaker } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { XMLParser, XMLBuilder } from "fast-xml-parser";
 import { HybridAuthService } from "../../auth/hybrid-encryption/services/hybrid-auth.service";
+import { CryptoTransformService } from "@app/shared/data-transformers/crypto-transform.service";
 
 @Injectable()
 export class HttpClientService {
@@ -21,6 +22,7 @@ export class HttpClientService {
   constructor(
     private readonly grpcValidation: DynamicGrpcValidationService,
     private readonly hybridAuthService: HybridAuthService,
+    private readonly cryptoTransformService: CryptoTransformService,
   ) {
     // Initialize XML parser with optimized settings
     this.xmlParser = new XMLParser({
@@ -959,6 +961,8 @@ export class HttpClientService {
 
   //   this.handleRequestError(lastError, retryCount);
   // }
+
+
   private async executeRestRequest(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
@@ -1559,12 +1563,12 @@ export class HttpClientService {
     const axios = require("axios");
     const startTime = Date.now();
 
-    if (!operation.soapAction) {
+    if (!operation.soapAction && !operation.reqTemplate) {
       ResponseFactory.validationError(
         [
           {
             code: "SOAP_ACTION_MISSING",
-            message: "SOAP action is required for SOAP requests",
+            message: "SOAP action is required for SOAP requests without template",
           },
         ],
         "Invalid SOAP configuration",
@@ -1578,20 +1582,97 @@ export class HttpClientService {
     //   soapAction: operation.soapAction,
     // });
 
+    const url = endpoint.endpointUrl || "";
+    const isNivaBupa = url.toLowerCase().includes("nivabupa");
+
+    let requestData = data;
+    if (isNivaBupa) {
+      try {
+        let plainText = "";
+        if (typeof data === "string") {
+          plainText = data;
+        } else if (data && typeof data === "object") {
+          if (data.pipeString || data.plainText || data.rawRequest || data.text) {
+            plainText = data.pipeString || data.plainText || data.rawRequest || data.text;
+          } else {
+            plainText = Object.entries(data)
+              .filter(([key]) => key !== "encparam" && key !== "EncryptionKey")
+              .map(
+                ([key, val]) =>
+                  `${key}=${val !== undefined && val !== null ? val : ""}`,
+              )
+              .join("|");
+          }
+        }
+
+        console.log("\n=======================================================");
+        console.log("🔗 [NIVA BUPA SOAP PIPE-DELIMITED REQUEST STRING]:");
+        console.log(plainText);
+        console.log("=======================================================\n");
+
+        const secretKey =
+          process.env.NIVABUPA_PAYMENT_SECRET_KEY || "nivabupauat@(!!*()@";
+        const encparam = this.cryptoTransformService.encryptAES_CBC_PBKDF2(
+          plainText,
+          { key: secretKey },
+        );
+
+        console.log("🔒 [NIVA BUPA SOAP ENCRYPTED ENCPARAM CIPHERTEXT]:");
+        console.log(`encparam=${encparam}`);
+        console.log("=======================================================\n");
+
+        requestData = {
+          ...data,
+          text: plainText,
+          plainText,
+          pipeString: plainText,
+          EncryptionKey: secretKey,
+          encryptionKey: secretKey,
+          encparam,
+          ciphertext: encparam,
+        };
+      } catch (error) {
+        this.logger.error("Failed to encrypt Niva Bupa SOAP request", {
+          error: error.message,
+          stack: error.stack,
+        });
+        throw ResponseFactory.internalError(
+          `Failed to encrypt Niva Bupa SOAP request: ${error.message}`,
+        );
+      }
+    }
+
+    const defaultNivaBupaTemplate = `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tem="http://tempuri.org/">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <tem:encResp>
+         <tem:text>{{text}}</tem:text>
+         <tem:EncryptionKey>{{EncryptionKey}}</tem:EncryptionKey>
+      </tem:encResp>
+   </soapenv:Body>
+</soapenv:Envelope>`;
+
+    const templateToUse =
+      operation.reqTemplate ||
+      (isNivaBupa ? defaultNivaBupaTemplate : undefined);
+
     // Build SOAP envelope from template (which now contains actual values)
     // or fallback to generic envelope
-    const soapEnvelope = operation.reqTemplate
-      ? this.buildSoapEnvelopeFromTemplate(operation.reqTemplate, data)
-      : this.buildGenericSoapEnvelope(operation.soapAction, data);
+    const soapEnvelope = templateToUse
+      ? this.buildSoapEnvelopeFromTemplate(templateToUse, requestData)
+      : this.buildGenericSoapEnvelope(operation.soapAction || "Request", requestData);
 
     this.logger.debug(`Making SOAP request`, {
       url: endpoint.endpointUrl,
       soapAction: operation.soapAction,
-      hasTemplate: !!operation.reqTemplate,
+      hasTemplate: !!templateToUse,
       envelopeLength: soapEnvelope.length,
     });
 
-    // console.log("SOAP Request Envelope:", soapEnvelope);
+    console.log("\n=======================================================");
+    console.log("📨 [SOAP OUTBOUND REQUEST ENVELOPE]:");
+    console.log(soapEnvelope);
+    console.log("=======================================================\n");
 
     const baseHeaders = await this.buildHeaders(endpoint, operation);
     delete baseHeaders["Content-Type"];
@@ -1611,19 +1692,23 @@ export class HttpClientService {
         const response = await axios.post(endpoint.endpointUrl, soapEnvelope, {
           headers: {
             "Content-Type": "text/xml;charset=UTF-8",
-            SOAPAction: `"${operation.soapAction.trim()}"`,
+            SOAPAction: operation.soapAction
+              ? `"${operation.soapAction.trim()}"`
+              : '""',
             ...baseHeaders,
           },
           timeout: endpoint.timeoutMs || 30000,
           validateStatus: () => true,
         });
 
-        // console.log("SOAP Raw Response:", {
-        //   statusCode: response.status,
-        //   statusText: response.statusText,
-        //   headers: response.headers,
-        //   dataPreview: response.data?.substring(0, 500),
-        // });
+        console.log("\n=======================================================");
+        console.log(`📥 [SOAP INBOUND RAW RESPONSE STATUS: ${response.status}]:`);
+        console.log(
+          typeof response.data === "string"
+            ? response.data.substring(0, 1000)
+            : response.data,
+        );
+        console.log("=======================================================\n");
 
         this.logger.log(`SOAP request completed`, {
           statusCode: response.status,
@@ -1635,10 +1720,38 @@ export class HttpClientService {
         let jsonBody: any;
         try {
           jsonBody = this.parseSoapResponseToJson(response.data);
-          // console.log(
-          //   "✅ SOAP Parsed JSON Response:",
-          //   JSON.stringify(jsonBody, null, 2),
-          // );
+          console.log("\n=======================================================");
+          console.log("✅ [SOAP PARSED JSON RESPONSE]:");
+          console.log(JSON.stringify(jsonBody, null, 2));
+
+          const returnedCipher =
+            jsonBody?.encRespResponse?.encRespResult ||
+            jsonBody?.encRespResult;
+
+          if (returnedCipher && isNivaBupa) {
+            try {
+              const secretKey =
+                process.env.NIVABUPA_PAYMENT_SECRET_KEY || "nivabupauat@(!!*()@";
+              const decrypted =
+                this.cryptoTransformService.decryptAES_CBC_PBKDF2(
+                  returnedCipher,
+                  { key: secretKey },
+                );
+              console.log(
+                "🔓 [PRACTICAL VERIFICATION: DECRYPTED NIVA BUPA RESPONSE]:",
+              );
+              console.log(decrypted);
+              console.log(
+                "MATCHES ORIGINAL INPUT PIPE STRING? ->",
+                decrypted.trim() === (requestData.text || "").trim()
+                  ? "✅ YES (100% MATCH)"
+                  : "❌ NO",
+              );
+            } catch (decErr) {
+              console.warn("Could not decrypt response cipher:", decErr.message);
+            }
+          }
+          console.log("=======================================================\n");
         } catch (parseError) {
           console.error(" Failed to parse SOAP response to JSON:", {
             error: parseError.message,
@@ -1904,7 +2017,16 @@ export class HttpClientService {
     template: any,
     data: Record<string, any>,
   ): string {
-    const trimmed = this.cleanTemplate(template);
+    let trimmed = this.cleanTemplate(template);
+
+    // Replace any simple {{key}} placeholders in the raw template
+    if (data && typeof data === "object") {
+      for (const [k, v] of Object.entries(data)) {
+        if (typeof v === "string" || typeof v === "number") {
+          trimmed = trimmed.replace(new RegExp(`{{${k}}}`, "g"), String(v));
+        }
+      }
+    }
 
     if (!trimmed.includes("{{XmlContent}}")) {
       return trimmed;
@@ -2133,16 +2255,17 @@ export class HttpClientService {
    * Build generic SOAP envelope (fallback when no template exists)
    */
   private buildGenericSoapEnvelope(
-    soapAction: string,
+    soapAction: string = "Request",
     data: Record<string, any>,
   ): string {
+    const rootTag = soapAction && soapAction.trim() !== "" ? soapAction : "Request";
     const envelope = {
       "soap:Envelope": {
         "@_xmlns:soap": "http://schemas.xmlsoap.org/soap/envelope/",
         "@_xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
         "@_xmlns:xsd": "http://www.w3.org/2001/XMLSchema",
         "soap:Body": {
-          [soapAction]: this.jsonToXmlObject(data),
+          [rootTag]: this.jsonToXmlObject(data),
         },
       },
     };
