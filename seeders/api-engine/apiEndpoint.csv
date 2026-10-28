@@ -706,4 +706,37 @@ e9a0ade5-7bb5-42dc-9ba6-000000000002,29e1634e-eb82-48c2-84b2-af82bf3aafbf,1f6160
 e9a0ade5-7bb5-42dc-9ba6-000000000003,29e1634e-eb82-48c2-84b2-af82bf3aafc0,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://digitaluat.nivabupa.com/kyc/t/api/KYCNew/EKYCDetailEnc,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,60000,,,TRUE,FALSE,,,,"""2026-05-05 00:00:00.000""","""2026-05-05 00:00:00.000""",
 a5e69c19-a978-40ce-86a1-c42b0acb05e8,4e06283c-86b9-485e-aacc-e30c72480ec6,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://digitaluat.nivabupa.com/kyc/t/api/KYCNew/RedirectionLinkEnc,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,60000,,,TRUE,FALSE,,,,"""2026-05-05 00:00:00.000""","""2026-05-05 00:00:00.000""",
 520dc430-bbb7-43b1-b724-b9f8446b41d8,40a54ad4-3515-46b8-8d4e-8bc529b20c64,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://digitaluat.nivabupa.com/kyc/t/api/KYCNew/GetKycStatusEnc ,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,60000,,,TRUE,FALSE,,,,"""2026-05-05 00:00:00.000""","""2026-05-05 00:00:00.000""",
-8b694381-11a8-4430-9e91-6c5ba155da29,2601e152-39dc-4795-9ef5-482467d13038,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://paymbhid.nivabupa.com/Pages/getPaymentValues.aspx,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,60000,,,TRUE,FALSE,,,,"""2026-05-05 00:00:00.000""","""2026-05-05 00:00:00.000""",
+8b694381-11a8-4430-9e91-6c5ba155da29,2601e152-39dc-4795-9ef5-482467d13038,1f61604e-26d2-41ad-806f-41361b4f4cc5,http://uat-transactions.nivabupa.com/websiteService/Service1.svc,73b0673b-877e-4cf0-8820-5e88679793c1,,,,,,,,60000,,,TRUE,FALSE,,,,"""2026-05-05 00:00:00.000""","""2026-05-05 00:00:00.000""",
+fe0d4cdd-c8eb-4b99-b0fc-e719bf017820,73378334-b49c-4cc8-916c-358b8ab7c60c,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://digitaluat.nivabupa.com/api/generic/datapush,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,60000,,,TRUE,FALSE,,,,"""2026-05-05 00:00:00.000""","""2026-05-05 00:00:00.000""",
+89a0ade5-7bb5-42dc-9ba6-fee51d4965ef,29e1634e-eb82-48c2-84b2-af82bf3aafc1,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://digitaluat.nivabupa.com/caseapi/api/document/getalldocument,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,47c63b24-4ffb-47fb-a562-9d2b0cce6050,"{
+  ""tokenSource"": ""OAUTH2"",
+  ""tokenUrl"": ""https://digitaluat.nivabupa.com/caseapi/api/auth/getauthtoken"",
+  ""method"": ""POST"",
+  ""scheme"": """",
+  ""headerName"": ""access_token"",
+  ""tokenPath"": ""access_token"",
+  ""headers"": {
+    ""Content-Type"": ""application/json"",
+    ""x-apigw-api-id"": ""a69kp43tn7""
+  },
+  ""body"": {
+    ""UserID"": ""EverguardInsurance"",
+    ""Client_id"": ""257399a318d84d3281bb1c15e9268cd8""
+  }
+}",60000,,,TRUE,FALSE,,,,"""2026-10-28 12:00:00.000""","""2026-10-28 12:00:00.000""",
+89a0ade5-7bb5-42dc-9ba6-fee51d4965f0,29e1634e-eb82-48c2-84b2-af82bf3aafc2,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://digitaluat.nivabupa.com/caseapi/api/common/getpreissuancestatus,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,47c63b24-4ffb-47fb-a562-9d2b0cce6050,"{
+  ""tokenSource"": ""OAUTH2"",
+  ""tokenUrl"": ""https://digitaluat.nivabupa.com/caseapi/api/auth/getauthtoken"",
+  ""method"": ""POST"",
+  ""scheme"": """",
+  ""headerName"": ""access_token"",
+  ""tokenPath"": ""access_token"",
+  ""headers"": {
+    ""Content-Type"": ""application/json"",
+    ""x-apigw-api-id"": ""a69kp43tn7""
+  },
+  ""body"": {
+    ""UserID"": ""EverguardInsurance"",
+    ""Client_id"": ""257399a318d84d3281bb1c15e9268cd8""
+  }
+}",60000,,,TRUE,FALSE,,,,"""2026-10-28 12:00:00.000""","""2026-10-28 12:00:00.000""",

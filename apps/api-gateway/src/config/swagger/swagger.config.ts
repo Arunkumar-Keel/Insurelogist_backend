@@ -56,8 +56,10 @@ export class SwaggerDocumentationConfig {
   ];
 
   static applyServers(builder: any, configService: ConfigService): void {
+    const port = configService.get('PORT') || 3001;
+    const localUrl = configService.get('SWAGGER_LOCAL_URL') || `http://localhost:${port}`;
     builder
-      .addServer(configService.get('SWAGGER_LOCAL_URL'), 'Local Development')
+      .addServer(localUrl, 'Local Development')
       .addServer(configService.get('SWAGGER_DEV_URL'), 'Development')
       .addServer(configService.get('SWAGGER_TEST_URL'), 'Testing')
       .addServer(

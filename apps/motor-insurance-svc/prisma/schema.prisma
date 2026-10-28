@@ -87,8 +87,9 @@ model InsurerSubProductVariant {
   updatedAt     DateTime  @updatedAt @map("updated_at")
   deletedAt     DateTime? @map("deleted_at")
 
-  features  InsurerFeature[]
-  addonMaps InsurerAddonMap[]
+  features            InsurerFeature[]
+  addonMaps           InsurerAddonMap[]
+  medicalQuestionMaps InsurerMedicalQuestionMap[]
 
   @@index([gInsurerId, gSubProductId])
   @@index([isActive])
@@ -775,4 +776,57 @@ model InsurerDiscountMap {
   @@index([isActive])
   @@index([isDeleted])
   @@map("insurer_discount_map")
+}
+model InsurerMedicalQuestion {
+  id                  String    @id @default(uuid())
+  gInsurerId          String    @map("g_insurer_id")
+  gQuestionId         String    @map("g_question_id")
+  insurerQuestionCode String    @map("insurer_question_code")
+  insurerQuestionText String?   @map("insurer_question_text")
+  isMandatory         Boolean   @default(false) @map("is_mandatory")
+  config              Json?     @map("config")
+  isActive            Boolean   @default(true) @map("is_active")
+  isDeleted           Boolean   @default(false) @map("is_deleted")
+  createdBy           String?   @map("created_by")
+  updatedBy           String?   @map("updated_by")
+  deletedBy           String?   @map("deleted_by")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  deletedAt           DateTime? @map("deleted_at")
+
+  mappings InsurerMedicalQuestionMap[] @relation("MedicalQuestionMap")
+
+  @@index([gInsurerId])
+  @@index([gQuestionId])
+  @@index([insurerQuestionCode])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@map("insurer_medical_question")
+}
+
+model InsurerMedicalQuestionMap {
+  id             String    @id @default(uuid())
+  gProductId     String    @map("g_product_id")
+  gSubProductId  String?   @map("g_sub_product_id")
+  iPlanVariantId String?   @map("i_plan_variant_id")
+  iQuestionId    String    @map("i_question_id")
+  sortOrder      Int       @default(0) @map("sort_order")
+  isActive       Boolean   @default(true) @map("is_active")
+  isDeleted      Boolean   @default(false) @map("is_deleted")
+  createdBy      String?   @map("created_by")
+  updatedBy      String?   @map("updated_by")
+  deletedBy      String?   @map("deleted_by")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  insurerQuestion InsurerMedicalQuestion    @relation("MedicalQuestionMap", fields: [iQuestionId], references: [id])
+  planVariant     InsurerSubProductVariant? @relation(fields: [iPlanVariantId], references: [id])
+
+  @@index([gProductId])
+  @@index([gSubProductId])
+  @@index([iQuestionId])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@map("insurer_medical_question_map")
 }

@@ -26,7 +26,7 @@ export class ApiCallHandler implements IApiCallHandler {
     private readonly httpClient: HttpClientService,
     private readonly grpcValidation: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
-  ) {}
+  ) { }
 
   async execute(
     workflowStepInstance: WorkflowStepInstance,
@@ -157,10 +157,12 @@ export class ApiCallHandler implements IApiCallHandler {
         workflowInstanceId,
         skippedMapping: !hasRequestSchema,
       });
+
       this.logger.debug(
         `TransformeddddddddddddddddReqqqqqqqqqqqqqqqq`,
         transformedRequest,
       );
+      debugger;
       console.log(
         "Request After Transformation – Insurer Side",
         JSON.stringify(transformedRequest, null, 2),
