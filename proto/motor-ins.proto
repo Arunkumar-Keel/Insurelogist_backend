@@ -1211,7 +1211,7 @@ optional  string gAddonId = 2;
 }
 message GetInsurerAddonRequest { string id = 1;  RequestMetadata meta =2;
  }
- message GetAddonRequest { string gAddonId = 1; string gInsurerId  =2;
+ message GetAddonRequest { string gAddonId = 1; string gInsurerId = 2; optional string iPlanVariantId = 3;
  }
  message GetCoverageRequest{ string gCoverageId = 1; string gInsurerId  =2;}
 message DeleteInsurerAddonsRequest { repeated string ids = 1;  RequestMetadata meta =2;
