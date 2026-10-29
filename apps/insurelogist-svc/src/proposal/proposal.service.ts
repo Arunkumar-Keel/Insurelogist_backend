@@ -253,13 +253,20 @@ export class ProposalService {
   async createTransaction(payload: { meta?: any } & CreateProposalTransactionDto) {
     const { meta, ...dto } = payload;
     try {
+      const creatorId =
+        (meta?.createdBy && meta.createdBy !== 'system_webhook' ? meta.createdBy : null) ||
+        (dto as any).createdBy ||
+        (dto as any).userId ||
+        meta?.createdBy ||
+        'system';
+
       const transaction = await this.repo.create<any, any>(
         'proposalTransaction',
         {
           ...dto,
           gProductId: dto.gProductId || (dto as any).g_product_id,
           gSubProductId: dto.gSubProductId || (dto as any).g_sub_product,
-          createdBy: meta?.createdBy || 'system',
+          createdBy: creatorId,
         },
       );
 
@@ -366,6 +373,14 @@ export class ProposalService {
         }
       }
 
+      let updatedCreatedBy = existing.createdBy;
+      if (
+        (!existing.createdBy || existing.createdBy === 'system_webhook' || existing.createdBy === 'system') &&
+        meta?.createdBy && meta.createdBy !== 'system_webhook' && meta.createdBy !== 'system'
+      ) {
+        updatedCreatedBy = meta.createdBy;
+      }
+
       const updated = await this.repo.update<any, any>(
         'proposalTransaction',
         { id: existing.id },
@@ -383,7 +398,8 @@ export class ProposalService {
           metadata: dto.metadata ? { ...existingMetadata, ...dto.metadata } : existing.metadata,
           gProductId: dto.gProductId || (dto as any).g_product_id || existing.gProductId,
           gSubProductId: dto.gSubProductId || (dto as any).g_sub_product || existing.gSubProductId,
-          updatedBy: meta?.updatedBy || meta?.createdBy || 'system',
+          createdBy: updatedCreatedBy,
+          updatedBy: (meta?.updatedBy && meta.updatedBy !== 'system_webhook' ? meta.updatedBy : null) || (meta?.createdBy && meta.createdBy !== 'system_webhook' ? meta.createdBy : null) || existing.updatedBy || 'system',
         },
       );
 
@@ -580,7 +596,11 @@ export class ProposalService {
             where: whereTotalPolicies,
           }),
           this.repo.getModel('proposalTransaction').count({
-            where: { isDeleted: false },
+            where: {
+              isDeleted: false,
+              ...(query?.userId && query.userId !== 'system' ? { createdBy: query.userId } : {}),
+              ...(query?.gProductId ? { gProductId: query.gProductId } : {}),
+            },
           }),
           this.repo.getModel('proposalTransaction').aggregate({
             where: wherePaymentSuccess,
@@ -891,14 +911,13 @@ export class ProposalService {
             ],
           },
         ];
-      } else if (statusUpper && statusUpper !== 'ALL' && statusUpper !== 'ALL_POLICIES') {
-        where.proposalStatus = query?.status;
-      } else {
-        // Default: Show all records that are policies
+      } else if (statusUpper === 'POLICY' || statusUpper === 'POLICIES') {
         where.AND = [
           ...(where.AND || []),
           basePolicyCriteria,
         ];
+      } else if (statusUpper && statusUpper !== 'ALL' && statusUpper !== 'ALL_POLICIES') {
+        where.proposalStatus = query?.status;
       }
 
       // Filter by search keyword (proposalNumber, policyNumber, entityId, transactionId, orderId, insurerCode)

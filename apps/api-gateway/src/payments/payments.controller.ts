@@ -64,28 +64,66 @@ export class PaymentsController {
   sseRealtimeUpdates(
     @Query("userId") userId?: string,
     @Query("gProductId") gProductId?: string,
+    @Req() req?: any,
   ): Observable<MessageEvent> {
-    return this.paymentsService.getPolicyStream({ userId, gProductId });
+    const meta = req ? extractMeta(req) : undefined;
+    const user = req?.user || meta?.user || {};
+    const isSuperuser = Boolean(
+      user.is_superuser === true ||
+      user.is_superuser === "true" ||
+      user.role === "Admin" ||
+      user.roleName === "Admin" ||
+      user.role === "Superuser" ||
+      user.roleName === "Superuser"
+    );
+
+    const effectiveUserId = isSuperuser
+      ? (userId || undefined)
+      : (meta?.createdBy && meta.createdBy !== "system" ? meta.createdBy : (user?.id ? String(user.id) : undefined));
+
+    return this.paymentsService.getPolicyStream({ userId: effectiveUserId, gProductId });
   }
 
   /**
    * GET /api/v1/payments/dashboard-stats
    *
    * Direct REST Endpoint to fetch dashboard metrics, product-wise stats, and recent policies with proposal metadata.
+   * Role-based: superusers see all records, non-superusers see only their own data.
    */
   @Get("dashboard-stats")
+  @UseGuards(JwtTokenGuard)
+  @ApiBearerAuth("access-token")
   @ApiOperation({
-    summary: "Get Unified Dashboard Stats & Recent Policies (Public)",
+    summary: "Get Unified Dashboard Stats & Recent Policies",
     description:
-      "Fetches dashboard metrics, product & subproduct breakdown counts, and recent policies with metadata.",
+      "Fetches dashboard metrics, product & subproduct breakdown counts, and recent policies with metadata. Role-based: superusers see all records, non-superusers see only their own records.",
   })
-  @ApiQuery({ name: "userId", required: false, description: "Filter by user ID" })
+  @ApiQuery({ name: "userId", required: false, description: "Filter by user ID (superusers only)" })
   @ApiQuery({ name: "gProductId", required: false, description: "Filter by product ID" })
   async getDashboardStats(
     @Query("userId") userId?: string,
     @Query("gProductId") gProductId?: string,
+    @Req() req?: any,
   ) {
-    const stats = await this.paymentsService.getProposalDashboardStats({ userId, gProductId });
+    const meta = req ? extractMeta(req) : undefined;
+    const user = req?.user || meta?.user || {};
+    const isSuperuser = Boolean(
+      user.is_superuser === true ||
+      user.is_superuser === "true" ||
+      user.role === "Admin" ||
+      user.roleName === "Admin" ||
+      user.role === "Superuser" ||
+      user.roleName === "Superuser"
+    );
+
+    const effectiveUserId = isSuperuser
+      ? (userId || undefined)
+      : (meta?.createdBy && meta.createdBy !== "system" ? meta.createdBy : String(user.id || ""));
+
+    const stats = await this.paymentsService.getProposalDashboardStats({
+      userId: effectiveUserId,
+      gProductId,
+    });
     return ResponseFactory.success(stats, "Dashboard stats fetched successfully");
   }
 
@@ -93,7 +131,7 @@ export class PaymentsController {
    * GET /api/v1/payments/policies
    *
    * Dedicated REST Endpoint to show all policies with pagination, search, filters, and proposal metadata.
-   * Requires Bearer Token.
+   * Requires Bearer Token. Role-based: superusers see all records, non-superusers see only their own records.
    */
   @Get("policies")
   @UseGuards(JwtTokenGuard)
@@ -101,7 +139,7 @@ export class PaymentsController {
   @ApiOperation({
     summary: "Get All Policies with Pagination & Filters (Requires Token)",
     description:
-      "Fetches paginated list of all policies with proposal metadata, resolved product details, download status, and search filters. Requires valid Bearer Token.",
+      "Fetches paginated list of all policies with proposal metadata, resolved product details, download status, and search filters. Role-based: superusers see all, non-superusers see only their own data.",
   })
   @ApiResponse({
     status: 200,
@@ -117,7 +155,7 @@ export class PaymentsController {
   @ApiQuery({ name: "gProductId", required: false, type: String, description: "Filter by Product ID" })
   @ApiQuery({ name: "gSubProductId", required: false, type: String, description: "Filter by Sub-Product ID" })
   @ApiQuery({ name: "status", required: false, type: String, description: "Filter by status: 'ALL', 'SUCCESS', 'DOWNLOADED', 'PENDING_DOWNLOAD'" })
-  @ApiQuery({ name: "userId", required: false, type: String, description: "Filter by User/Agent ID (defaults to token user if omitted)" })
+  @ApiQuery({ name: "userId", required: false, type: String, description: "Filter by User/Agent ID (superusers only)" })
   @ApiQuery({ name: "startDate", required: false, type: String, description: "Filter created on or after date (YYYY-MM-DD or ISO string)" })
   @ApiQuery({ name: "endDate", required: false, type: String, description: "Filter created on or before date (YYYY-MM-DD or ISO string)" })
   @ApiQuery({ name: "isDownloaded", required: false, type: Boolean, description: "Filter by policy downloaded status" })
@@ -135,6 +173,20 @@ export class PaymentsController {
     @Req() req?: any,
   ) {
     const meta = req ? extractMeta(req) : undefined;
+    const user = req?.user || meta?.user || {};
+    const isSuperuser = Boolean(
+      user.is_superuser === true ||
+      user.is_superuser === "true" ||
+      user.role === "Admin" ||
+      user.roleName === "Admin" ||
+      user.role === "Superuser" ||
+      user.roleName === "Superuser"
+    );
+
+    const effectiveUserId = isSuperuser
+      ? (userId || undefined)
+      : (meta?.createdBy && meta.createdBy !== "system" ? meta.createdBy : String(user.id || ""));
+
     const downloadedBool =
       isDownloaded === true || isDownloaded === "true"
         ? true
@@ -149,7 +201,7 @@ export class PaymentsController {
       gProductId,
       gSubProductId,
       status,
-      userId,
+      userId: effectiveUserId,
       startDate,
       endDate,
       isDownloaded: downloadedBool,

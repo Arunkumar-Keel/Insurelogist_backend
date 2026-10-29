@@ -6,7 +6,7 @@ import { ResponseFactory } from "@app/shared";
 export class PrepareContextHandler {
   private readonly logger = new Logger(PrepareContextHandler.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   /**
    * Execute context preparation logic
@@ -50,11 +50,11 @@ export class PrepareContextHandler {
         (workFlowInPut.quoteId && workFlowInPut.proposalId
           ? workFlowInPut.payment_id
           : workFlowInPut.quoteId ||
-            workFlowInPut?.quoteNumber ||
-            workFlowInPut.proposalId ||
-            workFlowInPut.workFlowInPut?.quoteId ||
-            workFlowInPut.workFlowInPut?.quoteNumber ||
-            workFlowInPut.workFlowInPut?.proposalId) ||
+          workFlowInPut?.quoteNumber ||
+          workFlowInPut.proposalId ||
+          workFlowInPut.workFlowInPut?.quoteId ||
+          workFlowInPut.workFlowInPut?.quoteNumber ||
+          workFlowInPut.workFlowInPut?.proposalId) ||
         workFlowInPut.payment_id ||
         workFlowInPut.workFlowInPut?.payment_id;
 
@@ -92,10 +92,10 @@ export class PrepareContextHandler {
               instanceKey,
               ...(src.workflowCode
                 ? {
-                    workflowDefinition: {
-                      code: src.workflowCode,
-                    },
-                  }
+                  workflowDefinition: {
+                    code: src.workflowCode,
+                  },
+                }
                 : {}),
             },
           });
@@ -107,18 +107,17 @@ export class PrepareContextHandler {
               entityId,
               ...(src.workflowCode
                 ? {
-                    workflowDefinition: {
-                      code: src.workflowCode,
-                    },
-                  }
+                  workflowDefinition: {
+                    code: src.workflowCode,
+                  },
+                }
                 : {}),
             },
           });
         }
 
         this.logger.debug(
-          `Searching for source step: ${src.stepCode} in workflow: ${
-            src.workflowCode || "any"
+          `Searching for source step: ${src.stepCode} in workflow: ${src.workflowCode || "any"
           }`,
           { entityId, instanceKey },
         );
@@ -131,8 +130,8 @@ export class PrepareContextHandler {
 
               step: src.stepCode
                 ? {
-                    stepCode: src.stepCode,
-                  }
+                  stepCode: src.stepCode,
+                }
                 : undefined,
 
               isDeleted: false,
@@ -163,9 +162,8 @@ export class PrepareContextHandler {
               success: false,
               error: {
                 code: "SOURCE_CONTEXT_NOT_FOUND",
-                message: `Mandatory source context not found for ${
-                  src.workflowCode || "any"
-                } : ${src.stepCode || "any"}`,
+                message: `Mandatory source context not found for ${src.workflowCode || "any"
+                  } : ${src.stepCode || "any"}`,
               },
             };
           }
@@ -190,7 +188,15 @@ export class PrepareContextHandler {
 
           case "output":
           default:
-            sourceDataRaw = sourceStepInstance.outputData;
+            const wfCtx =
+              typeof sourceStepInstance.workflowInstance?.contextData === "string"
+                ? JSON.parse(sourceStepInstance.workflowInstance.contextData)
+                : sourceStepInstance.workflowInstance?.contextData || {};
+            const stepOut =
+              typeof sourceStepInstance.outputData === "string"
+                ? JSON.parse(sourceStepInstance.outputData)
+                : sourceStepInstance.outputData || {};
+            sourceDataRaw = { ...wfCtx, ...stepOut };
             break;
         }
 
@@ -227,7 +233,7 @@ export class PrepareContextHandler {
 
       const rawInput =
         workFlowInPut.workFlowInPut &&
-        typeof workFlowInPut.workFlowInPut === "object"
+          typeof workFlowInPut.workFlowInPut === "object"
           ? workFlowInPut.workFlowInPut
           : workFlowInPut;
       const preparedContext = { ...rawInput };
