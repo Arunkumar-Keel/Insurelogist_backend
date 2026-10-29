@@ -23,6 +23,7 @@ import { BulkUploadModule } from './bulk-upload/bulk-upload.module';
 import { HealthKeyValueCategoryModule } from './health-key-value-category/health-key-value-category.module';
 import { HealthKeyValueStoreModule } from './health-key-value-store/health-key-value-store.module';
 import { GeneralDocumentGatewayModule } from './general-document/general-document.module';
+import { GeneralMedicalQuestionsGatewayModule } from './general-medical-questions/general-medical-questions.module';
 
 @Module({
   imports: [
@@ -49,7 +50,8 @@ import { GeneralDocumentGatewayModule } from './general-document/general-documen
     BulkUploadModule,
     HealthKeyValueCategoryModule,
     HealthKeyValueStoreModule,
-    GeneralDocumentGatewayModule
+    GeneralDocumentGatewayModule,
+    GeneralMedicalQuestionsGatewayModule,
   ]
 })
 export class MasterManagementModule {}

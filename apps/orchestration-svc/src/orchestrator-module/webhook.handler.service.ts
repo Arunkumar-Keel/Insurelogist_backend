@@ -3,6 +3,7 @@ import { CryptoTransformService } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { ResponseFactory } from "@app/shared";
 import { WorkflowOrchestratorService } from "./orchestrator.service";
+import { PrismaService } from "../prisma/prisma.service";
 
 @Injectable()
 export class WebhookHandlerService {
@@ -12,6 +13,7 @@ export class WebhookHandlerService {
     private readonly cryptoTransform: CryptoTransformService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly orchestratorService: WorkflowOrchestratorService,
+    private readonly prisma: PrismaService,
   ) {}
 
   /**
@@ -217,6 +219,37 @@ export class WebhookHandlerService {
         );
       }
 
+      // Check if this payment or original workflow instance was a shared payment
+      let isSharedPayment = Boolean(
+        payload.isSharedPayment === true ||
+        payload.isSharedPayment === "true" ||
+        payload.source === "share" ||
+        payload.channel === "share",
+      );
+
+      if (!isSharedPayment && orderId && orderId !== "UNKNOWN_ORDER") {
+        try {
+          const priorInstance = await this.prisma.workflowInstance.findFirst({
+            where: {
+              OR: [
+                { instanceKey: orderId },
+                { entityId: orderId },
+              ],
+            },
+            select: { contextData: true },
+          });
+          if (
+            priorInstance?.contextData &&
+            ((priorInstance.contextData as any).isSharedPayment === true ||
+             (priorInstance.contextData as any).isSharedPayment === "true")
+          ) {
+            isSharedPayment = true;
+          }
+        } catch (e) {
+          // ignore lookup error
+        }
+      }
+
       const response = await this.orchestratorService.createExecuteWorkFlow({
         workflowCode,
         entityId: orderId,
@@ -228,6 +261,7 @@ export class WebhookHandlerService {
           webhookPayload: payload,
           triggeredAt: new Date().toISOString(),
           orderId: payload.orderId || orderId,
+          isSharedPayment,
           transactionId:
             payload.transactionId ||
             payload.referenceNo ||
@@ -251,6 +285,7 @@ export class WebhookHandlerService {
           responseCode: "200",
           status: "SUCCESS",
           workflowInstanceId: response?.workflowInstanceId || null,
+          isSharedPayment,
         }),
       };
     } catch (error) {

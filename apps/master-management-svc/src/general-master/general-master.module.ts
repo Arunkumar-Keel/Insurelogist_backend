@@ -18,9 +18,10 @@ import { GeneralInsurerModule } from './general-insurer/general-insurer.module';
 import { GeneralBankBranchModule } from './general-bank-branch/general-bank-branch.module';
 import { GeneralDocumentModule } from './general-document/general-document.module';
 import { PrismaModule } from '../prisma/prisma.module';
+import { GeneralMedicalQuestionsModule } from './general-medical-questions/general-medical-questions.module';
 
 @Module({
-  imports:[CountryModule, StateModule, DistrictModule, CityModule, PincodeModule, RtoModule, GeneralKeyValueCategoryModule, GeneralKeyValueStoreModule, GeneralFinancerListMasterModule, GeneralAddonsModule, GeneralCoverageModule, GeneralDiscountModule, GeneralBankModule, GeneralInsurerModule, GeneralBankBranchModule, GeneralDocumentModule, PrismaModule],
+  imports:[CountryModule, StateModule, DistrictModule, CityModule, PincodeModule, RtoModule, GeneralKeyValueCategoryModule, GeneralKeyValueStoreModule, GeneralFinancerListMasterModule, GeneralAddonsModule, GeneralCoverageModule, GeneralDiscountModule, GeneralBankModule, GeneralInsurerModule, GeneralBankBranchModule, GeneralDocumentModule, PrismaModule, GeneralMedicalQuestionsModule],
   controllers: [GeneralMasterController],
   providers: [GeneralMasterService],
 })
