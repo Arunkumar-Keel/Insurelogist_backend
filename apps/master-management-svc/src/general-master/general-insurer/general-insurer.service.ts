@@ -17,38 +17,6 @@ export class GeneralInsurerService {
     @Inject('LOGGER') private readonly logger: Logger,
   ) {}
 
-  private insurerResponse(item: any) {
-    const logo = item?.logo;
-    let logoUrl = '';
-
-    if (logo) {
-      if (/^https?:\/\//i.test(logo)) {
-        logoUrl = logo;
-      } else {
-        const cdnUrl = this.configService
-          .get<string>('AWS_CLOUDFRONT_URL')
-          ?.replace(/\/+$/, '');
-
-        const bucket = this.configService.get<string>('AWS_S3_BUCKET');
-        const region = this.configService.get<string>(
-          'AWS_REGION',
-          'us-east-1',
-        );
-
-        const baseUrl =
-          cdnUrl ||
-          (bucket
-            ? `https://${bucket}.s3.${region}.amazonaws.com`
-            : '');
-
-        const cleanLogo = logo.replace(/^\/+/, '');
-
-        logoUrl = baseUrl
-          ? `${baseUrl}/${cleanLogo}`
-          : `/${cleanLogo}`;
-      }
-    }
-
     return {
       id: item?.id,
       companyName: item?.companyName,
