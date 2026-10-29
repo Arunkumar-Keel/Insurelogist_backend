@@ -14,7 +14,7 @@ export class WebhookHandlerService {
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly orchestratorService: WorkflowOrchestratorService,
     private readonly prisma: PrismaService,
-  ) {}
+  ) { }
 
   /**
    * Handle Webhook Authentication - 100% Dynamic Version
@@ -181,7 +181,6 @@ export class WebhookHandlerService {
       if (normalizedEvent === "DOCUMENT") entityTypeId = "customer";
       if (normalizedEvent.includes("PAYMENT")) entityTypeId = "order";
       if (normalizedEvent === "PROPOSAL") entityTypeId = "proposal";
-
       const orderId =
         payload.orderId ||
         payload.proposalNo ||
@@ -241,7 +240,7 @@ export class WebhookHandlerService {
           if (
             priorInstance?.contextData &&
             ((priorInstance.contextData as any).isSharedPayment === true ||
-             (priorInstance.contextData as any).isSharedPayment === "true")
+              (priorInstance.contextData as any).isSharedPayment === "true")
           ) {
             isSharedPayment = true;
           }
@@ -249,6 +248,9 @@ export class WebhookHandlerService {
           // ignore lookup error
         }
       }
+
+      const txnRefNo = payload.TxnReferenceNo || payload.billdeskTxnRef;
+
 
       const response = await this.orchestratorService.createExecuteWorkFlow({
         workflowCode,
@@ -267,6 +269,7 @@ export class WebhookHandlerService {
             payload.referenceNo ||
             payload.refNo ||
             orderId,
+          TxnReferenceNo: txnRefNo || undefined,
           proposalNumber:
             payload.proposalNo ||
             payload.proposalNumber ||

@@ -1297,6 +1297,10 @@ d50cdbe4-1a69-45ed-ac7d-478d57d64e76,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,CHOLA_
     {
       ""to"": ""paymentLink"",
       ""from"": ""paymentLink""
+    },
+    {
+      ""to"": ""TxnReferenceNo"",
+      ""from"": ""TxnReferenceNo""
     }
   ],
   ""mandatory"": true
