@@ -169,6 +169,7 @@ async createAddon(row: any): Promise<boolean> {
     autoApply: row.autoApply ?? false,
     mandatory: row.mandatory ?? false,
     isActive: row.isActive ?? true,
+    sortOrder: row.sortOrder ? Number(row.sortOrder) : 0,
     createdBy: 'system',
   })as {id:string}
 

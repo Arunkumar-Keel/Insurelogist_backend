@@ -9,6 +9,6 @@ export interface GeneralAddonsValue {
   productId: string;
   policyTypeId: string;
   iplPolicyTypeId: string;
-
+  sortOrder?: number;
   isPreviousPolicy?: boolean;
 }

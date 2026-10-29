@@ -92,8 +92,14 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         webhookPayload
       });
 
+      const config =
+        typeof workflowStep.config === 'string'
+          ? JSON.parse(workflowStep.config)
+          : workflowStep.config || {};
+
       const isProposal =
         workflowStep.stepCode?.toLowerCase().includes('proposal') ||
+        config.recordType === 'PROPOSAL' ||
         workFlowInput.eventType === 'PROPOSAL' ||
         workFlowInput.entityTypeId === 'proposal';
 
@@ -103,7 +109,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
           workflowStep,
           workFlowInput,
           webhookPayload,
-          startTime
+          startTime,
+          config
         );
       } else {
         return await this.handlePaymentRecord(
@@ -131,15 +138,13 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     }
   }
 
-  /**
-   * Proposal transaction handling (Generic for Health, Motor & other products)
-   */
   private async handleProposalRecord(
     workflowStepInstance: any,
     workflowStep: any,
     workFlowInput: Record<string, any>,
     webhookPayload: any,
-    startTime: number
+    startTime: number,
+    config: Record<string, any> = {},
   ): Promise<any> {
     // 1. Collect candidate identifiers to find the existing proposal transaction.
     // Check orderId and proposal numbers first to match the exact transaction, avoiding creating duplicates.
@@ -147,6 +152,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       webhookPayload.orderId,
       webhookPayload.proposalNo,
       webhookPayload.proposalNumber,
+      webhookPayload.proposalId,
+      webhookPayload.proposal_id,
       webhookPayload.referenceNo,
       webhookPayload.refId,
       webhookPayload.policyNo,
@@ -154,6 +161,7 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       webhookPayload.instanceKey,
       workFlowInput.proposalTransactionId,
       workFlowInput.proposalId,
+      workFlowInput.proposal_id,
       workFlowInput.quoteId,
       workFlowInput.quoteNumber,
       workFlowInput.instanceKey,
@@ -268,10 +276,15 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     const proposalNumber =
       webhookPayload.proposalNo ||
       webhookPayload.proposalNumber ||
+      webhookPayload.proposalId ||
+      webhookPayload.proposal_id ||
       existingTx?.proposalNumber ||
       workFlowInput.proposalNumber ||
       workFlowInput.proposalNo ||
-      webhookPayload.referenceNo;
+      workFlowInput.proposalId ||
+      workFlowInput.proposal_id ||
+      workFlowInput.proposal_no ||
+      (webhookPayload.referenceNo && !String(webhookPayload.referenceNo).startsWith('req-') ? webhookPayload.referenceNo : undefined);
 
     const proposalStatus =
       webhookPayload.status ||
@@ -311,15 +324,12 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
           uwRemarks: webhookPayload.uwRemarks || webhookPayload.statusDescription || workFlowInput.remarks,
           premiumAmount: isNaN(premium) ? 0 : premium,
           loadingAmount: isNaN(loading) ? 0 : loading,
-          metadata: JSON.stringify({
-            createdFromCallback: true,
-            webhookCallbackAt: new Date().toISOString(),
-            webhookPayload,
-            policyId: workFlowInput.policyId,
-            policyNo: policyNumber,
-            policyDocumentUrl: policyDocUrl,
-            remarks: workFlowInput.remarks,
-          }),
+          metadata: this.resolveMetadataFromConfig(
+            config,
+            workFlowInput,
+            workflowStepInstance,
+            workflowStep,
+          ),
           meta: { createdBy: 'system_webhook' },
         })
       );
@@ -353,11 +363,13 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         transactionId: existingTx.transactionId || webhookPayload.referenceNo || webhookPayload.refId,
         uwDecision: webhookPayload.uwDecision || existingTx.uwDecision || (policyNumber ? 'APPROVED' : undefined),
         uwRemarks: webhookPayload.uwRemarks || webhookPayload.statusDescription || existingTx.uwRemarks,
-        metadata: JSON.stringify({
-          ...existingMetadata,
-          webhookCallbackAt: new Date().toISOString(),
-          webhookPayload,
-        }),
+        metadata: this.resolveMetadataFromConfig(
+          config,
+          workFlowInput,
+          workflowStepInstance,
+          workflowStep,
+          existingTx,
+        ),
         meta: { createdBy: 'system_webhook' },
       };
 
@@ -498,7 +510,10 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       this.logger.warn(`No payment transaction found for [${uniqueCandidates.join(", ")}]. Creating a new record from webhook callback.`);
 
       const primaryOrderId = webhookPayload.orderId || workFlowInput.orderId || uniqueCandidates[0];
-      const rawAmount = parseFloat(webhookPayload.amount || webhookPayload.bankRefNo || "0");
+      let rawAmount = parseFloat(webhookPayload.amount || "0");
+      if ((isNaN(rawAmount) || rawAmount <= 0) && (workFlowInput.total_amount || workFlowInput.amount)) {
+        rawAmount = parseFloat(workFlowInput.total_amount || workFlowInput.amount || "0");
+      }
       const amount = isNaN(rawAmount) ? 0 : rawAmount;
 
       const createResult = await firstValueFrom<PaymentTransactionResponse>(
@@ -531,12 +546,12 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     let newStatus = "SUCCESS"; // default fallback
     const rawStatus = webhookPayload.status || workFlowInput.paymentStatus;
     if (rawStatus) {
-       const statusStr = String(rawStatus).toUpperCase();
-       if (statusStr === "SUCCESS" || statusStr === "COMPLETED" || statusStr === "CHARGED") newStatus = "SUCCESS";
-       else if (statusStr === "FAILED" || statusStr === "FAILURE" || statusStr === "AUTHENTICATION_FAILED" || statusStr === "AUTHORIZATION_FAILED") newStatus = "FAILED";
-       else if (statusStr === "CANCELLED" || statusStr === "CANCELED") newStatus = "CANCELLED";
-       else if (statusStr === "PENDING" || statusStr === "PENDING_VBV") newStatus = "PENDING";
-       else newStatus = statusStr;
+      const statusStr = String(rawStatus).toUpperCase();
+      if (statusStr === "SUCCESS" || statusStr === "COMPLETED" || statusStr === "CHARGED") newStatus = "SUCCESS";
+      else if (statusStr === "FAILED" || statusStr === "FAILURE" || statusStr === "AUTHENTICATION_FAILED" || statusStr === "AUTHORIZATION_FAILED") newStatus = "FAILED";
+      else if (statusStr === "CANCELLED" || statusStr === "CANCELED") newStatus = "CANCELLED";
+      else if (statusStr === "PENDING" || statusStr === "PENDING_VBV") newStatus = "PENDING";
+      else newStatus = statusStr;
     }
 
     // 3. Prepare update payload without overwriting valid data with blanks
@@ -555,8 +570,11 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       }
     };
 
-    if (webhookPayload.amount) {
-      const parsedAmount = parseFloat(webhookPayload.amount);
+    if (webhookPayload.amount || workFlowInput.total_amount || workFlowInput.amount) {
+      let parsedAmount = parseFloat(webhookPayload.amount || "0");
+      if ((isNaN(parsedAmount) || parsedAmount <= 0) && (workFlowInput.total_amount || workFlowInput.amount)) {
+        parsedAmount = parseFloat(workFlowInput.total_amount || workFlowInput.amount || "0");
+      }
       if (!isNaN(parsedAmount) && parsedAmount > 0) {
         updatePayload.amount = parsedAmount;
       }
@@ -602,4 +620,167 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       }
     };
   }
+
+  /**
+   * Resolves proposal metadata according to workflowStep.config.
+   * Supports:
+   * - config.metadataKeys: string[] (e.g. ["workflowCode", "insurerId", "workFlowInPut", "metadata"])
+   * - config.metadata: object mapping (e.g. { "workflowCode": "...", "insurerId": "..." })
+   * - config.proposalFields: string[] (specific fields to pick into workFlowInPut)
+   */
+  private resolveMetadataFromConfig(
+    config: Record<string, any>,
+    workFlowInput: Record<string, any>,
+    workflowStepInstance: any,
+    workflowStep: any,
+    existingTx?: any,
+  ): string {
+    // 1. If existing proposal transaction already has clean workFlowInPut and no legacy webhookPayload, preserve it
+    let existingMetadata: any = null;
+    if (existingTx?.metadata) {
+      try {
+        existingMetadata =
+          typeof existingTx.metadata === 'string'
+            ? JSON.parse(existingTx.metadata)
+            : existingTx.metadata;
+      } catch (e) {
+        existingMetadata = null;
+      }
+    }
+    if (existingMetadata?.workFlowInPut && !existingMetadata?.webhookPayload) {
+      return JSON.stringify(existingMetadata);
+    }
+
+    // 2. If config defines a custom metadata object/mapping
+    if (config?.metadata && typeof config.metadata === 'object' && !Array.isArray(config.metadata)) {
+      const result: Record<string, any> = {};
+      for (const [destKey, sourceExpr] of Object.entries(config.metadata)) {
+        if (typeof sourceExpr === 'string') {
+          const cleanKey = sourceExpr.replace(/[{}]/g, '').trim();
+          result[destKey] = this.resolveFieldValue(cleanKey, workFlowInput, workflowStepInstance, config);
+        } else {
+          result[destKey] = sourceExpr;
+        }
+      }
+      return JSON.stringify(result);
+    }
+
+    // 3. Determine metadata keys from config or default to standard proposal structure
+    const metadataKeys: string[] =
+      Array.isArray(config?.metadataKeys) && config.metadataKeys.length > 0
+        ? config.metadataKeys
+        : ['workflowCode', 'insurerId', 'workFlowInPut', 'metadata'];
+
+    const result: Record<string, any> = {};
+
+    for (const key of metadataKeys) {
+      result[key] = this.resolveFieldValue(key, workFlowInput, workflowStepInstance, config);
+    }
+
+    return JSON.stringify(result);
+  }
+
+  private resolveFieldValue(
+    key: string,
+    workFlowInput: Record<string, any>,
+    workflowStepInstance: any,
+    config?: Record<string, any>,
+  ): any {
+    switch (key) {
+      case 'workflowCode':
+        return (
+          workFlowInput.workflowCode ||
+          workFlowInput._rawProposalPayload?.workflowCode ||
+          workflowStepInstance?.workflowInstance?.workflowDefinition?.code ||
+          'MTOR_PROPOSAL_WF'
+        );
+
+      case 'insurerId':
+        return (
+          workFlowInput.insurerId ||
+          workFlowInput.gInsurerId ||
+          workFlowInput._rawProposalPayload?.insurerId ||
+          workflowStepInstance?.workflowInstance?.iRegistryId ||
+          config?.insurerId ||
+          ''
+        );
+
+      case 'workFlowInPut':
+        return this.extractCleanProposalInput(workFlowInput, config);
+
+      case 'metadata':
+        return {
+          source:
+            workFlowInput.metadata?.source ||
+            workFlowInput._rawProposalPayload?.metadata?.source ||
+            'web',
+          channel:
+            workFlowInput.metadata?.channel ||
+            workFlowInput._rawProposalPayload?.metadata?.channel ||
+            'direct',
+        };
+
+      default:
+        return workFlowInput[key] !== undefined ? workFlowInput[key] : config?.[key];
+    }
+  }
+
+  private extractCleanProposalInput(
+    workFlowInput: Record<string, any>,
+    config?: Record<string, any>,
+  ): Record<string, any> {
+    if (workFlowInput._rawProposalPayload?.workFlowInPut) {
+      return workFlowInput._rawProposalPayload.workFlowInPut;
+    }
+
+    if (workFlowInput.workFlowInPut && typeof workFlowInput.workFlowInPut === 'object') {
+      return workFlowInput.workFlowInPut;
+    }
+
+    if (Array.isArray(config?.proposalFields) && config.proposalFields.length > 0) {
+      const customInput: Record<string, any> = {};
+      for (const field of config.proposalFields) {
+        if (workFlowInput[field] !== undefined) {
+          customInput[field] = workFlowInput[field];
+        }
+      }
+      return customInput;
+    }
+
+    const cleanInput: Record<string, any> = {
+      entityId: workFlowInput.entityId,
+      quoteId: workFlowInput.quoteId || workFlowInput.quoteNumber,
+      proposalId: workFlowInput.proposalId || workFlowInput.proposalNumber,
+      engineNo: workFlowInput.engineNo || workFlowInput.engine_no,
+      chassisNo: workFlowInput.chassisNo || workFlowInput.chassis_no,
+      fuelTypeId: workFlowInput.fuelTypeId,
+      fuel_type: workFlowInput.fuel_type || workFlowInput.fuelType,
+      Title: workFlowInput.Title || workFlowInput.title,
+      customerType: workFlowInput.customerType || workFlowInput.Customertype,
+      firstName: workFlowInput.firstName || workFlowInput.first_name,
+      dob: workFlowInput.dob || workFlowInput.customer_dob_input,
+      Email: workFlowInput.Email || workFlowInput.email || workFlowInput.email_id,
+      mobileNo: workFlowInput.mobileNo || workFlowInput.mobile_no || workFlowInput.phone_no,
+      age: workFlowInput.age,
+      addressType: workFlowInput.addressType,
+      address: workFlowInput.address,
+      pincode: workFlowInput.pincode,
+      gender: workFlowInput.gender,
+      nomineeRelation: workFlowInput.nomineeRelation || workFlowInput.nominee_relationship,
+      nomineeDob: workFlowInput.nomineeDob,
+      nomineeAge: workFlowInput.nomineeAge,
+      nomineeFirstName: workFlowInput.nomineeFirstName || workFlowInput.nominee_name,
+      isFinancierDetails: workFlowInput.isFinancierDetails ?? false,
+      productCategory: workFlowInput.productCategory || 'motor',
+    };
+
+    Object.keys(cleanInput).forEach((key) => {
+      if (cleanInput[key] === undefined) {
+        delete cleanInput[key];
+      }
+    });
+
+    return cleanInput;
+  }
 }
+

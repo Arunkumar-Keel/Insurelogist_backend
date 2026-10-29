@@ -450,57 +450,9 @@ export class ApiCallHandler implements IApiCallHandler {
         if (curr && String(curr).trim() !== "") responseInstanceKey = String(curr);
       }
 
-      if (!responseInstanceKey && transformedResponse && typeof transformedResponse === "object") {
-        const code = String(workflowStep?.stepCode || "").toUpperCase();
-        if (code.includes("POLICY") || code.includes("DOCUMENT") || code.includes("DOWNLOAD") || code.includes("VERIFY")) {
-          responseInstanceKey =
-            (transformedResponse?.policyNo && String(transformedResponse.policyNo).trim()) ||
-            (transformedResponse?.policyNumber && String(transformedResponse.policyNumber).trim()) ||
-            (transformedResponse?.policyId && String(transformedResponse.policyId).trim()) ||
-            (transformedResponse?.policyResponse?.policyNo && String(transformedResponse.policyResponse.policyNo).trim()) ||
-            (transformedResponse?.policyResponse?.policyNumber && String(transformedResponse.policyResponse.policyNumber).trim()) ||
-            (transformedResponse?.instanceKey && !String(transformedResponse.instanceKey).startsWith("PY") && !String(transformedResponse.instanceKey).startsWith("Q") ? String(transformedResponse.instanceKey) : undefined);
-        } else if (code.includes("PAYMENT") || code.includes("PYMT") || code.includes("PAY") || code.includes("ORDER") || code.includes("WEBHOOK")) {
-          responseInstanceKey =
-            (transformedResponse?.paymentId && String(transformedResponse.paymentId).trim()) ||
-            (transformedResponse?.payment_id && String(transformedResponse.payment_id).trim()) ||
-            (transformedResponse?.orderId && String(transformedResponse.orderId).trim()) ||
-            (transformedResponse?.transactionId && String(transformedResponse.transactionId).trim()) ||
-            (transformedResponse?.paymentResponse?.paymentId && String(transformedResponse.paymentResponse.paymentId).trim());
-        } else if (code.includes("PROPOSAL")) {
-          responseInstanceKey =
-            (transformedResponse?.proposalId && String(transformedResponse.proposalId).trim()) ||
-            (transformedResponse?.proposalNumber && String(transformedResponse.proposalNumber).trim()) ||
-            (transformedResponse?.proposalNo && String(transformedResponse.proposalNo).trim()) ||
-            (transformedResponse?.insurerProposalId && String(transformedResponse.insurerProposalId).trim()) ||
-            (transformedResponse?.proposalResponse?.proposalNumber && String(transformedResponse.proposalResponse.proposalNumber).trim()) ||
-            (transformedResponse?.proposalResponse?.proposalNo && String(transformedResponse.proposalResponse.proposalNo).trim());
-        } else if (code.includes("QUOTE")) {
-          responseInstanceKey =
-            (transformedResponse?.quoteNumber && String(transformedResponse.quoteNumber).trim()) ||
-            (transformedResponse?.quoteId && String(transformedResponse.quoteId).trim()) ||
-            (transformedResponse?.quote_Id && String(transformedResponse.quote_Id).trim()) ||
-            (transformedResponse?.quoteResponse?.quoteId && String(transformedResponse.quoteResponse.quoteId).trim());
-        }
-
-        if (!responseInstanceKey) {
-          responseInstanceKey =
-            (transformedResponse?.policyNo && String(transformedResponse.policyNo).trim()) ||
-            (transformedResponse?.policyNumber && String(transformedResponse.policyNumber).trim()) ||
-            (transformedResponse?.paymentId && String(transformedResponse.paymentId).trim()) ||
-            (transformedResponse?.payment_id && String(transformedResponse.payment_id).trim()) ||
-            (transformedResponse?.orderId && String(transformedResponse.orderId).trim()) ||
-            (transformedResponse?.proposalId && String(transformedResponse.proposalId).trim()) ||
-            (transformedResponse?.proposalNumber && String(transformedResponse.proposalNumber).trim()) ||
-            (transformedResponse?.proposalNo && String(transformedResponse.proposalNo).trim()) ||
-            (transformedResponse?.quoteNumber && String(transformedResponse.quoteNumber).trim()) ||
-            (transformedResponse?.quoteId && String(transformedResponse.quoteId).trim());
-        }
-
-        if (responseInstanceKey) {
-          responseInstanceKey = String(responseInstanceKey);
-          transformedResponse.instanceKey = responseInstanceKey;
-        }
+      if (responseInstanceKey && transformedResponse && typeof transformedResponse === "object") {
+        responseInstanceKey = String(responseInstanceKey);
+        transformedResponse.instanceKey = responseInstanceKey;
       }
 
       const actualEndpointUrl =
