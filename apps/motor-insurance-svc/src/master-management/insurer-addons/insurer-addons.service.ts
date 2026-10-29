@@ -832,6 +832,7 @@ export class InsurerAddonsService {
             iPlanVariantId: true,
             gPolicyTypeId: true,
             config: true,
+            isActive: true,
           },
         },
       );
@@ -1032,7 +1033,12 @@ export class InsurerAddonsService {
         };
       });
 
-      const validItems = mappedItems.filter((item) => {
+      const validItems = mappedItems.filter((item, idx) => {
+        const { mapEntry } = rawEffectiveConfigs[idx];
+        if (iPlanVariantId && mapEntry && mapEntry.isActive === false) {
+          return false;
+        }
+
         if (!item.gInsurerName || !item.gAddonName) {
           return false;
         }
