@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateInsurerMedicalQuestionDto, UpdateInsurerMedicalQuestionDto, ListInsurerMedicalQuestionsDto } from './dto/insurer-medical-question.dto';
-
+import { InsurerMedicalQuestion } from './interface/insurer-medical-question.interface';
 
 @Injectable()
 export class InsurerMedicalQuestionsService {

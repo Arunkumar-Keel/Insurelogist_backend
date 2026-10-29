@@ -6,12 +6,18 @@ import {
   UpdateInsurerMedicalQuestionDto,
   ListInsurerMedicalQuestionsQueryDto,
 } from './dto/insurer-medical-question.dto';
+import { InsurerMedicalQuestion } from './interface/insurer-medical-question.interface';
 
 interface IMotorInsuranceGrpc {
-  CreateInsurerMedicalQuestion(data: any): Observable<any>;
-  GetInsurerMedicalQuestion(data: { id: string }): Observable<any>;
-  ListInsurerMedicalQuestions(data: any): Observable<any>;
-  UpdateInsurerMedicalQuestion(data: any): Observable<any>;
+  CreateInsurerMedicalQuestion(data: any): Observable<{ question: InsurerMedicalQuestion }>;
+  GetInsurerMedicalQuestion(data: { id: string }): Observable<{ question: InsurerMedicalQuestion }>;
+  ListInsurerMedicalQuestions(data: any): Observable<{
+    items: InsurerMedicalQuestion[];
+    total: number;
+    currentPage: number;
+    totalPages: number;
+  }>;
+  UpdateInsurerMedicalQuestion(data: any): Observable<{ question: InsurerMedicalQuestion }>;
   DeleteInsurerMedicalQuestion(data: { id: string }): Observable<any>;
 }
 

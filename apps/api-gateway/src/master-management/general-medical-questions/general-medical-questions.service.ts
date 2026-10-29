@@ -6,12 +6,18 @@ import {
   UpdateGeneralMedicalQuestionDto,
   ListGeneralMedicalQuestionsQueryDto,
 } from './dto/general-medical-question.dto';
+import { GeneralMedicalQuestion } from './interface/general-medical-question.interface';
 
 interface IMasterManagementGrpc {
-  CreateGeneralMedicalQuestion(data: any): Observable<any>;
-  GetGeneralMedicalQuestion(data: { id: string }): Observable<any>;
-  ListGeneralMedicalQuestions(data: any): Observable<any>;
-  UpdateGeneralMedicalQuestion(data: any): Observable<any>;
+  CreateGeneralMedicalQuestion(data: any): Observable<{ question: GeneralMedicalQuestion }>;
+  GetGeneralMedicalQuestion(data: { id: string }): Observable<{ question: GeneralMedicalQuestion }>;
+  ListGeneralMedicalQuestions(data: any): Observable<{
+    items: GeneralMedicalQuestion[];
+    total: number;
+    currentPage: number;
+    totalPages: number;
+  }>;
+  UpdateGeneralMedicalQuestion(data: any): Observable<{ question: GeneralMedicalQuestion }>;
   DeleteGeneralMedicalQuestion(data: { id: string }): Observable<any>;
 }
 

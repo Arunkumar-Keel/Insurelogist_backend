@@ -1,24 +1,28 @@
 import { Injectable } from '@nestjs/common';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
+import { GeneralMedicalQuestion } from './interface/general-medical-question.interface';
 
 @Injectable()
 export class GeneralMedicalQuestionsService {
   constructor(private readonly repo: RepositoryService) {}
 
   async create(data: any) {
-    return this.repo.create('generalMedicalQuestion', {
-      parentId: data.parentId || null,
-      title: data.title,
-      description: data.description || null,
-      questionType: data.questionType,
-      dataType: data.dataType,
-      config: data.config ? (typeof data.config === 'string' ? JSON.parse(data.config) : data.config) : null,
-      isActive: data.isActive ?? true,
-    });
+    return this.repo.create<GeneralMedicalQuestion, Partial<GeneralMedicalQuestion>>(
+      'generalMedicalQuestion',
+      {
+        parentId: data.parentId || null,
+        title: data.title,
+        description: data.description || null,
+        questionType: data.questionType,
+        dataType: data.dataType,
+        config: data.config ? (typeof data.config === 'string' ? JSON.parse(data.config) : data.config) : null,
+        isActive: data.isActive ?? true,
+      }
+    );
   }
 
   async getById(id: string) {
-    return this.repo.findFirst(
+    return this.repo.findFirst<GeneralMedicalQuestion>(
       'generalMedicalQuestion',
       { id, isDeleted: false },
       undefined,
@@ -43,7 +47,7 @@ export class GeneralMedicalQuestionsService {
     const skip = (page - 1) * limit;
 
     const [items, total] = await Promise.all([
-      this.repo.findAll(
+      this.repo.findAll<GeneralMedicalQuestion>(
         'generalMedicalQuestion',
         {
           where,
@@ -53,7 +57,7 @@ export class GeneralMedicalQuestionsService {
           skip,
         }
       ),
-      this.repo.count('generalMedicalQuestion', where),
+      this.repo.count<GeneralMedicalQuestion>('generalMedicalQuestion', where),
     ]);
 
     return {
@@ -70,10 +74,18 @@ export class GeneralMedicalQuestionsService {
     if (updateData.config && typeof updateData.config === 'string') {
       updateData.config = JSON.parse(updateData.config);
     }
-    return this.repo.update('generalMedicalQuestion', { id }, updateData);
+    return this.repo.update<GeneralMedicalQuestion, Partial<GeneralMedicalQuestion>>(
+      'generalMedicalQuestion',
+      { id },
+      updateData
+    );
   }
 
   async delete(id: string) {
-    return this.repo.update('generalMedicalQuestion', { id }, { isDeleted: true, isActive: false });
+    return this.repo.update<GeneralMedicalQuestion, Partial<GeneralMedicalQuestion>>(
+      'generalMedicalQuestion',
+      { id },
+      { isDeleted: true, isActive: false }
+    );
   }
 }
