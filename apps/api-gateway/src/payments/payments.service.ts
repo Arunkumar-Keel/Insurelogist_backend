@@ -1,13 +1,18 @@
-import { Injectable, Logger, OnModuleInit, Inject } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, Inject, MessageEvent } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
-import { firstValueFrom, Observable } from 'rxjs';
+import { firstValueFrom, Observable, Subject, concat, defer, interval, merge } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 interface InsurelogistServiceGrpc {
   GetPaymentTransaction(data: any): Observable<any>;
+  GetProposalTransaction(data: any): Observable<any>;
+  GetProposalDashboardStats(data: any): Observable<any>;
+  GetAllPolicies(data: any): Observable<any>;
 }
 
 interface OrchestratorServiceGrpc {
   HandleWebhookCallback(data: any): Observable<any>;
+  GetProposalPaymentDetails(data: any): Observable<any>;
 }
 
 @Injectable()
@@ -15,11 +20,21 @@ export class PaymentsService implements OnModuleInit {
   private readonly logger = new Logger(PaymentsService.name);
   private insurelogistSvc: InsurelogistServiceGrpc;
   private orchestratorSvc: OrchestratorServiceGrpc;
+  private readonly policyIssuedSubject = new Subject<{
+    type?: string;
+    entityId?: string;
+    refNo?: string;
+    policyNumber?: string;
+    policyDocumentUrl?: string;
+    amount?: number | string;
+    status?: string;
+    timestamp?: string;
+  }>();
 
   constructor(
     @Inject('INSURELOGIST') private readonly insurelogistClient: ClientGrpc,
     @Inject('ORCHESTRATION_SVC') private readonly orchestrationClient: ClientGrpc,
-  ) {}
+  ) { }
 
   onModuleInit() {
     this.insurelogistSvc = this.insurelogistClient.getService<InsurelogistServiceGrpc>('InsurelogistService');
@@ -71,4 +86,413 @@ export class PaymentsService implements OnModuleInit {
       );
     }
   }
+
+  /**
+   * Fetch combined Proposal and Payment details for "Share Payment" & "Proceed to Pay"
+   */
+  async getProposalPaymentDetails(params: {
+    instanceId?: string;
+    proposalInstanceId?: string;
+    paymentInstanceId?: string;
+    entityId?: string;
+  }): Promise<any> {
+    this.logger.log(
+      `Fetching linked proposal & payment details with params: ${JSON.stringify(params)}`,
+    );
+
+    const response = await firstValueFrom(
+      this.orchestratorSvc.GetProposalPaymentDetails({
+        instanceId: params.instanceId || '',
+        proposalInstanceId: params.proposalInstanceId || '',
+        paymentInstanceId: params.paymentInstanceId || '',
+        entityId: params.entityId || '',
+      }),
+    );
+
+    if (!response || !response.success) {
+      this.logger.warn(
+        `Orchestration returned failure for proposal-payment details: ${response?.message}`,
+      );
+      throw new Error(
+        response?.message || 'Unable to retrieve proposal and payment details',
+      );
+    }
+
+    const parsedData = response.dataJson ? JSON.parse(response.dataJson) : null;
+    return parsedData;
+  }
+
+  /**
+   * Fast polling endpoint logic to check payment status (SUCCESS / FAILED / PENDING).
+   * Accepts paymentInstanceId (workflow UUID), orderId, or transactionId (e.g. PY000000197242).
+   */
+  async getPaymentStatus(instanceId: string): Promise<any> {
+    if (!instanceId) {
+      throw new Error('instanceId is required for polling payment status');
+    }
+
+    // 1. First attempt: Direct lookup in PaymentTransaction table
+    let dbRecord = await this.getPaymentByRef(instanceId);
+
+    // 2. Second attempt: If not found, lookup proposal-payment details from orchestrator
+    // to resolve orderId, transactionId, or paymentId from the workflow instance
+    let orchestratorDetails: any = null;
+    let isSharedPayment = false;
+
+    if (!dbRecord) {
+      try {
+        orchestratorDetails = await this.getProposalPaymentDetails({
+          instanceId,
+          paymentInstanceId: instanceId,
+        });
+
+        const paymentInfo = orchestratorDetails?.payment || {};
+        isSharedPayment = Boolean(paymentInfo?.isSharedPayment);
+
+        const candidateKeys = [
+          paymentInfo.paymentId,
+          paymentInfo.orderId,
+          paymentInfo.transactionId,
+          orchestratorDetails?.entityId,
+        ].filter(Boolean);
+
+        for (const candidate of candidateKeys) {
+          dbRecord = await this.getPaymentByRef(candidate);
+          if (dbRecord) break;
+        }
+      } catch (err: any) {
+        this.logger.debug(
+          `Orchestrator proposal-payment lookup for polling instanceId ${instanceId}: ${err.message}`,
+        );
+      }
+    } else {
+      try {
+        const meta =
+          typeof dbRecord.metadata === 'string'
+            ? JSON.parse(dbRecord.metadata)
+            : dbRecord.metadata;
+        isSharedPayment = Boolean(meta?.isSharedPayment);
+      } catch {
+        // ignore
+      }
+    }
+
+    // 3. Resolve status
+    let rawStatus = dbRecord?.paymentStatus
+      ? String(dbRecord.paymentStatus).toUpperCase()
+      : '';
+
+    // If still no DB record, check if orchestratorDetails has a status
+    if (!rawStatus && orchestratorDetails?.payment?.status) {
+      const orchStatus = String(orchestratorDetails.payment.status).toUpperCase();
+      if (orchStatus === 'SUCCESS' || orchStatus === 'COMPLETED') {
+        rawStatus = 'SUCCESS';
+      } else if (orchStatus === 'FAILED' || orchStatus === 'FAILURE') {
+        rawStatus = 'FAILED';
+      }
+    }
+
+    if (!rawStatus) {
+      rawStatus = 'PENDING'; // User hasn't finished payment yet on PG
+    }
+
+    const isSuccess =
+      rawStatus === 'SUCCESS' ||
+      rawStatus === 'COMPLETED' ||
+      rawStatus === 'CHARGED';
+    const isFailed =
+      rawStatus === 'FAILED' ||
+      rawStatus === 'FAILURE' ||
+      rawStatus === 'AUTHENTICATION_FAILED' ||
+      rawStatus === 'CANCELLED';
+    const isPending = !isSuccess && !isFailed;
+
+    const normalizedStatus = isSuccess
+      ? 'SUCCESS'
+      : isFailed
+        ? 'FAILED'
+        : 'PENDING';
+
+    let proposalNumber = orchestratorDetails?.proposal?.proposalNumber || null;
+    let policyNumber = orchestratorDetails?.proposal?.policyNumber || null;
+
+    if (!isSharedPayment || !proposalNumber) {
+      try {
+        const orch = await this.getProposalPaymentDetails({
+          instanceId,
+          paymentInstanceId: instanceId,
+          entityId: dbRecord?.entityId,
+        });
+        if (orch?.payment?.isSharedPayment !== undefined) {
+          isSharedPayment = Boolean(orch.payment.isSharedPayment);
+        }
+        if (!proposalNumber && orch?.proposal?.proposalNumber) {
+          proposalNumber = orch.proposal.proposalNumber;
+        }
+        if (!policyNumber && orch?.proposal?.policyNumber) {
+          policyNumber = orch.proposal.policyNumber;
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    if (!proposalNumber) {
+      try {
+        const candidateProps = [
+          instanceId,
+          dbRecord?.orderId,
+          dbRecord?.transactionId,
+          dbRecord?.instanceKey,
+          dbRecord?.entityId,
+        ].filter(Boolean);
+
+        for (const cand of candidateProps) {
+          const propRes = await firstValueFrom(
+            this.insurelogistSvc.GetProposalTransaction({ transactionId: cand }),
+          );
+          if (propRes?.success && propRes?.id) {
+            if (!proposalNumber) proposalNumber = propRes.proposalNumber || null;
+            if (!policyNumber) policyNumber = propRes.policyNumber || null;
+            break;
+          }
+        }
+      } catch (err: any) {
+        this.logger.debug(`Proposal transaction lookup failed: ${err.message}`);
+      }
+    }
+
+    return {
+      status: normalizedStatus,
+      paymentStatus: normalizedStatus,
+      isSuccess,
+      isFailed,
+      isPending,
+      instanceId,
+      orderId:
+        dbRecord?.orderId ||
+        orchestratorDetails?.payment?.paymentId ||
+        null,
+      transactionId: dbRecord?.transactionId || null,
+      bankRefNo: dbRecord?.bankRefNo || null,
+      amount: dbRecord?.amount
+        ? Number(dbRecord.amount)
+        : orchestratorDetails?.payment?.amount || 0,
+      currency: dbRecord?.currency || 'INR',
+      paymentDate: dbRecord?.paymentDate || dbRecord?.updatedAt || null,
+      isSharedPayment,
+      proposalNumber,
+      policyNumber,
+    };
+  }
+
+  /**
+   * Broadcast an event when a policy is issued or downloaded
+   */
+  notifyPolicyIssued(event: {
+    type?: string;
+    entityId?: string;
+    refNo?: string;
+    policyNumber?: string;
+    policyDocumentUrl?: string;
+    amount?: number | string;
+    status?: string;
+    timestamp?: string;
+  }) {
+    this.logger.log(`Broadcasting policy event: ${JSON.stringify(event)}`);
+    this.policyIssuedSubject.next({
+      type: event.type || 'POLICY_ISSUED',
+      timestamp: event.timestamp || new Date().toISOString(),
+      ...event,
+    });
+  }
+
+  /**
+   * SSE Stream for real-time frontend updates without page refresh.
+   * On connection, immediately delivers initial dashboard stats as the first event ('INITIAL_STATS'),
+   * followed by continuous real-time updates ('POLICY_ISSUED', etc.) and heartbeat.
+   */
+  getPolicyStream(query?: { userId?: string; gProductId?: string }): Observable<MessageEvent> {
+    const initial$ = defer(async () => {
+      try {
+        const stats = await this.getProposalDashboardStats(query || {});
+        return {
+          data: {
+            type: 'INITIAL_STATS',
+            timestamp: new Date().toISOString(),
+            stats,
+          },
+        } as MessageEvent;
+      } catch (err: any) {
+        this.logger.warn(`Failed to fetch initial dashboard stats for SSE: ${err.message}`);
+        return {
+          data: {
+            type: 'INITIAL_STATS',
+            timestamp: new Date().toISOString(),
+            stats: null,
+            error: err.message,
+          },
+        } as MessageEvent;
+      }
+    });
+
+    const live$ = this.policyIssuedSubject.asObservable().pipe(
+      map(
+        (payload) =>
+        ({
+          data: payload,
+        } as MessageEvent),
+      ),
+    );
+
+    return concat(initial$, live$);
+  }
+
+  /**
+   * Fetch proposal dashboard stats (downloaded policies count, totals, recent policies)
+   */
+  async getProposalDashboardStats(query: { userId?: string; gProductId?: string }): Promise<any> {
+    try {
+      const response = await firstValueFrom(
+        this.insurelogistSvc.GetProposalDashboardStats({
+          userId: query?.userId || '',
+          gProductId: query?.gProductId || '',
+        }),
+      );
+
+      // Structure rich gProduct & gSubProduct objects and parse metadata
+      if (response && Array.isArray(response.recentPolicies)) {
+        response.recentPolicies = response.recentPolicies.map((p: any) => this.formatPolicyRecord(p));
+      }
+
+      return {
+        ...response,
+        productWiseCounts: response?.productWiseCounts || [],
+        subProductWiseCounts: response?.subProductWiseCounts || [],
+      };
+    } catch (err: any) {
+      this.logger.error(`Error fetching proposal dashboard stats: ${err.message}`);
+      return {
+        success: false,
+        message: err.message,
+        successfulPaymentsCount: 0,
+        downloadedPoliciesCount: 0,
+        pendingDownloadPoliciesCount: 0,
+        totalPoliciesCount: 0,
+        totalProposalsCount: 0,
+        totalPremiumAmount: 0,
+        productWiseCounts: [],
+        subProductWiseCounts: [],
+        recentPolicies: [],
+      };
+    }
+  }
+
+  /**
+   * Helper to format a proposal transaction into a rich Policy item
+   * Parsing metadata string to JSON object and structuring gProduct/gSubProduct
+   */
+  private formatPolicyRecord(p: any): any {
+    let metadata = p.metadata;
+    if (typeof metadata === 'string') {
+      try {
+        metadata = JSON.parse(metadata);
+      } catch {
+        // ignore
+      }
+    }
+    const prodName = p.gProductName || '';
+    const subProdName = p.gSubProductName || '';
+    const isDownloaded = Boolean(
+      p.policyDocumentUrl &&
+      String(p.policyDocumentUrl).trim().length > 0 &&
+      p.policyDocumentUrl !== '[object Object]',
+    );
+    const isPaymentSuccess =
+      ['SUCCESS', 'CONVERTED_TO_POLICY', 'COMPLETED', 'PAYMENT_SUCCESS'].includes(
+        String(p.proposalStatus || '').toUpperCase(),
+      ) ||
+      Boolean(p.policyNumber) ||
+      isDownloaded;
+
+    return {
+      ...p,
+      metadata,
+      paymentStatus: isPaymentSuccess ? 'SUCCESS' : (p.proposalStatus || 'INITIATED'),
+      isPolicyDownloaded: isDownloaded,
+      canDownloadPolicy: isPaymentSuccess && !isDownloaded,
+      downloadWorkflowCode:
+        p.downloadWorkflowCode ||
+        (prodName.toUpperCase().includes('HEALTH') ? 'HLTH_POLICY_DOWNLOAD_WF' : 'MTOR_POLICY_DOWNLOAD_WF'),
+      gProduct: {
+        id: p.gProductId || '',
+        name: prodName,
+      },
+      gSubProduct: {
+        id: p.gSubProductId || '',
+        name: subProdName,
+      },
+    };
+  }
+
+  /**
+   * Fetch paginated list of all policies with filters and metadata
+   */
+  async getAllPolicies(query: {
+    page?: number;
+    limit?: number;
+    gProductId?: string;
+    gSubProductId?: string;
+    userId?: string;
+    search?: string;
+    status?: string;
+    startDate?: string;
+    endDate?: string;
+    isDownloaded?: boolean;
+    meta?: any;
+  }): Promise<any> {
+    try {
+      const response = await firstValueFrom(
+        this.insurelogistSvc.GetAllPolicies({
+          page: Number(query?.page) || 1,
+          limit: Number(query?.limit) || 10,
+          gProductId: query?.gProductId || '',
+          gSubProductId: query?.gSubProductId || '',
+          userId: query?.userId || '',
+          search: query?.search || '',
+          status: query?.status || '',
+          startDate: query?.startDate || '',
+          endDate: query?.endDate || '',
+          isDownloaded: typeof query?.isDownloaded === 'boolean' ? query.isDownloaded : undefined,
+          meta: query?.meta,
+        }),
+      );
+
+      const policies = (response?.policies || []).map((p: any) => this.formatPolicyRecord(p));
+
+      return {
+        success: response?.success ?? true,
+        message: response?.message || 'Policies fetched successfully',
+        totalCount: response?.totalCount || 0,
+        page: response?.page || 1,
+        limit: response?.limit || 10,
+        totalPages: response?.totalPages || 1,
+        policies,
+      };
+    } catch (err: any) {
+      this.logger.error(`Error fetching all policies: ${err.message}`);
+      return {
+        success: false,
+        message: err.message,
+        totalCount: 0,
+        page: Number(query?.page) || 1,
+        limit: Number(query?.limit) || 10,
+        totalPages: 0,
+        policies: [],
+      };
+    }
+  }
 }
+
+
+

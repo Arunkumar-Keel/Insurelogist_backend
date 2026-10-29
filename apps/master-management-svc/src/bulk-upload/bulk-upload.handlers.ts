@@ -384,8 +384,8 @@ export async function createGeneralAddonWithMapping(prisma: PrismaService, row: 
       autoApply: row.autoApply ?? false,
       mandatory: row.mandatory ?? false,
       isActive: row.isActive ?? true,
-      motorCategoryId: row.motorCategoryId 
-
+      motorCategoryId: row.motorCategoryId,
+      sortOrder: row.sortOrder ? Number(row.sortOrder) : 0,
     },
   });
 

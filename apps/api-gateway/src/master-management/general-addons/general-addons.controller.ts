@@ -67,8 +67,8 @@ export class GeneralAddonsController {
     @Query() query: ListAddonsDto): Promise<BaseResponse<any>> {
     const { page,
       limit,
-      sortBy,
-      sortOrder,
+      sortBy = 'sortOrder',
+      sortOrder = 'asc',
       dropdown = false,
       ...filters } = query;
 

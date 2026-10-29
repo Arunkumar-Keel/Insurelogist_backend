@@ -13,6 +13,7 @@ export interface GeneralAddon {
   updatedAt: Date;
   deletedAt?: Date;
   isPreviousPolicy?: boolean;
+  sortOrder?: number;
 }
 
 export interface GeneralProductAddonMap {

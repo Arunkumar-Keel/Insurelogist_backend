@@ -1685,7 +1685,7 @@ export async function resolveBySourceType(
            [20] redirectUrl       ← from PAYMENT_REDIRECT_URL env
            then  |  <HMAC-SHA256 checksum>
       ------------------------------------------------------- */
-     if (formula === "buildCholaMotorPaymentMsg") {
+       if (formula === "buildCholaMotorPaymentMsg") {
         try {
           // ── Helper: resolve a single field value ──────────────────────
           const resolveField = (pathOrLiteral: string): string => {
@@ -1797,9 +1797,20 @@ export async function resolveBySourceType(
           }
 
           const cleanBase = callbackBase.replace(/\/$/, "");
-          const redirectUrl = cleanBase.includes("/api/v1/webhook")
+          let redirectUrl = cleanBase.includes("/api/v1/webhook")
             ? `${cleanBase}/${resolvedCode}/payment/callback`
             : `${cleanBase}/api/v1/webhook/${resolvedCode}/payment/callback`;
+
+          const isShareFlow = Boolean(
+            contextData?.isSharedPayment === true ||
+            contextData?.isSharedPayment === "true" ||
+            contextData?.source === "share" ||
+            contextData?.channel === "share"
+          );
+
+          if (isShareFlow) {
+            redirectUrl += "?source=share";
+          }
 
           segments.push(redirectUrl);
 
@@ -3519,8 +3530,24 @@ export async function resolveBySourceType(
       const params: Record<string, string> = config.params ?? {};
       const envKey: string | undefined = config.envKey;
 
-      const baseUrl = envKey
-        ? (process.env[envKey] ?? "").replace(/\/$/, "") // strip trailing slash
+      const isShareFlow = Boolean(
+        contextData?.isSharedPayment === true ||
+        contextData?.isSharedPayment === "true" ||
+        contextData?.source === "share" ||
+        contextData?.channel === "share"
+      );
+
+      let effectiveEnvKey = envKey;
+      if (isShareFlow) {
+        if (envKey === "PAYMENT_RETURN_URL") {
+          effectiveEnvKey = "CUSTOMER_PAYMENT_RETURN_URL";
+        } else if (envKey === "PAYMENT_RETURN_FAILED_URL") {
+          effectiveEnvKey = "CUSTOMER_PAYMENT_RETURN_FAILED_URL";
+        }
+      }
+
+      const baseUrl = effectiveEnvKey
+        ? ((process.env[effectiveEnvKey] || (envKey ? process.env[envKey] : "")) ?? "").replace(/\/$/, "") // strip trailing slash
         : "";
 
       const resolvedTemplate = baseUrl ? `${baseUrl}${template}` : template;

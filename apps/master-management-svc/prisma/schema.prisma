@@ -485,6 +485,7 @@ model GeneralAddon {
   isPreviousPolicy Boolean?  @map("is_previous_policy")
   categoryId       String?   @map("category_id")
   isGeneral        Boolean   @default(false) @map("is_general")
+  sortOrder        Int       @default(0) @map("sort_order")
 
   productMappings GeneralProductAddonMap[] @relation("AddonProduct")
 
@@ -495,6 +496,7 @@ model GeneralAddon {
   @@index([isPreviousPolicy])
   @@index([isActive])
   @@index([isDeleted])
+  @@index([sortOrder])
   @@map("general_addon")
 }
 
