@@ -57,6 +57,8 @@ export class RcService {
       chassisNumber: vehicle.chassisNumber ?? '',
       insuranceCompany: vehicle.insuranceCompany ?? '',
       insurancePolicyNumber: vehicle.insurancePolicyNumber ?? '',
+      pucNo: vehicle.pucNo ?? '',
+      pucExpiryDate: this.formatDate(vehicle.pucExpiryDate),
       rcStatus: vehicle.rcStatus ?? '',
       vehicleAgeText: vehicle.vehicleAgeText ?? '',
       financerName: vehicle.financerName ?? '',
