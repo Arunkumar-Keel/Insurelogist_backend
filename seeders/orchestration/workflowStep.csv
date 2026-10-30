@@ -622,30 +622,12 @@ c22c22c2-c33c-c44c-c55c-c666c777c888,9f5e1e4b-34ea-4c7f-9e6d-0d8b3c1f7a42,UPDATE
     }
   ],
   ""mappings"": [
-    {
-      ""to"": ""payment_id"",
-      ""from"": ""paymentId""
-    },
-    {
-      ""to"": ""total_amount"",
-      ""from"": ""premium.totalPremium""
-    },
-    {
-      ""to"": ""quoteNumber"",
-      ""from"": ""quoteNumber""
-    },
-    {
-      ""to"": ""Transaction_ID"",
-      ""from"": ""Transaction_ID""
-    },
-    {
-      ""to"": ""TxnReferenceNo"",
-      ""from"": ""webhookPayload.TxnReferenceNo""
-    },
-    {
-      ""to"": ""TxnReferenceNo"",
-      ""from"": ""TxnReferenceNo""
-    }
+    { ""to"": ""payment_id"", ""from"": ""paymentId"" },
+    { ""to"": ""total_amount"", ""from"": ""premium.totalPremium"" },
+    { ""to"": ""quoteNumber"", ""from"": ""quoteNumber"" },
+    { ""to"": ""Transaction_ID"", ""from"": ""Transaction_ID"" },
+    { ""to"": ""TxnReferenceNo"", ""from"": ""webhookPayload.TxnReferenceNo"" },
+    { ""to"": ""TxnReferenceNo"", ""from"": ""TxnReferenceNo"" }
   ],
   ""mandatory"": true
 }",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
@@ -1298,34 +1280,13 @@ d50cdbe4-1a69-45ed-ac7d-478d57d64e76,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,CHOLA_
     }
   ],
   ""mappings"": [
-    {
-      ""to"": ""payment_id"",
-      ""from"": ""paymentId""
-    },
-    {
-      ""to"": ""total_amount"",
-      ""from"": ""premium.totalPremium""
-    },
-    {
-      ""to"": ""quoteNumber"",
-      ""from"": ""quoteNumber""
-    },
-    {
-      ""to"": ""Transaction_ID"",
-      ""from"": ""Transaction_ID""
-    },
-    {
-      ""to"": ""paymentLink"",
-      ""from"": ""paymentLink""
-    },
-    {
-      ""to"": ""TxnReferenceNo"",
-      ""from"": ""webhookPayload.TxnReferenceNo""
-    },
-    {
-      ""to"": ""TxnReferenceNo"",
-      ""from"": ""TxnReferenceNo""
-    }
+    { ""to"": ""payment_id"", ""from"": ""paymentId"" },
+    { ""to"": ""total_amount"", ""from"": ""premium.totalPremium"" },
+    { ""to"": ""quoteNumber"", ""from"": ""quoteNumber"" },
+    { ""to"": ""Transaction_ID"", ""from"": ""Transaction_ID"" },
+    { ""to"": ""paymentLink"", ""from"": ""paymentLink"" },
+    { ""to"": ""TxnReferenceNo"", ""from"": ""webhookPayload.TxnReferenceNo"" },
+    { ""to"": ""TxnReferenceNo"", ""from"": ""TxnReferenceNo"" }
   ],
   ""mandatory"": true
 }",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
