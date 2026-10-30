@@ -1319,6 +1319,22 @@ export class TransformService {
     contextData.subProductCode = (subProductRes as any)?.code ?? null;
     console.log(contextData.subProductCode, "SubProductCode");
 
+    // Kotak: default cover (CPA / IMT_29) + user-ticked coverage codes (EA, NEA, CNG...)
+    {
+      const defaultCover: string[] =
+        contextData.policyTypeKeyName === "SAOD"
+          ? []
+          : contextData.customerType === "Corporate"
+            ? ["IMT_29"]
+            : contextData.CPACover === false
+              ? []
+              : ["CPA"];
+
+      contextData.requestCoverageCodes = Array.from(
+        new Set([...defaultCover, ...(contextData.coverageCodes ?? [])]),
+      );
+    }
+
     if (gInsurerId) {
       const motorInsurerRes = await this.grpc.verify(
         "masters",
@@ -1327,15 +1343,15 @@ export class TransformService {
         "insurer",
         { returnData: true },
       );
-       contextData.insurerLogoPath = motorInsurerRes?.logo
+      contextData.insurerLogoPath = motorInsurerRes?.logo
         ? (/^https?:\/\//i.test(motorInsurerRes.logo)
-            ? (motorInsurerRes.logo.includes("/master-management/insurer/")
-                ? motorInsurerRes.logo
-                : `${motorInsurerRes.logo.replace(/\/+$/, "") .replace(/\/[^/]*$/, "")}/master-management/insurer/${motorInsurerRes.logo.split("/").pop()}`)
-            : (this.fileUploadService.buildFileUrl(
-                "UPLOAD_PATH_GENERAL_INSURER",
-                motorInsurerRes.logo,
-              ) ?? null))
+          ? (motorInsurerRes.logo.includes("/master-management/insurer/")
+            ? motorInsurerRes.logo
+            : `${motorInsurerRes.logo.replace(/\/+$/, "").replace(/\/[^/]*$/, "")}/master-management/insurer/${motorInsurerRes.logo.split("/").pop()}`)
+          : (this.fileUploadService.buildFileUrl(
+            "UPLOAD_PATH_GENERAL_INSURER",
+            motorInsurerRes.logo,
+          ) ?? null))
         : null;
 
     }
