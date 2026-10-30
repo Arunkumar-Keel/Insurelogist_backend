@@ -306,6 +306,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       const premium = parseFloat(webhookPayload.premiumAmount || webhookPayload.premium || workFlowInput.total_amount || '0');
       const loading = parseFloat(webhookPayload.loadingAmount || webhookPayload.loading || '0');
 
+      const creatorId = await this.resolveCreatorId(workFlowInput, workflowStepInstance, existingTx, searchId);
+
       const createResult = await firstValueFrom<ProposalTransactionResponse>(
         this.insurelogistService.CreateProposalTransaction({
           entityId: workFlowInput.entityId || workflowStepInstance.workflowInstance?.entityId,
@@ -330,7 +332,7 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
             workflowStepInstance,
             workflowStep,
           ),
-          meta: { createdBy: 'system_webhook' },
+          meta: { createdBy: creatorId, updatedBy: creatorId },
         })
       );
 
@@ -338,7 +340,7 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         throw new Error(`Failed to create proposal transaction for searchId: ${searchId}`);
       }
       txId = createResult.id;
-      this.logger.log(`Created proposal transaction ${txId} from webhook callback`);
+      this.logger.log(`Created proposal transaction ${txId} from webhook callback with creator: ${creatorId}`);
     } else {
       txId = existingTx.id;
 
@@ -353,6 +355,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
           existingMetadata = { rawMetadata: existingTx.metadata };
         }
       }
+
+      const creatorId = await this.resolveCreatorId(workFlowInput, workflowStepInstance, existingTx, searchId);
 
       const updatePayload: any = {
         id: txId,
@@ -370,7 +374,7 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
           workflowStep,
           existingTx,
         ),
-        meta: { createdBy: 'system_webhook' },
+        meta: { createdBy: creatorId, updatedBy: creatorId },
       };
 
       if (gProductId) {
@@ -516,6 +520,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       }
       const amount = isNaN(rawAmount) ? 0 : rawAmount;
 
+      const paymentCreatorId = await this.resolveCreatorId(workFlowInput, workflowStepInstance, null, primaryOrderId);
+
       const createResult = await firstValueFrom<PaymentTransactionResponse>(
         this.insurelogistService.CreatePaymentTransaction({
           entityId: workFlowInput.entityId || workflowStepInstance.workflowInstance?.entityId,
@@ -528,7 +534,7 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
           currency: webhookPayload.currency || "INR",
           paymentStatus: "INITIATED",
           metadata: JSON.stringify({ createdFromCallback: true, webhookPayload }),
-          meta: { createdBy: "system_webhook" }
+          meta: { createdBy: paymentCreatorId, updatedBy: paymentCreatorId }
         })
       );
 
@@ -536,7 +542,7 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         throw new Error(`Failed to create payment transaction for orderId: ${primaryOrderId}`);
       }
       txId = createResult.id;
-      this.logger.log(`Created payment transaction ${txId} from webhook callback`);
+      this.logger.log(`Created payment transaction ${txId} from webhook callback with creator: ${paymentCreatorId}`);
     } else {
       txId = existingTx.id;
       this.logger.log(`Found existing payment transaction ${txId} matching candidate: ${matchedCandidate}`);
@@ -554,6 +560,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       else newStatus = statusStr;
     }
 
+    const updateCreatorId = await this.resolveCreatorId(workFlowInput, workflowStepInstance, existingTx, matchedCandidate || txId);
+
     // 3. Prepare update payload without overwriting valid data with blanks
     const updatePayload: any = {
       id: txId,
@@ -566,7 +574,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         webhookPayload: webhookPayload
       }),
       meta: {
-        createdBy: "system_webhook"
+        createdBy: updateCreatorId,
+        updatedBy: updateCreatorId
       }
     };
 
@@ -604,11 +613,39 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       duration: Date.now() - startTime
     });
 
+    const txnRefNo = webhookPayload.TxnReferenceNo || workFlowInput.TxnReferenceNo;
     const updatedInput = {
       ...workFlowInput,
       paymentTransactionId: result.id,
-      paymentStatus: result.paymentStatus
+      paymentStatus: result.paymentStatus,
+      ...(txnRefNo ? { TxnReferenceNo: txnRefNo } : {}),
     };
+
+    if (txnRefNo && workflowStepInstance.workflowInstanceId) {
+      try {
+        const inst = await this.prisma.workflowInstance.findUnique({
+          where: { id: workflowStepInstance.workflowInstanceId },
+          select: { contextData: true },
+        });
+        if (inst) {
+          const curCtx =
+            typeof inst.contextData === "string"
+              ? JSON.parse(inst.contextData)
+              : inst.contextData || {};
+          await this.prisma.workflowInstance.update({
+            where: { id: workflowStepInstance.workflowInstanceId },
+            data: {
+              contextData: {
+                ...curCtx,
+                TxnReferenceNo: txnRefNo,
+              },
+            },
+          });
+        }
+      } catch (err: any) {
+        this.logger.warn(`Failed to store TxnReferenceNo in step workflow instance context: ${err.message}`);
+      }
+    }
 
     return {
       success: true,
@@ -616,7 +653,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       metadata: {
         duration: Date.now() - startTime,
         transactionId: result.id,
-        paymentStatus: result.paymentStatus
+        paymentStatus: result.paymentStatus,
+        ...(txnRefNo ? { TxnReferenceNo: txnRefNo } : {}),
       }
     };
   }
@@ -781,6 +819,77 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     });
 
     return cleanInput;
+  }
+
+  private async resolveCreatorId(
+    workFlowInput: Record<string, any>,
+    workflowStepInstance: any,
+    existingTx?: any,
+    searchId?: string,
+  ): Promise<string> {
+    // 1. If existing transaction already has a real user ID (not 'system_webhook' and not 'system'), preserve it!
+    if (existingTx?.createdBy && existingTx.createdBy !== 'system_webhook' && existingTx.createdBy !== 'system') {
+      return String(existingTx.createdBy);
+    }
+
+    // 2. Check workFlowInput
+    const inputMeta = workFlowInput?.metadata || workFlowInput?.meta;
+    const inputUserId =
+      workFlowInput?.userId ||
+      inputMeta?.user?.id ||
+      inputMeta?.createdBy;
+    if (inputUserId && inputUserId !== 'system_webhook' && inputUserId !== 'system') {
+      return String(inputUserId);
+    }
+
+    // 3. Check current workflowStepInstance's workflowInstance
+    const wf = workflowStepInstance?.workflowInstance;
+    if (wf?.createdBy && wf.createdBy !== 'system_webhook' && wf.createdBy !== 'system') {
+      return String(wf.createdBy);
+    }
+    if (wf?.startedBy && wf.startedBy !== 'system_webhook' && wf.startedBy !== 'system') {
+      return String(wf.startedBy);
+    }
+    const wfCtx = typeof wf?.contextData === 'string' ? JSON.parse(wf.contextData) : (wf?.contextData || {});
+    const wfUserId =
+      wfCtx?.userId ||
+      wfCtx?.metadata?.user?.id ||
+      wfCtx?.metadata?.createdBy;
+    if (wfUserId && wfUserId !== 'system_webhook' && wfUserId !== 'system') {
+      return String(wfUserId);
+    }
+
+    // 4. If this is a webhook callback workflow or prior workflows exist, search prior workflow instances by searchId/entityId
+    const candidateId = searchId || workFlowInput?.entityId || wf?.entityId || workFlowInput?.orderId || wf?.instanceKey;
+    if (candidateId) {
+      try {
+        const priorWf = await this.prisma.workflowInstance.findFirst({
+          where: {
+            OR: [
+              { entityId: candidateId },
+              { instanceKey: candidateId },
+            ],
+            createdBy: {
+              notIn: ['system', 'system_webhook'],
+            },
+          },
+          orderBy: { createdAt: 'asc' },
+          select: { createdBy: true, contextData: true },
+        });
+        if (priorWf?.createdBy) {
+          return String(priorWf.createdBy);
+        }
+        const priorCtx = typeof priorWf?.contextData === 'string' ? JSON.parse(priorWf.contextData) : (priorWf?.contextData || {});
+        const priorUser = priorCtx?.metadata?.user?.id || priorCtx?.metadata?.createdBy || priorCtx?.userId;
+        if (priorUser && priorUser !== 'system_webhook' && priorUser !== 'system') {
+          return String(priorUser);
+        }
+      } catch (e) {
+        // ignore lookup error
+      }
+    }
+
+    return existingTx?.createdBy && existingTx.createdBy !== 'system_webhook' ? String(existingTx.createdBy) : 'system';
   }
 }
 
