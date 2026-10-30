@@ -1,18 +1,224 @@
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateProposalTransactionDto, UpdateProposalTransactionStatusDto } from './dto/proposal.dto';
+import { CreateProposalTransactionDto, UpdateProposalTransactionStatusDto, GetAllPoliciesDto } from './dto/proposal.dto';
 import type { Logger } from 'pino';
+import { DynamicGrpcValidationService } from '@app/shared/grpc/validation/dynamic-grpc-validation.service';
 
 @Injectable()
 export class ProposalService {
+  private readonly kvsCache = new Map<string, any>();
+  private readonly productSubProductsCache = new Map<string, Array<{ id: string; keyName: string }>>();
+
   constructor(
     private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
+    private readonly grpcValidator: DynamicGrpcValidationService,
+  ) { }
 
-  private mapToResponse(item: any, success = true, message = 'Success'): any {
+  private cachedProducts: Array<{ id: string; name: string }> = [];
+
+  private async getKnownProducts(): Promise<Array<{ id: string; name: string }>> {
+    if (this.cachedProducts.length > 0) {
+      return this.cachedProducts;
+    }
+
+    try {
+      if (this.grpcValidator) {
+        // 1. Fetch Line of Business category stores dynamically (code: 'LI_OF_015')
+        const lobResult: any = await this.grpcValidator.verify(
+          'masters',
+          'ListGeneralKeyValueStoreAll',
+          { code: 'LI_OF_015', isDeleted: false, isActive: true, limit: 100 },
+          'generalKeyValueStore',
+          { returnData: true },
+        );
+
+        const lobItems = lobResult?.items || [];
+        const productList: Array<{ id: string; name: string }> = [];
+
+        // 2. Fetch products under each Line of Business category store (parentKeyId = lob.id)
+        for (const lob of lobItems) {
+          try {
+            const prodResult: any = await this.grpcValidator.verify(
+              'masters',
+              'ListGeneralKeyValueStoreAll',
+              { parentKeyId: lob.id, isDeleted: false, isActive: true, limit: 100 },
+              'generalKeyValueStore',
+              { returnData: true },
+            );
+
+            for (const p of prodResult?.items || []) {
+              productList.push({ id: p.id, name: p.keyName });
+            }
+          } catch {
+            // ignore if this lob category has no direct child products
+          }
+        }
+
+        const unique = Array.from(new Map(productList.map((p) => [p.id, p])).values());
+        if (unique.length > 0) {
+          this.cachedProducts = unique;
+          return this.cachedProducts;
+        }
+      }
+    } catch (err: any) {
+      this.logger.warn(
+        { action: 'GET_KNOWN_PRODUCTS_WARN', error: err?.message },
+        'Could not dynamically fetch products from master',
+      );
+    }
+
+    return this.cachedProducts;
+  }
+
+  private async getSubProductsForProduct(productId: string): Promise<Array<{ id: string; keyName: string }>> {
+    if (!productId || productId === 'unspecified') {
+      return [];
+    }
+
+    if (this.productSubProductsCache.has(productId)) {
+      return this.productSubProductsCache.get(productId)!;
+    }
+
+    const subProductsList: Array<{ id: string; keyName: string }> = [];
+
+    try {
+      if (this.grpcValidator) {
+        const result: any = await this.grpcValidator.verify(
+          'masters',
+          'ListGeneralKeyValueStoreAll',
+          { parentKeyId: productId, isDeleted: false, isActive: true, limit: 100 },
+          'generalKeyValueStore',
+          { returnData: true },
+        );
+
+        const items = result?.items || [];
+        for (const item of items) {
+          subProductsList.push({ id: item.id, keyName: item.keyName });
+        }
+      }
+    } catch (err: any) {
+      this.logger.warn(
+        { action: 'GET_SUBPRODUCTS_FOR_PRODUCT_WARN', productId, error: err?.message },
+        `Could not dynamically fetch subproducts for product ${productId}`,
+      );
+    }
+
+    const unique = Array.from(new Map(subProductsList.map((s) => [s.id, s])).values());
+    if (unique.length > 0) {
+      this.productSubProductsCache.set(productId, unique);
+    }
+
+    return unique;
+  }
+
+  private async getKvsRecord(id?: string | null): Promise<any | null> {
+    if (!id || typeof id !== 'string' || id.trim().length === 0) {
+      return null;
+    }
+    const cleanId = id.trim();
+    if (this.kvsCache.has(cleanId)) {
+      return this.kvsCache.get(cleanId);
+    }
+
+    try {
+      if (this.grpcValidator) {
+        const record = await this.grpcValidator.verify(
+          'masters',
+          'GetGeneralKeyValueStore',
+          { id: cleanId },
+          'generalKeyValueStore',
+          { returnData: true },
+        );
+        if (record && record.id) {
+          this.kvsCache.set(cleanId, record);
+          return record;
+        }
+      }
+    } catch (err: any) {
+      this.logger.warn(
+        { action: 'RESOLVE_KVS_WARN', id: cleanId, error: err?.message },
+        `Could not resolve generalKeyValueStore for id ${cleanId}`,
+      );
+    }
+    return null;
+  }
+
+  private async resolveProductAndSubProduct(p: any): Promise<{
+    gProduct: { id: string; name: string };
+    gSubProduct: { id: string; name: string };
+  }> {
+    let rawMetadata: any = {};
+    if (p?.metadata) {
+      if (typeof p.metadata === 'string') {
+        try {
+          rawMetadata = JSON.parse(p.metadata);
+        } catch {
+          rawMetadata = {};
+        }
+      } else if (typeof p.metadata === 'object') {
+        rawMetadata = p.metadata;
+      }
+    }
+
+    const rawSubId = p?.gSubProductId || rawMetadata?.gSubProductId || rawMetadata?.subProductId || null;
+    const rawProdId = p?.gProductId || rawMetadata?.gProductId || rawMetadata?.productCategory || null;
+
+    let subProductKvs: any = null;
+    let productKvs: any = null;
+
+    // 1. Dynamic lookup for sub-product from GeneralKeyValueStore
+    if (rawSubId) {
+      subProductKvs = await this.getKvsRecord(rawSubId);
+    }
+
+    // 2. Dynamic lookup for product from GeneralKeyValueStore (direct or via parent relation)
+    const effectiveProdId = rawProdId || subProductKvs?.parentKeyId || subProductKvs?.parent?.id || null;
+    if (effectiveProdId) {
+      productKvs = await this.getKvsRecord(effectiveProdId);
+    }
+
+    const subProductId = subProductKvs?.id || (rawSubId ? String(rawSubId) : '');
+    const subProductName = subProductKvs?.keyName || '';
+
+    const productId = productKvs?.id || (effectiveProdId ? String(effectiveProdId) : '');
+    const productName = productKvs?.keyName || subProductKvs?.parent?.keyName || subProductKvs?.category?.categoryName || '';
+
+    return {
+      gProduct: {
+        id: productId,
+        name: productName,
+      },
+      gSubProduct: {
+        id: subProductId,
+        name: subProductName,
+      },
+    };
+  }
+
+  private async mapToResponse(item: any, success = true, message = 'Success'): Promise<any> {
+    const { gProduct, gSubProduct } = await this.resolveProductAndSubProduct(item);
+    const isDownloaded = Boolean(
+      item?.policyDocumentUrl &&
+      String(item.policyDocumentUrl).trim().length > 0 &&
+      item.policyDocumentUrl !== '[object Object]',
+    );
+    const statusUpper = String(item?.proposalStatus || '').toUpperCase();
+    const isPaymentSuccess =
+      ['SUCCESS', 'CONVERTED_TO_POLICY', 'COMPLETED', 'PAYMENT_SUCCESS'].includes(statusUpper) ||
+      Boolean(item?.policyNumber) ||
+      isDownloaded;
+
+    const isHealth =
+      gProduct.name.toLowerCase().includes('health') ||
+      String(item?.gProductId || '').toLowerCase().includes('health');
+
+    const downloadWorkflowCode = isHealth
+      ? 'HLTH_POLICY_DOWNLOAD_WF'
+      : 'MTOR_POLICY_DOWNLOAD_WF';
+
     return {
       id: item?.id,
       entityId: item?.entityId,
@@ -21,19 +227,24 @@ export class ProposalService {
       orderId: item?.orderId,
       proposalNumber: item?.proposalNumber,
       policyNumber: item?.policyNumber,
-      proposalStatus: item?.proposalStatus,
+      proposalStatus: isPaymentSuccess && statusUpper !== 'CONVERTED_TO_POLICY' ? 'SUCCESS' : item?.proposalStatus,
       insurerCode: item?.insurerCode,
-      gProductId: item?.gProductId,
-      gSubProductId: item?.gSubProductId,
+      gProductId: item?.gProductId || gProduct.id,
+      gSubProductId: item?.gSubProductId || gSubProduct.id,
+      gProductName: gProduct.name,
+      gSubProductName: gSubProduct.name,
+      canDownloadPolicy: isPaymentSuccess && !isDownloaded,
+      isPolicyDownloaded: isDownloaded,
+      downloadWorkflowCode,
       variantId: item?.variantId,
       uwDecision: item?.uwDecision,
       uwRemarks: item?.uwRemarks,
       premiumAmount: item?.premiumAmount ? Number(item.premiumAmount) : 0,
       loadingAmount: item?.loadingAmount ? Number(item.loadingAmount) : 0,
-      metadata: item?.metadata ? JSON.stringify(item.metadata) : null,
-      policyDocumentUrl: item?.policyDocumentUrl,
-      createdAt: item?.createdAt ? item.createdAt.toISOString() : null,
-      updatedAt: item?.updatedAt ? item.updatedAt.toISOString() : null,
+      metadata: item?.metadata ? (typeof item.metadata === 'string' ? item.metadata : JSON.stringify(item.metadata)) : null,
+      policyDocumentUrl: isDownloaded ? item?.policyDocumentUrl : null,
+      createdAt: item?.createdAt ? (item.createdAt.toISOString ? item.createdAt.toISOString() : String(item.createdAt)) : null,
+      updatedAt: item?.updatedAt ? (item.updatedAt.toISOString ? item.updatedAt.toISOString() : String(item.updatedAt)) : null,
       success,
       message,
     };
@@ -42,17 +253,24 @@ export class ProposalService {
   async createTransaction(payload: { meta?: any } & CreateProposalTransactionDto) {
     const { meta, ...dto } = payload;
     try {
+      const creatorId =
+        (meta?.createdBy && meta.createdBy !== 'system_webhook' ? meta.createdBy : null) ||
+        (dto as any).createdBy ||
+        (dto as any).userId ||
+        meta?.createdBy ||
+        'system';
+
       const transaction = await this.repo.create<any, any>(
         'proposalTransaction',
         {
           ...dto,
           gProductId: dto.gProductId || (dto as any).g_product_id,
           gSubProductId: dto.gSubProductId || (dto as any).g_sub_product,
-          createdBy: meta?.createdBy || 'system',
+          createdBy: creatorId,
         },
       );
 
-      return this.mapToResponse(transaction);
+      return await this.mapToResponse(transaction);
     } catch (error) {
       this.logger.error(
         { action: 'CREATE_PROPOSAL_TRANSACTION_ERROR', error: error.message, stack: error.stack },
@@ -103,7 +321,7 @@ export class ProposalService {
         return { success: false, message: 'Proposal transaction not found' };
       }
 
-      return this.mapToResponse(transaction);
+      return await this.mapToResponse(transaction);
     } catch (error) {
       this.logger.error(
         { action: 'GET_PROPOSAL_TRANSACTION_ERROR', error: error.message },
@@ -155,6 +373,14 @@ export class ProposalService {
         }
       }
 
+      let updatedCreatedBy = existing.createdBy;
+      if (
+        (!existing.createdBy || existing.createdBy === 'system_webhook' || existing.createdBy === 'system') &&
+        meta?.createdBy && meta.createdBy !== 'system_webhook' && meta.createdBy !== 'system'
+      ) {
+        updatedCreatedBy = meta.createdBy;
+      }
+
       const updated = await this.repo.update<any, any>(
         'proposalTransaction',
         { id: existing.id },
@@ -172,11 +398,12 @@ export class ProposalService {
           metadata: dto.metadata ? { ...existingMetadata, ...dto.metadata } : existing.metadata,
           gProductId: dto.gProductId || (dto as any).g_product_id || existing.gProductId,
           gSubProductId: dto.gSubProductId || (dto as any).g_sub_product || existing.gSubProductId,
-          updatedBy: meta?.updatedBy || meta?.createdBy || 'system',
+          createdBy: updatedCreatedBy,
+          updatedBy: (meta?.updatedBy && meta.updatedBy !== 'system_webhook' ? meta.updatedBy : null) || (meta?.createdBy && meta.createdBy !== 'system_webhook' ? meta.createdBy : null) || existing.updatedBy || 'system',
         },
       );
 
-      return this.mapToResponse(updated);
+      return await this.mapToResponse(updated);
     } catch (error) {
       this.logger.error(
         { action: 'UPDATE_PROPOSAL_STATUS_ERROR', error: error.message },
@@ -241,50 +468,52 @@ export class ProposalService {
 
       const statusMap = new Map((statuses || []).map((s: any) => [s.id, s.keyName]));
 
-      const items = entityIds.map((entityId) => {
-        const lead = (leads || []).find((l: any) => l.id === entityId);
-        const entityContacts = (leadContacts || []).filter((c: any) => c.entityId === entityId);
-        const mobileContact = entityContacts.find(
-          (c: any) => c.contactType === 'mobile' || c.contactType === 'phone',
-        );
-        const emailContact = entityContacts.find((c: any) => c.contactType === 'email');
+      const items = await Promise.all(
+        entityIds.map(async (entityId) => {
+          const lead = (leads || []).find((l: any) => l.id === entityId);
+          const entityContacts = (leadContacts || []).filter((c: any) => c.entityId === entityId);
+          const mobileContact = entityContacts.find(
+            (c: any) => c.contactType === 'mobile' || c.contactType === 'phone',
+          );
+          const emailContact = entityContacts.find((c: any) => c.contactType === 'email');
 
-        const entityProposals = (proposals || [])
-          .filter(
+          const matchingProposals = (proposals || []).filter(
             (p: any) =>
               p.entityId === entityId ||
               p.instanceKey === entityId ||
               p.transactionId === entityId ||
               p.orderId === entityId,
-          )
-          .map((p: any) => this.mapToResponse(p));
+          );
+          const entityProposals = await Promise.all(
+            matchingProposals.map((p: any) => this.mapToResponse(p)),
+          );
 
-        const entityPayments = (payments || [])
-          .filter(
-            (pm: any) =>
-              pm.entityId === entityId ||
-              pm.instanceKey === entityId ||
-              pm.transactionId === entityId ||
-              pm.orderId === entityId,
-          )
-          .map((pm: any) => ({
-            id: pm.id,
-            orderId: pm.orderId || '',
-            transactionId: pm.transactionId || undefined,
-            amount: pm.amount ? Number(pm.amount) : 0,
-            paymentStatus: pm.paymentStatus || 'INITIATED',
-            gateway: pm.paymentGateway || undefined,
-            metadata: pm.metadata ? JSON.stringify(pm.metadata) : undefined,
-            createdAt: pm.createdAt ? pm.createdAt.toISOString() : '',
-            updatedAt: pm.updatedAt ? pm.updatedAt.toISOString() : '',
-            success: true,
-            message: 'Success',
-          }));
+          const entityPayments = (payments || [])
+            .filter(
+              (pm: any) =>
+                pm.entityId === entityId ||
+                pm.instanceKey === entityId ||
+                pm.transactionId === entityId ||
+                pm.orderId === entityId,
+            )
+            .map((pm: any) => ({
+              id: pm.id,
+              orderId: pm.orderId || '',
+              transactionId: pm.transactionId || undefined,
+              amount: pm.amount ? Number(pm.amount) : 0,
+              paymentStatus: pm.paymentStatus || 'INITIATED',
+              gateway: pm.paymentGateway || undefined,
+              metadata: pm.metadata ? JSON.stringify(pm.metadata) : undefined,
+              createdAt: pm.createdAt ? pm.createdAt.toISOString() : '',
+              updatedAt: pm.updatedAt ? pm.updatedAt.toISOString() : '',
+              success: true,
+              message: 'Success',
+            }));
 
-        return {
-          entityId,
-          lead: lead
-            ? {
+          return {
+            entityId,
+            lead: lead
+              ? {
                 id: lead.id,
                 firstName: lead.firstName,
                 lastName: lead.lastName,
@@ -299,11 +528,12 @@ export class ProposalService {
                 agentName: lead.createdBy || undefined,
                 user_name: lead.createdBy || undefined,
               }
-            : undefined,
-          proposals: entityProposals,
-          payments: entityPayments,
-        };
-      });
+              : undefined,
+            proposals: entityProposals,
+            payments: entityPayments,
+          };
+        }),
+      );
 
       return { items, success: true, message: 'Journey domain details fetched successfully' };
     } catch (error) {
@@ -314,4 +544,438 @@ export class ProposalService {
       return { items: [], success: false, message: error.message };
     }
   }
+
+  async getProposalDashboardStats(query?: { userId?: string; gProductId?: string }) {
+    try {
+      const whereDownloaded: any = {
+        isDeleted: false,
+        AND: [
+          { policyDocumentUrl: { not: null } },
+          { policyDocumentUrl: { not: '' } },
+        ],
+      };
+
+      const wherePaymentSuccess: any = {
+        isDeleted: false,
+        OR: [
+          { proposalStatus: { in: ['SUCCESS', 'CONVERTED_TO_POLICY', 'COMPLETED', 'PAYMENT_SUCCESS'] } },
+          { policyNumber: { not: null } },
+          { policyDocumentUrl: { not: null } },
+        ],
+      };
+
+      const whereTotalPolicies: any = {
+        isDeleted: false,
+        OR: [
+          { policyNumber: { not: null } },
+          { policyDocumentUrl: { not: null } },
+          { proposalStatus: { in: ['SUCCESS', 'CONVERTED_TO_POLICY', 'COMPLETED', 'PAYMENT_SUCCESS'] } },
+        ],
+      };
+
+      if (query?.userId && query.userId !== 'system') {
+        whereDownloaded.createdBy = query.userId;
+        wherePaymentSuccess.createdBy = query.userId;
+        whereTotalPolicies.createdBy = query.userId;
+      }
+      if (query?.gProductId) {
+        whereDownloaded.gProductId = query.gProductId;
+        wherePaymentSuccess.gProductId = query.gProductId;
+        whereTotalPolicies.gProductId = query.gProductId;
+      }
+
+      const [successfulPaymentsCount, downloadedCount, totalPoliciesCount, totalProposals, premiumSum, recent, allActiveRecords] =
+        await Promise.all([
+          this.repo.getModel('proposalTransaction').count({
+            where: wherePaymentSuccess,
+          }),
+          this.repo.getModel('proposalTransaction').count({
+            where: whereDownloaded,
+          }),
+          this.repo.getModel('proposalTransaction').count({
+            where: whereTotalPolicies,
+          }),
+          this.repo.getModel('proposalTransaction').count({
+            where: {
+              isDeleted: false,
+              ...(query?.userId && query.userId !== 'system' ? { createdBy: query.userId } : {}),
+              ...(query?.gProductId ? { gProductId: query.gProductId } : {}),
+            },
+          }),
+          this.repo.getModel('proposalTransaction').aggregate({
+            where: wherePaymentSuccess,
+            _sum: {
+              premiumAmount: true,
+            },
+          }),
+          this.repo.getModel('proposalTransaction').findMany({
+            where: wherePaymentSuccess,
+            select: {
+              id: true,
+              entityId: true,
+              instanceKey: true,
+              transactionId: true,
+              orderId: true,
+              proposalNumber: true,
+              policyNumber: true,
+              proposalStatus: true,
+              insurerCode: true,
+              gProductId: true,
+              gSubProductId: true,
+              variantId: true,
+              uwDecision: true,
+              uwRemarks: true,
+              premiumAmount: true,
+              loadingAmount: true,
+              metadata: true,
+              policyDocumentUrl: true,
+              createdAt: true,
+              updatedAt: true,
+            },
+            orderBy: { createdAt: 'desc' },
+            take: 10,
+          }),
+          this.repo.getModel('proposalTransaction').findMany({
+            where: {
+              isDeleted: false,
+              ...(query?.userId && query.userId !== 'system' ? { createdBy: query.userId } : {}),
+              ...(query?.gProductId ? { gProductId: query.gProductId } : {}),
+            },
+            select: {
+              gProductId: true,
+              gSubProductId: true,
+              proposalStatus: true,
+              policyNumber: true,
+              policyDocumentUrl: true,
+              premiumAmount: true,
+            },
+          }),
+        ]);
+
+      // Calculate product-wise and subproduct-wise breakdown
+      const productMap = new Map<string, {
+        gProductId: string;
+        gProductName: string;
+        totalProposalsCount: number;
+        totalPoliciesCount: number;
+        downloadedPoliciesCount: number;
+        totalPremiumAmount: number;
+        subProductMap: Map<string, {
+          gSubProductId: string;
+          gSubProductName: string;
+          gProductId: string;
+          gProductName: string;
+          totalProposalsCount: number;
+          totalPoliciesCount: number;
+          downloadedPoliciesCount: number;
+          totalPremiumAmount: number;
+        }>;
+      }>();
+
+      // Pre-initialize known products and their subproducts with 0 counts
+      const knownProducts = await this.getKnownProducts();
+      const productsToInit = query?.gProductId
+        ? knownProducts.filter((p) => p.id === query.gProductId)
+        : knownProducts;
+
+      for (const p of productsToInit) {
+        const subMap = new Map<string, any>();
+        const knownSubs = await this.getSubProductsForProduct(p.id);
+
+        for (const sub of knownSubs) {
+          subMap.set(sub.id, {
+            gSubProductId: sub.id,
+            gSubProductName: sub.keyName,
+            gProductId: p.id,
+            gProductName: p.name,
+            totalProposalsCount: 0,
+            totalPoliciesCount: 0,
+            downloadedPoliciesCount: 0,
+            totalPremiumAmount: 0,
+          });
+        }
+
+        productMap.set(p.id, {
+          gProductId: p.id,
+          gProductName: p.name,
+          totalProposalsCount: 0,
+          totalPoliciesCount: 0,
+          downloadedPoliciesCount: 0,
+          totalPremiumAmount: 0,
+          subProductMap: subMap,
+        });
+      }
+
+      for (const r of allActiveRecords || []) {
+        const prodId = r.gProductId || 'unspecified';
+        const subId = r.gSubProductId || 'unspecified';
+
+        if (!productMap.has(prodId)) {
+          productMap.set(prodId, {
+            gProductId: prodId,
+            gProductName: '',
+            totalProposalsCount: 0,
+            totalPoliciesCount: 0,
+            downloadedPoliciesCount: 0,
+            totalPremiumAmount: 0,
+            subProductMap: new Map(),
+          });
+        }
+
+        const prodEntry = productMap.get(prodId)!;
+        prodEntry.totalProposalsCount++;
+
+        if (!prodEntry.subProductMap.has(subId)) {
+          prodEntry.subProductMap.set(subId, {
+            gSubProductId: subId,
+            gSubProductName: subId === 'unspecified' ? 'General Subproduct' : '',
+            gProductId: prodId,
+            gProductName: prodEntry.gProductName,
+            totalProposalsCount: 0,
+            totalPoliciesCount: 0,
+            downloadedPoliciesCount: 0,
+            totalPremiumAmount: 0,
+          });
+        }
+
+        const subEntry = prodEntry.subProductMap.get(subId)!;
+        subEntry.totalProposalsCount++;
+
+        const isDownloaded = Boolean(
+          r.policyDocumentUrl &&
+          String(r.policyDocumentUrl).trim().length > 0 &&
+          r.policyDocumentUrl !== '[object Object]'
+        );
+
+        const isPolicy =
+          ['SUCCESS', 'CONVERTED_TO_POLICY', 'COMPLETED', 'PAYMENT_SUCCESS'].includes(
+            String(r.proposalStatus || '').toUpperCase()
+          ) ||
+          Boolean(r.policyNumber) ||
+          isDownloaded;
+
+        if (isPolicy) {
+          prodEntry.totalPoliciesCount++;
+          prodEntry.totalPremiumAmount += Number(r.premiumAmount || 0);
+
+          subEntry.totalPoliciesCount++;
+          subEntry.totalPremiumAmount += Number(r.premiumAmount || 0);
+        }
+
+        if (isDownloaded) {
+          prodEntry.downloadedPoliciesCount++;
+          subEntry.downloadedPoliciesCount++;
+        }
+      }
+
+      const allSubProductWiseCounts: any[] = [];
+
+      const productWiseCounts = await Promise.all(
+        Array.from(productMap.values()).map(async (prodItem) => {
+          if (!prodItem.gProductName) {
+            if (prodItem.gProductId && prodItem.gProductId !== 'unspecified') {
+              const kvs = await this.getKvsRecord(prodItem.gProductId);
+              prodItem.gProductName = kvs?.keyName || 'General Product';
+            } else {
+              prodItem.gProductName = 'General Product';
+            }
+          }
+
+          const subProducts = await Promise.all(
+            Array.from(prodItem.subProductMap.values()).map(async (subItem: any) => {
+              if (!subItem.gSubProductName) {
+                if (subItem.gSubProductId && subItem.gSubProductId !== 'unspecified') {
+                  const subKvs = await this.getKvsRecord(subItem.gSubProductId);
+                  subItem.gSubProductName = subKvs?.keyName || 'General Subproduct';
+                } else {
+                  subItem.gSubProductName = 'General Subproduct';
+                }
+              }
+              subItem.gProductName = prodItem.gProductName;
+              return subItem;
+            })
+          );
+
+          delete (prodItem as any).subProductMap;
+          (prodItem as any).subProducts = subProducts;
+          allSubProductWiseCounts.push(...subProducts);
+
+          return prodItem;
+        })
+      );
+
+      // Map recent policies including proposal metadata
+      const recentPolicies = await Promise.all(
+        (recent || []).map(async (p: any) => {
+          return await this.mapToResponse(p);
+        })
+      );
+
+      return {
+        success: true,
+        successfulPaymentsCount,
+        downloadedPoliciesCount: downloadedCount,
+        pendingDownloadPoliciesCount: Math.max(0, successfulPaymentsCount - downloadedCount),
+        totalPoliciesCount,
+        totalProposalsCount: totalProposals,
+        totalPremiumAmount: Number(premiumSum?._sum?.premiumAmount || 0),
+        productWiseCounts,
+        subProductWiseCounts: allSubProductWiseCounts,
+        recentPolicies,
+        message: 'Proposal dashboard stats fetched successfully',
+      };
+    } catch (error: any) {
+      this.logger.error(
+        { action: 'GET_PROPOSAL_DASHBOARD_STATS_ERROR', error: error.message },
+        'Failed to fetch proposal dashboard stats',
+      );
+      return {
+        success: false,
+        successfulPaymentsCount: 0,
+        downloadedPoliciesCount: 0,
+        pendingDownloadPoliciesCount: 0,
+        totalPoliciesCount: 0,
+        totalProposalsCount: 0,
+        totalPremiumAmount: 0,
+        productWiseCounts: [],
+        subProductWiseCounts: [],
+        recentPolicies: [],
+        message: error.message,
+      };
+    }
+  }
+
+  async getAllPolicies(query?: GetAllPoliciesDto) {
+    try {
+      const page = Math.max(1, Number(query?.page) || 1);
+      const limit = Math.min(100, Math.max(1, Number(query?.limit) || 10));
+      const skip = (page - 1) * limit;
+
+      const where: any = {
+        isDeleted: false,
+      };
+
+      // Filter by User / Creator if provided
+      if (query?.userId && query.userId !== 'system') {
+        where.createdBy = query.userId;
+      }
+
+      // Filter by Product if provided
+      if (query?.gProductId) {
+        where.gProductId = query.gProductId;
+      }
+
+      // Filter by SubProduct if provided
+      if (query?.gSubProductId) {
+        where.gSubProductId = query.gSubProductId;
+      }
+
+      // Filter by Date range
+      if (query?.startDate || query?.endDate) {
+        where.createdAt = {};
+        if (query.startDate) {
+          where.createdAt.gte = new Date(query.startDate);
+        }
+        if (query.endDate) {
+          where.createdAt.lte = new Date(query.endDate);
+        }
+      }
+
+      // Base policy criteria: has policyNumber, policyDocumentUrl, or successful proposalStatus
+      const basePolicyCriteria = {
+        OR: [
+          { proposalStatus: { in: ['SUCCESS', 'CONVERTED_TO_POLICY', 'COMPLETED', 'PAYMENT_SUCCESS'] } },
+          { policyNumber: { not: null } },
+          { policyDocumentUrl: { not: null } },
+        ],
+      };
+
+      const statusUpper = String(query?.status || '').toUpperCase();
+
+      if (query?.isDownloaded === true || (query as any)?.isDownloaded === 'true' || statusUpper === 'DOWNLOADED') {
+        where.AND = [
+          ...(where.AND || []),
+          { policyDocumentUrl: { not: null } },
+          { policyDocumentUrl: { not: '' } },
+          { policyDocumentUrl: { not: '[object Object]' } },
+        ];
+      } else if (query?.isDownloaded === false || (query as any)?.isDownloaded === 'false' || statusUpper === 'PENDING_DOWNLOAD') {
+        where.AND = [
+          ...(where.AND || []),
+          basePolicyCriteria,
+          {
+            OR: [
+              { policyDocumentUrl: null },
+              { policyDocumentUrl: '' },
+              { policyDocumentUrl: '[object Object]' },
+            ],
+          },
+        ];
+      } else if (statusUpper === 'POLICY' || statusUpper === 'POLICIES') {
+        where.AND = [
+          ...(where.AND || []),
+          basePolicyCriteria,
+        ];
+      } else if (statusUpper && statusUpper !== 'ALL' && statusUpper !== 'ALL_POLICIES') {
+        where.proposalStatus = query?.status;
+      }
+
+      // Filter by search keyword (proposalNumber, policyNumber, entityId, transactionId, orderId, insurerCode)
+      if (query?.search && typeof query.search === 'string' && query.search.trim().length > 0) {
+        const term = query.search.trim();
+        const searchCondition = {
+          OR: [
+            { proposalNumber: { contains: term, mode: 'insensitive' } },
+            { policyNumber: { contains: term, mode: 'insensitive' } },
+            { entityId: { contains: term, mode: 'insensitive' } },
+            { transactionId: { contains: term, mode: 'insensitive' } },
+            { orderId: { contains: term, mode: 'insensitive' } },
+            { insurerCode: { contains: term, mode: 'insensitive' } },
+          ],
+        };
+        where.AND = [...(where.AND || []), searchCondition];
+      }
+
+      const [totalCount, records] = await Promise.all([
+        this.repo.getModel('proposalTransaction').count({ where }),
+        this.repo.getModel('proposalTransaction').findMany({
+          where,
+          orderBy: { createdAt: 'desc' },
+          skip,
+          take: limit,
+        }),
+      ]);
+
+      const policies = await Promise.all(
+        (records || []).map((r: any) => this.mapToResponse(r))
+      );
+
+      return {
+        success: true,
+        message: 'Policies fetched successfully',
+        totalCount,
+        page,
+        limit,
+        totalPages: Math.ceil(totalCount / limit) || 1,
+        policies,
+      };
+    } catch (error: any) {
+      this.logger.error(
+        { action: 'GET_ALL_POLICIES_ERROR', error: error.message, stack: error.stack },
+        'Failed to fetch all policies',
+      );
+      return {
+        success: false,
+        message: error.message || 'Failed to fetch policies',
+        totalCount: 0,
+        page: Number(query?.page) || 1,
+        limit: Number(query?.limit) || 10,
+        totalPages: 0,
+        policies: [],
+      };
+    }
+  }
 }
+
+
+

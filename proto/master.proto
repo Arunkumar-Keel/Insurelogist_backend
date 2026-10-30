@@ -193,6 +193,13 @@ service MasterManagementService  {
   rpc ListGeneralDocuments(ListGeneralDocumentsRequest) returns (ListGeneralDocumentsResponse);
   rpc UpdateGeneralDocument(UpdateGeneralDocumentRequest) returns (GeneralDocument);
   rpc DeleteGeneralDocument(DeleteGeneralDocumentRequest) returns (Empty);
+
+  // ---------------- General Medical Questions ----------------
+  rpc CreateGeneralMedicalQuestion (CreateGeneralMedicalQuestionRequest) returns (GeneralMedicalQuestionResponse);
+  rpc GetGeneralMedicalQuestion (GetGeneralMedicalQuestionRequest) returns (GeneralMedicalQuestionResponse);
+  rpc ListGeneralMedicalQuestions (ListGeneralMedicalQuestionsRequest) returns (ListGeneralMedicalQuestionsResponse);
+  rpc UpdateGeneralMedicalQuestion (UpdateGeneralMedicalQuestionRequest) returns (GeneralMedicalQuestionResponse);
+  rpc DeleteGeneralMedicalQuestion (DeleteGeneralMedicalQuestionRequest) returns (Empty);
 }
 
 message Empty {}
@@ -1823,4 +1830,69 @@ message ListGeneralDocumentsResponse {
 message DeleteGeneralDocumentRequest {
   repeated string ids = 1;
   optional RequestMetadata meta = 2;
+}
+
+// ---------------- General Medical Question Messages ----------------
+message GeneralMedicalQuestion {
+  string id = 1;
+  optional string parentId = 2;
+  string title = 3;
+  optional string description = 4;
+  string questionType = 5;
+  string dataType = 6;
+  optional string config = 7;
+  bool isActive = 8;
+  bool isDeleted = 9;
+  repeated GeneralMedicalQuestion children = 10;
+  optional string createdAt = 11;
+  optional string updatedAt = 12;
+}
+
+message CreateGeneralMedicalQuestionRequest {
+  optional string parentId = 1;
+  string title = 2;
+  optional string description = 3;
+  string questionType = 4;
+  string dataType = 5;
+  optional string config = 6;
+  optional bool isActive = 7;
+}
+
+message GetGeneralMedicalQuestionRequest {
+  string id = 1;
+}
+
+message ListGeneralMedicalQuestionsRequest {
+  optional int32 page = 1;
+  optional int32 limit = 2;
+  optional string parentId = 3;
+  optional bool rootOnly = 4;
+  optional bool isActive = 5;
+  optional string searchTerm = 6;
+}
+
+message ListGeneralMedicalQuestionsResponse {
+  repeated GeneralMedicalQuestion items = 1;
+  int32 total = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+message UpdateGeneralMedicalQuestionRequest {
+  string id = 1;
+  optional string parentId = 2;
+  optional string title = 3;
+  optional string description = 4;
+  optional string questionType = 5;
+  optional string dataType = 6;
+  optional string config = 7;
+  optional bool isActive = 8;
+}
+
+message DeleteGeneralMedicalQuestionRequest {
+  string id = 1;
+}
+
+message GeneralMedicalQuestionResponse {
+  GeneralMedicalQuestion question = 1;
 }

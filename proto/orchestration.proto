@@ -16,6 +16,7 @@ service OrchestrationService  {
   rpc RetryWorkflowStep (RetryWorkflowStepRequest) returns (RetryWorkflowStepResponse);
 
   rpc GetWorkflowCompletion(GetWorkflowCompletionRequest) returns (GetWorkflowCompletionResponse);
+  rpc GetProposalPaymentDetails(GetProposalPaymentDetailsRequest) returns (GetProposalPaymentDetailsResponse);
 rpc GetWorkflowSummary(GetWorkflowSummaryRequest) returns (GetWorkflowSummaryResponse);
 rpc IsWorkflowComplete(IsWorkflowCompleteRequest) returns (IsWorkflowCompleteResponse);
 
@@ -1348,6 +1349,19 @@ message GetWorkflowCompletionResponse {
   CompletionTimingInfo timing = 5;
   repeated CompletionStepInfo steps = 6;
   NextActionInfo nextAction = 7;
+}
+
+message GetProposalPaymentDetailsRequest {
+  optional string instanceId = 1;
+  optional string proposalInstanceId = 2;
+  optional string paymentInstanceId = 3;
+  optional string entityId = 4;
+}
+
+message GetProposalPaymentDetailsResponse {
+  bool success = 1;
+  string message = 2;
+  string dataJson = 3;
 }
 
 message CompletionProgressInfo {

@@ -53,7 +53,7 @@ export class GeneralAddonsService {
       category: item?.category ?? null,
       motorCategoryId: item?.motorCategoryId ?? null,
       isPreviousPolicy: item?.isPreviousPolicy ?? false,
-      sortOrder: item?.sortOrder,
+      sortOrder: item?.sortOrder ?? 0,
       isActive: item?.isActive,
       createdBy: item?.createdBy,
       updatedBy: item?.updatedBy,
@@ -283,6 +283,7 @@ export class GeneralAddonsService {
             isActive: dto.isActive ?? true,
             motorCategoryId: dto.motorCategoryId,
             isPreviousPolicy: dto.isPreviousPolicy ?? false,
+            sortOrder: dto.sortOrder !== undefined ? Number(dto.sortOrder) : 0,
           },
         });
 
@@ -474,7 +475,7 @@ export class GeneralAddonsService {
     page?: number,
     limit?: number,
     filters: Record<string, any> = {},
-    sortBy: string = "name",
+    sortBy: string = "sortOrder",
     sortOrder: "asc" | "desc" = "asc",
     searchTerm?: string,
     dropdown: boolean | string = false,
@@ -518,11 +519,30 @@ export class GeneralAddonsService {
         };
       }
 
+      // Normalize sortOrder direction (asc / desc)
+      const direction: "asc" | "desc" =
+        String(sortOrder || "asc").toLowerCase() === "desc" ? "desc" : "asc";
+
+      // Normalize sortBy field (supports 'name', 'sortOrder', 'order', 'sort_order', 'createdAt')
+      let sortField = String(sortBy || "sortOrder").trim();
+      if (sortField === "order" || sortField === "sort_order") {
+        sortField = "sortOrder";
+      } else if (sortField === "created_at") {
+        sortField = "createdAt";
+      } else if (sortField === "updated_at") {
+        sortField = "updatedAt";
+      }
+
+      const orderByClause: any =
+        sortField === "sortOrder"
+          ? [{ sortOrder: direction }, { name: "asc" }]
+          : [{ [sortField]: direction }, { sortOrder: "asc" }];
+
       if (dropdown) {
         const items = await this.repo.findAll<any>("generalAddon", {
           where,
-          orderBy: { [sortBy]: sortOrder },
-          select: { id: true, name: true, config: true, isGeneral: true, categoryId: true },
+          orderBy: orderByClause,
+          select: { id: true, name: true, config: true, isGeneral: true, categoryId: true, sortOrder: true },
         });
 
         return {
@@ -538,7 +558,7 @@ export class GeneralAddonsService {
 
       const paginatedAddons = await this.repo.findAll<any>("generalAddon", {
         where,
-        orderBy: { [sortBy]: sortOrder },
+        orderBy: orderByClause,
         skip,
         take: parsedLimit,
         include: {
@@ -661,6 +681,7 @@ export class GeneralAddonsService {
           autoApply: dto.autoApply ?? existing.autoApply,
           mandatory: dto.mandatory ?? existing.mandatory,
           isActive: dto.isActive ?? existing.isActive,
+          sortOrder: dto.sortOrder !== undefined ? Number(dto.sortOrder) : ((existing as any).sortOrder ?? 0),
           updatedAt: new Date(),
           updatedBy: meta?.createdBy,
           isPreviousPolicy:

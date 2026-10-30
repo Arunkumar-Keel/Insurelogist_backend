@@ -4,8 +4,13 @@ export class RawRC {
   source?: string;
   raw: object;
   isActive?: boolean;
+  isDeleted?: boolean;
   createdAt?: Date;
   createdBy?: string;
+  updatedAt?: Date;
+  updatedBy?: string;
+  deletedAt?: Date;
+  deletedBy?: string;
 }
 
 

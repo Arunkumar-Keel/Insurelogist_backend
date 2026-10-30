@@ -128,7 +128,7 @@ model GeneralPincode {
   city      GeneralCity      @relation(fields: [cityId], references: [id])
   addresses GeneralAddress[]
 
-  //@@unique([pincode, isDeleted])
+  @@index([pincode])
   @@index([cityId])
   @@index([isActive])
   @@index([isDeleted])
@@ -485,6 +485,7 @@ model GeneralAddon {
   isPreviousPolicy Boolean?  @map("is_previous_policy")
   categoryId       String?   @map("category_id")
   isGeneral        Boolean   @default(false) @map("is_general")
+  sortOrder        Int       @default(0) @map("sort_order")
 
   productMappings GeneralProductAddonMap[] @relation("AddonProduct")
 
@@ -495,6 +496,7 @@ model GeneralAddon {
   @@index([isPreviousPolicy])
   @@index([isActive])
   @@index([isDeleted])
+  @@index([sortOrder])
   @@map("general_addon")
 }
 
@@ -996,4 +998,29 @@ model HealthKeyValueStore {
   @@index([isDeleted])
   @@index([sortOrder])
   @@map("health_key_value_store")
+}
+model GeneralMedicalQuestion {
+  id           String    @id @default(uuid())
+  parentId     String?   @map("parent_id")
+  title        String    @map("title")
+  description  String?   @map("description")
+  questionType String    @map("question_type")
+  dataType     String    @map("data_type")
+  config       Json?     @map("config")
+  isActive     Boolean   @default(true) @map("is_active")
+  isDeleted    Boolean   @default(false) @map("is_deleted")
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  deletedBy    String?   @map("deleted_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  parent   GeneralMedicalQuestion?  @relation("ParentChildQuestion", fields: [parentId], references: [id])
+  children GeneralMedicalQuestion[] @relation("ParentChildQuestion")
+
+  @@index([parentId])
+  @@index([isActive])
+  @@index([isDeleted])
+  @@map("general_medical_question")
 }

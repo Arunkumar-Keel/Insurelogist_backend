@@ -41,6 +41,8 @@ import { InsVehBankBranchController } from "./InsurerBankBranch/insurer-bank-bra
 import { InsurerBankBranchService } from "./InsurerBankBranch/insurer-bank-branch.service";
 import { InsurerVariantController } from "./insurer-vehicle-variant/insurer-vehicle-variant-controller";
 import { InsurerVariantService } from "./insurer-vehicle-variant/insurer-vehicle-variant.service";
+import { InsurerMedicalQuestionsController } from "./insurer-medical-questions/insurer-medical-questions.controller";
+import { InsurerMedicalQuestionsGatewayService } from "./insurer-medical-questions/insurer-medical-questions.service";
 import { GrpcValidationModule } from "@app/shared";
 import { HttpModule } from "@nestjs/axios";
 
@@ -68,6 +70,7 @@ import { HttpModule } from "@nestjs/axios";
     InsVehBodyStyleController,
     InsVehBankBranchController,
     InsurerVariantController,
+    InsurerMedicalQuestionsController,
   ],
   providers: [
     InsurerBankService,
@@ -91,6 +94,7 @@ import { HttpModule } from "@nestjs/axios";
     InsVehBodyTypeService,
     InsurerBankBranchService,
     InsurerVariantService,
+    InsurerMedicalQuestionsGatewayService,
   ],
 })
 export class MotorInsuranceModule {}

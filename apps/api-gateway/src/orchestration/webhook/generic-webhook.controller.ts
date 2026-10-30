@@ -76,7 +76,7 @@ export class GenericWebhookController {
     name: "eventType",
     description: "The event type e.g. payment, kyc, document",
   })
-  async handleUnifiedCallback(
+ async handleUnifiedCallback(
     @Param("insurerCode") insurerCode: string,
     @Param("eventType") eventType: string,
     @Query() query: any,
@@ -141,9 +141,14 @@ export class GenericWebhookController {
           }
 
           transactionId = parts[1];
-          const amount = parts[3];
-          const bankRefNo = parts[4];
+          const TxnReferenceNo = parts[2] || "";
+          const bankRefNo = parts[3] || "";
+          const rawAmount = parts[4] || "";
+          const amount = rawAmount ? String(parseFloat(rawAmount)) : rawAmount;
+          const currency = parts[8] || "INR";
+          const paymentDate = parts[13] || "";
           const authStatus = parts[14];
+          const subBillerId = parts[17] || "";
           const errorStatus = parts[23] || "";
           const errorDescription = parts[24] || "";
 
@@ -153,16 +158,17 @@ export class GenericWebhookController {
             status: parsedStatus,
             amount,
             bankRefNo,
+            currency,
+            paymentDate,
             errorStatus,
             errorDescription,
-            billdeskTxnRef: parts[2],
+            TxnReferenceNo,
             merchantId: parts[0],
+            subBillerId,
+            additionalInfo2: subBillerId,
           };
 
-          targetUrl =
-            parsedStatus === "SUCCESS"
-              ? this.configService.get<string>("PAYMENT_RETURN_URL")
-              : this.configService.get<string>("PAYMENT_RETURN_FAILED_URL");
+          targetUrl = this.resolvePaymentTargetUrl(parsedStatus, query, rawPayload);
 
           if (!targetUrl) {
             throw new Error(
@@ -184,14 +190,11 @@ export class GenericWebhookController {
             bankRefNo: rawPayload.bankRefNo || "",
             errorStatus: parsedStatus === "SUCCESS" ? "" : "ERROR",
             errorDescription: rawPayload.reason || rawPayload.message || "",
-            billdeskTxnRef: rawPayload.billdeskTxnRef || "",
+            TxnReferenceNo: rawPayload.TxnReferenceNo || rawPayload.txnReferenceNo || rawPayload.billdeskTxnRef || "",
             merchantId: rawPayload.merchantId || "",
           };
 
-          targetUrl =
-            parsedStatus === "SUCCESS"
-              ? this.configService.get<string>("PAYMENT_RETURN_URL")
-              : this.configService.get<string>("PAYMENT_RETURN_FAILED_URL");
+          targetUrl = this.resolvePaymentTargetUrl(parsedStatus, query, rawPayload);
         }
       } else if (normalizedEvent === "KYC") {
         this.logger.log(`Processing KYC callback for ${normalizedInsurer}`);
@@ -237,7 +240,7 @@ export class GenericWebhookController {
 
       // ── Trigger Backend Webhook Orchestration Service ──
       try {
-        await this.webhookService.handleCallback(
+        const callbackResult = await this.webhookService.handleCallback(
           normalizedInsurer,
           callbackPayload,
           normalizedEvent,
@@ -245,6 +248,13 @@ export class GenericWebhookController {
         this.logger.log(
           `Successfully executed handleCallback for ${normalizedEvent} transactionId=${transactionId}`,
         );
+
+        if (
+          normalizedEvent === "PAYMENT" &&
+          (callbackResult?.data?.isSharedPayment || callbackResult?.data?.isCustomerShare)
+        ) {
+          targetUrl = this.resolvePaymentTargetUrl(parsedStatus, query, rawPayload, true);
+        }
       } catch (err: any) {
         this.logger.error(
           `Failed handleCallback for ${normalizedEvent} transactionId=${transactionId}: ${err.message}`,
@@ -257,6 +267,8 @@ export class GenericWebhookController {
         redirectUrl.searchParams.set("status", parsedStatus.toLowerCase());
         if (transactionId)
           redirectUrl.searchParams.set("transactionId", transactionId);
+        if (callbackPayload.TxnReferenceNo)
+          redirectUrl.searchParams.set("TxnReferenceNo", callbackPayload.TxnReferenceNo);
         if (rawPayload.transno)
           redirectUrl.searchParams.set("transno", rawPayload.transno);
         if (parsedStatus !== "SUCCESS" && rawPayload.errorDescription) {
@@ -274,6 +286,9 @@ export class GenericWebhookController {
         if (transactionId) {
           responseData.transactionId = transactionId;
         }
+        if (callbackPayload.TxnReferenceNo) {
+          responseData.TxnReferenceNo = callbackPayload.TxnReferenceNo;
+        }
 
         return res.json({
           success: true,
@@ -290,5 +305,61 @@ export class GenericWebhookController {
         message: error.message || "Failed to process callback",
       });
     }
+  }
+
+  /**
+   * Determine whether to redirect to Agent Portal or Customer Public Page
+   */
+  private resolvePaymentTargetUrl(
+    parsedStatus: string,
+    query: any,
+    rawPayload: any,
+    isShared?: boolean,
+  ): string {
+    const isCustomerShare = Boolean(
+      isShared ||
+      query?.source === "share" ||
+      query?.channel === "share" ||
+      query?.isCustomer === "true" ||
+      query?.isCustomer === true ||
+      query?.isSharedPayment === "true" ||
+      query?.isSharedPayment === true ||
+      rawPayload?.source === "share" ||
+      rawPayload?.channel === "share" ||
+      rawPayload?.isCustomer === "true" ||
+      rawPayload?.isCustomer === true ||
+      rawPayload?.isSharedPayment === "true" ||
+      rawPayload?.isSharedPayment === true,
+    );
+
+    const defaultSuccessUrl = this.configService.get<string>("PAYMENT_RETURN_URL");
+    const defaultFailedUrl = this.configService.get<string>("PAYMENT_RETURN_FAILED_URL");
+
+    if (isCustomerShare) {
+      // Customer Share Flow: Redirect to customer-facing success/failure page
+      const customerSuccessUrl =
+        this.configService.get<string>("CUSTOMER_PAYMENT_RETURN_URL") ||
+        defaultSuccessUrl?.replace("/en/insurelogist", "/front-pages") ||
+        defaultSuccessUrl?.replace("/en/insurelogist", "");
+      const customerFailedUrl =
+        this.configService.get<string>("CUSTOMER_PAYMENT_RETURN_FAILED_URL") ||
+        defaultFailedUrl?.replace("/en/insurelogist", "/front-pages") ||
+        defaultFailedUrl?.replace("/en/insurelogist", "");
+
+      this.logger.log(
+        `Customer share flow detected — redirecting to customer screen: ${
+          parsedStatus === "SUCCESS" ? customerSuccessUrl : customerFailedUrl
+        }`,
+      );
+
+      return (
+        (parsedStatus === "SUCCESS" ? customerSuccessUrl : customerFailedUrl) ||
+        ""
+      );
+    }
+
+    return (
+      (parsedStatus === "SUCCESS" ? defaultSuccessUrl : defaultFailedUrl) || ""
+    );
   }
 }

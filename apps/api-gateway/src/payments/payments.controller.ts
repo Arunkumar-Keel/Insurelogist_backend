@@ -1,14 +1,19 @@
-import { Controller, Get, Param, Query, Res, Logger } from "@nestjs/common";
+import { Controller, Get, Param, Query, Res, Logger, Sse, MessageEvent, SetMetadata, UseGuards, Req } from "@nestjs/common";
+import { Observable } from "rxjs";
 import {
   ApiOperation,
   ApiParam,
   ApiQuery,
   ApiResponse,
   ApiTags,
+  ApiBearerAuth,
 } from "@nestjs/swagger";
 import type { Response } from "express";
 import { ConfigService } from "@nestjs/config";
 import * as crypto from "crypto";
+import { ResponseFactory } from "@app/shared";
+import { extractMeta } from "@app/shared/utils/request-meta.util";
+import { JwtTokenGuard } from "../auth/guards/jwt-auth.guard";
 import { PaymentsService } from "./payments.service";
 
 /**
@@ -38,7 +43,262 @@ export class PaymentsController {
   constructor(
     private readonly configService: ConfigService,
     private readonly paymentsService: PaymentsService,
-  ) {}
+  ) { }
+
+  /**
+   * Unified Dashboard SSE Endpoint: GET /api/v1/payments/realtime-updates
+   *
+   * Single API for Frontend Dashboard.
+   * On connection, immediately delivers initial dashboard stats as the first event ('INITIAL_STATS'),
+   * followed by continuous real-time updates ('POLICY_ISSUED', etc.) and heartbeat without page reload.
+   */
+  @Sse("realtime-updates")
+  @SetMetadata("bypassResponseInterceptor", true)
+  @ApiOperation({
+    summary: "Unified Real-time SSE event stream for dashboard stats & live policy updates",
+    description:
+      "Frontend connects via EventSource('/api/v1/payments/realtime-updates'). On connection, it receives event type 'INITIAL_STATS' containing current dashboard metrics, and subsequently receives real-time updates as policies are issued.",
+  })
+  @ApiQuery({ name: "userId", required: false, description: "Filter by user ID" })
+  @ApiQuery({ name: "gProductId", required: false, description: "Filter by product ID" })
+  sseRealtimeUpdates(
+    @Query("userId") userId?: string,
+    @Query("gProductId") gProductId?: string,
+    @Req() req?: any,
+  ): Observable<MessageEvent> {
+    const meta = req ? extractMeta(req) : undefined;
+    const user = req?.user || meta?.user || {};
+    const isSuperuser = Boolean(
+      user.is_superuser === true ||
+      user.is_superuser === "true" ||
+      user.role === "Admin" ||
+      user.roleName === "Admin" ||
+      user.role === "Superuser" ||
+      user.roleName === "Superuser"
+    );
+
+    const effectiveUserId = isSuperuser
+      ? (userId || undefined)
+      : (meta?.createdBy && meta.createdBy !== "system" ? meta.createdBy : (user?.id ? String(user.id) : undefined));
+
+    return this.paymentsService.getPolicyStream({ userId: effectiveUserId, gProductId });
+  }
+
+  /**
+   * GET /api/v1/payments/dashboard-stats
+   *
+   * Direct REST Endpoint to fetch dashboard metrics, product-wise stats, and recent policies with proposal metadata.
+   * Role-based: superusers see all records, non-superusers see only their own data.
+   */
+  @Get("dashboard-stats")
+  @UseGuards(JwtTokenGuard)
+  @ApiBearerAuth("access-token")
+  @ApiOperation({
+    summary: "Get Unified Dashboard Stats & Recent Policies",
+    description:
+      "Fetches dashboard metrics, product & subproduct breakdown counts, and recent policies with metadata. Role-based: superusers see all records, non-superusers see only their own records.",
+  })
+  @ApiQuery({ name: "userId", required: false, description: "Filter by user ID (superusers only)" })
+  @ApiQuery({ name: "gProductId", required: false, description: "Filter by product ID" })
+  async getDashboardStats(
+    @Query("userId") userId?: string,
+    @Query("gProductId") gProductId?: string,
+    @Req() req?: any,
+  ) {
+    const meta = req ? extractMeta(req) : undefined;
+    const user = req?.user || meta?.user || {};
+    const isSuperuser = Boolean(
+      user.is_superuser === true ||
+      user.is_superuser === "true" ||
+      user.role === "Admin" ||
+      user.roleName === "Admin" ||
+      user.role === "Superuser" ||
+      user.roleName === "Superuser"
+    );
+
+    const effectiveUserId = isSuperuser
+      ? (userId || undefined)
+      : (meta?.createdBy && meta.createdBy !== "system" ? meta.createdBy : String(user.id || ""));
+
+    const stats = await this.paymentsService.getProposalDashboardStats({
+      userId: effectiveUserId,
+      gProductId,
+    });
+    return ResponseFactory.success(stats, "Dashboard stats fetched successfully");
+  }
+
+  /**
+   * GET /api/v1/payments/policies
+   *
+   * Dedicated REST Endpoint to show all policies with pagination, search, filters, and proposal metadata.
+   * Requires Bearer Token. Role-based: superusers see all records, non-superusers see only their own records.
+   */
+  @Get("policies")
+  @UseGuards(JwtTokenGuard)
+  @ApiBearerAuth("access-token")
+  @ApiOperation({
+    summary: "Get All Policies with Pagination & Filters (Requires Token)",
+    description:
+      "Fetches paginated list of all policies with proposal metadata, resolved product details, download status, and search filters. Role-based: superusers see all, non-superusers see only their own data.",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Policies fetched successfully",
+  })
+  @ApiResponse({
+    status: 401,
+    description: "Unauthorized - Token missing or invalid",
+  })
+  @ApiQuery({ name: "page", required: false, type: Number, description: "Page number (default 1)" })
+  @ApiQuery({ name: "limit", required: false, type: Number, description: "Items per page (default 10, max 100)" })
+  @ApiQuery({ name: "search", required: false, type: String, description: "Search by proposal number, policy number, entity ID, order ID, or insurer code" })
+  @ApiQuery({ name: "gProductId", required: false, type: String, description: "Filter by Product ID" })
+  @ApiQuery({ name: "gSubProductId", required: false, type: String, description: "Filter by Sub-Product ID" })
+  @ApiQuery({ name: "status", required: false, type: String, description: "Filter by status: 'ALL', 'SUCCESS', 'DOWNLOADED', 'PENDING_DOWNLOAD'" })
+  @ApiQuery({ name: "userId", required: false, type: String, description: "Filter by User/Agent ID (superusers only)" })
+  @ApiQuery({ name: "startDate", required: false, type: String, description: "Filter created on or after date (YYYY-MM-DD or ISO string)" })
+  @ApiQuery({ name: "endDate", required: false, type: String, description: "Filter created on or before date (YYYY-MM-DD or ISO string)" })
+  @ApiQuery({ name: "isDownloaded", required: false, type: Boolean, description: "Filter by policy downloaded status" })
+  async getAllPolicies(
+    @Query("page") page?: number,
+    @Query("limit") limit?: number,
+    @Query("search") search?: string,
+    @Query("gProductId") gProductId?: string,
+    @Query("gSubProductId") gSubProductId?: string,
+    @Query("status") status?: string,
+    @Query("userId") userId?: string,
+    @Query("startDate") startDate?: string,
+    @Query("endDate") endDate?: string,
+    @Query("isDownloaded") isDownloaded?: string | boolean,
+    @Req() req?: any,
+  ) {
+    const meta = req ? extractMeta(req) : undefined;
+    const user = req?.user || meta?.user || {};
+    const isSuperuser = Boolean(
+      user.is_superuser === true ||
+      user.is_superuser === "true" ||
+      user.role === "Admin" ||
+      user.roleName === "Admin" ||
+      user.role === "Superuser" ||
+      user.roleName === "Superuser"
+    );
+
+    const effectiveUserId = isSuperuser
+      ? (userId || undefined)
+      : (meta?.createdBy && meta.createdBy !== "system" ? meta.createdBy : String(user.id || ""));
+
+    const downloadedBool =
+      isDownloaded === true || isDownloaded === "true"
+        ? true
+        : isDownloaded === false || isDownloaded === "false"
+          ? false
+          : undefined;
+
+    const result = await this.paymentsService.getAllPolicies({
+      page: page ? Number(page) : 1,
+      limit: limit ? Number(limit) : 10,
+      search,
+      gProductId,
+      gSubProductId,
+      status,
+      userId: effectiveUserId,
+      startDate,
+      endDate,
+      isDownloaded: downloadedBool,
+      meta,
+    });
+    return ResponseFactory.success(result, "Policies fetched successfully");
+  }
+
+  /**
+
+   * GET /api/v1/payments/proposal-payment-details
+   *
+   * Option 2: Query params based lookup
+   * Fetches both Proposal data AND Payment data in one single response.
+   */
+  @Get("proposal-payment-details")
+  @ApiOperation({
+    summary: "Get linked Proposal & Payment details by query params (Public)",
+    description:
+      "Fetches both Proposal and Payment data (all cards + raw outputs) in a single response using query parameters.",
+  })
+  @ApiQuery({ name: "instanceId", required: false, description: "Generic instance ID or entity ID" })
+  @ApiQuery({ name: "proposalInstanceId", required: false, description: "Proposal workflow instance ID" })
+  @ApiQuery({ name: "paymentInstanceId", required: false, description: "Payment workflow instance ID" })
+  @ApiQuery({ name: "entityId", required: false, description: "Journey entity ID" })
+  async getProposalPaymentDetailsByQuery(
+    @Query("instanceId") instanceId?: string,
+    @Query("proposalInstanceId") proposalInstanceId?: string,
+    @Query("paymentInstanceId") paymentInstanceId?: string,
+    @Query("entityId") entityId?: string,
+  ) {
+    const result = await this.paymentsService.getProposalPaymentDetails({
+      instanceId,
+      proposalInstanceId,
+      paymentInstanceId,
+      entityId,
+    });
+    return ResponseFactory.success(
+      result,
+      "Proposal and payment details retrieved successfully",
+    );
+  }
+
+  /**
+   * GET /api/v1/payments/proposal-payment-details/:instanceId
+   *
+   * Option 3: Path param based lookup
+   * Accepts proposal instance ID, payment instance ID, or entity ID in URL path.
+   */
+  @Get("proposal-payment-details/:instanceId")
+  @ApiOperation({
+    summary: "Get linked Proposal & Payment details by instance ID (Public)",
+    description:
+      "Fetches both Proposal and Payment data in a single response using path instanceId (proposal, payment, or entity ID).",
+  })
+  @ApiParam({ name: "instanceId", description: "Proposal instance ID, Payment instance ID, or Entity ID" })
+  @ApiQuery({ name: "proposalInstanceId", required: false })
+  @ApiQuery({ name: "paymentInstanceId", required: false })
+  @ApiQuery({ name: "entityId", required: false })
+  async getProposalPaymentDetailsByParam(
+    @Param("instanceId") instanceId: string,
+    @Query("proposalInstanceId") proposalInstanceId?: string,
+    @Query("paymentInstanceId") paymentInstanceId?: string,
+    @Query("entityId") entityId?: string,
+  ) {
+    const result = await this.paymentsService.getProposalPaymentDetails({
+      instanceId,
+      proposalInstanceId,
+      paymentInstanceId,
+      entityId,
+    });
+    return ResponseFactory.success(
+      result,
+      "Proposal and payment details retrieved successfully",
+    );
+  }
+
+  /**
+   * Polling Endpoint: GET /api/v1/payments/status/:instanceId
+   *
+   * Fast polling endpoint for frontend to check if payment is SUCCESS, FAILED, or PENDING.
+   * Accepts paymentInstanceId (workflow UUID), orderId, or transactionId (e.g. PY000000197242).
+   */
+  @Get("status/:instanceId")
+  @ApiOperation({
+    summary: "Poll Payment Status by Payment Instance ID or Order ID (Public)",
+    description:
+      "Frontend polling endpoint to check payment outcome. Accepts paymentInstanceId (workflow UUID), orderId, or transactionId. Returns isSuccess, isFailed, isPending, and payment details.",
+  })
+  @ApiParam({
+    name: "instanceId",
+    description: "Payment instance UUID (e.g. 641eb528-6763-45c5-afe9-6e586fcf8401) or orderId (e.g. PY000000197242)",
+  })
+  async getPaymentStatusByParam(@Param("instanceId") instanceId: string) {
+    const result = await this.paymentsService.getPaymentStatus(instanceId);
+    return ResponseFactory.success(result, "Payment status retrieved successfully");
+  }
 
   /**
    * GET /api/v1/payments/:insurerCode/callback
@@ -225,8 +485,23 @@ export class PaymentsController {
     }
 
     // ── Step 4: Determine frontend path based on status ────────────────────
+    const isCustomerShare = Boolean(
+      query?.source === "share" ||
+      query?.channel === "share" ||
+      query?.isCustomer === "true" ||
+      (query as any)?.isCustomer === true ||
+      query?.isSharedPayment === "true" ||
+      (query as any)?.isSharedPayment === true,
+    );
+
     let frontendPath: string;
     if (verifiedStatus === "SUCCESS" || verifiedStatus === "COMPLETED") {
+      this.paymentsService.notifyPolicyIssued({
+        type: "POLICY_ISSUED",
+        refNo,
+        amount,
+        status: verifiedStatus,
+      });
       frontendPath = "/payment-success";
     } else if (verifiedStatus === "FAILED" || verifiedStatus === "FAILURE") {
       frontendPath = "/payment-failed";
@@ -248,7 +523,25 @@ export class PaymentsController {
       ...(paymentDate && { paymentDate }),
     });
 
-    const redirectUrl = `${frontendBase}${frontendPath}?${queryParams.toString()}`;
+    let redirectUrl: string;
+    if (isCustomerShare) {
+      const customerBase =
+        this.configService.get<string>(
+          verifiedStatus === "SUCCESS" || verifiedStatus === "COMPLETED"
+            ? "CUSTOMER_PAYMENT_RETURN_URL"
+            : "CUSTOMER_PAYMENT_RETURN_FAILED_URL",
+        ) || `${frontendBase}/front-pages${frontendPath}`;
+      try {
+        const u = new URL(customerBase);
+        queryParams.forEach((val, key) => u.searchParams.set(key, val));
+        redirectUrl = u.toString();
+      } catch {
+        redirectUrl = `${customerBase}?${queryParams.toString()}`;
+      }
+    } else {
+      redirectUrl = `${frontendBase}${frontendPath}?${queryParams.toString()}`;
+    }
+
     this.logger.log(`Redirecting browser to: ${redirectUrl}`);
 
     return res.redirect(302, redirectUrl);

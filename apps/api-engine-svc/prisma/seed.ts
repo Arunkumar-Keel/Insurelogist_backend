@@ -38,37 +38,37 @@ async function main() {
     'apiAuthenticationConfig',
   ];
 
-  const excelDir = path.join(__dirname, '..', '..', '..', 'seeders', 'api-engine');  
-    console.log(`DEBUG: Excel directory: ${excelDir}`);
-    console.log(`DEBUG: Directory exists: ${fs.existsSync(excelDir)}`);
-    
-    // List all files in the directory
-    if (fs.existsSync(excelDir)) {
-      const files = fs.readdirSync(excelDir);
-      console.log(`DEBUG: Files in directory:`, files);
-    } else {
-      console.log(`DEBUG: Directory does not exist!`);
-    }
-  
-    for (const moduleName of modules) {
-      try {
-        console.log(`\nRunning seeder for ${moduleName}...`);
-  
-        const filePath = path.join(excelDir, moduleName);
-  
-        const rows = readFileWithoutExt(filePath); 
-  
-        const result = await seeder.seedModule(moduleName, rows);
-        console.log(`${moduleName} → inserted: ${result.inserted}, skipped: ${result.skipped}\n`);
-      } catch (err) {
-        console.error(`Failed to seed module: ${moduleName}`, err.message);
-      }
-    }
-  
-    await app.close();
+  const excelDir = path.join(__dirname, '..', '..', '..', 'seeders', 'api-engine');
+  console.log(`DEBUG: Excel directory: ${excelDir}`);
+  console.log(`DEBUG: Directory exists: ${fs.existsSync(excelDir)}`);
+
+  // List all files in the directory
+  if (fs.existsSync(excelDir)) {
+    const files = fs.readdirSync(excelDir);
+    console.log(`DEBUG: Files in directory:`, files);
+  } else {
+    console.log(`DEBUG: Directory does not exist!`);
   }
-  
-  main().catch((e) => {
-    console.error('Prisma seed failed', e);
-    process.exit(1);
-  });
+
+  for (const moduleName of modules) {
+    try {
+      console.log(`\nRunning seeder for ${moduleName}...`);
+
+      const filePath = path.join(excelDir, moduleName);
+
+      const rows = readFileWithoutExt(filePath);
+
+      const result = await seeder.seedModule(moduleName, rows);
+      console.log(`${moduleName} → inserted: ${result.inserted}, skipped: ${result.skipped}\n`);
+    } catch (err) {
+      console.error(`Failed to seed module: ${moduleName}`, err.message);
+    }
+  }
+
+  await app.close();
+}
+
+main().catch((e) => {
+  console.error('Prisma seed failed', e);
+  process.exit(1);
+});

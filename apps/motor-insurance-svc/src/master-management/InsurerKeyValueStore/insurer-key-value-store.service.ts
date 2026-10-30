@@ -623,6 +623,7 @@ export class InsuranceKeyValueStoreService {
         const responseItems = paginated.data.map((store: any) => ({
           id: store.id,
           keyName: store.keyName,
+          code: store.code,
           categoryId: store.categoryId,
           sortOrder: store.sortOrder,
           baseKvsId: store.baseKvsId,
@@ -668,6 +669,7 @@ export class InsuranceKeyValueStoreService {
       if (searchTerm) {
         where.OR = [
           { keyName: { contains: searchTerm, mode: "insensitive" } },
+          { code: { contains: searchTerm, mode: "insensitive" } },
           {
             category: {
               categoryName: { contains: searchTerm, mode: "insensitive" },
@@ -735,6 +737,7 @@ export class InsuranceKeyValueStoreService {
         id: store.id,
         categoryId: store.categoryId,
         keyName: store.keyName,
+        code: store.code,
         parentKeyId: store.parentKeyId,
         gInsurerId: store.gInsurerId,
         baseKvsId: store.baseKvsId,
