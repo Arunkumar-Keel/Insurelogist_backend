@@ -176,11 +176,7 @@ e06988d2-ab8a-4b62-b54e-497981cef59e,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,UPDATE
       ""to"": ""city"",
       ""from"": ""city""
     },
-    {
-      ""to"": ""pincode"",
-      ""from"": ""pincode""
-    },
-    {
+        {
       ""to"": ""reg_state"",
       ""from"": ""reg_state""
     },
