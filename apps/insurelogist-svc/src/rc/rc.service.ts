@@ -57,6 +57,8 @@ export class RcService {
       chassisNumber: vehicle.chassisNumber ?? '',
       insuranceCompany: vehicle.insuranceCompany ?? '',
       insurancePolicyNumber: vehicle.insurancePolicyNumber ?? '',
+      pucNo: vehicle.pucNo ?? '',
+      pucExpiryDate: this.formatDate(vehicle.pucExpiryDate),
       rcStatus: vehicle.rcStatus ?? '',
       vehicleAgeText: vehicle.vehicleAgeText ?? '',
       financerName: vehicle.financerName ?? '',
@@ -583,11 +585,14 @@ export class RcService {
   async createRto(payload: { meta?: any } & RawRCDto) {
 
     const { meta, ...dto } = payload;
+    if (dto.registrationNo) {
+      dto.registrationNo = dto.registrationNo.trim().toUpperCase();
+    }
     try {
 
       const existingRc = await this.repo.findFirst<RawRC>(
         'rawRc',
-        { registrationNo: dto.registrationNo }
+        { registrationNo: dto.registrationNo, isDeleted: false }
       );
 
       // if (existingRc) {
@@ -596,7 +601,7 @@ export class RcService {
 
       let existingVehicle = await this.repo.findFirst<RcVehicle>(
         'RcVehicle',
-        { registrationNo: dto.registrationNo }
+        { registrationNo: dto.registrationNo, isDeleted: false }
       );
 
       if (existingVehicle) {
@@ -626,7 +631,7 @@ export class RcService {
                       if (matched.motorModel?.make?.id) updatePayload.mMakeId = matched.motorModel.make.id;
                       if (matched.motorModel?.id) updatePayload.mModelId = matched.motorModel.id;
                     }
-                  } catch (e) {}
+                  } catch (e) { }
                 }
               }
             }
@@ -777,12 +782,42 @@ export class RcService {
       if (!alias) {
         this.logger.warn({ msg: 'Vehicle alias not found', vehicle: rcData.maker_model });
       }
-      const newRc = await this.repo.create<RawRC, Partial<RawRC>>('rawRc', {
-        registrationNo: dto.registrationNo,
-        raw: rcData,
-        isActive: dto.isActive ?? true,
-        createdBy: meta?.createdBy,
-      });
+
+      let newRc: any = existingRc;
+      if (!newRc) {
+        try {
+          newRc = await this.repo.create<RawRC, Partial<RawRC>>('rawRc', {
+            registrationNo: dto.registrationNo,
+            raw: rcData,
+            isActive: dto.isActive ?? true,
+            createdBy: meta?.createdBy,
+          });
+        } catch (rcErr: any) {
+          if (rcErr?.code === 'P2002') {
+            newRc = await this.repo.findFirst<RawRC>('rawRc', {
+              registrationNo: dto.registrationNo,
+              isDeleted: false,
+            });
+            if (!newRc) throw rcErr;
+          } else {
+            throw rcErr;
+          }
+        }
+      } else {
+        try {
+          newRc = await this.repo.update<RawRC, Partial<RawRC>>(
+            'rawRc',
+            { id: existingRc!.id },
+            {
+              raw: rcData,
+              isActive: true,
+              isDeleted: false,
+            }
+          );
+        } catch (updateErr) {
+          this.logger.warn({ action: 'UPDATE_EXISTING_RAW_RC_FAILED', error: updateErr.message });
+        }
+      }
 
 
 
@@ -893,7 +928,20 @@ export class RcService {
 
 
 
-      const createdVehicle = await this.repo.create<RcVehicle, Partial<RcVehicle>>('RcVehicle', vehicleData);
+      let createdVehicle: any;
+      try {
+        createdVehicle = await this.repo.create<RcVehicle, Partial<RcVehicle>>('RcVehicle', vehicleData);
+      } catch (vehErr: any) {
+        if (vehErr?.code === 'P2002') {
+          createdVehicle = await this.repo.findFirst<RcVehicle>('RcVehicle', {
+            registrationNo: dto.registrationNo,
+            isDeleted: false,
+          });
+          if (!createdVehicle) throw vehErr;
+        } else {
+          throw vehErr;
+        }
+      }
       const enriched = await this.enrichRcVehicle(createdVehicle);
       this.logger.info({
         action: 'CREATE_RTO_SUCCESS',
@@ -937,7 +985,24 @@ export class RcService {
       return { vehicle: enriched };
 
 
-    } catch (error) {
+    } catch (error: any) {
+      // If concurrent request already inserted the vehicle in the meantime
+      if (error?.code === 'P2002') {
+        const raceVehicle = await this.repo.findFirst<RcVehicle>('RcVehicle', {
+          registrationNo: dto.registrationNo,
+          isDeleted: false,
+        });
+        if (raceVehicle) {
+          this.logger.info({
+            action: 'RC_CONCURRENT_RACE_RESOLVED',
+            registrationNo: dto.registrationNo,
+            vehicleId: raceVehicle.id,
+          });
+          const enriched = await this.enrichRcVehicle(raceVehicle);
+          return { vehicle: enriched };
+        }
+      }
+
       this.logger.error({
         action: 'CREATE_RTO_ERROR',
         // registrationNo: dto?.registrationNo,

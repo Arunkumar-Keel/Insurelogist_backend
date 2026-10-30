@@ -497,4 +497,417 @@ export class WorkflowCompletionService {
   private sleep(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
+
+  /**
+   * Fetch linked Proposal and Payment workflow instances and return combined card data
+   */
+  async getProposalPaymentDetails(params: {
+    instanceId?: string;
+    proposalInstanceId?: string;
+    paymentInstanceId?: string;
+    entityId?: string;
+  }): Promise<{ success: boolean; message?: string; data?: any }> {
+    try {
+      let proposalInstance: any = null;
+      let paymentInstance: any = null;
+      let resolvedEntityId = params.entityId || null;
+
+      // 1. Direct fetch if explicit IDs provided
+      if (params.proposalInstanceId) {
+        proposalInstance = await this.prisma.workflowInstance.findUnique({
+          where: { id: params.proposalInstanceId },
+          include: {
+            workflowDefinition: { select: { code: true } },
+            stepInstances: { where: { isDeleted: false }, include: { step: true } },
+          },
+        });
+        if (proposalInstance?.entityId) resolvedEntityId = proposalInstance.entityId;
+      }
+
+      if (params.paymentInstanceId) {
+        paymentInstance = await this.prisma.workflowInstance.findUnique({
+          where: { id: params.paymentInstanceId },
+          include: {
+            workflowDefinition: { select: { code: true } },
+            stepInstances: { where: { isDeleted: false }, include: { step: true } },
+          },
+        });
+        if (paymentInstance?.entityId && !resolvedEntityId) resolvedEntityId = paymentInstance.entityId;
+      }
+
+      // 2. If generic instanceId is provided and either is missing
+      if (params.instanceId && (!proposalInstance || !paymentInstance)) {
+        const directInstance = await this.prisma.workflowInstance.findUnique({
+          where: { id: params.instanceId },
+          include: {
+            workflowDefinition: { select: { code: true } },
+            stepInstances: { where: { isDeleted: false }, include: { step: true } },
+          },
+        });
+
+        if (directInstance) {
+          if (directInstance.entityId) resolvedEntityId = directInstance.entityId;
+          const code = directInstance.workflowDefinition?.code || "";
+          if (code.includes("PROPOSAL")) {
+            proposalInstance = directInstance;
+          } else if (code.includes("PYMT") || code.includes("PAYMENT")) {
+            paymentInstance = directInstance;
+          }
+        } else if (!resolvedEntityId) {
+          resolvedEntityId = params.instanceId;
+        }
+      }
+
+      // 3. Find missing counterpart workflows via resolvedEntityId
+      if (resolvedEntityId) {
+        if (!proposalInstance) {
+          proposalInstance = await this.prisma.workflowInstance.findFirst({
+            where: {
+              entityId: resolvedEntityId,
+              workflowDefinition: { code: { contains: "PROPOSAL" } },
+              isDeleted: false,
+            },
+            orderBy: { createdAt: "desc" },
+            include: {
+              workflowDefinition: { select: { code: true } },
+              stepInstances: { where: { isDeleted: false }, include: { step: true } },
+            },
+          });
+        }
+
+        if (!paymentInstance) {
+          paymentInstance = await this.prisma.workflowInstance.findFirst({
+            where: {
+              entityId: resolvedEntityId,
+              workflowDefinition: { code: { contains: "PYMT" } },
+              isDeleted: false,
+            },
+            orderBy: { createdAt: "desc" },
+            include: {
+              workflowDefinition: { select: { code: true } },
+              stepInstances: { where: { isDeleted: false }, include: { step: true } },
+            },
+          });
+        }
+      }
+
+      if (!proposalInstance && !paymentInstance) {
+        return {
+          success: false,
+          message: "No workflow instance found for the provided identifier",
+        };
+      }
+
+      // 4. Parse contextData from proposal workflow
+      let context: any = {};
+      if (proposalInstance?.contextData) {
+        try {
+          context =
+            typeof proposalInstance.contextData === "string"
+              ? JSON.parse(proposalInstance.contextData)
+              : proposalInstance.contextData;
+        } catch {
+          context = {};
+        }
+      }
+      const wfInput = context.workFlowInPut || context.input || context || {};
+
+      // 5. Extract step outputs
+      const proposalStepOutputs: Record<string, any> = {};
+      for (const s of proposalInstance?.stepInstances || []) {
+        if (s.step?.stepCode) {
+          proposalStepOutputs[s.step.stepCode] = s.outputData;
+        }
+      }
+      const mainProposalStep =
+        proposalStepOutputs["CHOLA_PROPOSAL"] ||
+        proposalStepOutputs["GODIGIT_PROPOSAL"] ||
+        proposalStepOutputs["PROPOSAL_STEP"] ||
+        Object.values(proposalStepOutputs)[0] ||
+        {};
+
+      const paymentStepOutputs: Record<string, any> = {};
+      for (const s of paymentInstance?.stepInstances || []) {
+        if (s.step?.stepCode) {
+          paymentStepOutputs[s.step.stepCode] = s.outputData;
+        }
+      }
+      const mainPaymentStep =
+        paymentStepOutputs["CHOLA_PAYMENT_URL"] ||
+        paymentStepOutputs["GODIGIT_PAYMENT_URL"] ||
+        paymentStepOutputs["PAYMENT_STEP"] ||
+        Object.values(paymentStepOutputs)[0] ||
+        {};
+
+      const riskDetails = mainProposalStep.riskDetails || {};
+      const policyDetails = mainProposalStep.policyDetails || {};
+      const premiumObj = mainProposalStep.premium || {};
+
+      // 6. Proposal identifiers and pricing
+      const proposalNumber =
+        wfInput.proposalId ||
+        mainProposalStep.proposalNo ||
+        mainProposalStep.proposalNumber ||
+        mainProposalStep.instanceKey ||
+        "";
+      const quoteNumber =
+        wfInput.quoteId ||
+        wfInput.quoteNumber ||
+        mainProposalStep.quoteNo ||
+        mainProposalStep.quoteId ||
+        "";
+
+      const totalPayable =
+        Number(mainPaymentStep.premium) ||
+        Number(premiumObj.totalPremium) ||
+        Number(mainProposalStep.totalPremium) ||
+        0;
+
+      const formattedTotalPayable = new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        maximumFractionDigits: 2,
+      }).format(totalPayable);
+
+      // Insurer details
+      const insurerName =
+        mainProposalStep.insurerName ||
+        (mainPaymentStep.gInsurerId ? "Cholamandalam MS General Insurance" : "Insurance Provider");
+      const insurerLogo = mainProposalStep.insurerLogo || "";
+
+      // Format dates helper
+      const formatDateStr = (d: any): string => {
+        if (!d) return "";
+        const date = new Date(d);
+        if (isNaN(date.getTime())) return String(d);
+        const dd = String(date.getDate()).padStart(2, "0");
+        const mm = String(date.getMonth() + 1).padStart(2, "0");
+        const yyyy = date.getFullYear();
+        return `${dd}/${mm}/${yyyy}`;
+      };
+
+      let startDate = policyDetails.policyStartDate || wfInput.policyStartDate || "";
+      let endDate = policyDetails.policyEndDate || wfInput.policyEndDate || "";
+      if (!startDate) {
+        const today = new Date();
+        startDate = formatDateStr(today);
+        const oneYearLater = new Date(today);
+        oneYearLater.setFullYear(oneYearLater.getFullYear() + 1);
+        oneYearLater.setDate(oneYearLater.getDate() - 1);
+        endDate = formatDateStr(oneYearLater);
+      }
+
+      // 7. Build Frontend Card Objects
+      const insurerCard = {
+        insurerName,
+        insurerLogo,
+        planName: wfInput.sel_policy_type
+          ? `${wfInput.sel_policy_type} Motor Insurance`
+          : policyDetails.planName || "Comprehensive Motor Insurance",
+        policyStartDate: startDate,
+        policyEndDate: endDate,
+        policyPeriod: policyDetails.policyPeriod || "1 Year",
+        totalPayable,
+        formattedTotalPayable,
+      };
+
+      const vehicleCard = {
+        registrationNumber:
+          riskDetails.registrationNo ||
+          wfInput.registrationNo ||
+          wfInput.reg_no ||
+          wfInput.registrationNumber ||
+          wfInput.chassisNo ||
+          "",
+        make:
+          riskDetails.make?.name ||
+          wfInput.make ||
+          wfInput.usr_make ||
+          wfInput.vehicleMake ||
+          "",
+        model:
+          riskDetails.model?.name ||
+          wfInput.d2cmodel_master_availability ||
+          wfInput.model ||
+          wfInput.vehicleModel ||
+          "",
+        variant:
+          riskDetails.variant?.name ||
+          wfInput.variant ||
+          wfInput.vehicleVariant ||
+          "",
+        fuelType:
+          riskDetails.fuel?.name ||
+          wfInput.fuel_type ||
+          wfInput.fuelType ||
+          "",
+        engineNumber:
+          wfInput.engineNo ||
+          wfInput.engineNumber ||
+          wfInput.engine_no ||
+          "",
+        chassisNumber:
+          wfInput.chassisNo ||
+          wfInput.chassisNumber ||
+          wfInput.chassis_no ||
+          "",
+        registrationDate:
+          riskDetails.registrationDate ||
+          wfInput.registrationDate ||
+          "",
+        manufacturingYear: String(
+          wfInput.YOM ||
+          wfInput.manufacturingYear ||
+          wfInput.mfgYear ||
+          riskDetails.manufactureYear ||
+          "",
+        ),
+        isVehicleFinanced: Boolean(wfInput.isFinancierDetails || wfInput.isVehicleFinanced),
+        financierName: wfInput.financierName || null,
+      };
+
+      const fullName = [wfInput.Title, wfInput.firstName, wfInput.lastName].filter(Boolean).join(" ").trim();
+      const proposerCard = {
+        title: wfInput.Title || "Mr.",
+        firstName: wfInput.firstName || "",
+        lastName: wfInput.lastName || "",
+        fullName: fullName || wfInput.firstName || "",
+        dob: wfInput.dob || "",
+        age: wfInput.age || null,
+        gender: wfInput.gender || (wfInput.Title === "Mr." ? "MALE" : "FEMALE"),
+        email: wfInput.Email || wfInput.email || "",
+        mobileNo: wfInput.mobileNo || wfInput.mobileNumber || wfInput.phone_no || "",
+        panNumber: wfInput.CKYC_PAN_No || wfInput.panNumber || wfInput.pan || "",
+        customerType: wfInput.customerType || "Individual",
+      };
+
+      // Address parsing
+      const rawAddr = String(wfInput.address || "").replace(/,\s*,/g, ",").trim();
+      const addrParts = rawAddr.split(",").map((p) => p.trim()).filter(Boolean);
+
+      let parsedCity = wfInput.city || "";
+      let parsedState = wfInput.state || wfInput.IMDState || "";
+      let parsedPin = wfInput.pincode || "";
+
+      const pinMatch = rawAddr.match(/\b([1-9][0-9]{5})\b/);
+      if (pinMatch) parsedPin = pinMatch[1];
+
+      if (!parsedCity && addrParts.length >= 3) {
+        parsedCity = addrParts[addrParts.length - 2] || "";
+      }
+      if (!parsedState && addrParts.length >= 2) {
+        parsedState = (addrParts[addrParts.length - 1] || "").replace(/\b[1-9][0-9]{5}\b/, "").trim();
+      }
+
+      const commAddressCard = {
+        address: rawAddr,
+        address1: addrParts[0] || rawAddr,
+        address2: addrParts.length > 3 ? addrParts.slice(1, -2).join(", ") : (addrParts[1] || ""),
+        city: parsedCity,
+        state: parsedState,
+        pincode: parsedPin,
+      };
+
+      const regAddressCard = {
+        address: wfInput.regAddress ? String(wfInput.regAddress).trim() : rawAddr,
+        address1: wfInput.regAddress1 || commAddressCard.address1,
+        address2: wfInput.regAddress2 || commAddressCard.address2,
+        city: wfInput.regCity || commAddressCard.city,
+        state: wfInput.regState || commAddressCard.state,
+        pincode: wfInput.regPincode || commAddressCard.pincode,
+        isSameAsCommunication: true,
+      };
+
+      const nomineeFullName = [wfInput.nomineeTitle, wfInput.nomineeFirstName, wfInput.nomineeLastName].filter(Boolean).join(" ").trim();
+      const nomineeCard = {
+        nomineeName: nomineeFullName || wfInput.nomineeFirstName || "",
+        nomineeFirstName: wfInput.nomineeFirstName || "",
+        nomineeRelation: wfInput.nomineeRelation || "",
+        nomineeDob: wfInput.nomineeDob || "",
+        nomineeAge: wfInput.nomineeAge || null,
+        nomineeGender: wfInput.nomineeGender || "",
+      };
+
+      // Payment details
+      const paymentLink =
+        mainPaymentStep.paymentLink ||
+        mainPaymentStep.responsedetail?.url ||
+        "";
+      const paymentId =
+        mainPaymentStep.paymentId ||
+        mainProposalStep.paymentId ||
+        paymentInstance?.instanceKey ||
+        "";
+      let paymentStatus = "INITIATED";
+
+      if (paymentId || resolvedEntityId) {
+        const callbackWf = await this.prisma.workflowInstance.findFirst({
+          where: {
+            OR: [
+              ...(paymentId ? [{ instanceKey: paymentId }, { entityId: paymentId }] : []),
+              ...(resolvedEntityId ? [{ entityId: resolvedEntityId }] : []),
+            ],
+            workflowDefinition: { code: { contains: "PAYMENT_CALLBACK" } },
+            isDeleted: false,
+          },
+          orderBy: { createdAt: "desc" },
+        });
+
+        if (callbackWf) {
+          if (callbackWf.workflowStatus === "completed") {
+            paymentStatus = "SUCCESS";
+          } else if (callbackWf.workflowStatus === "failed") {
+            paymentStatus = "FAILED";
+          }
+        }
+      }
+
+      return {
+        success: true,
+        message: "Proposal and payment details retrieved successfully",
+        data: {
+          entityId: resolvedEntityId,
+          proposalInstanceId: proposalInstance?.id || null,
+          paymentInstanceId: paymentInstance?.id || null,
+          insurer: insurerCard,
+          vehicleDetails: vehicleCard,
+          proposerDetails: proposerCard,
+          communicationAddress: commAddressCard,
+          registrationAddress: regAddressCard,
+          nomineeDetails: nomineeCard,
+          proposal: {
+            proposalNumber,
+            quoteNumber,
+            status: proposalInstance?.workflowStatus || "COMPLETED",
+            premium: {
+              netPremium: Number(premiumObj.netPremium || 0),
+              gst: Number(premiumObj.gst || 0),
+              totalPremium: totalPayable,
+            },
+          },
+          payment: {
+            paymentId,
+            amount: totalPayable,
+            paymentLink,
+            status: paymentStatus,
+            isPaid: paymentStatus === "COMPLETED" || paymentStatus === "SUCCESS",
+            isSharedPayment: Boolean(
+              paymentInstance?.contextData?.isSharedPayment === true ||
+              paymentInstance?.contextData?.isSharedPayment === "true" ||
+              proposalInstance?.contextData?.isSharedPayment === true ||
+              proposalInstance?.contextData?.isSharedPayment === "true" ||
+              wfInput?.isSharedPayment === true ||
+              wfInput?.isSharedPayment === "true",
+            ),
+          },
+        },
+      };
+    } catch (error) {
+      this.logger.error("Failed to get proposal and payment details", error);
+      return {
+        success: false,
+        message: error.message || "Failed to retrieve proposal and payment details",
+      };
+    }
+  }
 }

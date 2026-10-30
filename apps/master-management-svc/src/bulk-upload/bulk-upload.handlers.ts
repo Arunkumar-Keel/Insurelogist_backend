@@ -296,13 +296,19 @@ export async function createGeneralCity(prisma: PrismaService, row: any) {
 /**
  *  Pin Code
  */
-export async function createGeneralPinCode(prisma: PrismaService, row: any) {
-  const city = await prisma.generalCity.findFirst({
-    where: { id: row.cityId, isDeleted: false },
-  });
+const verifiedCityCache = new Set<string>();
 
-  if (!city) {
-    return ResponseFactory.notFound(`City not found for cityId=${row.cityId}`);
+export async function createGeneralPinCode(prisma: PrismaService, row: any) {
+  if (!verifiedCityCache.has(row.cityId)) {
+    const city = await prisma.generalCity.findFirst({
+      where: { id: row.cityId, isDeleted: false },
+      select: { id: true },
+    });
+
+    if (!city) {
+      return ResponseFactory.notFound(`City not found for cityId=${row.cityId}`);
+    }
+    verifiedCityCache.add(row.cityId);
   }
 
   const pincode = String(row.pincode ?? row.code ?? "").trim();
@@ -315,17 +321,14 @@ export async function createGeneralPinCode(prisma: PrismaService, row: any) {
   const id = typeof rawId === 'string' ? rawId.trim() : rawId;
   const hasId = Boolean(id);
 
-  const existing = await prisma.generalPincode.findFirst({
-    where: {
-      OR: [
-        ...(hasId ? [{ id }] : []),
-        { pincode, isDeleted: false },
-      ],
-    },
-  });
+  if (hasId) {
+    const existing = await prisma.generalPincode.findFirst({
+      where: { id },
+    });
 
-  if (existing) {
-    return ResponseFactory.conflict(`Pincode already exists: ${pincode}`);
+    if (existing) {
+      return ResponseFactory.conflict(`Pincode with ID ${id} already exists`);
+    }
   }
 
   return prisma.generalPincode.create({
@@ -381,8 +384,8 @@ export async function createGeneralAddonWithMapping(prisma: PrismaService, row: 
       autoApply: row.autoApply ?? false,
       mandatory: row.mandatory ?? false,
       isActive: row.isActive ?? true,
-      motorCategoryId: row.motorCategoryId 
-
+      motorCategoryId: row.motorCategoryId,
+      sortOrder: row.sortOrder ? Number(row.sortOrder) : 0,
     },
   });
 

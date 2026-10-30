@@ -11,6 +11,7 @@ import { GeneralInsurer } from './interface/general-insurer.interface';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class GeneralInsurerService {
@@ -18,8 +19,10 @@ export class GeneralInsurerService {
     private readonly repo: RepositoryService,
     private readonly configService: ConfigService,
     private readonly auditHelper: AuditPublisher,
+    private readonly configService: ConfigService,
+
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
+  ) { }
 
   private insurerResponse(item: any) {
     const logo = item?.logo;
@@ -70,6 +73,7 @@ export class GeneralInsurerService {
       logo: logoUrl,
     };
   }
+
 
   private transformListToResponse(items: any[]): any[] {
     return items.map((item) => this.insurerResponse(item));

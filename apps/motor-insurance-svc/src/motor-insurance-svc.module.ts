@@ -27,6 +27,7 @@ import { GrpcValidationModule } from "@app/shared/grpc/validation/grpc-validatio
 import { PrismaModule } from "./prisma/prisma.module";
 import { GrpcHealthModule } from "@app/shared/health-check/health-check.module";
 import { ConfigService } from "@nestjs/config";
+import { InsurerMedicalQuestionsModule } from './master-management/insurer-medical-questions/insurer-medical-questions.module';
 
 @Module({
   imports: [
@@ -66,6 +67,7 @@ import { ConfigService } from "@nestjs/config";
         // initialDelayMs: config.get<number>("GRPC_INITIAL_DELAY"),
       }),
     }),
+    InsurerMedicalQuestionsModule,
   ],
   providers: [PrismaService],
 })

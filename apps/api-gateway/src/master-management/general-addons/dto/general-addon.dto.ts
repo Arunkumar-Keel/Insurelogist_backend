@@ -1,5 +1,5 @@
 import { PaginationDto } from "@app/shared/dtos/pagination.dto";
-import { ApiProperty, PartialType } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import {
   IsString,
@@ -12,6 +12,7 @@ import {
   IsArray,
   ArrayNotEmpty,
   IsNotEmpty,
+  IsIn,
 } from "class-validator";
 
 export class CreateAddonsDto {
@@ -84,11 +85,40 @@ export class CreateAddonsDto {
   })
   @IsBoolean()
   isPreviousPolicy: boolean;
+
+  @ApiProperty({
+    example: 0,
+    required: false,
+    description: "Display sort order of the addon",
+  })
+  @IsOptional()
+  @IsInt()
+  sortOrder?: number;
 }
 
 export class UpdateAddonsDto extends PartialType(CreateAddonsDto) {}
 
 export class ListAddonsDto extends PaginationDto {
+  @ApiPropertyOptional({
+    description: "Field to sort results by: 'name', 'sortOrder' (or 'order'), 'createdAt'",
+    example: "name",
+    enum: ["name", "sortOrder", "order", "createdAt"],
+    default: "sortOrder",
+  })
+  @IsOptional()
+  @IsString()
+  declare sortBy?: string;
+
+  @ApiPropertyOptional({
+    description: "Sort direction: 'asc' or 'desc'",
+    example: "asc",
+    enum: ["asc", "desc"],
+    default: "asc",
+  })
+  @IsOptional()
+  @IsIn(["asc", "desc", "ASC", "DESC"])
+  declare sortOrder?: "asc" | "desc";
+
   @ApiProperty({
     example: false,
     required: false,

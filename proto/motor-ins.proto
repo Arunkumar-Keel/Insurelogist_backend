@@ -171,7 +171,16 @@ service MotorInsuranceService {
   
   // Insurer Sub Product Variants Lookup
   rpc ListInsurerSubProductVariants(ListInsurerSubProductVariantRequest) returns (ListInsurerSubProductVariantResponse);
+
+  // ---------------- Insurer Medical Questions ----------------
+  rpc CreateInsurerMedicalQuestion (CreateInsurerMedicalQuestionRequest) returns (InsurerMedicalQuestionResponse);
+  rpc GetInsurerMedicalQuestion (GetInsurerMedicalQuestionRequest) returns (InsurerMedicalQuestionResponse);
+  rpc GetInsurerMedicalQuestions (GetInsurerMedicalQuestionsRequest) returns (ListInsurerMedicalQuestionsResponse);
+  rpc ListInsurerMedicalQuestions (ListInsurerMedicalQuestionsRequest) returns (ListInsurerMedicalQuestionsResponse);
+  rpc UpdateInsurerMedicalQuestion (UpdateInsurerMedicalQuestionRequest) returns (InsurerMedicalQuestionResponse);
+  rpc DeleteInsurerMedicalQuestion (DeleteInsurerMedicalQuestionRequest) returns (Empty);
 }
+
 
 // Common
 message Empty {}
@@ -1211,7 +1220,7 @@ optional  string gAddonId = 2;
 }
 message GetInsurerAddonRequest { string id = 1;  RequestMetadata meta =2;
  }
- message GetAddonRequest { string gAddonId = 1; string gInsurerId  =2;
+ message GetAddonRequest { string gAddonId = 1; string gInsurerId = 2; optional string iPlanVariantId = 3;
  }
  message GetCoverageRequest{ string gCoverageId = 1; string gInsurerId  =2;}
 message DeleteInsurerAddonsRequest { repeated string ids = 1;  RequestMetadata meta =2;
@@ -1667,4 +1676,99 @@ message InsurerFeatureItem {
   bool isCrmFeature = 11;
   string iCategoryId = 12;
   string categoryName = 13;
+}
+
+// ---------------- Insurer Medical Questions Messages ----------------
+message InsurerMedicalQuestionMap {
+  string id = 1;
+  string gProductId = 2;
+  optional string gSubProductId = 3;
+  optional string iPlanVariantId = 4;
+  string iQuestionId = 5;
+  int32 sortOrder = 6;
+  bool isActive = 7;
+  bool isDeleted = 8;
+  optional string createdAt = 9;
+  optional string updatedAt = 10;
+}
+
+message InsurerMedicalQuestion {
+  string id = 1;
+  string gInsurerId = 2;
+  string gQuestionId = 3;
+  string insurerQuestionCode = 4;
+  optional string insurerQuestionText = 5;
+  bool isMandatory = 6;
+  optional string config = 7;
+  bool isActive = 8;
+  bool isDeleted = 9;
+  repeated InsurerMedicalQuestionMap mappings = 10;
+  optional string createdAt = 11;
+  optional string updatedAt = 12;
+}
+
+message CreateInsurerMedicalQuestionRequest {
+  string gInsurerId = 1;
+  string gQuestionId = 2;
+  string insurerQuestionCode = 3;
+  optional string insurerQuestionText = 4;
+  optional bool isMandatory = 5;
+  optional string config = 6;
+  optional bool isActive = 7;
+  optional string gProductId = 8;
+  optional string gSubProductId = 9;
+  optional string iPlanVariantId = 10;
+  optional int32 sortOrder = 11;
+}
+
+message GetInsurerMedicalQuestionRequest {
+  string id = 1;
+}
+
+message GetInsurerMedicalQuestionsRequest {
+  optional string gInsurerId = 1;
+  optional string gProductId = 2;
+  optional string gSubProductId = 3;
+  optional bool isActive = 4;
+  optional int32 page = 5;
+  optional int32 limit = 6;
+}
+
+message ListInsurerMedicalQuestionsRequest {
+  optional string gInsurerId = 1;
+  optional string gProductId = 2;
+  optional string gSubProductId = 3;
+  optional bool isActive = 4;
+  optional int32 page = 5;
+  optional int32 limit = 6;
+}
+
+message ListInsurerMedicalQuestionsResponse {
+  repeated InsurerMedicalQuestion items = 1;
+  int32 total = 2;
+  int32 currentPage = 3;
+  int32 totalPages = 4;
+}
+
+message UpdateInsurerMedicalQuestionRequest {
+  string id = 1;
+  optional string gInsurerId = 2;
+  optional string gQuestionId = 3;
+  optional string insurerQuestionCode = 4;
+  optional string insurerQuestionText = 5;
+  optional bool isMandatory = 6;
+  optional string config = 7;
+  optional bool isActive = 8;
+  optional string gProductId = 9;
+  optional string gSubProductId = 10;
+  optional string iPlanVariantId = 11;
+  optional int32 sortOrder = 12;
+}
+
+message DeleteInsurerMedicalQuestionRequest {
+  string id = 1;
+}
+
+message InsurerMedicalQuestionResponse {
+  InsurerMedicalQuestion question = 1;
 }

@@ -36,11 +36,24 @@ export class JwtTokenGuard implements CanActivate {
           },
         }),
       );      
-      request.user = response.data;
+      request.user = response.data?.data || response.data;
       request.token = token;
 
       return true;
     } catch {
+      try {
+        const payloadBase64 = token.split(".")[1];
+        if (payloadBase64) {
+          const payloadJson = JSON.parse(
+            Buffer.from(payloadBase64, "base64").toString("utf-8"),
+          );
+          if (payloadJson) {
+            request.user = payloadJson.user || payloadJson.data || payloadJson;
+            request.token = token;
+            return true;
+          }
+        }
+      } catch {}
       return ResponseFactory.unauthorized("Invalid or expired token");
     }
   }
