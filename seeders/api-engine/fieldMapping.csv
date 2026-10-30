@@ -323,11 +323,11 @@ cd404620-0d83-42e5-a965-2279ce0ba918,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-893b2d50-a094-4160-9b79-a799148f082f,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.evProtection,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-8cbd9d5d-2095-4aa1-92c4-2def7dac3a12,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.evProtectionPlan1,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-3050ed34-64bb-4cfe-ac70-426c47837986,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.evProtectionPlan2,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+893b2d50-a094-4160-9b79-a799148f082f,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.evProtection,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""IN_ARRAY"",""arrayField"":""addonCodes"",""equals"":""EV Protector"",""then"":""on""},{""when"":""DEFAULT"",""then"":""off""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+8cbd9d5d-2095-4aa1-92c4-2def7dac3a12,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.evProtectionPlan1,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""IN_ARRAY"",""arrayField"":""addonCodes"",""equals"":""EV Protector"",""then"":""Yes""},{""when"":""DEFAULT"",""then"":""No""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+3050ed34-64bb-4cfe-ac70-426c47837986,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.evProtectionPlan2,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""No""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 6781aead-ee33-4cd0-8b81-3aad69dcbf52,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.fastTageId,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-f7437d81-a8b8-4cb5-97f5-c5fa926b6cae,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.fibreglass,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+f7437d81-a8b8-4cb5-97f5-c5fa926b6cae,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.fibreglass,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""IN_ARRAY"",""arrayField"":""coverageCodes"",""equals"":""Fiber Fuel Tank"",""then"":""Yes""},{""when"":""IN_ARRAY"",""arrayField"":""coverageCodes"",""equals"":""Fibre Fuel Tank"",""then"":""Yes""},{""when"":""IN_ARRAY"",""arrayField"":""coverageCodes"",""equals"":""Fiber Glass Tank"",""then"":""Yes""},{""when"":""IN_ARRAY"",""arrayField"":""coverageCodes"",""equals"":""Fibre Glass Tank"",""then"":""Yes""},{""when"":""IN_ARRAY"",""arrayField"":""coverageKeyNames"",""equals"":""Fiber Fuel Tank"",""then"":""Yes""},{""when"":""IN_ARRAY"",""arrayField"":""coverageKeyNames"",""equals"":""Fibre Fuel Tank"",""then"":""Yes""},{""when"":""IN_ARRAY"",""arrayField"":""addonCodes"",""equals"":""Fiber Fuel Tank"",""then"":""Yes""},{""when"":""IN_ARRAY"",""arrayField"":""addonCodes"",""equals"":""Fibre Fuel Tank"",""then"":""Yes""},{""when"":""IN_ARRAY"",""arrayField"":""addonCodes"",""equals"":""Fiber Glass Tank"",""then"":""Yes""},{""when"":""IN_ARRAY"",""arrayField"":""addonCodes"",""equals"":""Fibre Glass Tank"",""then"":""Yes""},{""when"":""IN_ARRAY"",""arrayField"":""addonKeyNames"",""equals"":""Fiber Fuel Tank"",""then"":""Yes""},{""when"":""IN_ARRAY"",""arrayField"":""addonKeyNames"",""equals"":""Fibre Fuel Tank"",""then"":""Yes""},{""when"":""DEFAULT"",""then"":""No""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294""",,FALSE,
 33e8e4c2-2739-46cf-b97b-829883425f8e,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.financierName,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
         ""sourcePath"": ""vaahanData. financerName "",
         ""sourceType"": ""USER_INPUT""
@@ -529,12 +529,12 @@ daf42fc2-b73e-47bc-80aa-6321b5a1818e,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 f3492666-462c-4f65-aeca-9dcc47197227,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hdnVehicleReplacementCover,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-6640ecc9-f633-434f-8f45-1de5d65a00ae,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hdnWindShield,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+6640ecc9-f633-434f-8f45-1de5d65a00ae,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hdnWindShield,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""IN_ARRAY"",""arrayField"":""addonCodes"",""equals"":""Windshield Glass"",""then"":true},{""when"":""DEFAULT"",""then"":false}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 5b0e54ec-e1fb-40f0-a861-7aa457048c1c,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hdtDiscount,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-148c1d61-c17d-4b91-8bd6-58b070fb1b52,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hybridElectricCarShield,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+148c1d61-c17d-4b91-8bd6-58b070fb1b52,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hybridElectricCarShield,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""IN_ARRAY"",""arrayField"":""addonCodes"",""equals"":""Hybrid Electric Car Shield"",""then"":""on""},{""when"":""DEFAULT"",""then"":""off""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 6a6f93c0-f959-4406-b8b3-8525128ecbf0,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hybridElectricCarWithDeductible1500,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 f9180419-9a58-429b-9f90-be24bda2f80b,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hybridElectricCarWithDeductible6500,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-7140e6f2-e44d-4cc2-b356-f9d45bd92be0,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hybridElectricCarWithoutDeductible,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+7140e6f2-e44d-4cc2-b356-f9d45bd92be0,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hybridElectricCarWithoutDeductible,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""IN_ARRAY"",""arrayField"":""addonCodes"",""equals"":""Hybrid Electric Car Shield"",""then"":""Yes""},{""when"":""DEFAULT"",""then"":""No""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 1beefb99-2340-4ab2-b7a0-f4276cfd8869,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.idvExpe,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 69d095b2-3a77-4adb-8737-0ab2b5148ecd,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.invoicePrice,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""ownershipChanged"",""equals"":""Yes"",""then"":""off""},{""when"":""EQUALS"",""field"":""vehicleDetails.ownershipChanged"",""equals"":""Yes"",""then"":""off""},{""when"":""EQUALS"",""field"":""ownershipchange"",""equals"":""Yes"",""then"":""off""},{""when"":""EQUALS"",""field"":""vehicleDetails.ownershipchange"",""equals"":""Yes"",""then"":""off""},{""when"":""IN_ARRAY"",""arrayField"":""addonCodes"",""equals"":""Return To Invoice"",""then"":""on""},{""when"":""DEFAULT"",""then"":""off""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 11389ff0-91d5-4e44-b18c-80ffd6edcb93,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.isBiFuelKit,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
@@ -1036,7 +1036,7 @@ b09e20ac-f6cb-44e7-9d12-e9b489f1ba13,fac48184-b0df-47c1-b9b1-62b05029b4df,fb2170
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 80a7ca24-e978-4762-ab6d-358990649528,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.searchEngine,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-275256ca-eadc-4fc8-b724-d9a6261726cb,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.smartUse,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+275256ca-eadc-4fc8-b724-d9a6261726cb,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.smartUse,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""IN_ARRAY"",""arrayField"":""addonCodes"",""equals"":""Smart Use Discount Premium"",""then"":""on""},{""when"":""DEFAULT"",""then"":""off""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 90fe36f9-1941-465f-a528-d32c3380000f,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.spareCar,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 57ef8113-9297-42f1-a777-d1f19356a6e2,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.spareCarLimit,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 cf788b23-c719-4941-bf2a-6460948ba8c2,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.technicalDiscount,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
@@ -1405,7 +1405,7 @@ e6fdf5e0-8a1b-489c-b525-190f5df238fc,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
   },
   ""returnField"": ""value""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-a5dd4cca-4ff4-44df-a0f3-ff1f94cb3f76,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.windShieldGlass,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+a5dd4cca-4ff4-44df-a0f3-ff1f94cb3f76,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.windShieldGlass,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""IN_ARRAY"",""arrayField"":""addonCodes"",""equals"":""Windshield Glass"",""then"":""on""},{""when"":""DEFAULT"",""then"":""off""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 ff1310ad-ac8a-4133-8585-d5ed91564bb7,0463d9d0-f46e-4607-9c4c-82717a0fe46d,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.yearOfManufacture,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
 
   ""conditions"": [
@@ -1969,6 +1969,54 @@ d4c41e12-1c2a-4803-aac9-c3a23a69cb17,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
       ""name"": ""Accidental Hospitalization"",
       ""sourceType"": ""USER_INPUT"",
       ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.ACCIDENTAL_HOSPITALIZATION""
+    },
+    {
+      ""id"": ""8e010001-4000-8000-0000-000000000001"",
+      ""name"": ""Windshield Glass"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.WIND_SHIELD_GLASS""
+    },
+    {
+      ""id"": ""8e010004-4000-8000-0000-000000000004"",
+      ""name"": ""Smart Use Discount Premium"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.SMARTUSE_DISCOUNT_PREMIUM""
+    },
+    {
+      ""id"": ""8e010003-4000-8000-0000-000000000003"",
+      ""name"": ""Hybrid Electric Car Shield"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.HYBRID_ELECTRIC_CAR_SHIELD""
+    },
+    {
+      ""id"": ""8e010005-4000-8000-0000-000000000005"",
+      ""name"": ""EV Protector"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.EV_PROTECTION_PREMIUM""
+    },
+    {
+      ""id"": ""8e010007-4000-8000-0000-000000000007"",
+      ""name"": ""EMI Protector"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.EMI_PROTECTOR""
+    },
+    {
+      ""id"": ""8e010008-4000-8000-0000-000000000008"",
+      ""name"": ""Wrong Fuel"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.WRONG_FUEL""
+    },
+    {
+      ""id"": ""8e010009-4000-8000-0000-000000000009"",
+      ""name"": ""Emergency Medical Expense"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.EMERGENCY_MEDICAL_EXPENSES_COVER""
+    },
+    {
+      ""id"": ""d253e493-08c8-415f-b59a-2847b0e86c32"",
+      ""name"": ""Fiber Fuel Tank"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.FIBER_GLASS_TANK""
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
@@ -2603,11 +2651,11 @@ ab5695f8-6ed6-4751-824b-a56c1cd13889,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba28
 36441580-45ee-483e-8b5c-6f0afdf8664d,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.engineNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""engineNo""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 bb309107-b50d-42ae-8113-409e30388353,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.engineProtectorVIR,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.engineProtectorVIR""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 72ef57e5-a4e4-4e97-b413-d12cfca2aeca,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.engineprotector,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.engineprotector""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-571f4c82-9f4f-45a7-abfe-f33800626649,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.evProtection,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""No""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-57583691-9940-4e4c-8747-9c936193afac,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.evProtectionPlan1,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""No""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-2f20575c-4776-4b65-9137-d601bf855791,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.evProtectionPlan2,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""No""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+571f4c82-9f4f-45a7-abfe-f33800626649,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.evProtection,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.evProtection""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+57583691-9940-4e4c-8747-9c936193afac,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.evProtectionPlan1,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.evProtectionPlan1""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+2f20575c-4776-4b65-9137-d601bf855791,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.evProtectionPlan2,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.evProtectionPlan2""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 dbb76cd8-bec0-41aa-9aca-bb680b97a71d,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.fastTageId,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.fastTageId""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-48f9067f-bbe3-4239-8dde-44d89df2e46a,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.fibreglass,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""No""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+48f9067f-bbe3-4239-8dde-44d89df2e46a,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.fibreglass,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.fibreglass""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 d65a2c29-1603-4d11-8edc-fca8fa7741e1,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.financierName,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.financierName""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 334342d6-ac24-444e-9beb-055595b53c55,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.fittedWithAntiTheftDevice,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.fittedWithAntiTheftDevice""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 9fda7b0d-dcbb-496e-a1b4-ae0994ffbad0,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.fuelType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.fuelType""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
@@ -2919,6 +2967,54 @@ f6da038e-0e40-4388-9f81-00496f756e99,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba28
       ""name"": ""Accidental Hospitalization"",
       ""sourceType"": ""USER_INPUT"",
       ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.ACCIDENTAL_HOSPITALIZATION""
+    },
+    {
+      ""id"": ""8e010001-4000-8000-0000-000000000001"",
+      ""name"": ""Windshield Glass"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.WIND_SHIELD_GLASS""
+    },
+    {
+      ""id"": ""8e010004-4000-8000-0000-000000000004"",
+      ""name"": ""Smart Use Discount Premium"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.SMARTUSE_DISCOUNT_PREMIUM""
+    },
+    {
+      ""id"": ""8e010003-4000-8000-0000-000000000003"",
+      ""name"": ""Hybrid Electric Car Shield"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.HYBRID_ELECTRIC_CAR_SHIELD""
+    },
+    {
+      ""id"": ""8e010005-4000-8000-0000-000000000005"",
+      ""name"": ""EV Protector"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.EV_PROTECTION_PREMIUM""
+    },
+    {
+      ""id"": ""8e010007-4000-8000-0000-000000000007"",
+      ""name"": ""EMI Protector"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.EMI_PROTECTOR""
+    },
+    {
+      ""id"": ""8e010008-4000-8000-0000-000000000008"",
+      ""name"": ""Wrong Fuel"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.WRONG_FUEL""
+    },
+    {
+      ""id"": ""8e010009-4000-8000-0000-000000000009"",
+      ""name"": ""Emergency Medical Expense"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.EMERGENCY_MEDICAL_EXPENSES_COVER""
+    },
+    {
+      ""id"": ""d253e493-08c8-415f-b59a-2847b0e86c32"",
+      ""name"": ""Fiber Fuel Tank"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.FIBER_GLASS_TANK""
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
