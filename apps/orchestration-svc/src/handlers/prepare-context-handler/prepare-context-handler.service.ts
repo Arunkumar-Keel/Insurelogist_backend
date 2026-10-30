@@ -85,29 +85,11 @@ export class PrepareContextHandler {
       for (const src of sourceList) {
         const orConditions: any[] = [];
 
-        const effectiveKey =
-          instanceKey ||
-          mergedSourceData.payment_id ||
-          mergedSourceData.paymentId ||
-          mergedSourceData.instanceKey;
-
-        if (effectiveKey) {
-          orConditions.push({ instanceKey: effectiveKey });
+        if (instanceKey) {
+          orConditions.push({ instanceKey });
           orConditions.push({
             workflowInstance: {
-              instanceKey: effectiveKey,
-              ...(src.workflowCode
-                ? {
-                  workflowDefinition: {
-                    code: src.workflowCode,
-                  },
-                }
-                : {}),
-            },
-          });
-          orConditions.push({
-            workflowInstance: {
-              entityId: effectiveKey,
+              instanceKey,
               ...(src.workflowCode
                 ? {
                   workflowDefinition: {
