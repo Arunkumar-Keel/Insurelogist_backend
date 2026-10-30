@@ -56,5 +56,3 @@ e9860ebf-deaf-4c6f-bba5-58730f505f8050,Co-Pay Percentage,CO_PAY_PE_050,Co-pay pe
 a8b9c0d1-e2f3-4a5b-6c7d-8e9f0a1b2c51,Document Category,DOC_CAT_051,KYC and general document category classification,TRUE,FALSE,system,,,00:00.0,00:00.0,
 d44f22ff-8b90-4e95-9837-e036185f1099,Account type,ACT_TYPE,Bank Account types,TRUE,FALSE,system,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 1360b90c-1161-46f3-9245-ffae3e32dd67,Card Type,CARD_TYPE,Payment Card types,TRUE,FALSE,system,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
-d1e2f3a4-5b6c-7d8e-9f0a-1b2c3d4e5f52,Underwriting Decision,UW_DECISION_052,Underwriting decision status category,TRUE,FALSE,system,,,00:00.0,00:00.0,
-d1e2f3a4-5b6c-7d8e-9f0a-1b2c3d4e5f53,Policy Revision Type,PLCY_REV_TY_053,Policy counter offer and revision types,TRUE,FALSE,system,,,00:00.0,00:00.0,
