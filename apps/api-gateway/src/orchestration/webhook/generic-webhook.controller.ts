@@ -141,7 +141,7 @@ export class GenericWebhookController {
           }
 
           transactionId = parts[1];
-          const billdeskTxnRef = parts[2] || "";
+          const TxnReferenceNo = parts[2] || "";
           const bankRefNo = parts[3] || "";
           const rawAmount = parts[4] || "";
           const amount = rawAmount ? String(parseFloat(rawAmount)) : rawAmount;
@@ -162,7 +162,7 @@ export class GenericWebhookController {
             paymentDate,
             errorStatus,
             errorDescription,
-            billdeskTxnRef,
+            TxnReferenceNo,
             merchantId: parts[0],
             subBillerId,
             additionalInfo2: subBillerId,
@@ -190,7 +190,7 @@ export class GenericWebhookController {
             bankRefNo: rawPayload.bankRefNo || "",
             errorStatus: parsedStatus === "SUCCESS" ? "" : "ERROR",
             errorDescription: rawPayload.reason || rawPayload.message || "",
-            billdeskTxnRef: rawPayload.billdeskTxnRef || "",
+            TxnReferenceNo: rawPayload.TxnReferenceNo || rawPayload.txnReferenceNo || rawPayload.billdeskTxnRef || "",
             merchantId: rawPayload.merchantId || "",
           };
 
@@ -267,6 +267,8 @@ export class GenericWebhookController {
         redirectUrl.searchParams.set("status", parsedStatus.toLowerCase());
         if (transactionId)
           redirectUrl.searchParams.set("transactionId", transactionId);
+        if (callbackPayload.TxnReferenceNo)
+          redirectUrl.searchParams.set("TxnReferenceNo", callbackPayload.TxnReferenceNo);
         if (rawPayload.transno)
           redirectUrl.searchParams.set("transno", rawPayload.transno);
         if (parsedStatus !== "SUCCESS" && rawPayload.errorDescription) {
@@ -283,6 +285,9 @@ export class GenericWebhookController {
         };
         if (transactionId) {
           responseData.transactionId = transactionId;
+        }
+        if (callbackPayload.TxnReferenceNo) {
+          responseData.TxnReferenceNo = callbackPayload.TxnReferenceNo;
         }
 
         return res.json({

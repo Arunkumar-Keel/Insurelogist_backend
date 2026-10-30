@@ -245,7 +245,13 @@ export class StoreDomainRecordHandler implements OnModuleInit {
       meta: {
         requestId: workFlowInput.requestId,
         correlationId: workFlowInput.correlationId,
-        createdBy: workFlowInput.userId || "system",
+        createdBy:
+          workFlowInput.userId ||
+          workFlowInput.metadata?.createdBy ||
+          workFlowInput.metadata?.user?.id ||
+          workflowStepInstance.workflowInstance?.createdBy ||
+          workflowStepInstance.workflowInstance?.startedBy ||
+          "system",
       },
     };
 

@@ -1642,19 +1642,7 @@ export class HttpClientService {
       }
     }
 
-    const defaultNivaBupaTemplate = `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tem="http://tempuri.org/">
-   <soapenv:Header/>
-   <soapenv:Body>
-      <tem:encResp>
-         <tem:text>{{text}}</tem:text>
-         <tem:EncryptionKey>{{EncryptionKey}}</tem:EncryptionKey>
-      </tem:encResp>
-   </soapenv:Body>
-</soapenv:Envelope>`;
-
-    const templateToUse =
-      operation.reqTemplate ||
-      (isNivaBupa ? defaultNivaBupaTemplate : undefined);
+    const templateToUse = operation.reqTemplate;
 
     // Build SOAP envelope from template (which now contains actual values)
     // or fallback to generic envelope
