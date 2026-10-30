@@ -21,6 +21,7 @@ export interface InsurerProductAddonMap {
   iAddonId: string;
   iPlanVariantId?: string | null;
   config?: Record<string, any> | null;
+  isActive?: boolean;
   isDeleted?: boolean;
   createdBy?: string | null;
   updatedBy?: string | null;

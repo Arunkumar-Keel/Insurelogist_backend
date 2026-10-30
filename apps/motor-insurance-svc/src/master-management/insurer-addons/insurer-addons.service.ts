@@ -8,23 +8,20 @@ import {
   InsurerAddon,
   InsurerProductAddonMap,
 } from "./interface/insurer-addon.interface";
-import {
-  buildQueryOptions,
-} from "@app/shared/utils/query-utils";
+import { buildQueryOptions } from "@app/shared/utils/query-utils";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import type { Logger } from "pino";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { safe } from "@app/shared/utils/safe-execute";
 @Injectable()
 export class InsurerAddonsService {
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly repo: RepositoryService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
-    @Inject("LOGGER") private readonly logger: Logger
-  ) { }
+    @Inject("LOGGER") private readonly logger: Logger,
+  ) {}
 
   async CreateInsurerAddon(dto: CreateAddonsDto, meta?: any) {
     try {
@@ -33,7 +30,7 @@ export class InsurerAddonsService {
         "GetInsurer",
         { id: dto.gInsurerId },
         "insurer master",
-        { returnData: true }
+        { returnData: true },
       );
 
       await this.grpcValidator.verify(
@@ -41,7 +38,7 @@ export class InsurerAddonsService {
         "GetGeneralAddons",
         { id: dto.gAddonId },
         "general addons",
-        { returnData: true }
+        { returnData: true },
       );
 
       const [nameExists, codeExists] = await Promise.all([
@@ -65,16 +62,15 @@ export class InsurerAddonsService {
 
       if (nameExists) {
         return ResponseFactory.conflict(
-          'Addon name already exists for this insurer'
+          "Addon name already exists for this insurer",
         );
       }
 
       if (codeExists) {
         return ResponseFactory.conflict(
-          'Addon code already exists for this insurer'
+          "Addon code already exists for this insurer",
         );
       }
-
 
       // if (existing) {
       //   this.logger.warn(
@@ -95,18 +91,18 @@ export class InsurerAddonsService {
         "getGeneralKeyValueStore",
         { id: dto.gProductId },
         "general product",
-        { returnData: true }
+        { returnData: true },
       );
 
       if (!product) {
         throw ResponseFactory.notFound(
-          ResponseMessages.INSURER_ADDON.PRODUCT_NOT_FOUND
+          ResponseMessages.INSURER_ADDON.PRODUCT_NOT_FOUND,
         );
       }
 
       if (!dto.gPolicyTypeId) {
         throw ResponseFactory.badRequest(
-          "Missing required field: policyTypeId"
+          "Missing required field: policyTypeId",
         );
       }
 
@@ -115,12 +111,12 @@ export class InsurerAddonsService {
         "getGeneralKeyValueStore",
         { id: dto.gPolicyTypeId },
         "general policy type",
-        { returnData: true }
+        { returnData: true },
       );
 
       if (!policyType) {
         throw ResponseFactory.notFound(
-          ResponseMessages.INSURER_ADDON.POLICY_NOTFOUND
+          ResponseMessages.INSURER_ADDON.POLICY_NOTFOUND,
         );
       }
 
@@ -132,7 +128,7 @@ export class InsurerAddonsService {
           gAddonId: dto.gAddonId,
           code: dto.code,
           config: dto.config ?? null,
-        }
+        },
       );
 
       await this.repo.create<
@@ -148,11 +144,11 @@ export class InsurerAddonsService {
       });
       this.logger.info(
         { action: "CREATE_ADDON_SUCCESS", addonId: addon.id, name: addon.name },
-        "Addon created successfully"
+        "Addon created successfully",
       );
       await this.auditHelper
         .log({
-          entityTypeId: 'insurerAddon',
+          entityTypeId: "insurerAddon",
           entityId: addon.id,
           actionDesc: "CREATE",
           sourceService: "motor-insurance-svc",
@@ -164,10 +160,10 @@ export class InsurerAddonsService {
           userAgent: meta?.userAgent,
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
+          eventCategory: "DOMAIN",
         })
         .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
 
       return addon;
@@ -178,12 +174,12 @@ export class InsurerAddonsService {
           error: error.message,
           stack: error.stack,
         },
-        "Error occurred while creating addon"
+        "Error occurred while creating addon",
       );
 
       await this.auditHelper
         .log({
-          entityTypeId: 'insurerAddon',
+          entityTypeId: "insurerAddon",
           actionDesc: "CREATE",
           sourceService: "motor-insurance-svc",
           severity: "ERROR",
@@ -194,10 +190,10 @@ export class InsurerAddonsService {
           userAgent: meta?.userAgent,
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
+          eventCategory: "DOMAIN",
         })
         .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
 
       throw error;
@@ -206,97 +202,123 @@ export class InsurerAddonsService {
 
   async getInsurerAddon(id: string, meta?: any) {
     try {
-      const addon = await this.repo.findActiveById<InsurerAddon>("insurerAddon",
+      const addon = await this.repo.findActiveById<InsurerAddon>(
+        "insurerAddon",
         id,
       );
 
       if (!addon) {
         this.logger.warn(
           { action: "VIEW", addonId: id },
-          `Addon with ID ${id} not found`
+          `Addon with ID ${id} not found`,
         );
         throw ResponseFactory.notFound(`Addon with ID ${id} not found.`);
       }
 
       const mapping = await this.repo.findFirst<InsurerProductAddonMap>(
         "insurerAddonMap",
-        { iAddonId: id, isDeleted: false }
+        { iAddonId: id, isDeleted: false },
       );
 
       const [insurer, generalAddon, product, policyType] = await Promise.all([
-        addon.gInsurerId ? safe(this.grpcValidator.verify(
-          "masters",
-          "GetInsurer",
-          { id: addon.gInsurerId },
-          "insurer master",
-          { returnData: true }
-        )) : null,
-        addon.gAddonId ? safe(this.grpcValidator.verify(
-          "masters",
-          "GetGeneralAddons",
-          { id: addon.gAddonId },
-          "general addons",
-          { returnData: true }
-        )) : null,
+        addon.gInsurerId
+          ? safe(
+              this.grpcValidator.verify(
+                "masters",
+                "GetInsurer",
+                { id: addon.gInsurerId },
+                "insurer master",
+                { returnData: true },
+              ),
+            )
+          : null,
+        addon.gAddonId
+          ? safe(
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralAddons",
+                { id: addon.gAddonId },
+                "general addons",
+                { returnData: true },
+              ),
+            )
+          : null,
         mapping?.gProductId
-          ? safe(this.grpcValidator.verify(
-            "masters",
-            "GetGeneralKeyValueStore",
-            { id: mapping.gProductId },
-            "general product",
-            { returnData: true }
-          ))
+          ? safe(
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralKeyValueStore",
+                { id: mapping.gProductId },
+                "general product",
+                { returnData: true },
+              ),
+            )
           : null,
         mapping?.gPolicyTypeId
-          ? safe(this.grpcValidator.verify(
-            "masters",
-            "GetGeneralKeyValueStore",
-            { id: mapping.gPolicyTypeId },
-            "general policy type",
-            { returnData: true }
-          ))
+          ? safe(
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralKeyValueStore",
+                { id: mapping.gPolicyTypeId },
+                "general policy type",
+                { returnData: true },
+              ),
+            )
           : null,
       ]);
       this.logger.info(
         { action: "GET_ADDON_SUCCESS", addonId: addon.id },
-        `Fetched addon successfully`
+        `Fetched addon successfully`,
       );
       if (!insurer?.companyName) {
-        throw ResponseFactory.notFound(`Addon with ID ${id} not found: Insurer not found`);
+        throw ResponseFactory.notFound(
+          `Addon with ID ${id} not found: Insurer not found`,
+        );
       }
 
       if (!generalAddon?.addon?.name) {
-        throw ResponseFactory.notFound(`Addon with ID ${id} not found: General addon not found`);
+        throw ResponseFactory.notFound(
+          `Addon with ID ${id} not found: General addon not found`,
+        );
       }
 
       if (mapping?.gProductId && !product?.keyName) {
-        throw ResponseFactory.notFound(`Addon with ID ${id} not found: Product not found`);
+        throw ResponseFactory.notFound(
+          `Addon with ID ${id} not found: Product not found`,
+        );
       }
 
       if (mapping?.gPolicyTypeId && !policyType?.keyName) {
-        throw ResponseFactory.notFound(`Addon with ID ${id} not found: Policy type not found`);
+        throw ResponseFactory.notFound(
+          `Addon with ID ${id} not found: Policy type not found`,
+        );
       }
       if (meta?.authorization) {
-        await this.auditHelper.log({
-          entityTypeId: 'insurerAddon',
-          entityId: addon.id,
-          actionDesc: "VIEW",
-          sourceService: "motor-insurance-svc",
-          severity: "INFO",
-          deltaData: addon,
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
-        })
+        await this.auditHelper
+          .log({
+            entityTypeId: "insurerAddon",
+            entityId: addon.id,
+            actionDesc: "VIEW",
+            sourceService: "motor-insurance-svc",
+            severity: "INFO",
+            deltaData: addon,
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: "DOMAIN",
+          })
           .catch((err) =>
-            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+            this.logger.error({
+              action: "AUDIT_LOG_FAILED",
+              error: err.message,
+            }),
           );
       }
-      const effectiveConfig = mapping?.config ?? addon.config;
+      let effectiveConfig = mapping?.config ?? addon.config;
+      effectiveConfig = await this.enrichConfigWithOptionNames(effectiveConfig);
       return {
         ...addon,
         config: effectiveConfig ? JSON.stringify(effectiveConfig) : null,
@@ -312,135 +334,162 @@ export class InsurerAddonsService {
     } catch (error) {
       this.logger.error({ action: "VIEW", addonId: id, error: error.message });
       if (meta?.authorization) {
-        await this.auditHelper.log({
-          entityTypeId: 'insurerAddon',
-          entityId: id,
-          actionDesc: "VIEW",
-          sourceService: "motor-insurance-svc",
-          severity: "ERROR",
-          metadata: { error: error.message, stack: error.stack },
-          requestId: meta?.requestId,
-          correlationId: meta?.correlationId,
-          ipAddress: meta?.ipAddress,
-          userAgent: meta?.userAgent,
-          performedByName: meta?.username,
-          performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
-        })
+        await this.auditHelper
+          .log({
+            entityTypeId: "insurerAddon",
+            entityId: id,
+            actionDesc: "VIEW",
+            sourceService: "motor-insurance-svc",
+            severity: "ERROR",
+            metadata: { error: error.message, stack: error.stack },
+            requestId: meta?.requestId,
+            correlationId: meta?.correlationId,
+            ipAddress: meta?.ipAddress,
+            userAgent: meta?.userAgent,
+            performedByName: meta?.username,
+            performedBy: meta?.createdBy,
+            eventCategory: "DOMAIN",
+          })
           .catch((err) =>
-            this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+            this.logger.error({
+              action: "AUDIT_LOG_FAILED",
+              error: err.message,
+            }),
           );
       }
       throw error;
     }
   }
-async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
-  try {
-    const addon = await this.repo.findFirst<InsurerAddon>("insurerAddon", {
-      gAddonId,
-      ...(gInsurerId ? { gInsurerId } : {}),
-      isDeleted: false,
-    });
-    if (!addon) {
-      this.logger.warn(
-        { action: "VIEW", gAddonId, gInsurerId },
-        `Addon with gAddonId ${gAddonId} not found`,
+  async getInsurerAddons(
+    gAddonId: string,
+    gInsurerId?: string,
+    iPlanVariantId?: string,
+  ) {
+    try {
+      const addon = await this.repo.findFirst<InsurerAddon>("insurerAddon", {
+        gAddonId,
+        ...(gInsurerId ? { gInsurerId } : {}),
+        isDeleted: false,
+      });
+      if (!addon) {
+        this.logger.warn(
+          { action: "VIEW", gAddonId, gInsurerId },
+          `Addon with gAddonId ${gAddonId} not found`,
+        );
+        throw ResponseFactory.notFound(
+          `Addon with gAddonId ${gAddonId} not found.`,
+        );
+      }
+
+      let mapping = iPlanVariantId
+        ? await this.repo.findFirst<InsurerProductAddonMap>("insurerAddonMap", {
+            iAddonId: addon.id,
+            iPlanVariantId,
+            isDeleted: false,
+          })
+        : null;
+
+      if (!mapping) {
+        mapping = await this.repo.findFirst<InsurerProductAddonMap>(
+          "insurerAddonMap",
+          { iAddonId: addon.id, isDeleted: false },
+        );
+      }
+
+      const [insurer, generalAddon, product, policyType] = await Promise.all([
+        addon.gInsurerId
+          ? safe(
+              this.grpcValidator.verify(
+                "masters",
+                "GetInsurer",
+                { id: addon.gInsurerId },
+                "insurer master",
+                { returnData: true },
+              ),
+            )
+          : null,
+        addon.gAddonId
+          ? safe(
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralAddons",
+                { id: addon.gAddonId },
+                "general addons",
+                { returnData: true },
+              ),
+            )
+          : null,
+        mapping?.gProductId
+          ? safe(
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralKeyValueStore",
+                { id: mapping.gProductId },
+                "general product",
+                { returnData: true },
+              ),
+            )
+          : null,
+        mapping?.gPolicyTypeId
+          ? safe(
+              this.grpcValidator.verify(
+                "masters",
+                "GetGeneralKeyValueStore",
+                { id: mapping.gPolicyTypeId },
+                "general policy type",
+                { returnData: true },
+              ),
+            )
+          : null,
+      ]);
+
+      this.logger.info(
+        { action: "GET_ADDON_SUCCESS", addonId: addon.id },
+        `Fetched addon successfully`,
       );
-      throw ResponseFactory.notFound(`Addon with gAddonId ${gAddonId} not found.`);
+
+      if (!insurer?.companyName) {
+        throw ResponseFactory.notFound(`Addon ${gAddonId}: Insurer not found`);
+      }
+      if (!generalAddon?.addon?.name) {
+        throw ResponseFactory.notFound(
+          `Addon ${gAddonId}: General addon not found`,
+        );
+      }
+      if (mapping?.gProductId && !product?.keyName) {
+        throw ResponseFactory.notFound(`Addon ${gAddonId}: Product not found`);
+      }
+      if (mapping?.gPolicyTypeId && !policyType?.keyName) {
+        throw ResponseFactory.notFound(
+          `Addon ${gAddonId}: Policy type not found`,
+        );
+      }
+
+      let effectiveConfig = mapping?.config ?? addon.config;
+      effectiveConfig = await this.enrichConfigWithOptionNames(effectiveConfig);
+
+      return {
+        ...addon,
+        config: effectiveConfig ? JSON.stringify(effectiveConfig) : null,
+        gInsurerName: insurer?.companyName ?? null,
+        gAddonName: generalAddon?.addon?.name ?? null,
+        gProductId: product?.id ?? null,
+        gProductName: product?.keyName ?? null,
+        gSubProductId: mapping?.gSubProductId ?? null,
+        iPlanVariantId: mapping?.iPlanVariantId ?? null,
+        gPolicyTypeId: policyType?.id ?? null,
+        gPolicyTypeName: policyType?.keyName ?? null,
+      };
+    } catch (error) {
+      this.logger.error({
+        action: "VIEW",
+        gAddonId,
+        gInsurerId,
+        error: error.message,
+      });
+      throw error;
     }
-
-    const mapping = await this.repo.findFirst<InsurerProductAddonMap>(
-      "insurerAddonMap",
-      { iAddonId: addon.id, isDeleted: false },
-    );
-
-    const [insurer, generalAddon, product, policyType] = await Promise.all([
-      addon.gInsurerId
-        ? safe(
-            this.grpcValidator.verify(
-              "masters",
-              "GetInsurer",
-              { id: addon.gInsurerId },
-              "insurer master",
-              { returnData: true },
-            ),
-          )
-        : null,
-      addon.gAddonId
-        ? safe(
-            this.grpcValidator.verify(
-              "masters",
-              "GetGeneralAddons",
-              { id: addon.gAddonId },
-              "general addons",
-              { returnData: true },
-            ),
-          )
-        : null,
-      mapping?.gProductId
-        ? safe(
-            this.grpcValidator.verify(
-              "masters",
-              "GetGeneralKeyValueStore",
-              { id: mapping.gProductId },
-              "general product",
-              { returnData: true },
-            ),
-          )
-        : null,
-      mapping?.gPolicyTypeId
-        ? safe(
-            this.grpcValidator.verify(
-              "masters",
-              "GetGeneralKeyValueStore",
-              { id: mapping.gPolicyTypeId },
-              "general policy type",
-              { returnData: true },
-            ),
-          )
-        : null,
-    ]);
-
-    this.logger.info(
-      { action: "GET_ADDON_SUCCESS", addonId: addon.id },
-      `Fetched addon successfully`,
-    );
-
-    if (!insurer?.companyName) {
-      throw ResponseFactory.notFound(`Addon ${gAddonId}: Insurer not found`);
-    }
-    if (!generalAddon?.addon?.name) {
-      throw ResponseFactory.notFound(`Addon ${gAddonId}: General addon not found`);
-    }
-    if (mapping?.gProductId && !product?.keyName) {
-      throw ResponseFactory.notFound(`Addon ${gAddonId}: Product not found`);
-    }
-    if (mapping?.gPolicyTypeId && !policyType?.keyName) {
-      throw ResponseFactory.notFound(`Addon ${gAddonId}: Policy type not found`);
-    }
-
-    return {
-      ...addon,
-      config:          addon.config ? JSON.stringify(addon.config) : null,
-      gInsurerName:    insurer?.companyName       ?? null,
-      gAddonName:      generalAddon?.addon?.name  ?? null,
-      gProductId:      product?.id                ?? null,
-      gProductName:    product?.keyName           ?? null,
-      gSubProductId:   mapping?.gSubProductId     ?? null,
-      gPolicyTypeId:   policyType?.id             ?? null,
-      gPolicyTypeName: policyType?.keyName        ?? null,
-    };
-
-  } catch (error) {
-    this.logger.error({
-      action: "VIEW",
-      gAddonId,
-      gInsurerId,
-      error: error.message,
-    });
-    throw error;
   }
-}
   async updateInsurerAddon(id: string, dto: UpdateAddonsDto, meta?: any) {
     try {
       const existing = await this.repo.findOne<InsurerAddon>("insurerAddon", {
@@ -457,7 +506,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
           "GetInsurer",
           { id: dto.gInsurerId },
           "insurer master",
-          { returnData: true }
+          { returnData: true },
         );
       }
 
@@ -468,7 +517,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
           "GetGeneralAddons",
           { id: dto.gAddonId },
           "general addons",
-          { returnData: true }
+          { returnData: true },
         );
 
         if (
@@ -477,7 +526,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
           generalAddon.gInsurerId !== dto.gInsurerId
         ) {
           throw ResponseFactory.badRequest(
-            `Addon does not belong to the selected insurer. Expected insurerId ${generalAddon.gInsurerId}, received ${dto.gInsurerId}`
+            `Addon does not belong to the selected insurer. Expected insurerId ${generalAddon.gInsurerId}, received ${dto.gInsurerId}`,
           );
         }
       }
@@ -489,7 +538,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
           "getGeneralKeyValueStore",
           { id: dto.gProductId },
           "product master",
-          { returnData: true }
+          { returnData: true },
         );
       }
 
@@ -500,7 +549,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
           "getGeneralKeyValueStore",
           { id: dto.gPolicyTypeId },
           "policy type master",
-          { returnData: true }
+          { returnData: true },
         );
       }
 
@@ -515,28 +564,42 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
                 ...(dto.code ? [{ code: dto.code }] : []),
               ],
             },
-          }
+          },
         );
 
         const duplicate = duplicates.find((d) => d.id !== id);
         if (duplicate) {
           throw ResponseFactory.conflict(
-            "Addon with the same name or code already exists."
+            "Addon with the same name or code already exists.",
           );
         }
       }
 
-      const { gProductId, gSubProductId, gPolicyTypeId, iPlanVariantId, ...cleanDto } = dto;
+      const {
+        gProductId,
+        gSubProductId,
+        gPolicyTypeId,
+        iPlanVariantId,
+        ...cleanDto
+      } = dto;
 
       const updated = await this.repo.update<
         InsurerAddon,
         Partial<InsurerAddon>
-      >("insurerAddon", { id }, { ...cleanDto, ...(dto.config !== undefined ? { config: dto.config } : {}), updatedAt: new Date() });
+      >(
+        "insurerAddon",
+        { id },
+        {
+          ...cleanDto,
+          ...(dto.config !== undefined ? { config: dto.config } : {}),
+          updatedAt: new Date(),
+        },
+      );
 
       if (gProductId || gPolicyTypeId || iPlanVariantId !== undefined) {
         const existingMap = await this.repo.findFirst<InsurerProductAddonMap>(
           "insurerAddonMap",
-          { iAddonId: id, isDeleted: false }
+          { iAddonId: id, isDeleted: false },
         );
 
         if (existingMap) {
@@ -553,7 +616,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
               ...(iPlanVariantId !== undefined ? { iPlanVariantId } : {}),
               ...(dto.config !== undefined ? { config: dto.config } : {}),
               updatedAt: new Date(),
-            }
+            },
           );
         } else if (gProductId && gPolicyTypeId) {
           await this.repo.create<
@@ -573,32 +636,32 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
       const [resolvedInsurer, resolvedAddon] = await Promise.all([
         dto.gInsurerId
           ? this.grpcValidator.verify(
-            "masters",
-            "GetInsurer",
-            { id: dto.gInsurerId },
-            "insurer master",
-            { returnData: true }
-          )
+              "masters",
+              "GetInsurer",
+              { id: dto.gInsurerId },
+              "insurer master",
+              { returnData: true },
+            )
           : insurer || null,
 
         dto.gAddonId
           ? this.grpcValidator.verify(
-            "masters",
-            "GetGeneralAddons",
-            { id: dto.gAddonId },
-            "general addons",
-            { returnData: true }
-          )
+              "masters",
+              "GetGeneralAddons",
+              { id: dto.gAddonId },
+              "general addons",
+              { returnData: true },
+            )
           : generalAddon || null,
       ]);
       this.logger.info(
         { action: "UPDATE_ADDON_SUCCESS", addonId: id },
-        "Addon updated successfully"
+        "Addon updated successfully",
       );
 
       await this.auditHelper
         .log({
-          entityTypeId: 'insurerAddon',
+          entityTypeId: "insurerAddon",
           entityId: id,
           actionDesc: "UPDATE",
           sourceService: "motor-insurance-svc",
@@ -611,10 +674,10 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
           userAgent: meta?.userAgent,
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
+          eventCategory: "DOMAIN",
         })
         .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
       return {
         id: updated.id,
@@ -637,12 +700,12 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
           error: error.message,
           stack: error.stack,
         },
-        "Error occurred while updating addon"
+        "Error occurred while updating addon",
       );
 
       await this.auditHelper
         .log({
-          entityTypeId: 'insurerAddon',
+          entityTypeId: "insurerAddon",
           entityId: id,
           actionDesc: "UPDATE",
           sourceService: "motor-insurance-svc",
@@ -654,10 +717,10 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
           userAgent: meta?.userAgent,
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
+          eventCategory: "DOMAIN",
         })
         .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
 
       throw error;
@@ -683,7 +746,13 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
   }) {
     try {
       // Extract relation-level filters that live on insurerAddonMap, not insurerAddon
-      const { gProductId, gSubProductId, gPolicyTypeId, iPlanVariantId, ...addonFilters } = filters;
+      const {
+        gProductId,
+        gSubProductId,
+        gPolicyTypeId,
+        iPlanVariantId,
+        ...addonFilters
+      } = filters;
 
       const queryOptions = buildQueryOptions({
         entityName: "insurerAddon",
@@ -705,7 +774,8 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
       if (gSubProductId) mapFilter.gSubProductId = gSubProductId;
       if (iPlanVariantId) mapFilter.iPlanVariantId = iPlanVariantId;
       if (gPolicyTypeId) mapFilter.gPolicyTypeId = gPolicyTypeId;
-      const hasMapFilter = gProductId || gSubProductId || gPolicyTypeId || iPlanVariantId;
+      const hasMapFilter =
+        gProductId || gSubProductId || gPolicyTypeId || iPlanVariantId;
 
       const addonWhere = {
         ...repoQuery.where,
@@ -740,7 +810,6 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
         ]);
       }
 
-
       if (!items.length) {
         return {
           items: [],
@@ -756,8 +825,16 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
         "insurerAddonMap",
         {
           where: { iAddonId: { in: addonIds }, isDeleted: false },
-          select: { iAddonId: true, gProductId: true, gSubProductId: true, iPlanVariantId: true, gPolicyTypeId: true, config: true },
-        }
+          select: {
+            iAddonId: true,
+            gProductId: true,
+            gSubProductId: true,
+            iPlanVariantId: true,
+            gPolicyTypeId: true,
+            config: true,
+            isActive: true,
+          },
+        },
       );
 
       const gInsurerIds = [
@@ -781,8 +858,8 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
                 .verify("masters", "GetInsurer", { id }, "insurer master", {
                   returnData: true,
                 })
-                .catch(() => null)
-            )
+                .catch(() => null),
+            ),
           ),
           Promise.all(
             gAddonIds.map((id) =>
@@ -792,10 +869,10 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
                   "GetGeneralAddons",
                   { id },
                   "general addons",
-                  { returnData: true }
+                  { returnData: true },
                 )
-                .catch(() => null)
-            )
+                .catch(() => null),
+            ),
           ),
           Promise.all(
             gProductIds.map((id) =>
@@ -805,10 +882,10 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
                   "getGeneralKeyValueStore",
                   { id },
                   "general product",
-                  { returnData: true }
+                  { returnData: true },
                 )
-                .catch(() => null)
-            )
+                .catch(() => null),
+            ),
           ),
           Promise.all(
             gPolicyTypeIds.map((id) =>
@@ -818,25 +895,72 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
                   "getGeneralKeyValueStore",
                   { id },
                   "general policy type",
-                  { returnData: true }
+                  { returnData: true },
                 )
-                .catch(() => null)
-            )
+                .catch(() => null),
+            ),
           ),
-        ]
+        ],
       );
 
-      const mappedItems = items.map((addon) => {
-        const mapEntry = addonMaps.find((m) => m.iAddonId === addon.id);
+      // Collect all KVS IDs from effectiveConfigs to resolve names in batch
+      const allKvsIds = new Set<string>();
+      const rawEffectiveConfigs = items.map((addon) => {
+        const mapEntry =
+          (iPlanVariantId
+            ? addonMaps.find(
+                (m) =>
+                  m.iAddonId === addon.id &&
+                  m.iPlanVariantId === iPlanVariantId,
+              )
+            : null) ??
+          (gSubProductId
+            ? addonMaps.find(
+                (m) =>
+                  m.iAddonId === addon.id &&
+                  m.gSubProductId === gSubProductId,
+              )
+            : null) ??
+          addonMaps.find((m) => m.iAddonId === addon.id);
+
+        let cfg = mapEntry?.config ?? addon.config;
+        if (typeof cfg === "string") {
+          try {
+            cfg = JSON.parse(cfg);
+          } catch (_) {}
+        }
+        if (
+          cfg &&
+          typeof cfg === "object" &&
+          cfg.valueMapping &&
+          typeof cfg.valueMapping === "object"
+        ) {
+          Object.keys(cfg.valueMapping).forEach((id) => allKvsIds.add(id));
+        }
+        return { mapEntry, cfg };
+      });
+
+      const kvsNameMap = new Map<string, string>();
+      if (allKvsIds.size > 0) {
+        await Promise.all(
+          Array.from(allKvsIds).map(async (id) => {
+            const name = await this.resolveKvsName(id);
+            if (name) kvsNameMap.set(id, name);
+          }),
+        );
+      }
+
+      const mappedItems = items.map((addon, idx) => {
+        const { mapEntry, cfg } = rawEffectiveConfigs[idx];
         const insurer = insurers.find((i) => i && i.id === addon.gInsurerId);
         const addonMaster = addonsMaster.find(
-          (a) => a && a.addon?.id === addon.gAddonId
+          (a) => a && a.addon?.id === addon.gAddonId,
         );
         const product = products.find(
-          (p) => p && p.id === mapEntry?.gProductId
+          (p) => p && p.id === mapEntry?.gProductId,
         );
         const policyType = policyTypes.find(
-          (pt) => pt && pt.id === mapEntry?.gPolicyTypeId
+          (pt) => pt && pt.id === mapEntry?.gPolicyTypeId,
         );
 
         const productId = mapEntry?.gProductId || null;
@@ -856,7 +980,37 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
           };
         }
 
-        const effectiveConfig = mapEntry?.config ?? addon.config;
+        let effectiveConfig = cfg;
+        if (
+          effectiveConfig &&
+          typeof effectiveConfig === "object" &&
+          effectiveConfig.valueMapping &&
+          typeof effectiveConfig.valueMapping === "object"
+        ) {
+          const options = Object.entries(effectiveConfig.valueMapping).map(
+            ([kvsId, val]) => {
+              const name = kvsNameMap.get(kvsId) ?? String(val);
+              return {
+                id: kvsId,
+                name,
+                keyName: name,
+                value: String(val),
+              };
+            },
+          );
+          const valueNames: Record<string, string> = {};
+          for (const [kvsId, val] of Object.entries(
+            effectiveConfig.valueMapping,
+          )) {
+            valueNames[kvsId] = kvsNameMap.get(kvsId) ?? String(val);
+          }
+          effectiveConfig = {
+            ...effectiveConfig,
+            options,
+            valueNames,
+          };
+        }
+
         return {
           id: addon.id,
           name: addon.name,
@@ -879,7 +1033,12 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
         };
       });
 
-      const validItems = mappedItems.filter((item) => {
+      const validItems = mappedItems.filter((item, idx) => {
+        const { mapEntry } = rawEffectiveConfigs[idx];
+        if (iPlanVariantId && mapEntry && mapEntry.isActive === false) {
+          return false;
+        }
+
         if (!item.gInsurerName || !item.gAddonName) {
           return false;
         }
@@ -896,7 +1055,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
       });
 
       if (dropdown) {
-        const dropdownItems = validItems.map(item => ({
+        const dropdownItems = validItems.map((item) => ({
           id: item.id,
           name: item.name,
           code: item.code,
@@ -927,7 +1086,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
       };
     } catch (error) {
       throw ResponseFactory.internalError(
-        error.message || "Failed to list insurer addons."
+        error.message || "Failed to list insurer addons.",
       );
     }
   }
@@ -945,7 +1104,7 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
 
       if (notFound.length) {
         throw ResponseFactory.notFound(
-          `Addon(s) with ID(s) ${notFound.join(", ")} not found or already deleted.`
+          `Addon(s) with ID(s) ${notFound.join(", ")} not found or already deleted.`,
         );
       }
 
@@ -961,12 +1120,12 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
 
       this.logger.info(
         { action: "DELETE_ADDON_SUCCESS", deletedIds: foundIds },
-        `Deleted ${foundIds.length} addons successfully`
+        `Deleted ${foundIds.length} addons successfully`,
       );
 
       await this.auditHelper
         .log({
-          entityTypeId: 'insurerAddon',
+          entityTypeId: "insurerAddon",
           entityId: foundIds.join(","),
           actionDesc: "DELETE",
           sourceService: "motor-insurance-svc",
@@ -978,14 +1137,14 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
           userAgent: meta?.userAgent,
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
+          eventCategory: "DOMAIN",
         })
         .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
       return ResponseFactory.success(
         { deletedAddons: foundIds.length },
-        "Addons deleted successfully."
+        "Addons deleted successfully.",
       );
     } catch (error) {
       this.logger.error(
@@ -995,12 +1154,12 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
           error: error.message,
           stack: error.stack,
         },
-        "Error occurred while deleting addons"
+        "Error occurred while deleting addons",
       );
 
       await this.auditHelper
         .log({
-          entityTypeId: 'insurerAddon',
+          entityTypeId: "insurerAddon",
           entityId: Array.isArray(ids) ? ids.join(",") : ids,
           actionDesc: "DELETE",
           sourceService: "motor-insurance-svc",
@@ -1012,15 +1171,91 @@ async getInsurerAddons(gAddonId: string, gInsurerId?: string) {
           userAgent: meta?.userAgent,
           performedByName: meta?.username,
           performedBy: meta?.createdBy,
-          eventCategory: 'DOMAIN',
+          eventCategory: "DOMAIN",
         })
         .catch((err) =>
-          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message })
+          this.logger.error({ action: "AUDIT_LOG_FAILED", error: err.message }),
         );
 
       throw error;
     }
   }
 
+  private async resolveKvsName(id: string): Promise<string | null> {
+    if (!id || typeof id !== "string") return null;
 
+    try {
+      const res: any = await this.grpcValidator.verify(
+        "masters",
+        "GetKeyHealthValueStore",
+        { id },
+        "health key value",
+        { returnData: true },
+      );
+      if (res?.keyName) return res.keyName;
+    } catch (_) {}
+
+    try {
+      const res: any = await this.grpcValidator.verify(
+        "masters",
+        "getGeneralKeyValueStore",
+        { id },
+        "general key value",
+        { returnData: true },
+      );
+      if (res?.keyName) return res.keyName;
+    } catch (_) {}
+
+    return null;
+  }
+
+  private async enrichConfigWithOptionNames(config: any): Promise<any> {
+    if (!config) return config;
+    let conf =
+      typeof config === "string" ? JSON.parse(config) : { ...config };
+    if (
+      !conf ||
+      typeof conf !== "object" ||
+      !conf.valueMapping ||
+      typeof conf.valueMapping !== "object"
+    ) {
+      return conf;
+    }
+
+    const kvsIds = Object.keys(conf.valueMapping);
+    if (!kvsIds.length) return conf;
+
+    const names = await Promise.all(
+      kvsIds.map(async (id) => {
+        const name = await this.resolveKvsName(id);
+        return [id, name] as const;
+      }),
+    );
+
+    const nameMap = new Map<string, string>();
+    for (const [id, name] of names) {
+      if (name) nameMap.set(id, name);
+    }
+
+    const options = Object.entries(conf.valueMapping).map(([kvsId, val]) => {
+      const name = nameMap.get(kvsId) ?? String(val);
+      return {
+        id: kvsId,
+        name,
+        keyName: name,
+        value: String(val),
+      };
+    });
+
+    const valueNames: Record<string, string> = {};
+    for (const [kvsId, val] of Object.entries(conf.valueMapping)) {
+      valueNames[kvsId] = nameMap.get(kvsId) ?? String(val);
+    }
+
+    return {
+      ...conf,
+      options,
+      valueNames,
+    };
+  }
 }
