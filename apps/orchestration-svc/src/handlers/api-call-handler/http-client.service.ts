@@ -10,7 +10,14 @@ import { CircuitBreaker } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { XMLParser, XMLBuilder } from "fast-xml-parser";
 import { HybridAuthService } from "../../auth/hybrid-encryption/services/hybrid-auth.service";
-import { CryptoTransformService } from "@app/shared/data-transformers/crypto-transform.service";
+import {
+  KotakCkycConfig,
+  buildKotakRequest,
+  decryptKotakResponse,
+  isKotakCkycAuth,
+  isKotakInvalidToken,
+  resolveKotakCkycConfig,
+} from "./kotak-ckyc-crypto";
 
 @Injectable()
 export class HttpClientService {
@@ -22,7 +29,6 @@ export class HttpClientService {
   constructor(
     private readonly grpcValidation: DynamicGrpcValidationService,
     private readonly hybridAuthService: HybridAuthService,
-    private readonly cryptoTransformService: CryptoTransformService,
   ) {
     // Initialize XML parser with optimized settings
     this.xmlParser = new XMLParser({
@@ -961,8 +967,6 @@ export class HttpClientService {
 
   //   this.handleRequestError(lastError, retryCount);
   // }
-
-
   private async executeRestRequest(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
@@ -1001,11 +1005,38 @@ export class HttpClientService {
     // ═══════════════════════════════════════════════════════════════
     const authType = (authTypeName || "").toLowerCase();
     const isHybridAuth = authType === "rsa_aes_hybrid";
+    // Zurich Kotak CKYC (isolated): only true when endpoint auth type = KOTAK_CKYC_AES
+    const isKotakCkyc = isKotakCkycAuth(authTypeName);
+    let kotakCfg: KotakCkycConfig | undefined;
 
     let headers: Record<string, string>;
     let requestBody: any;
 
-    if (isHybridAuth) {
+    if (isKotakCkyc) {
+      try {
+        kotakCfg = resolveKotakCkycConfig(
+          this.normalizeAuthConfig(endpoint.authConfig),
+        );
+        const built = await buildKotakRequest(data, kotakCfg);
+        headers = {
+          ...(await this.buildHeaders(endpoint, operation)),
+          "Content-Type": "application/json",
+          Authorization: built.authorization,
+        };
+        requestBody = built.body;
+        this.logger.debug("Kotak CKYC request prepared", {
+          url,
+          encryptedBody: kotakCfg.encryptBody,
+        });
+      } catch (error) {
+        this.logger.error("Failed to prepare Kotak CKYC request", {
+          error: error.message,
+        });
+        throw ResponseFactory.internalError(
+          `Failed to prepare Kotak CKYC request: ${error.message}`,
+        );
+      }
+    } else if (isHybridAuth) {
       this.logger.debug("Using RSA/AES hybrid authentication", {
         url,
         method,
@@ -1257,8 +1288,6 @@ export class HttpClientService {
           );
         }
 
-        this.logger.log(`[REST REQUEST] Outbound ${method} ${url}`);
-
         this.logger.debug(
           `Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`,
           {
@@ -1275,6 +1304,24 @@ export class HttpClientService {
           response = await axios(config);
         } catch (axiosErr: any) {
           throw axiosErr;
+        }
+
+        // Zurich Kotak CKYC: decrypt the response; if the service token expired,
+        // fetch a fresh token and retry ONCE. Skipped completely for every other insurer.
+        if (isKotakCkyc && kotakCfg) {
+          let dec = decryptKotakResponse(response.data, kotakCfg.clientSecret);
+          if (dec.decrypted && isKotakInvalidToken(dec.data)) {
+            this.logger.warn("Kotak CKYC token expired - refreshing and retrying once");
+            const rebuilt = await buildKotakRequest(data, kotakCfg, true);
+            config.headers = {
+              ...config.headers,
+              Authorization: rebuilt.authorization,
+            };
+            config.data = rebuilt.body;
+            response = await axios(config);
+            dec = decryptKotakResponse(response.data, kotakCfg.clientSecret);
+          }
+          response.data = dec.data;
         }
 
         const encryptedPayload =
@@ -1429,7 +1476,6 @@ export class HttpClientService {
               duration: Date.now() - startTime,
               retryCount,
               metadata: {
-                url,
                 inputDataKeys: Object.keys(data),
               },
             };
@@ -1455,8 +1501,8 @@ export class HttpClientService {
           if (retryResponse.status === 401) {
             throw new Error(
               retryResponse.data?.description ??
-              retryResponse.data?.message ??
-              "Authentication failed after token refresh",
+                retryResponse.data?.message ??
+                "Authentication failed after token refresh",
             );
           }
 
@@ -1476,8 +1522,8 @@ export class HttpClientService {
         if (response.data?.code === "900901") {
           throw new Error(
             response.data?.description ??
-            response.data?.message ??
-            "Invalid credentials",
+              response.data?.message ??
+              "Invalid credentials",
           );
         }
 
@@ -1522,7 +1568,6 @@ export class HttpClientService {
           duration: Date.now() - startTime,
           retryCount,
           metadata: {
-            url,
             inputDataKeys: Object.keys(data),
           },
         };
@@ -1563,12 +1608,12 @@ export class HttpClientService {
     const axios = require("axios");
     const startTime = Date.now();
 
-    if (!operation.soapAction && !operation.reqTemplate) {
+    if (!operation.soapAction) {
       ResponseFactory.validationError(
         [
           {
             code: "SOAP_ACTION_MISSING",
-            message: "SOAP action is required for SOAP requests without template",
+            message: "SOAP action is required for SOAP requests",
           },
         ],
         "Invalid SOAP configuration",
@@ -1582,97 +1627,20 @@ export class HttpClientService {
     //   soapAction: operation.soapAction,
     // });
 
-    const url = endpoint.endpointUrl || "";
-    const isNivaBupa = url.toLowerCase().includes("nivabupa");
-
-    let requestData = data;
-    if (isNivaBupa) {
-      try {
-        let plainText = "";
-        if (typeof data === "string") {
-          plainText = data;
-        } else if (data && typeof data === "object") {
-          if (data.pipeString || data.plainText || data.rawRequest || data.text) {
-            plainText = data.pipeString || data.plainText || data.rawRequest || data.text;
-          } else {
-            plainText = Object.entries(data)
-              .filter(([key]) => key !== "encparam" && key !== "EncryptionKey")
-              .map(
-                ([key, val]) =>
-                  `${key}=${val !== undefined && val !== null ? val : ""}`,
-              )
-              .join("|");
-          }
-        }
-
-        console.log("\n=======================================================");
-        console.log("🔗 [NIVA BUPA SOAP PIPE-DELIMITED REQUEST STRING]:");
-        console.log(plainText);
-        console.log("=======================================================\n");
-
-        const secretKey =
-          process.env.NIVABUPA_PAYMENT_SECRET_KEY || "nivabupauat@(!!*()@";
-        const encparam = this.cryptoTransformService.encryptAES_CBC_PBKDF2(
-          plainText,
-          { key: secretKey },
-        );
-
-        console.log("🔒 [NIVA BUPA SOAP ENCRYPTED ENCPARAM CIPHERTEXT]:");
-        console.log(`encparam=${encparam}`);
-        console.log("=======================================================\n");
-
-        requestData = {
-          ...data,
-          text: plainText,
-          plainText,
-          pipeString: plainText,
-          EncryptionKey: secretKey,
-          encryptionKey: secretKey,
-          encparam,
-          ciphertext: encparam,
-        };
-      } catch (error) {
-        this.logger.error("Failed to encrypt Niva Bupa SOAP request", {
-          error: error.message,
-          stack: error.stack,
-        });
-        throw ResponseFactory.internalError(
-          `Failed to encrypt Niva Bupa SOAP request: ${error.message}`,
-        );
-      }
-    }
-
-    const defaultNivaBupaTemplate = `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tem="http://tempuri.org/">
-   <soapenv:Header/>
-   <soapenv:Body>
-      <tem:encResp>
-         <tem:text>{{text}}</tem:text>
-         <tem:EncryptionKey>{{EncryptionKey}}</tem:EncryptionKey>
-      </tem:encResp>
-   </soapenv:Body>
-</soapenv:Envelope>`;
-
-    const templateToUse =
-      operation.reqTemplate ||
-      (isNivaBupa ? defaultNivaBupaTemplate : undefined);
-
     // Build SOAP envelope from template (which now contains actual values)
     // or fallback to generic envelope
-    const soapEnvelope = templateToUse
-      ? this.buildSoapEnvelopeFromTemplate(templateToUse, requestData)
-      : this.buildGenericSoapEnvelope(operation.soapAction || "Request", requestData);
+    const soapEnvelope = operation.reqTemplate
+      ? this.buildSoapEnvelopeFromTemplate(operation.reqTemplate, data)
+      : this.buildGenericSoapEnvelope(operation.soapAction, data);
 
     this.logger.debug(`Making SOAP request`, {
       url: endpoint.endpointUrl,
       soapAction: operation.soapAction,
-      hasTemplate: !!templateToUse,
+      hasTemplate: !!operation.reqTemplate,
       envelopeLength: soapEnvelope.length,
     });
 
-    console.log("\n=======================================================");
-    console.log("📨 [SOAP OUTBOUND REQUEST ENVELOPE]:");
-    console.log(soapEnvelope);
-    console.log("=======================================================\n");
+    // console.log("SOAP Request Envelope:", soapEnvelope);
 
     const baseHeaders = await this.buildHeaders(endpoint, operation);
     delete baseHeaders["Content-Type"];
@@ -1692,23 +1660,19 @@ export class HttpClientService {
         const response = await axios.post(endpoint.endpointUrl, soapEnvelope, {
           headers: {
             "Content-Type": "text/xml;charset=UTF-8",
-            SOAPAction: operation.soapAction
-              ? `"${operation.soapAction.trim()}"`
-              : '""',
+            SOAPAction: `"${operation.soapAction.trim()}"`,
             ...baseHeaders,
           },
           timeout: endpoint.timeoutMs || 30000,
           validateStatus: () => true,
         });
 
-        console.log("\n=======================================================");
-        console.log(`📥 [SOAP INBOUND RAW RESPONSE STATUS: ${response.status}]:`);
-        console.log(
-          typeof response.data === "string"
-            ? response.data.substring(0, 1000)
-            : response.data,
-        );
-        console.log("=======================================================\n");
+        // console.log("SOAP Raw Response:", {
+        //   statusCode: response.status,
+        //   statusText: response.statusText,
+        //   headers: response.headers,
+        //   dataPreview: response.data?.substring(0, 500),
+        // });
 
         this.logger.log(`SOAP request completed`, {
           statusCode: response.status,
@@ -1720,38 +1684,10 @@ export class HttpClientService {
         let jsonBody: any;
         try {
           jsonBody = this.parseSoapResponseToJson(response.data);
-          console.log("\n=======================================================");
-          console.log("✅ [SOAP PARSED JSON RESPONSE]:");
-          console.log(JSON.stringify(jsonBody, null, 2));
-
-          const returnedCipher =
-            jsonBody?.encRespResponse?.encRespResult ||
-            jsonBody?.encRespResult;
-
-          if (returnedCipher && isNivaBupa) {
-            try {
-              const secretKey =
-                process.env.NIVABUPA_PAYMENT_SECRET_KEY || "nivabupauat@(!!*()@";
-              const decrypted =
-                this.cryptoTransformService.decryptAES_CBC_PBKDF2(
-                  returnedCipher,
-                  { key: secretKey },
-                );
-              console.log(
-                "🔓 [PRACTICAL VERIFICATION: DECRYPTED NIVA BUPA RESPONSE]:",
-              );
-              console.log(decrypted);
-              console.log(
-                "MATCHES ORIGINAL INPUT PIPE STRING? ->",
-                decrypted.trim() === (requestData.text || "").trim()
-                  ? "✅ YES (100% MATCH)"
-                  : "❌ NO",
-              );
-            } catch (decErr) {
-              console.warn("Could not decrypt response cipher:", decErr.message);
-            }
-          }
-          console.log("=======================================================\n");
+          // console.log(
+          //   "✅ SOAP Parsed JSON Response:",
+          //   JSON.stringify(jsonBody, null, 2),
+          // );
         } catch (parseError) {
           console.error(" Failed to parse SOAP response to JSON:", {
             error: parseError.message,
@@ -2017,16 +1953,7 @@ export class HttpClientService {
     template: any,
     data: Record<string, any>,
   ): string {
-    let trimmed = this.cleanTemplate(template);
-
-    // Replace any simple {{key}} placeholders in the raw template
-    if (data && typeof data === "object") {
-      for (const [k, v] of Object.entries(data)) {
-        if (typeof v === "string" || typeof v === "number") {
-          trimmed = trimmed.replace(new RegExp(`{{${k}}}`, "g"), String(v));
-        }
-      }
-    }
+    const trimmed = this.cleanTemplate(template);
 
     if (!trimmed.includes("{{XmlContent}}")) {
       return trimmed;
@@ -2255,17 +2182,16 @@ export class HttpClientService {
    * Build generic SOAP envelope (fallback when no template exists)
    */
   private buildGenericSoapEnvelope(
-    soapAction: string = "Request",
+    soapAction: string,
     data: Record<string, any>,
   ): string {
-    const rootTag = soapAction && soapAction.trim() !== "" ? soapAction : "Request";
     const envelope = {
       "soap:Envelope": {
         "@_xmlns:soap": "http://schemas.xmlsoap.org/soap/envelope/",
         "@_xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
         "@_xmlns:xsd": "http://www.w3.org/2001/XMLSchema",
         "soap:Body": {
-          [rootTag]: this.jsonToXmlObject(data),
+          [soapAction]: this.jsonToXmlObject(data),
         },
       },
     };
@@ -2748,8 +2674,10 @@ export class HttpClientService {
     data?: Record<string, any>,
     contextData?: Record<string, any>,
   ): string {
-    let url = (pathTemplate ? `${baseUrl}${pathTemplate}` : baseUrl).trim();
-    const mergedData: Record<string, any> = { ...contextData, ...data };
+    if (!pathTemplate) return baseUrl;
+
+    let url = `${baseUrl}${pathTemplate}`;
+    const mergedData = { ...contextData, ...data };
 
     if (mergedData && Object.keys(mergedData).length > 0) {
       const toSnakeCase = (str: string) =>
