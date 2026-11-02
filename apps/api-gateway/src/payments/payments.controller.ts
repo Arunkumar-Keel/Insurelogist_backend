@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query, Res, Logger, Sse, MessageEvent, SetMetadata, UseGuards, Req } from "@nestjs/common";
+import { Controller, Get, Post, Param, Query, Res, Logger, Sse, MessageEvent, SetMetadata, UseGuards, Req } from "@nestjs/common";
 import { Observable } from "rxjs";
 import {
   ApiOperation,
@@ -49,17 +49,25 @@ export class PaymentsController {
    * Unified Dashboard SSE Endpoint: GET /api/v1/payments/realtime-updates
    *
    * Single API for Frontend Dashboard.
+   * Requires JWT token (via Bearer authorization header or ?token= query parameter).
+   * Role-based:
+   *   - If is_superuser: true -> returns all records (or filtered by userId query param if passed).
+   *   - If is_superuser: false -> returns only that particular user's data (strictly enforced).
+   *
    * On connection, immediately delivers initial dashboard stats as the first event ('INITIAL_STATS'),
    * followed by continuous real-time updates ('POLICY_ISSUED', etc.) and heartbeat without page reload.
    */
   @Sse("realtime-updates")
+  @UseGuards(JwtTokenGuard)
+  @ApiBearerAuth("access-token")
   @SetMetadata("bypassResponseInterceptor", true)
   @ApiOperation({
     summary: "Unified Real-time SSE event stream for dashboard stats & live policy updates",
     description:
-      "Frontend connects via EventSource('/api/v1/payments/realtime-updates'). On connection, it receives event type 'INITIAL_STATS' containing current dashboard metrics, and subsequently receives real-time updates as policies are issued.",
+      "Frontend connects via EventSource('/api/v1/payments/realtime-updates'). Requires Bearer Token or query token. If is_superuser is true, gets all data; if false, gets only that particular user's data.",
   })
-  @ApiQuery({ name: "userId", required: false, description: "Filter by user ID" })
+  @ApiQuery({ name: "token", required: false, description: "JWT access token (for EventSource in browser)" })
+  @ApiQuery({ name: "userId", required: false, description: "Filter by user ID (superusers only)" })
   @ApiQuery({ name: "gProductId", required: false, description: "Filter by product ID" })
   sseRealtimeUpdates(
     @Query("userId") userId?: string,
@@ -71,15 +79,31 @@ export class PaymentsController {
     const isSuperuser = Boolean(
       user.is_superuser === true ||
       user.is_superuser === "true" ||
+      user.is_superuser === 1 ||
+      user.isSuperuser === true ||
+      user.isSuperuser === "true" ||
       user.role === "Admin" ||
       user.roleName === "Admin" ||
       user.role === "Superuser" ||
-      user.roleName === "Superuser"
+      user.roleName === "Superuser" ||
+      (Array.isArray(user.roles) && user.roles.some((r: any) => r === "Admin" || r === "Superuser" || r?.name === "Admin" || r?.name === "Superuser"))
     );
+
+    const currentUserId =
+      (user?.id !== undefined && user?.id !== null && user?.id !== "" ? String(user.id) : null) ||
+      (user?.user_id !== undefined && user?.user_id !== null && user?.user_id !== "" ? String(user.user_id) : null) ||
+      (user?.userId !== undefined && user?.userId !== null && user?.userId !== "" ? String(user.userId) : null) ||
+      (user?.employee_id !== undefined && user?.employee_id !== null && user?.employee_id !== "" ? String(user.employee_id) : null) ||
+      (user?.employeeId !== undefined && user?.employeeId !== null && user?.employeeId !== "" ? String(user.employeeId) : null) ||
+      (user?.sub !== undefined && user?.sub !== null && user?.sub !== "" ? String(user.sub) : null) ||
+      (meta?.createdBy && meta.createdBy !== "system" ? String(meta.createdBy) : null) ||
+      (req?.headers?.["x-user-id"] ? String(req.headers["x-user-id"]) : null) ||
+      (req?.headers?.["user-id"] ? String(req.headers["user-id"]) : null) ||
+      undefined;
 
     const effectiveUserId = isSuperuser
       ? (userId || undefined)
-      : (meta?.createdBy && meta.createdBy !== "system" ? meta.createdBy : (user?.id ? String(user.id) : undefined));
+      : (currentUserId || "__NO_USER__");
 
     return this.paymentsService.getPolicyStream({ userId: effectiveUserId, gProductId });
   }
@@ -110,15 +134,31 @@ export class PaymentsController {
     const isSuperuser = Boolean(
       user.is_superuser === true ||
       user.is_superuser === "true" ||
+      user.is_superuser === 1 ||
+      user.isSuperuser === true ||
+      user.isSuperuser === "true" ||
       user.role === "Admin" ||
       user.roleName === "Admin" ||
       user.role === "Superuser" ||
-      user.roleName === "Superuser"
+      user.roleName === "Superuser" ||
+      (Array.isArray(user.roles) && user.roles.some((r: any) => r === "Admin" || r === "Superuser" || r?.name === "Admin" || r?.name === "Superuser"))
     );
+
+    const currentUserId =
+      (user?.id !== undefined && user?.id !== null && user?.id !== "" ? String(user.id) : null) ||
+      (user?.user_id !== undefined && user?.user_id !== null && user?.user_id !== "" ? String(user.user_id) : null) ||
+      (user?.userId !== undefined && user?.userId !== null && user?.userId !== "" ? String(user.userId) : null) ||
+      (user?.employee_id !== undefined && user?.employee_id !== null && user?.employee_id !== "" ? String(user.employee_id) : null) ||
+      (user?.employeeId !== undefined && user?.employeeId !== null && user?.employeeId !== "" ? String(user.employeeId) : null) ||
+      (user?.sub !== undefined && user?.sub !== null && user?.sub !== "" ? String(user.sub) : null) ||
+      (meta?.createdBy && meta.createdBy !== "system" ? String(meta.createdBy) : null) ||
+      (req?.headers?.["x-user-id"] ? String(req.headers["x-user-id"]) : null) ||
+      (req?.headers?.["user-id"] ? String(req.headers["user-id"]) : null) ||
+      undefined;
 
     const effectiveUserId = isSuperuser
       ? (userId || undefined)
-      : (meta?.createdBy && meta.createdBy !== "system" ? meta.createdBy : String(user.id || ""));
+      : (currentUserId || "__NO_USER__");
 
     const stats = await this.paymentsService.getProposalDashboardStats({
       userId: effectiveUserId,
@@ -177,15 +217,31 @@ export class PaymentsController {
     const isSuperuser = Boolean(
       user.is_superuser === true ||
       user.is_superuser === "true" ||
+      user.is_superuser === 1 ||
+      user.isSuperuser === true ||
+      user.isSuperuser === "true" ||
       user.role === "Admin" ||
       user.roleName === "Admin" ||
       user.role === "Superuser" ||
-      user.roleName === "Superuser"
+      user.roleName === "Superuser" ||
+      (Array.isArray(user.roles) && user.roles.some((r: any) => r === "Admin" || r === "Superuser" || r?.name === "Admin" || r?.name === "Superuser"))
     );
+
+    const currentUserId =
+      (user?.id !== undefined && user?.id !== null && user?.id !== "" ? String(user.id) : null) ||
+      (user?.user_id !== undefined && user?.user_id !== null && user?.user_id !== "" ? String(user.user_id) : null) ||
+      (user?.userId !== undefined && user?.userId !== null && user?.userId !== "" ? String(user.userId) : null) ||
+      (user?.employee_id !== undefined && user?.employee_id !== null && user?.employee_id !== "" ? String(user.employee_id) : null) ||
+      (user?.employeeId !== undefined && user?.employeeId !== null && user?.employeeId !== "" ? String(user.employeeId) : null) ||
+      (user?.sub !== undefined && user?.sub !== null && user?.sub !== "" ? String(user.sub) : null) ||
+      (meta?.createdBy && meta.createdBy !== "system" ? String(meta.createdBy) : null) ||
+      (req?.headers?.["x-user-id"] ? String(req.headers["x-user-id"]) : null) ||
+      (req?.headers?.["user-id"] ? String(req.headers["user-id"]) : null) ||
+      undefined;
 
     const effectiveUserId = isSuperuser
       ? (userId || undefined)
-      : (meta?.createdBy && meta.createdBy !== "system" ? meta.createdBy : String(user.id || ""));
+      : (currentUserId || "__NO_USER__");
 
     const downloadedBool =
       isDownloaded === true || isDownloaded === "true"
@@ -208,6 +264,29 @@ export class PaymentsController {
       meta,
     });
     return ResponseFactory.success(result, "Policies fetched successfully");
+  }
+
+  /**
+   * POST /api/v1/payments/policies/:id/retry-ocr-upload
+   *
+   * Manually retry uploading policy document to OCR endpoint (api/v1/common/policy-upload/)
+   */
+  @Post("policies/:id/retry-ocr-upload")
+  @UseGuards(JwtTokenGuard)
+  @ApiBearerAuth("access-token")
+  @ApiOperation({
+    summary: "Retry OCR Policy Upload",
+    description: "Retries sending policy copy to api/v1/common/policy-upload/ for a specific proposal/policy record.",
+  })
+  @ApiParam({ name: "id", type: String, description: "Proposal Transaction ID or Reference Number" })
+  @ApiResponse({ status: 200, description: "OCR upload retry initiated successfully" })
+  async retryPolicyOcrUpload(@Param("id") id: string, @Req() req?: any) {
+    const meta = req ? extractMeta(req) : undefined;
+    const result = await this.paymentsService.retryPolicyOcrUpload(id, meta);
+    if (!result.success) {
+      return ResponseFactory.badRequest(result.message);
+    }
+    return ResponseFactory.success(result.data, result.message);
   }
 
   /**
@@ -463,8 +542,9 @@ export class PaymentsController {
     // GHI could append ?status=SUCCESS even if payment failed.
     // DB (updated by webhook) is the source of truth.
     let verifiedStatus = pgStatus.toUpperCase();
+    let dbRecord: any = null;
     if (refNo) {
-      const dbRecord = await this.paymentsService.getPaymentByRef(refNo);
+      dbRecord = await this.paymentsService.getPaymentByRef(refNo);
       if (dbRecord) {
         const dbStatus = String(dbRecord.paymentStatus || "").toUpperCase();
         this.logger.debug(
@@ -501,6 +581,8 @@ export class PaymentsController {
         refNo,
         amount,
         status: verifiedStatus,
+        userId: (dbRecord as any)?.createdBy,
+        createdBy: (dbRecord as any)?.createdBy,
       });
       frontendPath = "/payment-success";
     } else if (verifiedStatus === "FAILED" || verifiedStatus === "FAILURE") {
