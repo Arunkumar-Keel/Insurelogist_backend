@@ -22,7 +22,7 @@
  *   KOTAK_CKYC_TOKEN_URL       (optional)  token API URL        (or authConfig.kotakCkyc.tokenUrl)
  *
  * Per-endpoint switches live in endpoint.authConfig.kotakCkyc (non secret):
- *   { "encryptBody": true | false, "tokenTtlSeconds": 600 }
+ *   { "encryptBody": true | false, "tokenTtlSeconds": 600 }   (0 = fresh one-time token per call)
  */
 import * as crypto from "crypto";
 
@@ -66,7 +66,12 @@ export function resolveKotakCkycConfig(authConfig: any): KotakCkycConfig {
     clientSecret,
     tokenPassword,
     encryptBody: c.encryptBody !== false, // default true; Status API sets false
-    tokenTtlMs: Math.max(30, Number(c.tokenTtlSeconds) || 600) * 1000,
+    // tokenTtlSeconds: 0 => never cache, fetch a fresh token for every call
+    // (Kotak says the service token is one-time use for Verify).
+    tokenTtlMs:
+      Number(c.tokenTtlSeconds) === 0 && c.tokenTtlSeconds !== undefined
+        ? 0
+        : Math.max(30, Number(c.tokenTtlSeconds) || 600) * 1000,
   };
 }
 
@@ -143,6 +148,9 @@ export async function getKotakServiceToken(
   cfg: KotakCkycConfig,
   forceRefresh = false,
 ): Promise<string> {
+  // No caching and no in-flight sharing: every call gets its own one-time token.
+  if (cfg.tokenTtlMs <= 0) return requestServiceToken(cfg);
+
   const cacheKey = `${cfg.loginId}|${cfg.tokenUrl}`;
   const hit = tokenCache.get(cacheKey);
   if (!forceRefresh && hit && hit.expiresAt > Date.now()) return hit.token;
@@ -231,13 +239,28 @@ export function decryptKotakResponse(
   try {
     const plain = kotakDecrypt(cipher, secret);
     try {
-      return { data: JSON.parse(plain), decrypted: true };
+      return { data: expandCustomerJson(JSON.parse(plain)), decrypted: true };
     } catch {
       return { data: plain, decrypted: true };
     }
   } catch {
     return { data: raw, decrypted: false };
   }
+}
+
+/**
+ * Kotak returns the customer record as a JSON *string* in `CustomerJson`.
+ * Parse it into an object so response mappings can use paths like CustomerJson.KYCStatus.
+ */
+function expandCustomerJson(data: any): any {
+  if (data && typeof data === "object" && typeof data.CustomerJson === "string") {
+    try {
+      return { ...data, CustomerJson: JSON.parse(data.CustomerJson) };
+    } catch {
+      return data;
+    }
+  }
+  return data;
 }
 
 /** Kotak answers HTTP 200 with ErrorMessage "Invalid Token" when the service token has expired. */
