@@ -1,13 +1,14 @@
 import { Injectable, Logger, OnModuleInit, Inject, MessageEvent } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
 import { firstValueFrom, Observable, Subject, concat, defer, interval, merge } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { map, filter } from 'rxjs/operators';
 
 interface InsurelogistServiceGrpc {
   GetPaymentTransaction(data: any): Observable<any>;
   GetProposalTransaction(data: any): Observable<any>;
   GetProposalDashboardStats(data: any): Observable<any>;
   GetAllPolicies(data: any): Observable<any>;
+  UpdateProposalTransactionStatus(data: any): Observable<any>;
 }
 
 interface OrchestratorServiceGrpc {
@@ -29,6 +30,9 @@ export class PaymentsService implements OnModuleInit {
     amount?: number | string;
     status?: string;
     timestamp?: string;
+    userId?: string;
+    createdBy?: string;
+    gProductId?: string;
   }>();
 
   constructor(
@@ -298,6 +302,9 @@ export class PaymentsService implements OnModuleInit {
     amount?: number | string;
     status?: string;
     timestamp?: string;
+    userId?: string;
+    createdBy?: string;
+    gProductId?: string;
   }) {
     this.logger.log(`Broadcasting policy event: ${JSON.stringify(event)}`);
     this.policyIssuedSubject.next({
@@ -337,6 +344,20 @@ export class PaymentsService implements OnModuleInit {
     });
 
     const live$ = this.policyIssuedSubject.asObservable().pipe(
+      filter((payload: any) => {
+        if (query?.userId) {
+          const eventUserId = payload.userId || payload.createdBy;
+          if (eventUserId && String(eventUserId) !== String(query.userId)) {
+            return false;
+          }
+        }
+        if (query?.gProductId) {
+          if (payload.gProductId && String(payload.gProductId) !== String(query.gProductId)) {
+            return false;
+          }
+        }
+        return true;
+      }),
       map(
         (payload) =>
         ({
@@ -415,9 +436,23 @@ export class PaymentsService implements OnModuleInit {
       Boolean(p.policyNumber) ||
       isDownloaded;
 
+    let uploadResponse = p.policyUploadResponse;
+    if (typeof uploadResponse === 'string') {
+      try {
+        uploadResponse = JSON.parse(uploadResponse);
+      } catch {
+        // ignore
+      }
+    }
+
     return {
       ...p,
       metadata,
+      policyUploadStatus: p.policyUploadStatus || (isDownloaded ? 'PENDING' : null),
+      policyUploadResponse: uploadResponse || null,
+      policyUploadError: p.policyUploadError || null,
+      policyUploadRetryCount: p.policyUploadRetryCount ? Number(p.policyUploadRetryCount) : 0,
+      policyUploadAttemptedAt: p.policyUploadAttemptedAt || null,
       paymentStatus: isPaymentSuccess ? 'SUCCESS' : (p.proposalStatus || 'INITIATED'),
       isPolicyDownloaded: isDownloaded,
       canDownloadPolicy: isPaymentSuccess && !isDownloaded,
@@ -489,6 +524,54 @@ export class PaymentsService implements OnModuleInit {
         limit: Number(query?.limit) || 10,
         totalPages: 0,
         policies: [],
+      };
+    }
+  }
+
+  /**
+   * Retry OCR Policy Upload on-demand for a specific proposal/policy record
+   */
+  async retryPolicyOcrUpload(id: string, meta?: any): Promise<any> {
+    try {
+      const proposal = await firstValueFrom(
+        this.insurelogistSvc.GetProposalTransaction({ id, meta }),
+      );
+
+      if (!proposal || !proposal.success) {
+        return {
+          success: false,
+          message: proposal?.message || 'Proposal transaction not found',
+        };
+      }
+
+      const policyUrl = proposal.policyDocumentUrl;
+      if (!policyUrl || !policyUrl.startsWith('http')) {
+        return {
+          success: false,
+          message: 'No valid policy document URL found for this proposal to upload',
+        };
+      }
+
+      // Setting policyUploadStatus = 'PENDING' triggers immediate upload in insurelogist-svc
+      const updateResult = await firstValueFrom(
+        this.insurelogistSvc.UpdateProposalTransactionStatus({
+          id,
+          policyUploadStatus: 'PENDING',
+          policyDocumentUrl: policyUrl,
+          meta,
+        }),
+      );
+
+      return {
+        success: true,
+        message: 'Policy OCR upload retry initiated successfully',
+        data: this.formatPolicyRecord(updateResult),
+      };
+    } catch (err: any) {
+      this.logger.error(`Failed to retry OCR upload for ${id}: ${err.message}`);
+      return {
+        success: false,
+        message: `Failed to retry OCR upload: ${err.message}`,
       };
     }
   }

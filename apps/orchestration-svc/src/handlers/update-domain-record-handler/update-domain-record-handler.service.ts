@@ -332,7 +332,11 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
             workflowStepInstance,
             workflowStep,
           ),
-          meta: { createdBy: creatorId, updatedBy: creatorId },
+          meta: {
+            createdBy: creatorId,
+            updatedBy: creatorId,
+            authorization: workFlowInput.authToken || workFlowInput.metadata?.authorization || workFlowInput.authorization,
+          },
         })
       );
 
@@ -374,7 +378,11 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
           workflowStep,
           existingTx,
         ),
-        meta: { createdBy: creatorId, updatedBy: creatorId },
+        meta: {
+          createdBy: creatorId,
+          updatedBy: creatorId,
+          authorization: workFlowInput.authToken || workFlowInput.metadata?.authorization || workFlowInput.authorization,
+        },
       };
 
       if (gProductId) {

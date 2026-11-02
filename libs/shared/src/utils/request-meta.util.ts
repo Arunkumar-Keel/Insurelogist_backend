@@ -5,7 +5,11 @@ export const extractMeta = (req: Request) => {
   const user = (req as any)?.user ?? {};
   const userId =
     (user?.id !== undefined && user?.id !== null ? String(user.id) : null) ||
+    (user?.user_id !== undefined && user?.user_id !== null ? String(user.user_id) : null) ||
+    (user?.userId !== undefined && user?.userId !== null ? String(user.userId) : null) ||
     (user?.employee_id !== undefined && user?.employee_id !== null ? String(user.employee_id) : null) ||
+    (user?.employeeId !== undefined && user?.employeeId !== null ? String(user.employeeId) : null) ||
+    (user?.sub !== undefined && user?.sub !== null ? String(user.sub) : null) ||
     (req.headers?.['x-user-id'] as string) ||
     (req.headers?.['user-id'] as string) ||
     (req.headers?.['userid'] as string) ||
@@ -25,7 +29,7 @@ export const extractMeta = (req: Request) => {
     userAgent: req.headers?.['user-agent'] as string,
     createdBy: userId,
     updatedBy: userId,
-    authorization: (req.headers?.['authorization'] as string) || undefined,
+    authorization: (req.headers?.['authorization'] as string) || ((req as any)?.token ? `Bearer ${(req as any).token}` : undefined),
     username,
     user: {
       ...user,
