@@ -740,3 +740,37 @@ fe0d4cdd-c8eb-4b99-b0fc-e719bf017820,73378334-b49c-4cc8-916c-358b8ab7c60c,1f6160
     ""Client_id"": ""257399a318d84d3281bb1c15e9268cd8""
   }
 }",60000,,,TRUE,FALSE,,,,"""2026-10-28 12:00:00.000""","""2026-10-28 12:00:00.000""",
+12e1b83e-20b1-4c1b-bddd-3f7923b1bc90,0c6eef3b-a302-4784-8dc4-1a8a2516a333,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://uatportal.cholainsurance.com/Epolicyv3API/api/KYC/CholaMS_CKYC_Verify,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""tokenSource"": ""OAUTH2"",
+  ""method"": ""POST"",
+  ""tokenUrl"": ""https://uatportal.cholainsurance.com/Epolicyv3API/api/KYC/CholaMS_CKYC_Auth"",
+  ""authMode"": ""BODY"",
+  ""body"": {
+    ""PrivateKey"": ""RXZFcnoiXUh+aVwoS1lDVUB0"",
+    ""UserID"": """"
+  },
+  ""headers"": {
+    ""Content-Type"": ""application/json""
+  },
+  ""tokenPath"": ""TokenKey"",
+  ""expiresInPath"": """",
+  ""headerName"": ""TokenKey"",
+  ""scheme"": """"
+}",60000,,,TRUE,FALSE,,,,"""2026-10-28 12:00:00.000""","""2026-10-28 12:00:00.000""",
+7abf0937-3fe7-445f-b3fd-40d2d0d5c99d,be2dcd11-f922-40a2-aa92-37e5129c5559,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://uatportal.cholainsurance.com/Epolicyv3API/api/KYC/CholaMS_CKYC_QUERY,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""tokenSource"": ""OAUTH2"",
+  ""method"": ""POST"",
+  ""tokenUrl"": ""https://uatportal.cholainsurance.com/Epolicyv3API/api/KYC/CholaMS_CKYC_Auth"",
+  ""authMode"": ""BODY"",
+  ""body"": {
+    ""PrivateKey"": ""RXZFcnoiXUh+aVwoS1lDVUB0"",
+    ""UserID"": """"
+  },
+  ""headers"": {
+    ""Content-Type"": ""application/json""
+  },
+  ""tokenPath"": ""TokenKey"",
+  ""expiresInPath"": """",
+  ""headerName"": ""TokenKey"",
+  ""scheme"": """"
+}",60000,,,FALSE,TRUE,,,,"""2026-10-28 12:00:00.000""","""2026-10-28 12:00:00.000""",

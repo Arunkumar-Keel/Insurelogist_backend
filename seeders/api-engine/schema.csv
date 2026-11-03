@@ -5058,3 +5058,186 @@ e9a0ade5-7bb5-42dc-9ba6-000000000022,NIVA_BUPA_PRE_ISSUANCE_STATUS_REQ,286e0c4f-
   },
   ""required"": [""ApplicationNumber""]
 }","""2026-10-28 12:00:00""",,TRUE,FALSE,,,,"""2026-10-28 12:00:00""","""2026-10-28 12:00:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,1ba07a5f-fce8-4035-8e3d-df50247958a5
+79cb5d35-361f-48f6-b6d1-19688837d615,CHOLA_HEALTH_CKYC_VERIFY,286e0c4f-47b5-41e6-a841-d780cf7c1edd,"f6d3f66d-a74b-437e-9cca-f31e38a757ca
+
+","""1.0""","{
+
+  ""type"": ""object"",
+
+  ""title"": ""CHOLA_CKYC_REQUEST"",
+
+  ""required"": [
+
+    ""App_Ref_No"",
+
+    ""Customer_Type"",
+
+    ""Verify_Type"",
+
+    ""Customer_Name"",
+
+    ""Gender"",
+
+    ""DOB_DOI"",
+
+    ""PAN_No""
+
+  ],
+
+  ""properties"": {
+
+    ""App_Ref_No"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""Unique application reference number""
+
+    },
+
+    ""Customer_Type"": {
+
+      ""type"": ""string"",
+
+      ""enum"": [""I"", ""C""],
+
+      ""description"": ""I - Individual, C - Corporate""
+
+    },
+
+    ""Verify_Type"": {
+
+      ""type"": ""string"",
+
+      ""enum"": [""VERIFY"", ""SEARCH""],
+
+      ""description"": ""CKYC verification type""
+
+    },
+
+    ""Customer_Name"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""Customer full name""
+
+    },
+
+    ""Gender"": {
+
+      ""type"": ""string"",
+
+      ""enum"": [""M"", ""F"", ""O""],
+
+      ""description"": ""M - Male, F - Female, O - Other""
+
+    },
+
+    ""DOB_DOI"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""Date of Birth or Date of Incorporation in DD-MMM-YYYY format""
+
+    },
+
+    ""Mobile_No"": {
+
+      ""type"": ""string"",
+
+      ""pattern"": ""^[0-9]{10}$"",
+
+      ""description"": ""Customer mobile number""
+
+    },
+
+    ""CKYC_No"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""CKYC number if available""
+
+    },
+
+    ""PAN_No"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""PAN card number""
+
+    },
+
+    ""Aadhar_No"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""Aadhar number""
+
+    },
+
+    ""DL_No"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""Driving License number""
+
+    },
+
+    ""Voter_ID"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""Voter ID number""
+
+    },
+
+    ""Passport_no"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""Passport number""
+
+    },
+
+    ""CIN"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""Corporate Identification Number""
+
+    },
+
+    ""Redirection_URL"": {
+
+      ""type"": ""string"",
+
+      ""format"": ""uri"",
+
+      ""description"": ""Redirect URL after CKYC verification""
+
+    }
+
+  },
+
+  ""additionalProperties"": true
+
+}
+ ","""2026-10-28 12:00:00""",,TRUE,FALSE,,,,"""2026-10-28 12:00:00""","""2026-10-28 12:00:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,870a52a9-52fb-4660-9de0-d1acd2e7e197
+37e2d69e-3156-44fb-9b73-6100d8204140,CHOLA_HEALTH_CKYC_QUERY,286e0c4f-47b5-41e6-a841-d780cf7c1edd,2a51ba57-0a91-4b08-a4b1-6baeac70605f,"""1.0""","{
+  ""type"": ""object"",
+  ""title"": ""CHOLA_CKYC_STATUS_REQUEST"",
+  ""required"": [
+  ""App_Ref_No"",
+  ""Transaction_ID""
+  ],
+  ""properties"": {
+ ""App_Ref_No"": {
+ ""type"": ""string"",
+  ""description"": ""Unique application reference number""
+ },
+ ""Transaction_ID"": {
+""type"": ""string"",
+  ""description"": ""Transaction ID received from CKYC initiation response""
+  }
+  },
+  ""additionalProperties"": true
+}","""2026-10-28 12:00:00""",,TRUE,FALSE,,,,"""2026-10-28 12:00:00""","""2026-10-28 12:00:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,870a52a9-52fb-4660-9de0-d1acd2e7e197
