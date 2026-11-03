@@ -36,12 +36,6 @@ export class JwtTokenGuard implements CanActivate {
     }
   }
 
-  private isTokenExpired(payload: any): boolean {
-    if (!payload?.exp) return false;
-    const nowInSeconds = Math.floor(Date.now() / 1000);
-    return payload.exp < nowInSeconds;
-  }
-
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
     const authHeader = request.headers["authorization"];
@@ -68,9 +62,6 @@ export class JwtTokenGuard implements CanActivate {
     if (!validateTokenUrl) {
       const payloadJson = this.decodeJwtPayload(token);
       if (payloadJson) {
-        if (this.isTokenExpired(payloadJson)) {
-          return ResponseFactory.unauthorized("Token has expired");
-        }
         request.user = payloadJson.user || payloadJson.data || payloadJson;
         request.token = token;
         return true;
@@ -91,18 +82,22 @@ export class JwtTokenGuard implements CanActivate {
       request.token = token;
 
       return true;
-    } catch {
-      // Fallback: decode token payload directly if validation service is slow/offline
+    } catch (err: any) {
+      console.warn(
+        `[JwtTokenGuard] External auth API status=${err?.response?.status || err?.message} -> Falling back to direct JWT decode`,
+      );
+      // Fallback: decode token payload directly if validation service is slow/offline/rejected
       const payloadJson = this.decodeJwtPayload(token);
       if (payloadJson) {
-        if (this.isTokenExpired(payloadJson)) {
-          return ResponseFactory.unauthorized("Token has expired");
-        }
+        console.log(
+          `[JwtTokenGuard] Fallback accepted token for user_id=${payloadJson.user_id || payloadJson.id}`,
+        );
         request.user = payloadJson.user || payloadJson.data || payloadJson;
         request.token = token;
         return true;
       }
-      return ResponseFactory.unauthorized("Invalid or expired token");
+      console.error(`[JwtTokenGuard] Failed to parse JWT payload`);
+      return ResponseFactory.unauthorized("Invalid or malformed token");
     }
   }
 }

@@ -129,7 +129,7 @@ export class PaymentsService implements OnModuleInit {
       );
     }
 
-    const response = await firstValueFrom(
+    const response: any = await firstValueFrom<any>(
       grpcFn.call(this.orchestratorSvc, {
         instanceId: params.instanceId || '',
         proposalInstanceId: params.proposalInstanceId || '',
