@@ -4,6 +4,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import { CreateProposalTransactionDto, UpdateProposalTransactionStatusDto, GetAllPoliciesDto } from './dto/proposal.dto';
 import type { Logger } from 'pino';
 import { DynamicGrpcValidationService } from '@app/shared/grpc/validation/dynamic-grpc-validation.service';
+import { PolicyUploadService } from './policy-upload.service';
+import { PolicyUploadProcessor } from './policy-upload.processor';
 
 @Injectable()
 export class ProposalService {
@@ -15,6 +17,8 @@ export class ProposalService {
     private readonly auditHelper: AuditPublisher,
     @Inject('LOGGER') private readonly logger: Logger,
     private readonly grpcValidator: DynamicGrpcValidationService,
+    private readonly policyUploadService: PolicyUploadService,
+    private readonly policyUploadProcessor: PolicyUploadProcessor,
   ) { }
 
   private cachedProducts: Array<{ id: string; name: string }> = [];
@@ -219,6 +223,27 @@ export class ProposalService {
       ? 'HLTH_POLICY_DOWNLOAD_WF'
       : 'MTOR_POLICY_DOWNLOAD_WF';
 
+    let metaObj: any = null;
+    if (item?.metadata) {
+      metaObj =
+        typeof item.metadata === 'string'
+          ? (() => {
+              try {
+                return JSON.parse(item.metadata);
+              } catch {
+                return null;
+              }
+            })()
+          : item.metadata;
+    }
+    const policyUploadMeta = metaObj?.policyUpload || {};
+
+    const uploadStatus = item?.policyUploadStatus || policyUploadMeta.status || null;
+    const uploadResp = item?.policyUploadResponse || policyUploadMeta.response || null;
+    const uploadErr = item?.policyUploadError || policyUploadMeta.error || null;
+    const uploadRetry = item?.policyUploadRetryCount ?? policyUploadMeta.retryCount ?? 0;
+    const uploadAttempt = item?.policyUploadAttemptedAt || policyUploadMeta.attemptedAt || null;
+
     return {
       id: item?.id,
       entityId: item?.entityId,
@@ -243,6 +268,11 @@ export class ProposalService {
       loadingAmount: item?.loadingAmount ? Number(item.loadingAmount) : 0,
       metadata: item?.metadata ? (typeof item.metadata === 'string' ? item.metadata : JSON.stringify(item.metadata)) : null,
       policyDocumentUrl: isDownloaded ? item?.policyDocumentUrl : null,
+      policyUploadStatus: uploadStatus,
+      policyUploadResponse: uploadResp ? (typeof uploadResp === 'string' ? uploadResp : JSON.stringify(uploadResp)) : null,
+      policyUploadError: uploadErr,
+      policyUploadRetryCount: uploadRetry,
+      policyUploadAttemptedAt: uploadAttempt ? (uploadAttempt.toISOString ? uploadAttempt.toISOString() : String(uploadAttempt)) : null,
       createdAt: item?.createdAt ? (item.createdAt.toISOString ? item.createdAt.toISOString() : String(item.createdAt)) : null,
       updatedAt: item?.updatedAt ? (item.updatedAt.toISOString ? item.updatedAt.toISOString() : String(item.updatedAt)) : null,
       success,
@@ -269,6 +299,47 @@ export class ProposalService {
           createdBy: creatorId,
         },
       );
+
+      const docUrl = transaction.policyDocumentUrl;
+      if (
+        docUrl &&
+        typeof docUrl === 'string' &&
+        docUrl.startsWith('http') &&
+        docUrl !== '[object Object]'
+      ) {
+        const token = meta?.authorization || meta?.token || (dto as any)?.authToken;
+
+        if (token) {
+          const currentMeta =
+            typeof transaction.metadata === 'string'
+              ? (() => { try { return JSON.parse(transaction.metadata); } catch { return {}; } })()
+              : { ...(transaction.metadata || {}) };
+          if (!currentMeta.authToken) {
+            currentMeta.authToken = token;
+            this.repo
+              .update<any, any>(
+                'proposalTransaction',
+                { id: transaction.id },
+                { metadata: currentMeta },
+              )
+              .catch(() => {});
+          }
+        }
+
+        this.policyUploadService
+          .triggerPolicyUpload(transaction.id, docUrl, token)
+          .then(() => {
+            // Pick up and retry any past failed policies (e.g. from yesterday)
+            return this.policyUploadProcessor.handleFailedPolicyUploads();
+          })
+          .catch((uploadErr) => {
+            this.logger.error(
+              { action: 'IMMEDIATE_POLICY_UPLOAD_ERROR', error: uploadErr.message },
+              'Immediate OCR policy upload failed on create',
+            );
+            this.policyUploadProcessor.handleFailedPolicyUploads().catch(() => {});
+          });
+      }
 
       return await this.mapToResponse(transaction);
     } catch (error) {
@@ -381,27 +452,106 @@ export class ProposalService {
         updatedCreatedBy = meta.createdBy;
       }
 
-      const updated = await this.repo.update<any, any>(
-        'proposalTransaction',
-        { id: existing.id },
-        {
-          proposalStatus: dto.proposalStatus || existing.proposalStatus,
-          policyNumber: dto.policyNumber || existing.policyNumber,
-          proposalNumber: dto.proposalNumber || existing.proposalNumber,
-          orderId: dto.orderId || existing.orderId,
-          transactionId: dto.transactionId || existing.transactionId,
-          policyDocumentUrl: dto.policyDocumentUrl !== undefined ? dto.policyDocumentUrl : existing.policyDocumentUrl,
-          uwDecision: dto.uwDecision || existing.uwDecision,
-          uwRemarks: dto.uwRemarks || existing.uwRemarks,
-          premiumAmount: dto.premiumAmount !== undefined && dto.premiumAmount !== null ? dto.premiumAmount : existing.premiumAmount,
-          loadingAmount: dto.loadingAmount !== undefined && dto.loadingAmount !== null ? dto.loadingAmount : existing.loadingAmount,
-          metadata: dto.metadata ? { ...existingMetadata, ...dto.metadata } : existing.metadata,
-          gProductId: dto.gProductId || (dto as any).g_product_id || existing.gProductId,
-          gSubProductId: dto.gSubProductId || (dto as any).g_sub_product || existing.gSubProductId,
-          createdBy: updatedCreatedBy,
-          updatedBy: (meta?.updatedBy && meta.updatedBy !== 'system_webhook' ? meta.updatedBy : null) || (meta?.createdBy && meta.createdBy !== 'system_webhook' ? meta.createdBy : null) || existing.updatedBy || 'system',
-        },
-      );
+      const finalMeta = dto.metadata ? { ...existingMetadata, ...dto.metadata } : { ...existingMetadata };
+      if (dto.policyUploadStatus !== undefined) {
+        finalMeta.policyUpload = {
+          ...(finalMeta.policyUpload || {}),
+          status: dto.policyUploadStatus,
+          response: dto.policyUploadResponse !== undefined ? dto.policyUploadResponse : (finalMeta.policyUpload?.response || null),
+          error: dto.policyUploadError !== undefined ? dto.policyUploadError : (finalMeta.policyUpload?.error || null),
+          retryCount: dto.policyUploadRetryCount !== undefined ? dto.policyUploadRetryCount : (finalMeta.policyUpload?.retryCount || 0),
+          attemptedAt: dto.policyUploadAttemptedAt ? (dto.policyUploadAttemptedAt.toISOString ? dto.policyUploadAttemptedAt.toISOString() : String(dto.policyUploadAttemptedAt)) : new Date().toISOString(),
+        };
+      }
+
+      const updateData: any = {
+        proposalStatus: dto.proposalStatus || existing.proposalStatus,
+        policyNumber: dto.policyNumber || existing.policyNumber,
+        proposalNumber: dto.proposalNumber || existing.proposalNumber,
+        orderId: dto.orderId || existing.orderId,
+        transactionId: dto.transactionId || existing.transactionId,
+        policyDocumentUrl: dto.policyDocumentUrl !== undefined ? dto.policyDocumentUrl : existing.policyDocumentUrl,
+        uwDecision: dto.uwDecision || existing.uwDecision,
+        uwRemarks: dto.uwRemarks || existing.uwRemarks,
+        premiumAmount: dto.premiumAmount !== undefined && dto.premiumAmount !== null ? dto.premiumAmount : existing.premiumAmount,
+        loadingAmount: dto.loadingAmount !== undefined && dto.loadingAmount !== null ? dto.loadingAmount : existing.loadingAmount,
+        metadata: finalMeta,
+        gProductId: dto.gProductId || (dto as any).g_product_id || existing.gProductId,
+        gSubProductId: dto.gSubProductId || (dto as any).g_sub_product || existing.gSubProductId,
+        createdBy: updatedCreatedBy,
+        updatedBy: (meta?.updatedBy && meta.updatedBy !== 'system_webhook' ? meta.updatedBy : null) || (meta?.createdBy && meta.createdBy !== 'system_webhook' ? meta.createdBy : null) || existing.updatedBy || 'system',
+      };
+
+      let updated: any;
+      try {
+        updated = await this.repo.update<any, any>(
+          'proposalTransaction',
+          { id: existing.id },
+          {
+            ...updateData,
+            ...(dto.policyUploadStatus !== undefined ? { policyUploadStatus: dto.policyUploadStatus } : {}),
+            ...(dto.policyUploadResponse !== undefined ? { policyUploadResponse: dto.policyUploadResponse } : {}),
+            ...(dto.policyUploadError !== undefined ? { policyUploadError: dto.policyUploadError } : {}),
+            ...(dto.policyUploadRetryCount !== undefined ? { policyUploadRetryCount: dto.policyUploadRetryCount } : {}),
+            ...(dto.policyUploadAttemptedAt !== undefined ? { policyUploadAttemptedAt: dto.policyUploadAttemptedAt } : {}),
+          },
+        );
+      } catch {
+        updated = await this.repo.update<any, any>(
+          'proposalTransaction',
+          { id: existing.id },
+          updateData,
+        );
+      }
+
+      // Trigger immediate OCR Policy Upload if policyDocumentUrl is present and not already successfully uploaded
+      const docUrl = updated.policyDocumentUrl;
+      const isDocUrlValid =
+        docUrl &&
+        typeof docUrl === 'string' &&
+        docUrl.startsWith('http') &&
+        docUrl !== '[object Object]';
+      const wasAlreadyUploaded =
+        (existing.policyUploadStatus === 'SUCCESS' || existingMetadata?.policyUpload?.status === 'SUCCESS') &&
+        existing.policyDocumentUrl === docUrl;
+
+      if (isDocUrlValid && !wasAlreadyUploaded) {
+        const token =
+          meta?.authorization ||
+          meta?.token ||
+          (dto as any)?.authToken;
+
+        if (token) {
+          const currentMeta =
+            typeof updated.metadata === 'string'
+              ? (() => { try { return JSON.parse(updated.metadata); } catch { return {}; } })()
+              : { ...(updated.metadata || {}) };
+          if (!currentMeta.authToken) {
+            currentMeta.authToken = token;
+            this.repo
+              .update<any, any>(
+                'proposalTransaction',
+                { id: updated.id },
+                { metadata: currentMeta },
+              )
+              .catch(() => {});
+          }
+        }
+
+        this.policyUploadService
+          .triggerPolicyUpload(updated.id, docUrl, token)
+          .then(() => {
+            // Pick up and retry any past failed policies (e.g. from yesterday)
+            return this.policyUploadProcessor.handleFailedPolicyUploads();
+          })
+          .catch((uploadErr) => {
+            this.logger.error(
+              { action: 'IMMEDIATE_POLICY_UPLOAD_ERROR', error: uploadErr.message },
+              'Immediate OCR policy upload failed on update',
+            );
+            this.policyUploadProcessor.handleFailedPolicyUploads().catch(() => {});
+          });
+      }
 
       return await this.mapToResponse(updated);
     } catch (error) {
@@ -629,6 +779,11 @@ export class ProposalService {
               loadingAmount: true,
               metadata: true,
               policyDocumentUrl: true,
+              policyUploadStatus: true,
+              policyUploadResponse: true,
+              policyUploadError: true,
+              policyUploadRetryCount: true,
+              policyUploadAttemptedAt: true,
               createdAt: true,
               updatedAt: true,
             },
@@ -945,6 +1100,9 @@ export class ProposalService {
           take: limit,
         }),
       ]);
+
+      // Trigger non-blocking check to retry any past failed policies in the background
+      this.policyUploadProcessor.handleFailedPolicyUploads().catch(() => {});
 
       const policies = await Promise.all(
         (records || []).map((r: any) => this.mapToResponse(r))

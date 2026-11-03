@@ -14,6 +14,11 @@ export class CreateProposalTransactionDto {
   @IsOptional() @IsString() gSubProductId?: string;
   @IsOptional() @IsString() variantId?: string;
   @IsOptional() @IsString() policyDocumentUrl?: string;
+  @IsOptional() @IsString() policyUploadStatus?: string;
+  @IsOptional() policyUploadResponse?: any;
+  @IsOptional() @IsString() policyUploadError?: string;
+  @IsOptional() @IsNumber() policyUploadRetryCount?: number;
+  @IsOptional() policyUploadAttemptedAt?: Date;
   @IsOptional() @IsString() uwDecision?: string;
   @IsOptional() @IsString() uwRemarks?: string;
   @IsOptional() @IsNumber() premiumAmount?: number;
@@ -28,6 +33,11 @@ export class UpdateProposalTransactionStatusDto {
   @IsOptional() @IsString() transactionId?: string;
   @IsOptional() @IsString() orderId?: string;
   @IsOptional() @IsString() policyDocumentUrl?: string;
+  @IsOptional() @IsString() policyUploadStatus?: string;
+  @IsOptional() policyUploadResponse?: any;
+  @IsOptional() @IsString() policyUploadError?: string;
+  @IsOptional() @IsNumber() policyUploadRetryCount?: number;
+  @IsOptional() policyUploadAttemptedAt?: Date;
   @IsOptional() @IsString() uwDecision?: string;
   @IsOptional() @IsString() uwRemarks?: string;
   @IsOptional() @IsNumber() premiumAmount?: number;

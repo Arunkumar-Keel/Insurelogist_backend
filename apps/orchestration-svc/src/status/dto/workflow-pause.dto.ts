@@ -93,6 +93,7 @@ export class WorkflowPause {
   pausedBy?: string;
   pauseReason?: string;
   IDV?: number;
+  ZEOptedInPreviousPolicy?: string;
 }
 
 export class WorkflowPauseResponse {
