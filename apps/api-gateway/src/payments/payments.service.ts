@@ -12,8 +12,10 @@ interface InsurelogistServiceGrpc {
 }
 
 interface OrchestratorServiceGrpc {
-  HandleWebhookCallback(data: any): Observable<any>;
-  GetProposalPaymentDetails(data: any): Observable<any>;
+  HandleWebhookCallback?(data: any): Observable<any>;
+  handleWebhookCallback?(data: any): Observable<any>;
+  GetProposalPaymentDetails?(data: any): Observable<any>;
+  getProposalPaymentDetails?(data: any): Observable<any>;
 }
 
 @Injectable()
@@ -75,14 +77,21 @@ export class PaymentsService implements OnModuleInit {
       this.logger.log(
         `Triggering PAYMENT_CALLBACK_WF for insurer: ${insurerCode} | refNo: ${payload.refNo}`,
       );
-      await firstValueFrom(
-        this.orchestratorSvc.HandleWebhookCallback({
-          insurerCode,
-          eventType: 'payment',
-          payload: JSON.stringify(payload),
-        }),
-      );
-      this.logger.log(`PAYMENT_CALLBACK_WF triggered successfully for refNo: ${payload.refNo}`);
+      const webhookFn =
+        (this.orchestratorSvc as any)?.handleWebhookCallback ||
+        (this.orchestratorSvc as any)?.HandleWebhookCallback;
+      if (typeof webhookFn === 'function') {
+        await firstValueFrom(
+          webhookFn.call(this.orchestratorSvc, {
+            insurerCode,
+            eventType: 'payment',
+            payload: JSON.stringify(payload),
+          }),
+        );
+        this.logger.log(`PAYMENT_CALLBACK_WF triggered successfully for refNo: ${payload.refNo}`);
+      } else {
+        this.logger.warn('OrchestrationService.handleWebhookCallback method not found');
+      }
     } catch (err) {
       // Fire-and-forget — do not block the browser redirect on workflow errors
       this.logger.warn(
@@ -104,8 +113,24 @@ export class PaymentsService implements OnModuleInit {
       `Fetching linked proposal & payment details with params: ${JSON.stringify(params)}`,
     );
 
+    const grpcFn =
+      (this.orchestratorSvc as any)?.getProposalPaymentDetails ||
+      (this.orchestratorSvc as any)?.GetProposalPaymentDetails;
+
+    if (typeof grpcFn !== 'function') {
+      const protoMethods = Object.getOwnPropertyNames(
+        Object.getPrototypeOf(this.orchestratorSvc || {}),
+      ).filter((m) => m !== 'constructor');
+      this.logger.error(
+        `GetProposalPaymentDetails is not a function on OrchestrationService. Available proto methods: [${protoMethods.join(', ')}]. Please restart API Gateway to reload proto/orchestration.proto.`,
+      );
+      throw new Error(
+        'OrchestrationService method getProposalPaymentDetails not found. Please restart API Gateway to reload proto/orchestration.proto.',
+      );
+    }
+
     const response = await firstValueFrom(
-      this.orchestratorSvc.GetProposalPaymentDetails({
+      grpcFn.call(this.orchestratorSvc, {
         instanceId: params.instanceId || '',
         proposalInstanceId: params.proposalInstanceId || '',
         paymentInstanceId: params.paymentInstanceId || '',
