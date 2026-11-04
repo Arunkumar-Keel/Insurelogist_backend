@@ -41,8 +41,16 @@ export class GeneralAddonsService {
   }
 
   private mapAddons(item: any) {
+    let conf = item?.config;
+    if (typeof conf === 'string') {
+      try { conf = JSON.parse(conf); } catch (e) {}
+    }
+    const fieldType = item?.fieldType ?? conf?.fieldType ?? conf?.inputType ?? 'checkbox';
+
     return {
       id: item?.id,
+      fieldType,
+
       name: item?.name,
       description: item?.description,
       autoApply: item?.autoApply,
