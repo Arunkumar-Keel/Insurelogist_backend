@@ -3,6 +3,26 @@
 /node_modules
 /build
 /exports
+# Docker
+Dockerfile
+Dockerfile.*
+**/Dockerfile
+**/Dockerfile.*
+.dockerignore
+**/.dockerignore
+
+# Docker Compose
+docker-compose.yml
+docker-compose.yaml
+docker-compose.*.yml
+docker-compose.*.yaml
+docker-compose.yaml.bak
+docker-compose.yml.bak
+
+# Docker generated files
+*.dump
+*.tar
+
 
 # Logs
 logs
