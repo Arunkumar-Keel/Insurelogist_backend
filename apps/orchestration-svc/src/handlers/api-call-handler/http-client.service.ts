@@ -1112,13 +1112,14 @@ export class HttpClientService {
         `[REST REQUEST] No timeoutMs on endpoint ${endpoint.id} — defaulting to ${perAttemptTimeoutMs}ms per attempt`,
       );
     }
+    const endpointOps = this.getEndpointOperationsConfig(endpoint);
     const config: any = {
       method,
       url,
       headers,
       timeout: perAttemptTimeoutMs,
       validateStatus: () => true,
-      ...(this.getEndpointOperationsConfig(endpoint).insecureHTTPParser === true
+      ...(endpointOps.insecureHTTPParser === true
         ? { insecureHTTPParser: true }
         : {}),
     };
@@ -1150,6 +1151,9 @@ export class HttpClientService {
         delete config.headers["Content-Type"];
         delete config.headers["content-type"];
         Object.assign(config.headers, formData.getHeaders());
+      } else if (contentType.includes("application/x-www-form-urlencoded")) {
+        const qs = require("qs");
+        config.data = typeof requestBody === "object" ? qs.stringify(requestBody) : requestBody;
       } else {
         config.data = requestBody;
       }

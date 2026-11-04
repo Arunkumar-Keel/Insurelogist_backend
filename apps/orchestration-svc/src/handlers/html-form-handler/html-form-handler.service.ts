@@ -35,15 +35,10 @@ export class HtmlFormGeneratorHandler {
         typeof workflowStep.config === "string"
           ? JSON.parse(workflowStep.config)
           : workflowStep.config || {};
-      console.log(config, "bhhbbhhbhb");
       const actionUrl = config.actionUrl;
       const method = config.method;
 
       let mappedData: Record<string, any> = {};
-
-      console.log("--- RAW WORKFLOW INPUT RECEIVED BY FORM GENERATOR ---");
-      console.log(JSON.stringify(workFlowInPut, null, 2));
-      console.log("---------------------------------------------------");
 
       // If config explicitly defines the registry details, execute manual field mapping directly to avoid ApiSchema requirement
       if (config.apiCategoryId && config.iRegistryId) {
@@ -120,31 +115,47 @@ export class HtmlFormGeneratorHandler {
         for (const [key, value] of Object.entries(inputData)) {
           // Avoid serializing huge or complex nested objects directly into value attributes if they shouldn't be there
           if (typeof value !== "object" && value !== undefined) {
-            hiddenInputs += `  <input type="hidden" name="${key}" id="${key}" value="${value !== null ? value : ""}">\n`;
+            const safeVal = String(value !== null ? value : "")
+              .replace(/"/g, "&quot;");
+            hiddenInputs += `  <input type="hidden" name="${key}" id="${key}" value="${safeVal}">\n`;
           }
         }
       }
 
-      const htmlForm = `<html> 
-<body> 
-<form id="PostForm" name="PostForm" autocomplete="off" action="${actionUrl}" method="${method}"> 
-${hiddenInputs}  <input type="submit" class="btn-view-summary" value="Submit" title="Submit"> 
-</form> 
-</body> 
-</html>`;
+      const formId = config.formId || "PostForm";
+      const formName = config.formName || formId;
+      const title = config.title || "Payment Redirection";
+      const autoSubmit = config.autoSubmit !== false;
+      const autoSubmitScript = autoSubmit
+        ? `<script type="text/javascript">document.getElementById("${formId}").submit();</script>`
+        : "";
+
+      const htmlForm = `<html> \n<head><title>${title}</title></head>\n<body> \n<form id="${formId}" name="${formName}" autocomplete="off" action="${actionUrl}" method="${method}"> \n${hiddenInputs}  <input type="submit" class="btn-view-summary" value="Submit" title="Submit"> \n</form> \n${autoSubmitScript}\n</body> \n</html>`;
 
       this.logger.log("HTML form generated successfully", {
         stepCode: workflowStep.stepCode,
         duration: Date.now() - startTime,
       });
 
+      const outputKey = config.outputKey || "paymentFormHtml";
+
+      const txId =
+        inputData?.Transaction_ID ||
+        workFlowInPut?.Transaction_ID ||
+        inputData?.txnid ||
+        workFlowInPut?.txnid ||
+        inputData?.transactionId ||
+        workFlowInPut?.transactionId;
+
       return {
         success: true,
         outputData: {
-          paymentFormHtml: htmlForm,
+          paymentFormHtml: htmlForm, // Guaranteed backward compatibility for existing consumers
+          ...(outputKey !== "paymentFormHtml" ? { [outputKey]: htmlForm } : {}),
           premium: inputData?.premium || workFlowInPut?.premium,
-          Transaction_ID:
-            inputData?.Transaction_ID || workFlowInPut?.Transaction_ID,
+          Transaction_ID: txId, // Guaranteed backward compatibility for Royal Sundaram
+          txnid: txId,
+          transactionId: txId,
         },
       };
     } catch (error) {

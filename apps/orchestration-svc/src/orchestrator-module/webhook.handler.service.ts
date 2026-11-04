@@ -190,6 +190,8 @@ export class WebhookHandlerService {
         payload.refNo ||
         payload.transactionId ||
         payload.referenceId ||
+        payload.Txnid ||
+        payload.txnid ||
         "UNKNOWN_ORDER";
 
       // 3. Resolve actual Insurer UUID from company code
@@ -227,9 +229,11 @@ export class WebhookHandlerService {
           eventType: normalizedEvent,
           webhookPayload: payload,
           triggeredAt: new Date().toISOString(),
-          orderId: payload.orderId || orderId,
+          orderId: payload.orderId || payload.Txnid || payload.txnid || orderId,
           transactionId:
             payload.transactionId ||
+            payload.Txnid ||
+            payload.txnid ||
             payload.referenceNo ||
             payload.refNo ||
             orderId,

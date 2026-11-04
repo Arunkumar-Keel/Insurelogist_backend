@@ -247,9 +247,11 @@ export async function resolveBySourceType(
           resolvePath(contextData, cleanPath) ??
           getNestedValue(contextData, cleanPath) ??
           resolvePath(contextData, config.sourcePath) ??
-          getNestedValue(contextData, config.sourcePath);
+          getNestedValue(contextData, config.sourcePath) ??
+          config.default ??
+          config.value;
       } else {
-        resolvedValue = inputValue;
+        resolvedValue = inputValue ?? config.default ?? config.value;
       }
       break;
 
@@ -3530,11 +3532,22 @@ if (formula === "buildSBIGroupedCoverages") {
 
       resolvedValue = resolvedTemplate.replace(/\{(\w+)\}/g, (_, key) => {
         const sourcePath = params[key] ?? key;
-        const val =
+        let val =
           resolvePath(contextData, sourcePath) ??
-          getNestedValue(contextData, sourcePath) ??
-          "";
-        return String(val);
+          getNestedValue(contextData, sourcePath);
+
+        if (val === undefined || val === null || val === "") {
+          if (key.toLowerCase().includes("policy")) {
+            val =
+              resolvePath(contextData, "policyNo") ??
+              getNestedValue(contextData, "policyNo") ??
+              resolvePath(contextData, "policyNumber") ??
+              getNestedValue(contextData, "policyNumber") ??
+              resolvePath(contextData, "PolicyNumber") ??
+              getNestedValue(contextData, "PolicyNumber");
+          }
+        }
+        return val !== undefined && val !== null ? String(val) : "";
       });
       break;
     }
@@ -3893,7 +3906,7 @@ if (formula === "buildSBIGroupedCoverages") {
   /* =========================
      APPLY TRANSFORM LAST
   ========================== */
-  return applyTransformFn(resolvedValue, transformFn);
+  return applyTransformFn(resolvedValue, transformFn, contextData);
 }
 
 /* =========================
@@ -3935,10 +3948,13 @@ function resolveConditionalLogic(
           getNestedValue(contextData, field))
         : inputValue;
 
-      matches =
-        typeof compareValue === "string" &&
-        typeof equals === "string" &&
-        compareValue.includes(equals);
+      if (typeof compareValue === "string" && typeof equals === "string") {
+        matches = compareValue.toLowerCase().includes(equals.toLowerCase());
+      } else if (Array.isArray(compareValue) && typeof equals === "string") {
+        matches = compareValue.some(
+          (c: any) => typeof c === "string" && c.toLowerCase().includes(equals.toLowerCase())
+        );
+      }
     }
     if (when === "EQUALS") {
       const compareValue = field
@@ -3957,18 +3973,36 @@ function resolveConditionalLogic(
           compareValue.trim().toLowerCase() === equals.trim().toLowerCase());
     }
     if (when === "IN_ARRAY") {
-      const compareValue = field
-        ? (resolvePath(contextData, field) ??
-          getNestedValue(contextData, field))
-        : inputValue;
+      let needle: any;
+      if (equals !== undefined && equals !== null && equals !== "") {
+        needle = equals;
+      } else if (field) {
+        needle =
+          resolvePath(contextData, field) ??
+          getNestedValue(contextData, field);
+      } else {
+        needle = inputValue;
+      }
 
-      const haystack =
+      let haystack =
         resolvePath(contextData, condition.arrayField) ??
         getNestedValue(contextData, condition.arrayField) ??
         [];
 
-      matches =
-        Array.isArray(haystack) && haystack.includes(compareValue ?? equals);
+      if (!Array.isArray(haystack)) {
+        haystack =
+          haystack !== undefined && haystack !== null && haystack !== ""
+            ? [haystack]
+            : [];
+      }
+
+      matches = haystack.some((item: any) => {
+        if (item === needle) return true;
+        if (typeof item === "string" && typeof needle === "string") {
+          return item.trim().toLowerCase() === needle.trim().toLowerCase();
+        }
+        return false;
+      });
     }
     if (when === "AND" && Array.isArray(nestedConditions)) {
       matches = nestedConditions.every((c: any) => {
@@ -4083,6 +4117,96 @@ function toExcelSerial(value: any): number | null | string {
 
   return Math.round((serialDate - excelEpoch) / msPerDay);
 }
+
+/* =========================
+   DYNAMIC AES ENCRYPTION
+========================== */
+function encryptAesDynamic(
+  rawVal: any,
+  options: {
+    key?: string;
+    keyPath?: string;
+    keyEnv?: string;
+    iv?: string;
+    ivPath?: string;
+    ivEnv?: string;
+    useKeyAsIv?: boolean;
+    algorithm?: string;
+    keyLength?: number;
+    ivLength?: number;
+    padKeyWithZeroes?: boolean;
+    outputEncoding?: "base64" | "hex";
+    inputEncoding?: BufferEncoding;
+    autoPadding?: boolean;
+  },
+  contextData?: any,
+): string | null {
+  if (rawVal === undefined || rawVal === null || rawVal === "") {
+    return "";
+  }
+  const text = String(rawVal);
+  const keyStr =
+    options?.key ||
+    (options?.keyPath && contextData
+      ? (resolvePath(contextData, options.keyPath) ??
+        getNestedValue(contextData, options.keyPath))
+      : undefined) ||
+    (options?.keyEnv ? process.env[options.keyEnv] : undefined);
+
+  if (!keyStr || typeof keyStr !== "string") {
+    return null;
+  }
+
+  const algorithm = (options?.algorithm || "aes-256-cbc").toLowerCase();
+  const keyLength =
+    options?.keyLength ||
+    (algorithm.includes("256") ? 32 : algorithm.includes("192") ? 24 : 16);
+  const ivLength = options?.ivLength || 16;
+  const inputEncoding: BufferEncoding = (options?.inputEncoding as BufferEncoding) || "utf8";
+
+  const keyBuf = Buffer.alloc(keyLength, 0);
+  const srcKey = Buffer.from(keyStr, inputEncoding);
+  srcKey.copy(keyBuf, 0, 0, Math.min(srcKey.length, keyLength));
+
+  let ivBuf: Buffer;
+  const ivStr =
+    options?.iv ||
+    (options?.useKeyAsIv ? keyStr : undefined) ||
+    (options?.ivPath && contextData
+      ? (resolvePath(contextData, options.ivPath) ??
+        getNestedValue(contextData, options.ivPath))
+      : undefined) ||
+    (options?.ivEnv ? process.env[options.ivEnv] : undefined);
+
+  if (algorithm.includes("ecb")) {
+    ivBuf = Buffer.alloc(0);
+  } else if (ivStr) {
+    ivBuf = Buffer.alloc(ivLength, 0);
+    const srcIv = Buffer.from(String(ivStr), inputEncoding);
+    srcIv.copy(ivBuf, 0, 0, Math.min(srcIv.length, ivLength));
+  } else {
+    ivBuf = Buffer.alloc(ivLength, 0);
+  }
+
+  try {
+    const cipher = crypto.createCipheriv(
+      algorithm,
+      keyBuf,
+      algorithm.includes("ecb") ? null : ivBuf,
+    );
+    if (options?.autoPadding !== undefined) {
+      cipher.setAutoPadding(options.autoPadding);
+    }
+    const outEnc = options?.outputEncoding || "base64";
+    let enc = cipher.update(text, inputEncoding, outEnc);
+    enc += cipher.final(outEnc);
+    return enc;
+  } catch (err) {
+    console.error("[encryptAesDynamic ERROR]", err);
+    return null;
+  }
+}
+
 /* =========================
    TRANSFORM FUNCTION
 ========================== */
@@ -4105,7 +4229,19 @@ function applyTransformFn(
     end?: number;
     limit?: number;
     length?: number;
+    key?: string;
+    keyPath?: string;
+    keyEnv?: string;
+    iv?: string;
+    ivPath?: string;
+    ivEnv?: string;
+    useKeyAsIv?: boolean;
+    algorithm?: string;
+    keyLength?: number;
+    ivLength?: number;
+    outputEncoding?: "base64" | "hex";
   },
+  contextData?: any,
 ): any {
   if (!transformFn) return value;
 
@@ -4226,6 +4362,14 @@ function applyTransformFn(
     }
     case "to_array":
       return [value];
+    case "encrypt_aes":
+    case "encrypt_aes_256_cbc":
+    case "aes_encrypt":
+    case "encrypt": {
+      if (value === undefined || value === null || value === "") return value;
+      const enc = encryptAesDynamic(value, transformFn as any, contextData);
+      return enc !== null ? enc : value;
+    }
     default:
       return value;
   }
@@ -4242,18 +4386,21 @@ function formatDate(value: any, format?: string): string | null {
   if (value instanceof Date) {
     date = value;
   } else if (typeof value === "string") {
-    // ✅ Try DD/MM/YYYY
-    const slashParts = value.split("/");
-    if (slashParts.length === 3 && slashParts[2].length === 4) {
-      const day = parseInt(slashParts[0], 10);
-      const month = parseInt(slashParts[1], 10) - 1;
-      const year = parseInt(slashParts[2], 10);
+    // ✅ Try DD/MM/YYYY (with or without time)
+    const matchSlash = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    const matchDash = value.match(/^(\d{1,2})-(\d{1,2})-(\d{4})/);
+    if (matchSlash) {
+      const day = parseInt(matchSlash[1], 10);
+      const month = parseInt(matchSlash[2], 10) - 1;
+      const year = parseInt(matchSlash[3], 10);
       date = new Date(year, month, day);
     }
-    // ✅ Try DD-MM-YYYY (e.g. "30-08-1997")
-    else if (/^\d{2}-\d{2}-\d{4}$/.test(value)) {
-      const [d, m, y] = value.split("-");
-      date = new Date(parseInt(y), parseInt(m) - 1, parseInt(d));
+    // ✅ Try DD-MM-YYYY (with or without time)
+    else if (matchDash) {
+      const day = parseInt(matchDash[1], 10);
+      const month = parseInt(matchDash[2], 10) - 1;
+      const year = parseInt(matchDash[3], 10);
+      date = new Date(year, month, day);
     }
     // ✅ Try YYYY-MM-DD (ISO)
     else if (/^\d{4}-\d{2}-\d{2}/.test(value)) {

@@ -99,6 +99,8 @@ export class GenericWebhookController {
       let parsedStatus = "SUCCESS";
       let transactionId =
         rawPayload.transactionId ||
+        rawPayload.Txnid ||
+        rawPayload.txnid ||
         rawPayload.orderId ||
         rawPayload.transno ||
         rawPayload.referenceNo ||
@@ -109,7 +111,7 @@ export class GenericWebhookController {
         "";
       let callbackPayload: Record<string, any> = { ...rawPayload };
       let targetUrl: string | undefined;
-      console.log(rawPayload, "rawPayloadrawPayload");
+      this.logger.debug(`Webhook raw payload: ${JSON.stringify(rawPayload)}`);
       // ── Event-Specific Business Logic & Redirection Target Determination ──
       if (normalizedEvent === "PAYMENT") {
         const msg = rawPayload.msg;
@@ -176,12 +178,12 @@ export class GenericWebhookController {
           );
           parsedStatus = rawPayload.status
             ? String(rawPayload.status).toUpperCase()
-            : "FAILED";
+            : (rawPayload.Status ? String(rawPayload.Status).toUpperCase() : "FAILED");
           callbackPayload = {
             orderId: transactionId,
             status: parsedStatus,
-            amount: rawPayload.amount || "",
-            bankRefNo: rawPayload.bankRefNo || "",
+            amount: rawPayload.amount || rawPayload.Amount || "",
+            bankRefNo: rawPayload.bankRefNo || rawPayload.bank_ref_num || rawPayload.Mihpayid || "",
             errorStatus: parsedStatus === "SUCCESS" ? "" : "ERROR",
             errorDescription: rawPayload.reason || rawPayload.message || "",
             billdeskTxnRef: rawPayload.billdeskTxnRef || "",
