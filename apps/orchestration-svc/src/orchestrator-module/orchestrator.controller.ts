@@ -14,7 +14,7 @@ export class WorkflowOrchestratorGrpcController {
     private readonly workflowOrchestratorService: WorkflowOrchestratorService,
     private readonly completionService: WorkflowCompletionService,
     private readonly webhookHandler: WebhookHandlerService,
-  ) {}
+  ) { }
 
   /**
    * Execute workflow orchestration via gRPC
@@ -53,9 +53,9 @@ export class WorkflowOrchestratorGrpcController {
           outputData: JSON.stringify(result.data?.outputData || {}),
           error: result.data?.error
             ? {
-                code: result.data.error.code,
-                message: result.data.error.message,
-              }
+              code: result.data.error.code,
+              message: result.data.error.message,
+            }
             : null,
           status: result.data?.status || "",
           mode: result.data?.mode || "",
@@ -135,10 +135,10 @@ export class WorkflowOrchestratorGrpcController {
         })),
         nextAction: result.nextAction
           ? {
-              type: result.nextAction.type,
-              message: result.nextAction.message,
-              pollAfterMs: result.nextAction.pollAfterMs || 0,
-            }
+            type: result.nextAction.type,
+            message: result.nextAction.message,
+            pollAfterMs: result.nextAction.pollAfterMs || 0,
+          }
           : null,
       };
     } catch (error) {
@@ -148,6 +148,40 @@ export class WorkflowOrchestratorGrpcController {
       });
 
       throw error;
+    }
+  }
+
+  /**
+   * Get linked Proposal and Payment details
+   */
+  @GrpcMethod("OrchestrationService", "GetProposalPaymentDetails")
+  async getProposalPaymentDetails(data: {
+    instanceId?: string;
+    proposalInstanceId?: string;
+    paymentInstanceId?: string;
+    entityId?: string;
+  }) {
+    try {
+      this.logger.debug("gRPC: Getting proposal and payment details", data);
+
+      const result = await this.completionService.getProposalPaymentDetails(data);
+
+      return {
+        success: Boolean(result?.success),
+        message: result?.message || "",
+        dataJson: result?.data ? JSON.stringify(result.data) : "",
+      };
+    } catch (error) {
+      this.logger.error("gRPC: Failed to get proposal and payment details", {
+        data,
+        error: error.message,
+      });
+
+      return {
+        success: false,
+        message: error.message || "Failed to retrieve proposal and payment details",
+        dataJson: "",
+      };
     }
   }
 
@@ -304,9 +338,9 @@ export class WorkflowOrchestratorGrpcController {
         data: result.data || "",
         error: result.error
           ? {
-              code: result.error.code,
-              message: result.error.message,
-            }
+            code: result.error.code,
+            message: result.error.message,
+          }
           : null,
       };
     } catch (error) {
@@ -350,9 +384,9 @@ export class WorkflowOrchestratorGrpcController {
         data: result.data || "",
         error: result.error
           ? {
-              code: result.error.code,
-              message: result.error.message,
-            }
+            code: result.error.code,
+            message: result.error.message,
+          }
           : null,
       };
     } catch (error) {
@@ -391,9 +425,9 @@ export class WorkflowOrchestratorGrpcController {
         data: result.data || "",
         error: result.error
           ? {
-              code: result.error.code,
-              message: result.error.message,
-            }
+            code: result.error.code,
+            message: result.error.message,
+          }
           : null,
       };
     } catch (error) {

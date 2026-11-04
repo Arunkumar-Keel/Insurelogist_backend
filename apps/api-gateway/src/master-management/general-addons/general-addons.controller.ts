@@ -67,8 +67,8 @@ export class GeneralAddonsController {
     @Query() query: ListAddonsDto): Promise<BaseResponse<any>> {
     const { page,
       limit,
-      sortBy,
-      sortOrder,
+      sortBy = 'sortOrder',
+      sortOrder = 'asc',
       dropdown = false,
       ...filters } = query;
 
@@ -86,10 +86,16 @@ export class GeneralAddonsController {
     const { items = [], total = 0, currentPage = Number(page) } = result;
 
     const parsedItems = items.map((item: any) => {
-      if (typeof item?.config === 'string') {
+      let conf = item?.config;
+      if (typeof conf === 'string') {
         try {
-          item.config = JSON.parse(item.config);
+          conf = JSON.parse(conf);
+          item.config = conf;
         } catch (e) {}
+      }
+      item.fieldType = item?.fieldType ?? conf?.fieldType ?? conf?.inputType ?? 'checkbox';
+      if (conf?.options) {
+        item.options = conf.options;
       }
       return item;
     });

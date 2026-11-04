@@ -56,7 +56,7 @@ export class StoreDomainRecordHandler implements OnModuleInit {
   constructor(
     @Inject("INSURELOGIST") private readonly client: microservices.ClientGrpc,
     private readonly prisma: PrismaService,
-  ) {}
+  ) { }
 
   onModuleInit() {
     this.insurelogistService = this.client.getService<any>(
@@ -137,13 +137,20 @@ export class StoreDomainRecordHandler implements OnModuleInit {
     startTime: number,
   ): Promise<any> {
     const proposalNumber =
-  workFlowInput.response?.proposalNumber ||
-  workFlowInput.response?.proposalNo ||
-  workFlowInput.data?.proposalNumber ||
-  workFlowInput.data?.proposalNo ||
-  workFlowInput.proposalNumber ||
-  workFlowInput.proposalNo ||
-  null;
+      workFlowInput.response?.proposalNumber ||
+      workFlowInput.response?.proposalNo ||
+      workFlowInput.response?.proposalId ||
+      workFlowInput.response?.proposal_id ||
+      workFlowInput.data?.proposalNumber ||
+      workFlowInput.data?.proposalNo ||
+      workFlowInput.data?.proposalId ||
+      workFlowInput.data?.proposal_id ||
+      workFlowInput.proposalNumber ||
+      workFlowInput.proposalNo ||
+      workFlowInput.proposalId ||
+      workFlowInput.proposal_id ||
+      workFlowInput.proposal_no ||
+      null;
 
     // Automatically resolve entityId, gProductId, gSubProductId from workflowInstance / workflowDictionary if not in workFlowInput
     let entityId = workFlowInput.entityId;
@@ -200,11 +207,11 @@ export class StoreDomainRecordHandler implements OnModuleInit {
         workFlowInput.instanceKey ||
         workFlowInput.proposalId ||
         workFlowInput.quoteId,
-        
+
       transactionId:
         refId ||
         workFlowInput.transactionId ||
-        workFlowInput.referenceNo ,
+        workFlowInput.referenceNo,
       orderId: workFlowInput.orderId || null,
       proposalNumber,
       policyNumber: workFlowInput.policyNumber || workFlowInput.policyNo || null,
@@ -229,18 +236,22 @@ export class StoreDomainRecordHandler implements OnModuleInit {
       loadingAmount: parseFloat(
         workFlowInput.loadingAmount || workFlowInput.loading || "0",
       ),
-      metadata: JSON.stringify({
-        ...workFlowInput.metadata,
-        sourceStep: workflowStep.stepCode,
-        proposalDetails:
-          workFlowInput.proposalResponse ||
-          workFlowInput.proposalData ||
-          workFlowInput.apiResponse,
-      }),
+      metadata: this.resolveMetadataFromConfig(
+        config,
+        workFlowInput,
+        workflowStepInstance,
+        workflowStep,
+      ),
       meta: {
         requestId: workFlowInput.requestId,
         correlationId: workFlowInput.correlationId,
-        createdBy: workFlowInput.userId || "system",
+        createdBy:
+          workFlowInput.userId ||
+          workFlowInput.metadata?.createdBy ||
+          workFlowInput.metadata?.user?.id ||
+          workflowStepInstance.workflowInstance?.createdBy ||
+          workflowStepInstance.workflowInstance?.startedBy ||
+          "system",
       },
     };
 
@@ -256,7 +267,7 @@ export class StoreDomainRecordHandler implements OnModuleInit {
     if (!result || !result.success) {
       throw new Error(
         result?.message ||
-          "Failed to create proposal domain record in insurelogist-svc",
+        "Failed to create proposal domain record in insurelogist-svc",
       );
     }
 
@@ -343,7 +354,7 @@ export class StoreDomainRecordHandler implements OnModuleInit {
     if (!result || !result.success) {
       throw new Error(
         result?.message ||
-          "Failed to create domain record in insurelogist-svc",
+        "Failed to create domain record in insurelogist-svc",
       );
     }
 
@@ -368,4 +379,150 @@ export class StoreDomainRecordHandler implements OnModuleInit {
       },
     };
   }
+
+  /**
+   * Resolves proposal metadata according to workflowStep.config.
+   * Supports:
+   * - config.metadataKeys: string[] (e.g. ["workflowCode", "insurerId", "workFlowInPut", "metadata"])
+   * - config.metadata: object mapping (e.g. { "workflowCode": "...", "insurerId": "..." })
+   * - config.proposalFields: string[] (specific fields to pick into workFlowInPut)
+   */
+  private resolveMetadataFromConfig(
+    config: Record<string, any>,
+    workFlowInput: Record<string, any>,
+    workflowStepInstance: any,
+    workflowStep: any,
+  ): string {
+    // 1. If config defines a custom metadata object/mapping
+    if (config?.metadata && typeof config.metadata === "object" && !Array.isArray(config.metadata)) {
+      const result: Record<string, any> = {};
+      for (const [destKey, sourceExpr] of Object.entries(config.metadata)) {
+        if (typeof sourceExpr === "string") {
+          const cleanKey = sourceExpr.replace(/[{}]/g, "").trim();
+          result[destKey] = this.resolveFieldValue(cleanKey, workFlowInput, workflowStepInstance, config);
+        } else {
+          result[destKey] = sourceExpr;
+        }
+      }
+      return JSON.stringify(result);
+    }
+
+    // 2. Determine metadata keys from config or default to standard proposal structure
+    const metadataKeys: string[] =
+      Array.isArray(config?.metadataKeys) && config.metadataKeys.length > 0
+        ? config.metadataKeys
+        : ["workflowCode", "insurerId", "workFlowInPut", "metadata"];
+
+    const result: Record<string, any> = {};
+
+    for (const key of metadataKeys) {
+      result[key] = this.resolveFieldValue(key, workFlowInput, workflowStepInstance, config);
+    }
+
+    return JSON.stringify(result);
+  }
+
+  private resolveFieldValue(
+    key: string,
+    workFlowInput: Record<string, any>,
+    workflowStepInstance: any,
+    config?: Record<string, any>,
+  ): any {
+    switch (key) {
+      case "workflowCode":
+        return (
+          workFlowInput.workflowCode ||
+          workFlowInput._rawProposalPayload?.workflowCode ||
+          workflowStepInstance?.workflowInstance?.workflowDefinition?.code ||
+          "MTOR_PROPOSAL_WF"
+        );
+
+      case "insurerId":
+        return (
+          workFlowInput.insurerId ||
+          workFlowInput.gInsurerId ||
+          workFlowInput._rawProposalPayload?.insurerId ||
+          workflowStepInstance?.workflowInstance?.iRegistryId ||
+          config?.insurerId ||
+          ""
+        );
+
+      case "workFlowInPut":
+        return this.extractCleanProposalInput(workFlowInput, config);
+
+      case "metadata":
+        return {
+          source:
+            workFlowInput.metadata?.source ||
+            workFlowInput._rawProposalPayload?.metadata?.source ||
+            "web",
+          channel:
+            workFlowInput.metadata?.channel ||
+            workFlowInput._rawProposalPayload?.metadata?.channel ||
+            "direct",
+        };
+
+      default:
+        return workFlowInput[key] !== undefined ? workFlowInput[key] : config?.[key];
+    }
+  }
+
+  private extractCleanProposalInput(
+    workFlowInput: Record<string, any>,
+    config?: Record<string, any>,
+  ): Record<string, any> {
+    if (workFlowInput._rawProposalPayload?.workFlowInPut) {
+      return workFlowInput._rawProposalPayload.workFlowInPut;
+    }
+
+    if (workFlowInput.workFlowInPut && typeof workFlowInput.workFlowInPut === "object") {
+      return workFlowInput.workFlowInPut;
+    }
+
+    if (Array.isArray(config?.proposalFields) && config.proposalFields.length > 0) {
+      const customInput: Record<string, any> = {};
+      for (const field of config.proposalFields) {
+        if (workFlowInput[field] !== undefined) {
+          customInput[field] = workFlowInput[field];
+        }
+      }
+      return customInput;
+    }
+
+    const cleanInput: Record<string, any> = {
+      entityId: workFlowInput.entityId,
+      quoteId: workFlowInput.quoteId || workFlowInput.quoteNumber,
+      proposalId: workFlowInput.proposalId || workFlowInput.proposalNumber,
+      engineNo: workFlowInput.engineNo || workFlowInput.engine_no,
+      chassisNo: workFlowInput.chassisNo || workFlowInput.chassis_no,
+      fuelTypeId: workFlowInput.fuelTypeId,
+      fuel_type: workFlowInput.fuel_type || workFlowInput.fuelType,
+      Title: workFlowInput.Title || workFlowInput.title,
+      customerType: workFlowInput.customerType || workFlowInput.Customertype,
+      firstName: workFlowInput.firstName || workFlowInput.first_name,
+      dob: workFlowInput.dob || workFlowInput.customer_dob_input,
+      Email: workFlowInput.Email || workFlowInput.email || workFlowInput.email_id,
+      mobileNo: workFlowInput.mobileNo || workFlowInput.mobile_no || workFlowInput.phone_no,
+      age: workFlowInput.age,
+      addressType: workFlowInput.addressType,
+      address: workFlowInput.address,
+      pincode: workFlowInput.pincode,
+      gender: workFlowInput.gender,
+      nomineeRelation: workFlowInput.nomineeRelation || workFlowInput.nominee_relationship,
+      nomineeDob: workFlowInput.nomineeDob,
+      nomineeAge: workFlowInput.nomineeAge,
+      nomineeFirstName: workFlowInput.nomineeFirstName || workFlowInput.nominee_name,
+      isFinancierDetails: workFlowInput.isFinancierDetails ?? false,
+      productCategory: workFlowInput.productCategory || "motor",
+    };
+
+    Object.keys(cleanInput).forEach((key) => {
+      if (cleanInput[key] === undefined) {
+        delete cleanInput[key];
+      }
+    });
+
+    return cleanInput;
+  }
 }
+

@@ -45,6 +45,8 @@ service InsurelogistService  {
   rpc GetProposalTransaction(GetProposalTransactionRequest) returns (ProposalTransactionResponse);
   rpc UpdateProposalTransactionStatus(UpdateProposalTransactionStatusRequest) returns (ProposalTransactionResponse);
   rpc GetJourneyDomainDetails(GetJourneyDomainDetailsRequest) returns (GetJourneyDomainDetailsResponse);
+  rpc GetProposalDashboardStats(GetProposalDashboardStatsRequest) returns (GetProposalDashboardStatsResponse);
+  rpc GetAllPolicies(GetAllPoliciesRequest) returns (GetAllPoliciesResponse);
 }
 
 
@@ -793,6 +795,16 @@ message ProposalTransactionResponse {
   bool success = 20;
   string message = 21;
   optional string policyDocumentUrl = 22;
+  optional string gProductName = 23;
+  optional string gSubProductName = 24;
+  optional bool canDownloadPolicy = 25;
+  optional bool isPolicyDownloaded = 26;
+  optional string downloadWorkflowCode = 27;
+  optional string policyUploadStatus = 28;
+  optional string policyUploadResponse = 29;
+  optional string policyUploadError = 30;
+  optional int32 policyUploadRetryCount = 31;
+  optional string policyUploadAttemptedAt = 32;
 }
 
 message GetProposalTransactionRequest {
@@ -817,6 +829,11 @@ message UpdateProposalTransactionStatusRequest {
   optional string policyDocumentUrl = 13;
   optional string gProductId = 14;
   optional string gSubProductId = 15;
+  optional string policyUploadStatus = 16;
+  optional string policyUploadResponse = 17;
+  optional string policyUploadError = 18;
+  optional int32 policyUploadRetryCount = 19;
+  optional string policyUploadAttemptedAt = 20;
 }
 
 // ============================================================================
@@ -855,6 +872,71 @@ message JourneyLeadSummary {
   optional string agentName = 11;
   optional string user_name = 12;
   optional string gSubProductName = 13;
+}
+
+message GetProposalDashboardStatsRequest {
+  optional string userId = 1;
+  optional string gProductId = 2;
+  RequestMetadata meta = 3;
+}
+
+message SubProductWiseStat {
+  string gSubProductId = 1;
+  string gSubProductName = 2;
+  int32 totalProposalsCount = 3;
+  int32 totalPoliciesCount = 4;
+  int32 downloadedPoliciesCount = 5;
+  double totalPremiumAmount = 6;
+  string gProductId = 7;
+  string gProductName = 8;
+}
+
+message ProductWiseStat {
+  string gProductId = 1;
+  string gProductName = 2;
+  int32 totalProposalsCount = 3;
+  int32 totalPoliciesCount = 4;
+  int32 downloadedPoliciesCount = 5;
+  double totalPremiumAmount = 6;
+  repeated SubProductWiseStat subProducts = 7;
+}
+
+message GetProposalDashboardStatsResponse {
+  bool success = 1;
+  string message = 2;
+  int32 downloadedPoliciesCount = 3;
+  int32 totalPoliciesCount = 4;
+  int32 totalProposalsCount = 5;
+  double totalPremiumAmount = 6;
+  repeated ProposalTransactionResponse recentPolicies = 7;
+  optional int32 successfulPaymentsCount = 8;
+  optional int32 pendingDownloadPoliciesCount = 9;
+  repeated ProductWiseStat productWiseCounts = 10;
+  repeated SubProductWiseStat subProductWiseCounts = 11;
+}
+
+message GetAllPoliciesRequest {
+  optional int32 page = 1;
+  optional int32 limit = 2;
+  optional string gProductId = 3;
+  optional string gSubProductId = 4;
+  optional string userId = 5;
+  optional string search = 6;
+  optional string status = 7;
+  optional string startDate = 8;
+  optional string endDate = 9;
+  optional bool isDownloaded = 10;
+  RequestMetadata meta = 11;
+}
+
+message GetAllPoliciesResponse {
+  bool success = 1;
+  string message = 2;
+  int32 totalCount = 3;
+  int32 page = 4;
+  int32 limit = 5;
+  int32 totalPages = 6;
+  repeated ProposalTransactionResponse policies = 7;
 }
 
 

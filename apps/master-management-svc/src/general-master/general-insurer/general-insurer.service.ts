@@ -6,17 +6,51 @@ import { GeneralInsurer } from './interface/general-insurer.interface';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class GeneralInsurerService {
 
   constructor(
-      private readonly repo: RepositoryService,
+    private readonly repo: RepositoryService,
     private readonly auditHelper: AuditPublisher,
-    @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
+    private readonly configService: ConfigService,
 
-   private insurerResponse(item: any) {
+    @Inject('LOGGER') private readonly logger: Logger,
+  ) { }
+
+  private insurerResponse(item: any) {
+    const logo = item?.logo;
+    let logoUrl = '';
+
+    if (logo) {
+      if (/^https?:\/\//i.test(logo)) {
+        logoUrl = logo;
+      } else {
+        const cdnUrl = this.configService
+          .get<string>('AWS_CLOUDFRONT_URL')
+          ?.replace(/\/+$/, '');
+
+        const bucket = this.configService.get<string>('AWS_S3_BUCKET');
+        const region = this.configService.get<string>(
+          'AWS_REGION',
+          'us-east-1',
+        );
+
+        const baseUrl =
+          cdnUrl ||
+          (bucket
+            ? `https://${bucket}.s3.${region}.amazonaws.com`
+            : '');
+
+        const cleanLogo = logo.replace(/^\/+/, '');
+
+        logoUrl = baseUrl
+          ? `${baseUrl}/${cleanLogo}`
+          : `/${cleanLogo}`;
+      }
+    }
+
     return {
       id: item?.id,
       companyName: item?.companyName,
@@ -31,14 +65,14 @@ export class GeneralInsurerService {
       updatedBy: item?.updatedBy,
       createdAt: item?.createdAt,
       updatedAt: item?.updatedAt,
-      logo: item?.logo,
-    
+      logo: logoUrl,
     };
   }
 
+
   private transformListToResponse(items: any[]): any[] {
-  return items.map(item => this.insurerResponse(item));
-}
+    return items.map(item => this.insurerResponse(item));
+  }
 
 
   async createInsurerMaster(payload: { meta?: any } & CreateInsurerDto) {
@@ -338,7 +372,7 @@ export class GeneralInsurerService {
       }
 
       return {
-        items:this.transformListToResponse(items),
+        items: this.transformListToResponse(items),
         totalItems: total,
         currentPage: dropdown ? 0 : page,
         totalPages: dropdown ? 0 : Math.ceil(total / limit),

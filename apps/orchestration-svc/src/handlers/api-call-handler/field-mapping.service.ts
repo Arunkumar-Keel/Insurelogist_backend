@@ -13,6 +13,7 @@ export interface TransformationConfig {
   gProductId?: string;
   variantId?: string;
   persistFields?: string[];
+  stepInputData?: Record<string, any>;
 }
 interface ValidationError {
   code: string;
@@ -81,6 +82,7 @@ export class FieldMappingService {
     gProductId?: string,
     variantId?: string,
     persistFields: string[] = [],
+    stepInputData?: Record<string, any>,
   ): Promise<Record<string, any>> {
     // Validate inputs
     this.validateTransformInputs(
@@ -101,6 +103,7 @@ export class FieldMappingService {
       gProductId,
       variantId,
       persistFields,
+      stepInputData,
     });
   }
 
@@ -172,6 +175,7 @@ export class FieldMappingService {
         gSubProductId: config.gSubProductId,
         variantId: config.variantId,
         persistFields: config.persistFields ?? [],
+        stepInputData: config.stepInputData,
       };
 
       const output = await this.transformService.transformData(data, mappings);

@@ -573,7 +573,6 @@ export class StatusService {
 
   async workflowPause(payload: { meta?: any } & WorkflowPause) {
     const { meta, ...dto } = payload;
-    console.log("payloaddd", payload);
     try {
       const instance = await this.repo.findActiveById<any>(
         "workflowInstance",
@@ -653,6 +652,7 @@ export class StatusService {
       const incomingNoEffectiveDrivingLicense = (dto as any)
         ?.noEffectiveDrivingLicense;
       const incomingStandalonePAPolicy = (dto as any)?.standalonePAPolicy;
+      const incomingZEOptedInPreviousPolicy = (dto as any)?.ZEOptedInPreviousPolicy;
       /**
        * Context patch object
        */
@@ -671,6 +671,15 @@ export class StatusService {
       }
       if (incomingStandalonePAPolicy !== undefined) {
         contextPatch.standalonePAPolicy = incomingStandalonePAPolicy;
+      }
+      if (incomingZEOptedInPreviousPolicy !== undefined) {
+        contextPatch.ZEOptedInPreviousPolicy = incomingZEOptedInPreviousPolicy;
+        if (existingContextData?.vehicleDetails) {
+          contextPatch.vehicleDetails = {
+            ...existingContextData.vehicleDetails,
+            ZEOptedInPreviousPolicy: incomingZEOptedInPreviousPolicy,
+          };
+        }
       }
       /**
        * IDV update

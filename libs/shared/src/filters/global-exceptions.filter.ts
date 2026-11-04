@@ -164,8 +164,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
   }
 
   private parseErrorMessage(errorMessage: string): { status: number; message: string; errors: ErrorDetail[] } {
-    // Normalize gRPC style message if present (e.g., "5 NOT_FOUND: User does not exist")
-    const match = errorMessage.match(/^(\d+)\s+([A-Z_]+):\s+(.+)$/);
+    // Normalize gRPC style message if present (e.g., "5 NOT_FOUND: User does not exist" or "500 undefined: Backend Down.")
+    const match = errorMessage.match(/^(\d+)\s+([A-Za-z_]+):\s+(.+)$/);
 
     if (match) {
       const grpcCode = parseInt(match[1], 10);
@@ -222,7 +222,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
     if (typeof response?.message === 'string') {
       // Handle gRPC string here as well
-      const match = response.message.match(/^(\d+)\s+([A-Z_]+):\s+(.+)$/);
+      const match = response.message.match(/^(\d+)\s+([A-Za-z_]+):\s+(.+)$/);
       if (match) {
         return [{
           code: this.mapGrpcCodeToHttp(parseInt(match[1], 10)).toString(),
@@ -251,9 +251,14 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         return HttpStatus.BAD_REQUEST;
       case 7: // PERMISSION_DENIED
         return HttpStatus.FORBIDDEN;
+      case 14: // UNAVAILABLE
+        return HttpStatus.SERVICE_UNAVAILABLE;
       case 16: // UNAUTHENTICATED
         return HttpStatus.UNAUTHORIZED;
       default:
+        if (code && code >= 400 && code < 600) {
+          return code;
+        }
         return HttpStatus.INTERNAL_SERVER_ERROR;
     }
   }

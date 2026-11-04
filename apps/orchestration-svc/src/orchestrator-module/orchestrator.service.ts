@@ -17,7 +17,7 @@ export class WorkflowOrchestratorService {
     private readonly workflowExecutor: WorkflowExecutorService,
     private readonly httpClient: HttpClientService,
     private readonly workflowJourneyService: WorkflowJourneyService,
-  ) {}
+  ) { }
 
   /**
    * Main entry point - Create and execute workflow orchestration
@@ -184,12 +184,12 @@ export class WorkflowOrchestratorService {
           const parsedInput =
             typeof request.workFlowInPut === "string"
               ? (() => {
-                  try {
-                    return JSON.parse(request.workFlowInPut);
-                  } catch {
-                    return {};
-                  }
-                })()
+                try {
+                  return JSON.parse(request.workFlowInPut);
+                } catch {
+                  return {};
+                }
+              })()
               : request.workFlowInPut || {};
 
           const insurerCode = (parsedInput.insurerCode || "").toUpperCase();
@@ -883,10 +883,10 @@ export class WorkflowOrchestratorService {
     if (code.includes("POLICY") || code.includes("DOCUMENT") || code.includes("VERIFY")) {
       const explicitKey =
         workFlowInPut?.instanceKey &&
-        String(workFlowInPut.instanceKey).trim() &&
-        !String(workFlowInPut.instanceKey).startsWith("PY") &&
-        !String(workFlowInPut.instanceKey).startsWith("Q0") &&
-        !String(workFlowInPut.instanceKey).startsWith("PR")
+          String(workFlowInPut.instanceKey).trim() &&
+          !String(workFlowInPut.instanceKey).startsWith("PY") &&
+          !String(workFlowInPut.instanceKey).startsWith("Q0") &&
+          !String(workFlowInPut.instanceKey).startsWith("PR")
           ? String(workFlowInPut.instanceKey).trim()
           : undefined;
 
@@ -1204,13 +1204,25 @@ export class WorkflowOrchestratorService {
       return contextData.nextWorkflowCode;
     }
 
+    const codeUpper = workflowCode.toUpperCase();
+    const isMotor =
+      codeUpper.includes("MTOR") ||
+      codeUpper.includes("MOTOR") ||
+      contextData?.productCategory === "motor";
+
+    const defaultProductId = isMotor
+      ? "683ce302-7eae-404c-ae21-21059d07a283"
+      : "286e0c4f-47b5-41e6-a841-d780cf7c1edd";
+
     const productId =
       gProductId ||
       contextData?.gProductId ||
-      "286e0c4f-47b5-41e6-a841-d780cf7c1edd";
+      contextData?.productId ||
+      defaultProductId;
     const insurerId =
       gInsurerId || contextData?.gInsurerId || contextData?.insurerId || null;
-    const subProductId = contextData?.gSubProductId || null;
+    const subProductId =
+      contextData?.gSubProductId || contextData?.subProductId || null;
 
     try {
       const journey = await this.workflowJourneyService.getNextWorkflow({
@@ -1230,7 +1242,6 @@ export class WorkflowOrchestratorService {
       );
     }
 
-    const codeUpper = workflowCode.toUpperCase();
     if (
       codeUpper.includes("HLTH") ||
       codeUpper.includes("HEALTH") ||
@@ -1401,22 +1412,22 @@ export class WorkflowOrchestratorService {
         const extractedPaymentAmount =
           Number(
             ctx.paymentAmount ??
-              inputData.paymentAmount ??
-              ctx.amount ??
-              inputData.amount ??
-              ctx.finalPremium ??
-              inputData.finalPremium ??
-              ctx.totalPremium ??
-              inputData.totalPremium ??
-              ctx.grossPremium ??
-              inputData.grossPremium ??
-              ctx.premiumAmount ??
-              inputData.premiumAmount ??
-              ctx.netPremium ??
-              inputData.netPremium ??
-              ctx.premium ??
-              inputData.premium ??
-              0,
+            inputData.paymentAmount ??
+            ctx.amount ??
+            inputData.amount ??
+            ctx.finalPremium ??
+            inputData.finalPremium ??
+            ctx.totalPremium ??
+            inputData.totalPremium ??
+            ctx.grossPremium ??
+            inputData.grossPremium ??
+            ctx.premiumAmount ??
+            inputData.premiumAmount ??
+            ctx.netPremium ??
+            inputData.netPremium ??
+            ctx.premium ??
+            inputData.premium ??
+            0,
           ) || 0;
 
         if (!journeyMap.has(journeyKey)) {

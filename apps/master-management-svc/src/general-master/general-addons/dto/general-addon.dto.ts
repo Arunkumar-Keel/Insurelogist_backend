@@ -9,7 +9,8 @@ export class CreateAddonsDto {
   productIds: string[]; // array
   policyTypeIds: string[]; // array
   motorCategoryId: string;
-  isPreviousPolicy?:boolean;
+  isPreviousPolicy?: boolean;
+  sortOrder?: number;
 }
 export class UpdateAddonsDto extends PartialType(CreateAddonsDto) {}
 
