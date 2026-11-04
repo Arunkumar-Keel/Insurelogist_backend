@@ -26,7 +26,7 @@ export class ApiCallHandler implements IApiCallHandler {
     private readonly httpClient: HttpClientService,
     private readonly grpcValidation: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
-  ) { }
+  ) {}
 
   async execute(
     workflowStepInstance: WorkflowStepInstance,
@@ -146,15 +146,17 @@ export class ApiCallHandler implements IApiCallHandler {
           apiOperation.requestSchemaId,
           workflowInstanceId,
           apiRegistryData?.gSubProductId,
+          apiRegistryData?.gProductId,
+          apiRegistryData?.variantId,
         );
       }
 
-      this.logger.debug("Transformed request", {
-        inputKeys: Object.keys(workFlowInPut),
-        transformedKeys: Object.keys(transformedRequest),
-        workflowInstanceId,
-        skippedMapping: !hasRequestSchema,
-      });
+      // this.logger.debug("Transformed request", {
+      //   inputKeys: Object.keys(workFlowInPut),
+      //   transformedKeys: Object.keys(transformedRequest),
+      //   workflowInstanceId,
+      //   skippedMapping: !hasRequestSchema,
+      // });
       this.logger.debug(
         `TransformeddddddddddddddddReqqqqqqqqqqqqqqqq`,
         transformedRequest,
@@ -164,11 +166,11 @@ export class ApiCallHandler implements IApiCallHandler {
         JSON.stringify(transformedRequest, null, 2),
       );
 
-      this.logger.debug(`Transformed request`, {
-        inputKeys: Object.keys(workFlowInPut),
-        transformedKeys: Object.keys(transformedRequest),
-        workflowInstanceId,
-      });
+      // this.logger.debug(`Transformed request`, {
+      //   inputKeys: Object.keys(workFlowInPut),
+      //   transformedKeys: Object.keys(transformedRequest),
+      //   workflowInstanceId,
+      // });
 
       // Step 6: Validate Request Schema (if defined)
       // if (apiOperation.requestSchemaId) {
@@ -321,26 +323,30 @@ export class ApiCallHandler implements IApiCallHandler {
       let transformedResponse;
 
       if (skipResponseMapping) {
-        this.logger.debug('Skipping response mapping due to step config');
+        this.logger.debug("Skipping response mapping due to step config");
         try {
-          transformedResponse = typeof response.body === 'string'
-            ? JSON.parse(response.body)
-            : response.body;
+          transformedResponse =
+            typeof response.body === "string"
+              ? JSON.parse(response.body)
+              : response.body;
 
           // Manually process persistFields when skipping response mapping
-          if (stepConfig?.persistFields && Array.isArray(stepConfig.persistFields)) {
+          if (
+            stepConfig?.persistFields &&
+            Array.isArray(stepConfig.persistFields)
+          ) {
             for (const field of stepConfig.persistFields) {
-              if (typeof field === 'object' && field.from && field.to) {
+              if (typeof field === "object" && field.from && field.to) {
                 let val = transformedResponse?.[field.from];
-                if (field.regex && typeof val === 'string') {
-                  const match = val.match(new RegExp(field.regex, 'i'));
+                if (field.regex && typeof val === "string") {
+                  const match = val.match(new RegExp(field.regex, "i"));
                   if (match && match[1]) {
                     transformedResponse[field.to] = match[1];
                   }
                 } else if (!field.regex && val !== undefined) {
                   transformedResponse[field.to] = val;
                 }
-              } else if (typeof field === 'string') {
+              } else if (typeof field === "string") {
                 // If it's just a string, we don't strictly need to do anything
                 // because it's already in transformedResponse at that key.
               }
@@ -364,11 +370,11 @@ export class ApiCallHandler implements IApiCallHandler {
         );
       }
 
-      this.logger.debug(`Transformed response`, {
-        responseKeys: Object.keys(response.body),
-        transformedKeys: Object.keys(transformedResponse),
-        variantId: apiRegistryData?.variantId,
-      });
+      // this.logger.debug(`Transformed response`, {
+      //   responseKeys: Object.keys(response.body),
+      //   transformedKeys: Object.keys(transformedResponse),
+      //   variantId: apiRegistryData?.variantId,
+      // });
 
       await this.auditHelper
         .log({

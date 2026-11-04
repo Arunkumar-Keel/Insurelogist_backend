@@ -35,15 +35,16 @@ export class FieldmappingController {
   }
 
 @GrpcMethod('ApiEngineService', 'GetFieldMap')
-async getFieldMap(payload: { iRegistryId: string, apiCategoryId: string, dataDirectionId: string, gSubProductId?: string }) {
+async getFieldMap(payload: { iRegistryId: string, apiCategoryId: string, dataDirectionId: string, gSubProductId?: string, iPlanVariantId?: string }) {
   try {
-    const { iRegistryId, apiCategoryId, dataDirectionId, gSubProductId } = payload;
-    // Pass gSubProductId to the service
+    const { iRegistryId, apiCategoryId, dataDirectionId, gSubProductId, iPlanVariantId } = payload;
+    // Pass gSubProductId and iPlanVariantId to the service
     const mappings = await this.fieldmappingService.getFieldMap(
       iRegistryId,
       apiCategoryId,
       dataDirectionId,
-      gSubProductId
+      gSubProductId,
+      iPlanVariantId
     ) as any[];
 
     if (!mappings || mappings.length === 0) return { items: [] };

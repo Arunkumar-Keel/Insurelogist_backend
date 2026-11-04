@@ -2,170 +2,286 @@ import { ResponseFactory } from "@app/shared";
 import { HandlerContext } from "./handlers.types";
 
 export async function createInsurerCountry(ctx: HandlerContext, row: any) {
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+
+  const gInsurerId =
+    row.gInsurerId != null ? String(row.gInsurerId).trim() : "";
+  const gCountryId =
+    row.gCountryId != null ? String(row.gCountryId).trim() : "";
+  const code = row.code != null ? String(row.code).trim() : "";
+  const name = row.name != null ? String(row.name).trim() : "";
+  const countryCode =
+    row.countryCode != null ? String(row.countryCode).trim() : "";
+
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
-    { id: row.gInsurerId },
-    'insurer master',
+    "masters",
+    "GetInsurer",
+    { id: gInsurerId },
+    "insurer master",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetGeneralCountry',
-    { id: row.gCountryId },
-    'General Country',
+    "masters",
+    "GetGeneralCountry",
+    { id: gCountryId },
+    "General Country",
   );
 
   return ctx.prisma.insurerCountry.create({
     data: {
-      gInsurerId: row.gInsurerId,
-      gCountryId: row.gCountryId,
-      countryCode: row.countryCode,
-      name: row.name,
-      code: row.code,
+      ...(hasId ? { id } : {}),
+      gInsurerId,
+      gCountryId,
+      countryCode,
+      name,
+      code,
       isActive: row.isActive ?? true,
     },
   });
 }
 
 export async function createInsurerState(ctx: HandlerContext, row: any) {
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+
+  const gInsurerId =
+    row.gInsurerId != null ? String(row.gInsurerId).trim() : "";
+  const gStateId = row.gStateId != null ? String(row.gStateId).trim() : "";
+  const iCountryId =
+    row.iCountryId != null ? String(row.iCountryId).trim() : "";
+  const code = row.code != null ? String(row.code).trim() : "";
+  const name = row.name != null ? String(row.name).trim() : "";
+  const stateCode = row.stateCode != null ? String(row.stateCode).trim() : "";
+
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
-    { id: row.gInsurerId },
-    'insurer master',
+    "masters",
+    "GetInsurer",
+    { id: gInsurerId },
+    "insurer master",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetGeneralDistrict',
-    { id: row.gDistrictId },
-    'General State',
+    "masters",
+    "GetGeneralState",
+    { id: gStateId },
+    "General State",
   );
 
   const isInsureCountryExists = await ctx.prisma.insurerCountry.findUnique({
-    where: { id: row.iCountryId, isDeleted: false }
+    where: { id: iCountryId, isDeleted: false },
   });
-  
+
   if (!isInsureCountryExists) {
-    throw ResponseFactory.notFound(`insurer country not found : ${row.iCountryId}`);
+    throw ResponseFactory.notFound(`insurer country not found : ${iCountryId}`);
   }
 
   return await ctx.prisma.insurerState.create({
     data: {
-      gInsurerId: row.gInsurerId,
-      gStateId: row.gStateId,
-      code: row.code,
-      name: row.name,
-      stateCode: row.stateCode,
-      iCountryId: row.iCountryId,
+      ...(hasId ? { id } : {}),
+      gInsurerId,
+      gStateId,
+      code,
+      name,
+      stateCode,
+      iCountryId,
       isActive: row.isActive ?? true,
     },
   });
 }
 
 export async function createInsurerDistrict(ctx: HandlerContext, row: any) {
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+
+  const gInsurerId =
+    row.gInsurerId != null ? String(row.gInsurerId).trim() : "";
+  const gDistrictId =
+    row.gDistrictId != null ? String(row.gDistrictId).trim() : "";
+  const iStateId = row.iStateId != null ? String(row.iStateId).trim() : "";
+  const code = row.code != null ? String(row.code).trim() : "";
+  const name = row.name != null ? String(row.name).trim() : "";
+
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
-    { id: row.gInsurerId },
-    'insurer master',
+    "masters",
+    "GetInsurer",
+    { id: gInsurerId },
+    "insurer master",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetGeneralState',
-    { id: row.gStateId },
-    'General State',
+    "masters",
+    "GetGeneralDistrict",
+    { id: gDistrictId },
+    "General District",
   );
-  
+
   const isInsureStateExists = await ctx.prisma.insurerState.findUnique({
-    where: { id: row.iStateId, isDeleted: false }
+    where: { id: iStateId, isDeleted: false },
   });
-  
+
   if (!isInsureStateExists) {
-    throw ResponseFactory.notFound(`insurer state not found : ${row.iStateId}`);
+    throw ResponseFactory.notFound(`insurer state not found : ${iStateId}`);
   }
 
   return await ctx.prisma.insurerDistrict.create({
     data: {
-      gInsurerId: row.gInsurerId,
-      gDistrictId: row.gDistrictId,
-      code: row.code,
-      name: row.name,
-      iStateId: row.iStateId,
+      ...(hasId ? { id } : {}),
+      gInsurerId,
+      gDistrictId,
+      code,
+      name,
+      iStateId,
       isActive: row.isActive ?? true,
     },
   });
 }
 
 export async function createInsurerCity(ctx: HandlerContext, row: any) {
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+
+  const gInsurerId =
+    row.gInsurerId != null ? String(row.gInsurerId).trim() : "";
+  const gCityId = row.gCityId != null ? String(row.gCityId).trim() : "";
+  const iDistrictId =
+    row.iDistrictId != null ? String(row.iDistrictId).trim() : "";
+  const code = row.code != null ? String(row.code).trim() : "";
+  const name = row.name != null ? String(row.name).trim() : "";
+
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
-    { id: row.gInsurerId },
-    'insurer master',
+    "masters",
+    "GetInsurer",
+    { id: gInsurerId },
+    "insurer master",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetGeneralCity',
-    { id: row.gCityId },
-    'General City',
+    "masters",
+    "GetGeneralCity",
+    { id: gCityId },
+    "General City",
   );
-  
+
   const isDistrictExists = await ctx.prisma.insurerDistrict.findUnique({
-    where: { id: row.iDistrictId }
+    where: { id: iDistrictId },
   });
-  
+
   if (!isDistrictExists) {
-    throw ResponseFactory.notFound(`insurer district not found in the given row : ${row.iDistrictId}`);
+    throw ResponseFactory.notFound(
+      `insurer district not found in the given row : ${iDistrictId}`,
+    );
   }
-  
+
   return await ctx.prisma.insurerCity.create({
     data: {
-      gInsurerId: row.gInsurerId,
-      gCityId: row.gCityId,
-      code: row.code,
-      name: row.name,
-      iDistrictId: row.iDistrictId,
+      ...(hasId ? { id } : {}),
+      gInsurerId,
+      gCityId,
+      code,
+      name,
+      iDistrictId,
       isActive: row.isActive ?? true,
     },
   });
 }
 
 export async function createInsurerPinCode(ctx: HandlerContext, row: any) {
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+
+  const gInsurerId =
+    row.gInsurerId != null ? String(row.gInsurerId).trim() : "";
+  const gPincodeId =
+    row.gPincodeId != null ? String(row.gPincodeId).trim() : "";
+  const iCityId = row.iCityId != null ? String(row.iCityId).trim() : "";
+  const code = row.code != null ? String(row.code).trim() : "";
+  const pinCode = row.pinCode != null ? String(row.pinCode).trim() : "";
+
   return await ctx.prisma.insurerPinCode.create({
     data: {
-      gInsurerId: row.gInsurerId,
-      gPincodeId: row.gPincodeId,
-      code: row.code,
-      pinCode: row.pinCode,
-      iCityId: row.iCityId,
+      ...(hasId ? { id } : {}),
+      gInsurerId,
+      gPincodeId,
+      code,
+      pinCode,
+      iCityId,
       isActive: row.isActive ?? true,
     },
   });
 }
 
 export async function createInsurerRTO(ctx: HandlerContext, row: any) {
-   await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
-    { id: row.gInsurerId },
-    'insurer master',
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+
+  const gInsurerId =
+    row.gInsurerId != null ? String(row.gInsurerId).trim() : "";
+  const mRtoId = row.mRtoId != null ? String(row.mRtoId).trim() : "";
+  const iCityId = row.iCityId != null ? String(row.iCityId).trim() : "";
+  const code = row.code != null ? String(row.code).trim() : "";
+  const rtoCode = row.rtoCode != null ? String(row.rtoCode).trim() : "";
+  const rtoName = row.rtoName != null ? String(row.rtoName).trim() : "";
+  const iRtoRegionId =
+    row.iRtoRegionId != null ? String(row.iRtoRegionId).trim() : undefined;
+  const iRtoZoneId =
+    row.iRtoZoneId != null ? String(row.iRtoZoneId).trim() : undefined;
+
+  await ctx.grpcValidator.verify(
+    "masters",
+    "GetInsurer",
+    { id: gInsurerId },
+    "insurer master",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetRTO',
-    { id: row.mRtoId },
-    'motor rto',
+    "masters",
+    "GetRTO",
+    { id: mRtoId },
+    "motor rto",
   );
   return await ctx.prisma.insurerRto.create({
     data: {
-      gInsurerId: row.gInsurerId,
-      mRtoId: row.mRtoId,
-      code: row.code,
-      rtoCode: row.rtoCode,
-      rtoName: row.rtoName,
-      iRtoRegionId: row.iRtoRegionId,
-      iRtoZoneId: row.iRtoZoneId,
-      iCityId: row.iCityId,
+      ...(hasId ? { id } : {}),
+      gInsurerId,
+      mRtoId,
+      code,
+      rtoCode,
+      rtoName,
+      ...(iRtoRegionId ? { iRtoRegionId } : {}),
+      ...(iRtoZoneId ? { iRtoZoneId } : {}),
+      iCityId,
       isActive: row.isActive ?? true,
     },
   });
@@ -173,40 +289,51 @@ export async function createInsurerRTO(ctx: HandlerContext, row: any) {
 
 export async function createInsurerAddon(ctx: HandlerContext, row: any) {
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
+    "masters",
+    "GetInsurer",
     { id: row.gInsurerId },
-    'insurer master',
+    "insurer master",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetGeneralAddons',
+    "masters",
+    "GetGeneralAddons",
     { id: row.gAddonId },
-    'General Addon',
+    "General Addon",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetGeneralKeyValueStore',
+    "masters",
+    "GetGeneralKeyValueStore",
     { id: row.gProductId },
-    'General product',
+    "General product",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetGeneralKeyValueStore',
+    "masters",
+    "GetGeneralKeyValueStore",
     { id: row.gPolicyTypeId },
-    'General product type',
+    "General product type",
   );
-  
+
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+  const code = row.code != null ? String(row.code).trim() : "";
+
   const addon = await ctx.prisma.insurerAddon.create({
     data: {
+      ...(hasId ? { id } : {}),
       gInsurerId: row.gInsurerId,
       gAddonId: row.gAddonId,
       name: row.name,
-      code: row.code,
+      code,
       isActive: row.isActive ?? true,
     },
   });
-  
+
   if (row.gProductId || row.gPolicyTypeId) {
     await ctx.prisma.insurerAddonMap.create({
       data: {
@@ -215,99 +342,121 @@ export async function createInsurerAddon(ctx: HandlerContext, row: any) {
         gPolicyTypeId: row.gPolicyTypeId ?? "",
         gSubProductId: row.gSubProductId ?? null,
         iPlanVariantId: row.iPlanVariantId ?? null,
-        createdBy: row.createdBy ?? "user001"
+        createdBy: row.createdBy ?? "user001",
       },
     });
   }
-  
+
   return addon;
 }
 
 export async function createInsurerCoverage(ctx: HandlerContext, row: any) {
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
+    "masters",
+    "GetInsurer",
     { id: row.gInsurerId },
-    'insurer master',
+    "insurer master",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetGeneralCoverage',
+    "masters",
+    "GetGeneralCoverage",
     { id: row.gCoverageId },
-    'General coverage',
+    "General coverage",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetGeneralKeyValueStore',
+    "masters",
+    "GetGeneralKeyValueStore",
     { id: row.gCoverageTypeId },
-    'General product type',
+    "General product type",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetGeneralKeyValueStore',
+    "masters",
+    "GetGeneralKeyValueStore",
     { id: row.gProductId },
-    'General product type',
+    "General product type",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetGeneralKeyValueStore',
+    "masters",
+    "GetGeneralKeyValueStore",
     { id: row.gPolicyTypeId },
-    'General policy type',
+    "General policy type",
   );
-  
+
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+  const code = row.code != null ? String(row.code).trim() : "";
+
   const coverage = await ctx.prisma.insurerCoverage.create({
     data: {
+      ...(hasId ? { id } : {}),
       gInsurerId: row.gInsurerId,
       gCoverageId: row.gCoverageId,
       name: row.name,
-      code: row.code,
+      code,
       isActive: row.isActive ?? true,
-      gCoverageTypeId: row.gCoverageTypeId
+      gCoverageTypeId: row.gCoverageTypeId,
     },
   });
-  
+
   if (row.gProductId || row.gPolicyTypeId) {
     await ctx.prisma.insurerCoverageMap.create({
       data: {
         iCoverageId: coverage.id,
         gProductId: row.gProductId ?? "",
         gPolicyTypeId: row.gPolicyTypeId ?? "",
-        createdBy: row.createdBy ?? "user001"
+        createdBy: row.createdBy ?? "user001",
       },
     });
   }
-  
+
   return coverage;
 }
 
 export async function createInsurerDiscount(ctx: HandlerContext, row: any) {
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
+    "masters",
+    "GetInsurer",
     { id: row.gInsurerId },
-    'insurer master',
+    "insurer master",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetGeneralDiscount',
+    "masters",
+    "GetGeneralDiscount",
     { id: row.gDiscountId },
-    'General Discount',
+    "General Discount",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetGeneralKeyValueStore',
+    "masters",
+    "GetGeneralKeyValueStore",
     { id: row.gProductId },
-    'General product',
+    "General product",
   );
+
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+  const code = row.code != null ? String(row.code).trim() : "";
 
   const discount = await ctx.prisma.insurerDiscount.create({
     data: {
+      ...(hasId ? { id } : {}),
       gInsurerId: row.gInsurerId,
       gDiscountId: row.gDiscountId,
       name: row.name,
-      code: row.code,
+      code,
       isActive: row.isActive ?? true,
-      createdBy: "user0001"
+      createdBy: "user0001",
     },
   });
 
@@ -317,7 +466,7 @@ export async function createInsurerDiscount(ctx: HandlerContext, row: any) {
         iDiscountId: discount.id,
         gProductId: row.gProductId ?? "",
         gPolicyTypeId: row.gPolicyTypeId ?? "",
-        createdBy: row.createdBy ?? "user001"
+        createdBy: row.createdBy ?? "user001",
       },
     });
   }
@@ -326,26 +475,36 @@ export async function createInsurerDiscount(ctx: HandlerContext, row: any) {
 }
 
 export async function createInsurerBank(ctx: HandlerContext, row: any) {
-  
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
+    "masters",
+    "GetInsurer",
     { id: row.gInsurerId },
-    'insurer master',
+    "insurer master",
   );
 
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetGeneralBank',
+    "masters",
+    "GetGeneralBank",
     { id: row.gBankId },
-    'General bank',
+    "General bank",
   );
+
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+  const code = row.code != null ? String(row.code).trim() : "";
 
   return await ctx.prisma.insurerBank.create({
     data: {
+      ...(hasId ? { id } : {}),
       gInsurerId: row.gInsurerId,
       gBankId: row.gBankId,
-      code: row.code,
+      code,
       name: row.name,
       isActive: row.isActive ?? true,
     },
@@ -353,144 +512,203 @@ export async function createInsurerBank(ctx: HandlerContext, row: any) {
 }
 export async function createInsurerBankBranch(ctx: HandlerContext, row: any) {
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
+    "masters",
+    "GetInsurer",
     { id: row.gInsurerId },
-    'insurer master',
+    "insurer master",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetBranch',
+    "masters",
+    "GetBranch",
     { id: row.gBankBranchId },
-    'General bank branch',
+    "General bank branch",
   );
   const isIBankIdExists = await ctx.prisma.insurerBank.findUnique({
-  where : {id: row.iBankId}
-  })
-  if(!isIBankIdExists){
-    throw ResponseFactory.notFound(`insurer bank id not found : ${row.iBankId}`)
+    where: { id: row.iBankId },
+  });
+  if (!isIBankIdExists) {
+    throw ResponseFactory.notFound(
+      `insurer bank id not found : ${row.iBankId}`,
+    );
   }
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+  const code = row.code != null ? String(row.code).trim() : "";
+
   const branch = await ctx.prisma.insurerBankBranch.create({
     data: {
+      ...(hasId ? { id } : {}),
       gInsurerId: row.gInsurerId,
       gBankBranchId: row.gBankBranchId,
-      code: row.code,
+      code,
       name: row.name,
       branchCode: row.branchCode ?? null,
-      iBankId: row.iBankId
+      iBankId: row.iBankId,
     },
-  })
+  });
   return branch;
 }
 
 export async function createVehBodyStyle(ctx: HandlerContext, row: any) {
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
+    "masters",
+    "GetInsurer",
     { id: row.gInsurerId },
-    'insurer master',
+    "insurer master",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetBodyStyle',
+    "masters",
+    "GetBodyStyle",
     { id: row.mBodyStyleId },
-    'Motor Body Style',
+    "Motor Body Style",
   );
   const isIBodyTypeIdExists = await ctx.prisma.insurerBodyType.findUnique({
-  where : {id: row.iBodyTypeId}
-  })
-  if(!isIBodyTypeIdExists){
-    throw ResponseFactory.notFound(`insurer body type id not found : ${row.iBodyTypeId}`)
+    where: { id: row.iBodyTypeId },
+  });
+  if (!isIBodyTypeIdExists) {
+    throw ResponseFactory.notFound(
+      `insurer body type id not found : ${row.iBodyTypeId}`,
+    );
   }
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+  const code = row.code != null ? String(row.code).trim() : "";
+
   const create = await ctx.prisma.insurerBodyStyle.create({
     data: {
+      ...(hasId ? { id } : {}),
       gInsurerId: row.gInsurerId,
       mBodyStyleId: row.mBodyStyleId,
-      code: row.code,
+      code,
       name: row.name,
-      iBodyTypeId: row.iBodyTypeId
+      iBodyTypeId: row.iBodyTypeId,
     },
-  })
+  });
   return create;
 }
 
 export async function createInsurerBodyType(ctx: HandlerContext, row: any) {
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
+    "masters",
+    "GetInsurer",
     { id: row.gInsurerId },
-    'insurer master',
+    "insurer master",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetBodyType',
+    "masters",
+    "GetBodyType",
     { id: row.mBodyTypeId },
-    'Motor Body Type',
+    "Motor Body Type",
   );
+
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+  const code = row.code != null ? String(row.code).trim() : "";
 
   const create = await ctx.prisma.insurerBodyType.create({
     data: {
+      ...(hasId ? { id } : {}),
       gInsurerId: row.gInsurerId,
       mBodyTypeId: row.mBodyTypeId,
-      code: row.code,
+      code,
       name: row.name,
     },
-  })
+  });
   return create;
 }
 
 export async function createInsurerFinancer(ctx: HandlerContext, row: any) {
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
+    "masters",
+    "GetInsurer",
     { id: row.gInsurerId },
-    'insurer master',
+    "insurer master",
   );
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetGeneralFinancerListMaster',
+    "masters",
+    "GetGeneralFinancerListMaster",
     { id: row.gFinancerId },
-    'General Financer',
+    "General Financer",
   );
+
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+  const code = row.code != null ? String(row.code).trim() : "";
 
   const createFinancer = await ctx.prisma.insurerFinancer.create({
     data: {
+      ...(hasId ? { id } : {}),
       gInsurerId: row.gInsurerId,
       gFinancerId: row.gFinancerId,
-      code: row.code,
+      code,
       name: row.name,
     },
-  })
+  });
   return createFinancer;
 }
 export async function createInsurerPrevInsurer(ctx: HandlerContext, row: any) {
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
+    "masters",
+    "GetInsurer",
     { id: row.gInsurerId },
-    'insurer master',
+    "insurer master",
   );
+
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+  const code = row.code != null ? String(row.code).trim() : "";
 
   const prevInsurerMaster = await ctx.prisma.insurerPreviousInsurer.create({
     data: {
+      ...(hasId ? { id } : {}),
       gInsurerId: row.gInsurerId,
       gPrevInsId: row.gPrevInsId,
-      code: row.code,
+      code,
       prevInsurerName: row.prevInsurerName,
-      businessType : row.businessType
+      businessType: row.businessType,
     },
-  })
+  });
   return prevInsurerMaster;
 }
 
 export async function createInsurerKVCategory(ctx: HandlerContext, row: any) {
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
+    "masters",
+    "GetInsurer",
     { id: row.gInsurerId },
-    'insurer master',
+    "insurer master",
   );
-  
+
   return await ctx.prisma.$transaction(async (tx) => {
     const createCateg = await tx.insurerKeyValueCategory.create({
       data: {
@@ -499,46 +717,48 @@ export async function createInsurerKVCategory(ctx: HandlerContext, row: any) {
         code: row.code,
         description: row.description,
         isActive: row.isActive ?? true,
-        createdBy: row.createdBy ?? "user001"
+        createdBy: row.createdBy ?? "user001",
       },
     });
-    
+
     if (row.parentCategoryId && row.parentCategoryId !== "") {
       if (createCateg.id === row.parentCategoryId) {
-     throw  ResponseFactory.badRequest("Parent and child category cannot be the same");
+        throw ResponseFactory.badRequest(
+          "Parent and child category cannot be the same",
+        );
       }
-      
+
       const reverseRelation = await tx.insurerCategoryRelation.findFirst({
         where: {
           childCategoryId: row.parentCategoryId,
           parentCategoryId: createCateg.id,
         },
       });
-      
+
       if (reverseRelation) {
-        throw  ResponseFactory.conflict(
-          `Circular relationship detected: Category ${row.parentCategoryId} is already a child of category ${createCateg.id}`
+        throw ResponseFactory.conflict(
+          `Circular relationship detected: Category ${row.parentCategoryId} is already a child of category ${createCateg.id}`,
         );
       }
-      
+
       await tx.insurerCategoryRelation.create({
         data: {
           childCategoryId: createCateg.id,
           parentCategoryId: row.parentCategoryId,
-          createdBy: row.createdBy ?? "user001"
+          createdBy: row.createdBy ?? "user001",
         },
       });
     }
-    
+
     return createCateg;
   });
 }
 export async function createInsurerKVStore(ctx: HandlerContext, row: any) {
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
+    "masters",
+    "GetInsurer",
     { id: row.gInsurerId },
-    'insurer master',
+    "insurer master",
   );
 
   return await ctx.prisma.$transaction(async (tx) => {
@@ -547,12 +767,14 @@ export async function createInsurerKVStore(ctx: HandlerContext, row: any) {
     });
 
     if (!category) {
-     throw ResponseFactory.notFound(`Category with id ${row.categoryId} not found`);
+      throw ResponseFactory.notFound(
+        `Category with id ${row.categoryId} not found`,
+      );
     }
 
     if (category.gInsurerId !== row.gInsurerId) {
-   throw ResponseFactory.badRequest(
-        `Category ${row.categoryId} does not belong to insurer ${row.gInsurerId}`
+      throw ResponseFactory.badRequest(
+        `Category ${row.categoryId} does not belong to insurer ${row.gInsurerId}`,
       );
     }
 
@@ -567,8 +789,8 @@ export async function createInsurerKVStore(ctx: HandlerContext, row: any) {
     });
 
     if (existingByCode) {
-    throw  ResponseFactory.conflict(
-        `Key value store with code '${row.code}' already exists for this insurer and category`
+      throw ResponseFactory.conflict(
+        `Key value store with code '${row.code}' already exists for this insurer and category`,
       );
     }
 
@@ -583,8 +805,8 @@ export async function createInsurerKVStore(ctx: HandlerContext, row: any) {
     });
 
     if (existingByKeyName) {
-    throw  ResponseFactory.conflict(
-        `Key value store with keyName '${row.keyName}' already exists for this insurer and category`
+      throw ResponseFactory.conflict(
+        `Key value store with keyName '${row.keyName}' already exists for this insurer and category`,
       );
     }
 
@@ -598,8 +820,8 @@ export async function createInsurerKVStore(ctx: HandlerContext, row: any) {
     });
 
     if (existingByBaseKvsId) {
-     throw ResponseFactory.conflict(
-        `Key value store with baseKvsId '${row.baseKvsId}' already exists for this insurer`
+      throw ResponseFactory.conflict(
+        `Key value store with baseKvsId '${row.baseKvsId}' already exists for this insurer`,
       );
     }
 
@@ -610,31 +832,37 @@ export async function createInsurerKVStore(ctx: HandlerContext, row: any) {
       });
 
       if (!parentKey) {
-     throw  ResponseFactory.notFound(`Parent key with id ${row.parentKeyId} not found`);
+        throw ResponseFactory.notFound(
+          `Parent key with id ${row.parentKeyId} not found`,
+        );
       }
 
       // Ensure parent belongs to the same insurer
       if (parentKey.gInsurerId !== row.gInsurerId) {
-       throw ResponseFactory.badRequest(
-          `Parent key ${row.parentKeyId} does not belong to insurer ${row.gInsurerId}`
+        throw ResponseFactory.badRequest(
+          `Parent key ${row.parentKeyId} does not belong to insurer ${row.gInsurerId}`,
         );
       }
 
       // Ensure parent belongs to the same category
       if (parentKey.categoryId !== row.categoryId) {
-      throw  ResponseFactory.badRequest(
-          `Parent key ${row.parentKeyId} does not belong to category ${row.categoryId}`
+        throw ResponseFactory.badRequest(
+          `Parent key ${row.parentKeyId} does not belong to category ${row.categoryId}`,
         );
       }
 
       // Ensure parent is active
       if (!parentKey.isActive) {
-       throw ResponseFactory.badRequest(`Parent key ${row.parentKeyId} is not active`);
+        throw ResponseFactory.badRequest(
+          `Parent key ${row.parentKeyId} is not active`,
+        );
       }
 
       // Ensure parent is not deleted
       if (parentKey.isDeleted) {
-      throw  ResponseFactory.badRequest(`Parent key ${row.parentKeyId} is deleted`);
+        throw ResponseFactory.badRequest(
+          `Parent key ${row.parentKeyId} is deleted`,
+        );
       }
     }
 
@@ -654,7 +882,7 @@ export async function createInsurerKVStore(ctx: HandlerContext, row: any) {
 
     // Validation 7: Prevent self-referencing (post-creation check)
     if (createKvs.parentKeyId === createKvs.id) {
-    throw  ResponseFactory.badRequest("Parent key cannot reference itself");
+      throw ResponseFactory.badRequest("Parent key cannot reference itself");
     }
 
     // Validation 8: Check for circular relationships
@@ -662,12 +890,12 @@ export async function createInsurerKVStore(ctx: HandlerContext, row: any) {
       const hasCircular = await checkCircularRelationship(
         tx,
         createKvs.id,
-        row.parentKeyId
+        row.parentKeyId,
       );
 
       if (hasCircular) {
-      throw  ResponseFactory.badRequest(
-          `Circular relationship detected in the parent-child hierarchy`
+        throw ResponseFactory.badRequest(
+          `Circular relationship detected in the parent-child hierarchy`,
         );
       }
     }
@@ -681,7 +909,7 @@ async function checkCircularRelationship(
   tx: any,
   childId: string,
   parentId: string,
-  visited: Set<string> = new Set()
+  visited: Set<string> = new Set(),
 ): Promise<boolean> {
   // If we've already visited this node, we have a cycle
   if (visited.has(parentId)) {
@@ -711,69 +939,81 @@ async function checkCircularRelationship(
     tx,
     childId,
     parent.parentKeyId,
-    visited
+    visited,
   );
 }
 
-export async function createInsurerModel (ctx: HandlerContext, row: any) {
- await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
+export async function createInsurerModel(ctx: HandlerContext, row: any) {
+  await ctx.grpcValidator.verify(
+    "masters",
+    "GetInsurer",
     { id: row.gInsurerId },
-    'insurer master',
+    "insurer master",
   );
   await ctx.grpcValidator.verify(
-   'masters',
-    'GetModel',
+    "masters",
+    "GetModel",
     { id: row.mModelId },
-    'motor model',
-  )
+    "motor model",
+  );
 
- const isIMakeIdExists = await ctx.prisma.insurerMake.findFirst({
-    where : {id : row.iMakeId,isDeleted : false}
-  })
-  if(!isIMakeIdExists){
-   throw ResponseFactory.notFound(`iMakeId ${row.iMakeId} not found`)
+  const isIMakeIdExists = await ctx.prisma.insurerMake.findFirst({
+    where: { id: row.iMakeId, isDeleted: false },
+  });
+  if (!isIMakeIdExists) {
+    throw ResponseFactory.notFound(`iMakeId ${row.iMakeId} not found`);
   }
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+  const code = row.code != null ? String(row.code).trim() : "";
+
   const createInsModel = await ctx.prisma.insurerModel.create({
     data: {
+      ...(hasId ? { id } : {}),
       gInsurerId: row.gInsurerId,
       mModelId: row.mModelId,
-      code: row.code,
+      code,
       name: row.name,
-      iMakeId: row.iMakeId
+      iMakeId: row.iMakeId,
     },
-  })
+  });
   return createInsModel;
 }
 
 export async function createInsurerVariant(ctx: HandlerContext, row: any) {
-  const [insurer, model, iModel, iFuelType, iBodyType, iBodyStyle] = await Promise.all([
-    ctx.grpcValidator.verify(
-      'masters',
-      'GetInsurer',
-      { id: row.gInsurerId },
-      'insurer master',
-    ),
-    ctx.grpcValidator.verify(
-      'masters',
-      'GetModel',
-      { id: row.mModelId },
-      'motor model',
-    ),
-    ctx.prisma.insurerModel.findFirst({
-      where: { id: row.iModelId, isDeleted: false },
-    }),
-    ctx.prisma.insurerKeyValueStore.findFirst({
-      where: { id: row.iFuelTypeId, isDeleted: false },
-    }),
-    ctx.prisma.insurerBodyType.findFirst({
-      where: { id: row.iBodyTypeId, isDeleted: false },
-    }),
-    ctx.prisma.insurerKeyValueStore.findFirst({
-      where: { id: row.iBodyStyleId, isDeleted: false },
-    }),
-  ]);
+  const [insurer, model, iModel, iFuelType, iBodyType, iBodyStyle] =
+    await Promise.all([
+      ctx.grpcValidator.verify(
+        "masters",
+        "GetInsurer",
+        { id: row.gInsurerId },
+        "insurer master",
+      ),
+      ctx.grpcValidator.verify(
+        "masters",
+        "GetModel",
+        { id: row.mModelId },
+        "motor model",
+      ),
+      ctx.prisma.insurerModel.findFirst({
+        where: { id: row.iModelId, isDeleted: false },
+      }),
+      ctx.prisma.insurerKeyValueStore.findFirst({
+        where: { id: row.iFuelTypeId, isDeleted: false },
+      }),
+      ctx.prisma.insurerBodyType.findFirst({
+        where: { id: row.iBodyTypeId, isDeleted: false },
+      }),
+      ctx.prisma.insurerKeyValueStore.findFirst({
+        where: { id: row.iBodyStyleId, isDeleted: false },
+      }),
+    ]);
 
   if (!iModel) {
     throw ResponseFactory.notFound(`iModelId ${row.iModelId} not found`);
@@ -785,14 +1025,27 @@ export async function createInsurerVariant(ctx: HandlerContext, row: any) {
     throw ResponseFactory.notFound(`iBodyTypeId ${row.iBodyTypeId} not found`);
   }
   if (!iBodyStyle) {
-    throw ResponseFactory.notFound(`iBodyStyleId ${row.iBodyStyleId} not found`);
+    throw ResponseFactory.notFound(
+      `iBodyStyleId ${row.iBodyStyleId} not found`,
+    );
   }
+
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+  const code = row.code != null ? String(row.code).trim() : "";
 
   const createInsVariant = await ctx.prisma.insurerVariant.create({
     data: {
+      ...(hasId ? { id } : {}),
       gInsurerId: row.gInsurerId,
       mVariantId: row.mVariantId,
-      code: row.code,
+      code,
       name: row.name,
       iModelId: row.iModelId,
       iFuelTypeId: row.iFuelTypeId,
@@ -811,24 +1064,35 @@ export async function createInsurerVariant(ctx: HandlerContext, row: any) {
 
 export async function createInsurerMake(ctx: HandlerContext, row: any) {
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetInsurer',
+    "masters",
+    "GetInsurer",
     { id: row.gInsurerId },
-    'insurer master',
+    "insurer master",
   );
-  
+
   await ctx.grpcValidator.verify(
-    'masters',
-    'GetMake',
+    "masters",
+    "GetMake",
     { id: row.mMakeId },
-    'motor make',
+    "motor make",
   );
+
+  const rawId = row.id ?? row.ID ?? row.Id;
+  const id =
+    typeof rawId === "string"
+      ? rawId.trim()
+      : rawId != null
+        ? String(rawId).trim()
+        : undefined;
+  const hasId = Boolean(id);
+  const code = row.code != null ? String(row.code).trim() : "";
 
   return await ctx.prisma.insurerMake.create({
     data: {
+      ...(hasId ? { id } : {}),
       gInsurerId: row.gInsurerId,
       mMakeId: row.mMakeId,
-      code: row.code,
+      code,
       name: row.name,
       isActive: row.isActive ?? true,
     },

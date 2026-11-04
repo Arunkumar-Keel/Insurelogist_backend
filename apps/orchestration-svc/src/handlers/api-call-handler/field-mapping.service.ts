@@ -32,8 +32,10 @@ export class FieldMappingService {
     insurerRegistryId: string,
     apiCategoryId: string,
     requestSchemaId: string,
-    workflowInstanceId: string,
-    gSubProductId?: string
+    workflowInstanceId:string,
+    gSubProductId?:string,
+    gProductId?:string,
+    variantId?:string,
   ): Promise<Record<string, any>> {
 
     this.logger.error("Transform input debug", {
@@ -42,7 +44,9 @@ export class FieldMappingService {
       apiCategoryId,
       requestSchemaId,
       workflowInstanceId,
-      gSubProductId
+      gSubProductId,
+      gProductId,
+      variantId,
     });
 
     // Validate inputs
@@ -61,7 +65,9 @@ export class FieldMappingService {
       requestSchemaId,
       dataDirection: "request",
       workflowInstanceId,
-      gSubProductId
+      gSubProductId,
+      gProductId,
+      variantId,
     });
   }
 
@@ -142,18 +148,18 @@ export class FieldMappingService {
   ): Promise<Record<string, any>> {
 
     try {
-      this.logger.debug(`Starting ${config.dataDirection} transformation`, {
-        iRegistryId: config.insurerRegistryId,
-        apiCategoryId: config.apiCategoryId,
-        dataDirection: config.dataDirection,
-        schemaId:
-          config.dataDirection === "request"
-            ? config.requestSchemaId
-            : config.responseSchemaId,
-        inputDataKeys: Object.keys(data),
-        workflowInstanceId: config.workflowInstanceId,
-      });
-      // console.log('configconfigconfig', config);
+      // this.logger.debug(`Starting ${config.dataDirection} transformation`, {
+      //   iRegistryId: config.insurerRegistryId,
+      //   apiCategoryId: config.apiCategoryId,
+      //   dataDirection: config.dataDirection,
+      //   schemaId:
+      //     config.dataDirection === "request"
+      //       ? config.requestSchemaId
+      //       : config.responseSchemaId,
+      //   inputDataKeys: Object.keys(data),
+      //   workflowInstanceId: config.workflowInstanceId,
+      // });
+    // console.log('configconfigconfig', config);
 
       const mappings = {
         iRegistryId: config.insurerRegistryId,
@@ -180,11 +186,11 @@ export class FieldMappingService {
         throw new Error(String((output as any).message));
       }
 
-      this.logger.debug(`${config.dataDirection} transformation completed`, {
-        inputKeys: Object.keys(data),
-        outputKeys: Object.keys(output),
-        recordCount: Array.isArray(output) ? output.length : 1,
-      });
+      // this.logger.debug(`${config.dataDirection} transformation completed`, {
+      //   inputKeys: Object.keys(data),
+      //   outputKeys: Object.keys(output),
+      //   recordCount: Array.isArray(output) ? output.length : 1,
+      // });
 
       return output;
     } catch (error) {

@@ -443,7 +443,7 @@ message ParentKeyValue {
   string keyName = 2;
 }
 message GetRequest {string id = 1; RequestMetadata meta =2;}
-message GetsRequest{string iRegistryId=1; string apiCategoryId=2;string dataDirectionId=3;optional string gSubProductId=4;}
+message GetsRequest{string iRegistryId=1; string apiCategoryId=2;string dataDirectionId=3;optional string gSubProductId=4;optional string iPlanVariantId=5;}
 message ListApiEngineKeyValueStoreRequest {optional int32 page = 1;optional int32 limit = 2; optional string categoryId = 3;optional string keyName = 4;optional bool isActive = 5;optional string createdBy = 6;optional string updatedBy = 7;optional bool isDeleted = 8;optional string sortBy=9;optional string sortOrder=10;optional bool dropdown=11;optional string parentKeyId=12;optional string searchTerm=13;optional bool parent=14;optional string code=15;optional string storeCode=16;}
 message ApiEngineKeyValueStoreList {
   repeated CreateKeyValueStoreResponse items = 1;
@@ -581,27 +581,24 @@ message CreateFieldMappingRequest {
   string version = 8;
   optional bool isActive = 9;
   RequestMetadata meta =10;
-  
-  
-  
-
+  optional string gSubProductId = 11;
+  optional string iPlanVariantId = 12;
 }
 message UpdateFieldMappingRequest {
   string id=1;
   optional string fieldId = 2;
- optional string iRegistryId = 3;
- optional string apiCategoryId = 4;
- optional string externalFieldPath = 5;
- optional string dataDirectionId = 6;
- optional string transformFnId = 7;
- optional string mappingConfig = 8;
- optional string version = 9;
- optional bool isActive = 10;
- optional RequestMetadata meta =11;
-   optional bool isExternalOnlyField=12;
-   
-
-
+  optional string iRegistryId = 3;
+  optional string apiCategoryId = 4;
+  optional string externalFieldPath = 5;
+  optional string dataDirectionId = 6;
+  optional string transformFnId = 7;
+  optional string mappingConfig = 8;
+  optional string version = 9;
+  optional bool isActive = 10;
+  optional RequestMetadata meta =11;
+  optional bool isExternalOnlyField=12;
+  optional string gSubProductId = 13;
+  optional string iPlanVariantId = 14;
 }
 message FieldMappingResponse {
   string id = 1;
@@ -621,12 +618,11 @@ message FieldMappingResponse {
   apiCategory apiCategory=15;
   product dataDirection=16;
   optional bool isExternalOnlyField=17;
-    TransformFn transformFn = 18;
-    string arrayMetadata=19;
-    string isArrayMapping=20;
-
-
-  
+  TransformFn transformFn = 18;
+  string arrayMetadata=19;
+  string isArrayMapping=20;
+  optional string gSubProductId = 21;
+  optional string iPlanVariantId = 22;
 }
 
 message GetFieldMappingsRequestForConfig {
