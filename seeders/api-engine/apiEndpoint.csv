@@ -774,3 +774,22 @@ fe0d4cdd-c8eb-4b99-b0fc-e719bf017820,73378334-b49c-4cc8-916c-358b8ab7c60c,1f6160
   ""headerName"": ""TokenKey"",
   ""scheme"": """"
 }",60000,,,FALSE,TRUE,,,,"""2026-10-28 12:00:00.000""","""2026-10-28 12:00:00.000""",
+b84a9003-94ce-49c0-a2c2-a682f3aaa9ff,383d325a-6d9c-411c-afe6-394d56d98863,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://developeruat.cholainsurance.com/endpoint/health-flexi-supreme/v1.0.0/ProposalSave,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,47c63b24-4ffb-47fb-a562-9d2b0cce6050,"{""body"":{""grant_type"":""client_credentials""},""method"":""POST"",""scheme"":""Bearer"",""headers"":{""Content-Type"":""application/x-www-form-urlencoded""},""authMode"":""BASIC"",""tokenUrl"":""https://developeruat.cholainsurance.com/oauth2/token"",""grantType"":""client_credentials"",""tokenPath"":""access_token"",""basicToken"":""MENUSUZBc2Z5MlBGN2ROeFVMR1RyWVBjekFzYTpsMjFxVWpKQ1VfV2k1MU8wc1FIUVU4ZGpnT2dh"",""headerName"":""Authorization"",""tokenSource"":""OAUTH2"",""expiresInPath"":""expires_in""}",60000,,,TRUE,FALSE,,,,"""2026-11-03 12:00:00.000""","""2026-11-03 12:00:00.000""",
+e2006985-994f-4377-b17e-538dd4a10a89,dd4ded8f-fbd7-4e3a-b005-5554597d2032,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://developeruat.cholainsurance.com/endpoint/hdfcintegration/1.0.0/session,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,47c63b24-4ffb-47fb-a562-9d2b0cce6050,"{
+  ""tokenSource"": ""OAUTH2"",
+  ""tokenUrl"": ""https://developeruatintra.cholainsurance.com/oauth2/token"",
+  ""method"": ""POST"",
+  ""authMode"": ""BASIC"",
+  ""basicToken"": ""ZE1UcGhLMmxmbWlCRUdvZ3FIbDFQTWZ2cW5JYTppTFFhVG85eVY2RnVENlNjV1pkdlM0eVJKUmth"",
+  ""grantType"": ""client_credentials"",
+  ""tokenPath"": ""access_token"",
+  ""expiresInPath"": ""expires_in"",
+  ""headerName"": ""Authorization"",
+  ""scheme"": ""Bearer"",
+  ""headers"": {
+    ""Content-Type"": ""application/x-www-form-urlencoded""
+  },
+  ""body"": {
+    ""grant_type"": ""client_credentials""
+  }
+}",60000,,,TRUE,FALSE,,,,"""2026-11-03 12:00:00.000""","""2026-11-03 12:00:00.000""",

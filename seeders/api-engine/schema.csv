@@ -5241,3 +5241,237 @@ e9a0ade5-7bb5-42dc-9ba6-000000000022,NIVA_BUPA_PRE_ISSUANCE_STATUS_REQ,286e0c4f-
   },
   ""additionalProperties"": true
 }","""2026-10-28 12:00:00""",,TRUE,FALSE,,,,"""2026-10-28 12:00:00""","""2026-10-28 12:00:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,870a52a9-52fb-4660-9de0-d1acd2e7e197
+fe8ccf15-4fcb-4e44-9685-f33c9599a652,CHOLA-HEALTH_PROPOSAL_REQ,286e0c4f-47b5-41e6-a841-d780cf7c1edd,9ba281ae-45e5-48b4-b93f-dd981461cf7d,"""1.0""","{
+  ""type"": ""object"",
+  ""title"": ""CHOLA_HEALTH_FHS_PROPOSAL_REQ"",
+  ""required"": [
+    ""UniqueTransactionID"",
+    ""TransactionType"",
+    ""IntermediaryCode"",
+    ""CustomerName"",
+    ""InsuredMembers""
+  ],
+  ""properties"": {
+    ""UniqueTransactionID"": { ""type"": [""string"", ""number""] },
+    ""TransactionType"": { ""type"": ""string"" },
+    ""IntermediaryCode"": { ""type"": ""string"" },
+    ""PartnerName"": { ""type"": ""string"" },
+    ""BasePolicyNo"": { ""type"": ""string"" },
+    ""POSCode"": { ""type"": ""string"" },
+    ""POSName"": { ""type"": ""string"" },
+    ""POSPANNumber"": { ""type"": ""string"" },
+    ""POSAadharNumber"": { ""type"": ""string"" },
+    ""NoofFamilyMembers"": { ""type"": [""integer"", ""number"", ""string""] },
+    ""CKYCNumber"": { ""type"": ""string"" },
+    ""OVDID"": { ""type"": ""string"" },
+    ""OVDType"": { ""type"": ""string"" },
+    ""AccountNumber"": { ""type"": ""string"" },
+    ""NameOfAccountHolder"": { ""type"": ""string"" },
+    ""BankName"": { ""type"": ""string"" },
+    ""BankBranch"": { ""type"": ""string"" },
+    ""DateOfIncorporation"": { ""type"": ""string"" },
+    ""DebitMandate"": { ""type"": ""string"" },
+    ""DebitPeriodFrom"": { ""type"": ""string"" },
+    ""DebitPeriodTo"": { ""type"": ""string"" },
+    ""DebitType"": { ""type"": ""string"" },
+    ""IFSCCode"": { ""type"": ""string"" },
+    ""MICRCode"": { ""type"": ""string"" },
+    ""TypeOfAccount"": { ""type"": ""string"" },
+    ""UntilCancelled"": { ""type"": ""string"" },
+    ""CustomerType"": { ""type"": ""string"" },
+    ""CustomerName"": { ""type"": ""string"" },
+    ""CustomerGender"": { ""type"": ""string"" },
+    ""CustomerEmail"": { ""type"": ""string"" },
+    ""CustomerMobileNo"": { ""type"": ""string"" },
+    ""CustomerDOB"": { ""type"": ""string"" },
+    ""CustomerPANNo"": { ""type"": ""string"" },
+    ""CustomerAddress1"": { ""type"": ""string"" },
+    ""CustomerAddress2"": { ""type"": ""string"" },
+    ""CustomerArea"": { ""type"": [""string"", ""number""] },
+    ""CustomerCity"": { ""type"": [""integer"", ""number"", ""string""] },
+    ""CustomerState"": { ""type"": [""integer"", ""number"", ""string""] },
+    ""CustomerPincode"": { ""type"": [""string"", ""number""] },
+    ""OfficeLocation"": { ""type"": [""integer"", ""number"", ""string""] },
+    ""AadhaarNo"": { ""type"": [""integer"", ""number"", ""string""] },
+    ""GSTNumber"": { ""type"": ""string"" },
+    ""ISDNNumber"": { ""type"": ""string"" },
+    ""CustomerID"": { ""type"": [""integer"", ""number"", ""string""] },
+    ""PolicyStartDate"": { ""type"": ""string"" },
+    ""PolicyStartTime"": { ""type"": ""string"" },
+    ""PolicyType"": { ""type"": ""string"" },
+    ""Plan"": { ""type"": ""string"" },
+    ""PaymentOption"": { ""type"": ""string"" },
+    ""PaymentMethod"": { ""type"": ""string"" },
+    ""Tenure"": { ""type"": [""string"", ""number""] },
+    ""FlexiOpCareApp"": { ""type"": ""string"" },
+    ""FlexiOpCareType"": { ""type"": ""string"" },
+    ""MSOApplicability"": { ""type"": ""string"" },
+    ""SP_Name"": { ""type"": ""string"" },
+    ""SP_ID"": { ""type"": [""integer"", ""number"", ""string""] },
+    ""physicalFormatrequirement"": { ""type"": ""string"" },
+    ""eFormatrequirement"": { ""type"": ""string"" },
+    ""NameofInsuranceRepository"": { ""type"": ""string"" },
+    ""Einsuranceaccountnumber"": { ""type"": ""string"" },
+    ""InsuredMembers"": {
+      ""type"": ""array"",
+      ""items"": {
+        ""type"": ""object"",
+        ""required"": [
+          ""InsuredName"",
+          ""Relation"",
+          ""InsuredDateofBirth""
+        ],
+        ""properties"": {
+          ""InsuredName"": { ""type"": ""string"" },
+          ""Relation"": { ""type"": ""string"" },
+          ""Gender"": { ""type"": ""string"" },
+          ""InsuredDateofBirth"": { ""type"": ""string"" },
+          ""EmailID"": { ""type"": ""string"" },
+          ""MobileNo"": { ""type"": ""string"" },
+          ""CustomerReferenceNo"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""AadhaarNo"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""PANNo"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""EInsuranceAccount"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""NomineeName"": { ""type"": ""string"" },
+          ""NomineeRelationship"": { ""type"": ""string"" },
+          ""NomineeGender"": { ""type"": ""string"" },
+          ""NomineeOthersDesc"": { ""type"": ""string"" },
+          ""NomineeContactNo"": { ""type"": ""string"" },
+          ""DateOfCommencement"": { ""type"": ""string"" },
+          ""SumInsured"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""AdverseHistory"": { ""type"": ""string"" },
+          ""AdverseHistoryDetails"": { ""type"": ""string"" },
+          ""Occupation"": { ""type"": ""string"" },
+          ""AnnualIncome"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""HeightInCentimeters"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""HeightInFeet"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""HeightInInches"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""Weight"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""Maritalstatus"": { ""type"": ""string"" },
+          ""ExistingCI"": { ""type"": ""string"" },
+          ""ExistingPolicyExpiryDate"": { ""type"": ""string"" },
+          ""ExistingPolicyStartDate"": { ""type"": ""string"" },
+          ""PortedCumulativeBonus"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""DateOfDeletion"": { ""type"": ""string"" },
+          ""UWComments"": { ""type"": ""string"" },
+          ""NameOfPrevInsurer"": { ""type"": ""string"" },
+          ""PreviousPolicySI"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""PreviousPolicyNo"": { ""type"": ""string"" },
+          ""WhetherPortedPolicy"": { ""type"": ""string"" },
+          ""PortedSI"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""PortedDate"": { ""type"": ""string"" },
+          ""SpecificExclusion"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""SpeExlRefNo"": { ""type"": ""string"" },
+          ""LoadingPercentage"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""PrecedingFirstYearPolStartDate"": { ""type"": ""string"" },
+          ""PrecedingFirstYearPolEndDate"": { ""type"": ""string"" },
+          ""PrecedingFirstYearInsurerName"": { ""type"": ""string"" },
+          ""PrecedingFirstYearPolicyNo"": { ""type"": ""string"" },
+          ""PrecedingFirstYearSumInsured"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""PrecedingSecondYearPolStartDate"": { ""type"": ""string"" },
+          ""PrecedingSecondYearPolEndDate"": { ""type"": ""string"" },
+          ""PrecedingSecondYearInsurerName"": { ""type"": ""string"" },
+          ""PrecedingSecondYearPolicyNo"": { ""type"": ""string"" },
+          ""PrecedingSecondYearSumInsured"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""PrecedingThirdYearPolStartDate"": { ""type"": ""string"" },
+          ""PrecedingThirdYearPolEndDate"": { ""type"": ""string"" },
+          ""PrecedingThirdYearInsurerName"": { ""type"": ""string"" },
+          ""PrecedingThirdYearPolicyNo"": { ""type"": ""string"" },
+          ""PrecedingThirdYearSumInsured"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""Nominee_Email_ID"": { ""type"": ""string"" },
+          ""Nominee_Present_Address"": { ""type"": ""string"" },
+          ""Nominee_Permanent_Address"": { ""type"": ""string"" },
+          ""Nominee_DOB"": { ""type"": ""string"" },
+          ""Name_of_the_Bank_and_Branch"": { ""type"": ""string"" },
+          ""Account_No"": { ""type"": ""string"" },
+          ""IFSC_Code"": { ""type"": ""string"" },
+          ""MICR_Code"": { ""type"": ""string"" },
+          ""Name_of_the_Appointee"": { ""type"": ""string"" },
+          ""Relationship_to_Nominee"": { ""type"": ""string"" },
+          ""Appointee_others_description"": { ""type"": ""string"" },
+          ""Appointee_Mobile_number"": { ""type"": ""string"" },
+          ""Appointee_Present_address"": { ""type"": ""string"" },
+          ""Appointee_Permanent_address"": { ""type"": ""string"" },
+          ""Appointee_Email_ID"": { ""type"": ""string"" }
+        }
+      }
+    }
+  }
+}","""2026-10-28 12:00:00""",,TRUE,FALSE,,,,"""2026-10-28 12:00:00""","""2026-10-28 12:00:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,870a52a9-52fb-4660-9de0-d1acd2e7e197
+b6e2180e-cbb8-4543-ba9e-b562d2388e22,CHOLA_PAYMENT_API_CREATE_ORDER,286e0c4f-47b5-41e6-a841-d780cf7c1edd,18bce86c-8fe9-4413-ac40-3fb55d7a60a4,"""1.0""","{
+  ""type"": ""object"",
+  ""title"": ""CHOLA_HEALTH_PAYMENT_REQ"",
+  ""required"": [
+    ""order_id"",
+    ""amount"",
+    ""currency"",
+    ""customer_id"",
+    ""customer_email"",
+    ""customer_phone"",
+    ""payment_page_client_id"",
+    ""action"",
+    ""return_url""
+  ],
+  ""properties"": {
+    ""order_id"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""amount"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""currency"": {
+      ""type"": ""string""
+    },
+    ""customer_id"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""customer_email"": {
+      ""type"": ""string""
+    },
+    ""customer_phone"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""payment_page_client_id"": {
+      ""type"": ""string""
+    },
+    ""action"": {
+      ""type"": ""string""
+    },
+    ""return_url"": {
+      ""type"": ""string""
+    },
+    ""description"": {
+      ""type"": ""string""
+    },
+    ""first_name"": {
+      ""type"": ""string""
+    },
+    ""last_name"": {
+      ""type"": ""string""
+    },
+    ""options.create_mandate"": {
+      ""type"": ""string""
+    },
+    ""mandate.max_amount"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""mandate.start_date"": {
+      ""type"": ""string""
+    },
+    ""mandate.end_date"": {
+      ""type"": ""string""
+    },
+    ""mandate.frequency"": {
+      ""type"": ""string""
+    },
+    ""source_object"": {
+      ""type"": ""string""
+    },
+    ""send_mail"": {
+      ""type"": ""boolean""
+    },
+    ""send_sms"": {
+      ""type"": ""boolean""
+    }
+  }
+}","""2026-10-28 12:00:00""",,TRUE,FALSE,,,,"""2026-10-28 12:00:00""","""2026-10-28 12:00:00""",,,,
