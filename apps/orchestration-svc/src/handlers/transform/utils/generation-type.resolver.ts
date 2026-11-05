@@ -2851,26 +2851,37 @@ export async function resolveBySourceType(
                     const premium = await getPremium({
                       sourcePath: thenConfig.sourcePath,
                     });
-                    const isAvailable =
+                    let isAvailable =
                       thenConfig.isAvailable !== undefined
                         ? thenConfig.isAvailable
                         : true;
 
+                    if (premium === null || premium === 0) {
+                      isAvailable = false;
+                    }
+
                     // Always include the result, even if premium is 0 or isAvailable is false
                     result = {
+                      ...(entry.id && { id: entry.id }),
                       name: entry.name,
                       premium: premium !== null ? premium : 0,
                       isAvailable: isAvailable,
                     };
                   } else if (thenConfig.value !== undefined) {
                     // Direct value provided
+                    let isAvailable =
+                      thenConfig.isAvailable !== undefined
+                        ? thenConfig.isAvailable
+                        : false;
+                    const premium = thenConfig.value;
+                    if (premium === null || premium === 0) {
+                      isAvailable = false;
+                    }
                     result = {
+                      ...(entry.id && { id: entry.id }),
                       name: entry.name,
-                      premium: thenConfig.value,
-                      isAvailable:
-                        thenConfig.isAvailable !== undefined
-                          ? thenConfig.isAvailable
-                          : false,
+                      premium: premium !== null ? premium : 0,
+                      isAvailable: isAvailable,
                     };
                   }
                   break;
@@ -2894,6 +2905,11 @@ export async function resolveBySourceType(
             let isAvailable = hasId ? getAvailability(entry.id) : true;
 
             const premium = isAvailable ? await getPremium(entry) : null;
+
+            // If premium is 0 or null, mark as not available
+            if (premium === null || premium === 0) {
+              isAvailable = false;
+            }
 
             // Always include the entry, even if isAvailable is false or premium is 0
             // But only if it has an ID or is a conditional logic entry
