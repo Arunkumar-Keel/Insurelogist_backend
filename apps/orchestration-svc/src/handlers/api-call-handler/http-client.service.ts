@@ -1299,10 +1299,24 @@ export class HttpClientService {
         }
         if (!payloadKey) payloadKey = "ciphertext";
 
+        let responsePayload = response.data;
+        if (typeof responsePayload === "string") {
+          try {
+            responsePayload = JSON.parse(responsePayload);
+          } catch {
+            if (
+              responsePayload.trim().length > 20 &&
+              !responsePayload.trim().startsWith("{")
+            ) {
+              responsePayload = { [payloadKey]: responsePayload.trim() };
+            }
+          }
+        }
+
         const isEncryptedResponse =
           (operation.requiresEncryption === true ||
             authType === "aes_256_gcm") &&
-          response.data?.[payloadKey];
+          responsePayload?.[payloadKey];
         if (isEncryptedResponse) {
           try {
             const crypto = require("crypto");
@@ -1312,7 +1326,7 @@ export class HttpClientService {
             const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
             const keyBuffer = Buffer.from(secretKey, "utf-8");
             const ivBuffer = Buffer.from(iv, "utf-8");
-            const combined = Buffer.from(response.data[payloadKey], "base64");
+            const combined = Buffer.from(responsePayload[payloadKey], "base64");
             const authTag = combined.slice(-16);
             const encrypted = combined.slice(0, -16);
             const decipher = crypto.createDecipheriv(
@@ -1325,7 +1339,12 @@ export class HttpClientService {
               decipher.update(encrypted),
               decipher.final(),
             ]);
-            response.data = JSON.parse(decrypted.toString("utf8"));
+            const decryptedStr = decrypted.toString("utf8");
+            try {
+              response.data = JSON.parse(decryptedStr);
+            } catch {
+              response.data = decryptedStr;
+            }
             console.log(
               "\n=======================================================",
             );
