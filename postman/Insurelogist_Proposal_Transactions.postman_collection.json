@@ -1,0 +1,184 @@
+{
+  "info": {
+    "_postman_id": "a98e2170-1fc4-419b-a01f-e057398b1b22",
+    "name": "Insurelogist - Proposal Transactions",
+    "description": "REST APIs exposed in API Gateway routing to insurelogist-svc gRPC microservice.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "proposalId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Create Proposal Transaction",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 201 || pm.response.code === 200) {",
+              "    const json = pm.response.json();",
+              "    const id = json?.data?.id || json?.id;",
+              "    if (id) {",
+              "        pm.collectionVariables.set('proposalId', id);",
+              "        console.log('Saved proposalId:', id);",
+              "    }",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"entityId\": \"ENT-12345\",\n  \"instanceKey\": \"INST-001\",\n  \"transactionId\": \"TXN-98765\",\n  \"orderId\": \"ORD-111\",\n  \"proposalNumber\": \"PROP-2026-001\",\n  \"policyNumber\": \"POL-2026-001\",\n  \"proposalStatus\": \"PENDING\",\n  \"insurerCode\": \"LIBERTY\",\n  \"gProductId\": \"MOTOR_PRIVATE_CAR\",\n  \"gSubProductId\": \"COMPREHENSIVE\",\n  \"variantId\": \"VAR-101\",\n  \"uwDecision\": \"ACCEPTED\",\n  \"uwRemarks\": \"Standard Acceptance\",\n  \"premiumAmount\": 12500.50,\n  \"loadingAmount\": 0,\n  \"policyDocumentUrl\": \"https://example.com/sample-policy.pdf\",\n  \"metadata\": {\n    \"channel\": \"POSTMAN_TEST\",\n    \"isDirectApi\": true\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/proposal/transaction",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "proposal",
+            "transaction"
+          ]
+        },
+        "description": "Creates a proposal transaction record via insurelogist-svc. Automatically saves response `id` to the `proposalId` collection variable."
+      },
+      "response": []
+    },
+    {
+      "name": "2. Get Proposal Transaction by ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/proposal/transaction/{{proposalId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "proposal",
+            "transaction",
+            "{{proposalId}}"
+          ]
+        },
+        "description": "Retrieves the proposal transaction details by its UUID."
+      },
+      "response": []
+    },
+    {
+      "name": "3. Get Proposal Transaction by Transaction ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/proposal/transaction/lookup?transactionId=TXN-98765",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "proposal",
+            "transaction",
+            "lookup"
+          ],
+          "query": [
+            {
+              "key": "transactionId",
+              "value": "TXN-98765",
+              "description": "Transaction ID to look up"
+            }
+          ]
+        },
+        "description": "Retrieves proposal transaction using the insurer transaction ID query param."
+      },
+      "response": []
+    },
+    {
+      "name": "4. Update Proposal Transaction Status",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"proposalStatus\": \"SUCCESS\",\n  \"policyNumber\": \"POL-2026-FINAL-001\",\n  \"proposalNumber\": \"PROP-2026-001\",\n  \"transactionId\": \"TXN-98765\",\n  \"orderId\": \"ORD-111\",\n  \"uwDecision\": \"APPROVED\",\n  \"uwRemarks\": \"Policy issued successfully\",\n  \"premiumAmount\": 12500.50,\n  \"loadingAmount\": 0,\n  \"policyDocumentUrl\": \"https://example.com/final-policy.pdf\",\n  \"metadata\": {\n    \"updatedVia\": \"POSTMAN_REST_API\",\n    \"status\": \"COMPLETED\"\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/proposal/transaction/{{proposalId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "proposal",
+            "transaction",
+            "{{proposalId}}"
+          ]
+        },
+        "description": "Updates status, policy number, UW decision, or policy document URL of an existing proposal transaction."
+      },
+      "response": []
+    },
+    {
+      "name": "5. Alternative URL (with insurelogist prefix)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"proposalNumber\": \"PROP-2026-ALT-002\",\n  \"proposalStatus\": \"INITIATED\",\n  \"insurerCode\": \"LIBERTY\",\n  \"premiumAmount\": 8900.00\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/insurelogist/proposal/transaction",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "insurelogist",
+            "proposal",
+            "transaction"
+          ]
+        },
+        "description": "Demonstrates the aliased path with the `insurelogist` prefix."
+      },
+      "response": []
+    }
+  ]
+}
+
