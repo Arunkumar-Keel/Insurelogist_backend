@@ -58,11 +58,19 @@ export class OrchestratorController {
     FileFieldsInterceptor([
       { name: "file", maxCount: 1 },
       { name: "form97", maxCount: 1 },
+      { name: "documents", maxCount: 10 },
+      { name: "files", maxCount: 10 },
     ]),
   )
   async createWorkFlow(
     @Body(new ValidationPipe({ transform: true })) dto: CreateWorkflowDto,
-    @UploadedFiles() files?: { file?: Express.Multer.File[]; form97?: Express.Multer.File[] },
+    @UploadedFiles()
+    files?: {
+      file?: Express.Multer.File[];
+      form97?: Express.Multer.File[];
+      documents?: Express.Multer.File[];
+      files?: Express.Multer.File[];
+    },
     @Req() req?: any,
   ): Promise<BaseResponse<any>> {
     const meta = req ? extractMeta(req) : undefined;
@@ -86,6 +94,7 @@ export class OrchestratorController {
     if (dto.workFlowInPut) {
       dto.workFlowInPut.metadata = dto.metadata;
     }
+
     if (files?.file?.[0] || files?.form97?.[0]) {
       if (!dto.workFlowInPut) {
         dto.workFlowInPut = {};
@@ -106,6 +115,40 @@ export class OrchestratorController {
         dto.workFlowInPut.form97FileName = dto.workFlowInPut.form97FileName || form97File.originalname;
         dto.workFlowInPut.form97MimeType = form97File.mimetype;
       }
+    }
+
+    // Handle multiple binary documents → documents[*].fileContent (in-memory Base64 conversion)
+    const uploadedDocs = files?.documents || files?.files || [];
+    if (uploadedDocs.length > 0) {
+      if (!dto.workFlowInPut) {
+        dto.workFlowInPut = {};
+      }
+      if (!Array.isArray(dto.workFlowInPut.documents)) {
+        dto.workFlowInPut.documents = [];
+      }
+
+      uploadedDocs.forEach((docFile, index) => {
+        // Try matching by fileName first, otherwise match by array index
+        let targetDoc = dto.workFlowInPut.documents.find(
+          (d: any) =>
+            d &&
+            d.fileName &&
+            d.fileName.toLowerCase() === docFile.originalname.toLowerCase(),
+        );
+
+        if (!targetDoc) {
+          if (dto.workFlowInPut.documents[index]) {
+            targetDoc = dto.workFlowInPut.documents[index];
+          } else {
+            targetDoc = {};
+            dto.workFlowInPut.documents.push(targetDoc);
+          }
+        }
+
+        targetDoc.fileContent = docFile.buffer.toString("base64");
+        targetDoc.fileName = targetDoc.fileName || docFile.originalname;
+        targetDoc.mimeType = targetDoc.mimeType || docFile.mimetype;
+      });
     }
     if (dto.entityTypeId && !dto.entityId) {
       return ResponseFactory.validationError(

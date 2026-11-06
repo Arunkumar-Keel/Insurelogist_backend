@@ -740,3 +740,45 @@ fe0d4cdd-c8eb-4b99-b0fc-e719bf017820,73378334-b49c-4cc8-916c-358b8ab7c60c,1f6160
     ""Client_id"": ""257399a318d84d3281bb1c15e9268cd8""
   }
 }",60000,,,TRUE,FALSE,,,,"""2026-10-28 12:00:00.000""","""2026-10-28 12:00:00.000""",
+sbi00001-aEnd-4000-8000-000000000010,sbi00001-aReg-4000-8000-000000000010,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://devapi.sbigeneral.in/cersai/A99/v3/SearchDownload,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""tokenSource"": ""OAUTH2"",
+  ""tokenUrl"": ""https://devapi.sbigeneral.in/cld/v1/token"",
+  ""method"": ""GET"",
+  ""headers"": {
+    ""Content-Type"": ""application/json"",
+    ""X-IBM-Client-Id"": ""d4c3d02ca529ac78a4b452e3f30dece7"",
+    ""X-IBM-Client-Secret"": ""e244594846a8612f90e88fa7d8bb2fe9""
+  },
+  ""body"": {},
+  ""tokenPath"": ""access_token"",
+  ""scheme"": ""Bearer"",
+  ""headerName"": ""Authorization""
+}",60000,,,TRUE,FALSE,,,,"""2026-07-10 12:00:00.000""","""2026-07-10 12:00:00.000""",
+sbi00001-aEnd-4000-8000-000000000012,sbi00001-aReg-4000-8000-000000000012,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://devapi.sbigeneral.in/cersai/A99/v3/fetchrecord,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""tokenSource"": ""OAUTH2"",
+  ""tokenUrl"": ""https://devapi.sbigeneral.in/cld/v1/token"",
+  ""method"": ""GET"",
+  ""headers"": {
+    ""Content-Type"": ""application/json"",
+    ""X-IBM-Client-Id"": ""d4c3d02ca529ac78a4b452e3f30dece7"",
+    ""X-IBM-Client-Secret"": ""e244594846a8612f90e88fa7d8bb2fe9""
+  },
+  ""body"": {},
+  ""tokenPath"": ""access_token"",
+  ""scheme"": ""Bearer"",
+  ""headerName"": ""Authorization""
+}",60000,,,TRUE,FALSE,,,,"""2026-07-10 12:00:00.000""","""2026-07-10 12:00:00.000""",
+sbi00001-aEnd-4000-8000-000000000013,sbi00001-aReg-4000-8000-000000000013,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://devapi.sbigeneral.in/ept/ckycDocUpload/insertDataWithImage,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
+  ""tokenSource"": ""OAUTH2"",
+  ""tokenUrl"": ""https://devapi.sbigeneral.in/cld/v1/token"",
+  ""method"": ""GET"",
+  ""headers"": {
+    ""Content-Type"": ""application/json"",
+    ""X-IBM-Client-Id"": ""d4c3d02ca529ac78a4b452e3f30dece7"",
+    ""X-IBM-Client-Secret"": ""e244594846a8612f90e88fa7d8bb2fe9""
+  },
+  ""body"": {},
+  ""tokenPath"": ""access_token"",
+  ""scheme"": ""Bearer"",
+  ""headerName"": ""Authorization""
+}",60000,,,TRUE,FALSE,,,,"""2026-07-10 12:00:00.000""","""2026-07-10 12:00:00.000""",
