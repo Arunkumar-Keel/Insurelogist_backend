@@ -6,16 +6,50 @@ import { GeneralInsurer } from './interface/general-insurer.interface';
 import { buildQueryOptions } from '@app/shared/utils/query-utils';
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import type { Logger } from 'pino';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class GeneralInsurerService {
 
   constructor(
     private readonly repo: RepositoryService,
-    private readonly configService: ConfigService,
     private readonly auditHelper: AuditPublisher,
+    private readonly configService: ConfigService,
+
     @Inject('LOGGER') private readonly logger: Logger,
-  ) {}
+  ) { }
+
+  private insurerResponse(item: any) {
+    const logo = item?.logo;
+    let logoUrl = '';
+
+    if (logo) {
+      if (/^https?:\/\//i.test(logo)) {
+        logoUrl = logo;
+      } else {
+        const cdnUrl = this.configService
+          .get<string>('AWS_CLOUDFRONT_URL')
+          ?.replace(/\/+$/, '');
+
+        const bucket = this.configService.get<string>('AWS_S3_BUCKET');
+        const region = this.configService.get<string>(
+          'AWS_REGION',
+          'us-east-1',
+        );
+
+        const baseUrl =
+          cdnUrl ||
+          (bucket
+            ? `https://${bucket}.s3.${region}.amazonaws.com`
+            : '');
+
+        const cleanLogo = logo.replace(/^\/+/, '');
+
+        logoUrl = baseUrl
+          ? `${baseUrl}/${cleanLogo}`
+          : `/${cleanLogo}`;
+      }
+    }
 
     return {
       id: item?.id,
@@ -34,6 +68,7 @@ export class GeneralInsurerService {
       logo: logoUrl,
     };
   }
+
 
   private transformListToResponse(items: any[]): any[] {
     return items.map(item => this.insurerResponse(item));
