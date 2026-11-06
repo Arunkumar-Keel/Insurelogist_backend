@@ -44,6 +44,10 @@ export class StatusService {
     const payload = {
       id,
       ...dto,
+      ZEOptedInPreviousPolicy:
+        dto.ZEOptedInPreviousPolicy !== undefined
+          ? String(dto.ZEOptedInPreviousPolicy)
+          : undefined,
       meta,
     };
     return await firstValueFrom(this.grpcService.workflowPause(payload),

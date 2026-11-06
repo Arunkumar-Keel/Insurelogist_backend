@@ -139,6 +139,13 @@ noEffectiveDrivingLicense?: boolean;
 @IsBoolean()
 standalonePAPolicy?: boolean;
 
+@ApiProperty({
+  example: 'Yes',
+  required: false,
+})
+@IsOptional()
+ZEOptedInPreviousPolicy?: string | boolean;
+
 }
 
 export class WorkflowResumeDto {
