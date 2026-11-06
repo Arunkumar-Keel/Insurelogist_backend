@@ -1411,6 +1411,7 @@ message GeneralAddons {
   optional string categoryId = 18;
   optional KeyValueNode category = 19;
   optional string motorCategoryId = 20;
+  optional string fieldType = 21;
 }
 
 message Product {
