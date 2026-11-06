@@ -105,9 +105,12 @@ export class HtmlFormGeneratorHandler {
       }
 
       // Allow overriding which object key to use for inputs, or default to the root workFlowInPut
-      const inputData = config.inputKey
-        ? mappedData[config.inputKey]
-        : mappedData;
+      let inputData: any;
+      if (config.inputKey) {
+        inputData = mappedData[config.inputKey] || workFlowInPut?.[config.inputKey] || {};
+      } else {
+        inputData = Object.keys(mappedData).length > 0 ? mappedData : workFlowInPut;
+      }
 
       if (!inputData || typeof inputData !== "object") {
         this.logger.warn(
