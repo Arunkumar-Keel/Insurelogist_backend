@@ -548,19 +548,49 @@ export async function resolveBySourceType(
       break;
 
     case "DATE_ARITHMETIC": {
-      const baseDate =
-        resolvePath(contextData, config.sourcePath) ??
-        getNestedValue(contextData, config.sourcePath);
+      let baseDate: any = null;
+      if (
+        config.sourcePath === "CURRENT_DATE" ||
+        config.sourcePath === "NOW" ||
+        config.sourcePath === "today"
+      ) {
+        baseDate = moment();
+      } else if (config.sourcePath) {
+        baseDate =
+          resolvePath(contextData, config.sourcePath) ??
+          getNestedValue(contextData, config.sourcePath);
+      } else if (Array.isArray(config.sourcePaths)) {
+        for (const p of config.sourcePaths) {
+          const val =
+            resolvePath(contextData, p) ?? getNestedValue(contextData, p);
+          if (val) {
+            baseDate = val;
+            break;
+          }
+        }
+      }
+
+      if (
+        !baseDate &&
+        (config.fallbackToCurrentDate ||
+          (!config.sourcePath && !config.sourcePaths))
+      ) {
+        baseDate = moment();
+      }
+
       if (!baseDate) {
         resolvedValue = null;
         break;
       }
 
-      const m = moment(baseDate, [
-        "DD/MM/YYYY",
-        "YYYY-MM-DD",
-        "YYYY-MM-DDTHH:mm:ss",
-      ]);
+      const m = moment.isMoment(baseDate)
+        ? baseDate.clone()
+        : moment(baseDate, [
+            "DD/MM/YYYY",
+            "YYYY-MM-DD",
+            "YYYY-MM-DDTHH:mm:ss",
+            "DD-MM-YYYY",
+          ]);
       if (!m.isValid()) {
         resolvedValue = null;
         break;
@@ -2512,6 +2542,24 @@ export async function resolveBySourceType(
           break;
         }
 
+        const paymentDate =
+          resolvePath(contextData, "paymentDate") ??
+          getNestedValue(contextData, "paymentDate") ??
+          resolvePath(contextData, "paymentDetails.paymentDate") ??
+          getNestedValue(contextData, "paymentDetails.paymentDate");
+        if (paymentDate) {
+          const pMoment = moment(paymentDate, [
+            "DD/MM/YYYY",
+            "YYYY-MM-DD",
+            "YYYY-MM-DDTHH:mm:ss",
+            "DD-MM-YYYY",
+          ]);
+          if (pMoment.isValid()) {
+            resolvedValue = pMoment.add(1, "days").format(fmt);
+            break;
+          }
+        }
+
         const candidatePaths: string[] = config.sourcePaths ?? [
           "odExpiryDate",
           "tpExpiryDate",
@@ -2526,8 +2574,16 @@ export async function resolveBySourceType(
           }
         }
 
+        const isBreakIn =
+          (resolvePath(contextData, "isBreakinInsurance") ??
+            getNestedValue(contextData, "isBreakinInsurance") ??
+            resolvePath(contextData, "vehicleDetails.isBreakinInsurance") ??
+            getNestedValue(contextData, "vehicleDetails.isBreakinInsurance")) === "Yes";
+
         if (!expiryRaw) {
-          resolvedValue = moment().format(fmt);
+          resolvedValue = isBreakIn
+            ? moment().format(fmt)
+            : moment().add(1, "days").format(fmt);
           break;
         }
 
@@ -2546,7 +2602,9 @@ export async function resolveBySourceType(
           .startOf("day")
           .isBefore(moment().startOf("day"));
         resolvedValue = isPast
-          ? moment().format(fmt)
+          ? (isBreakIn
+              ? moment().format(fmt)
+              : moment().add(1, "days").format(fmt))
           : expiryMoment.add(1, "days").format(fmt);
         break;
       }
@@ -2794,26 +2852,37 @@ export async function resolveBySourceType(
                     const premium = await getPremium({
                       sourcePath: thenConfig.sourcePath,
                     });
-                    const isAvailable =
+                    let isAvailable =
                       thenConfig.isAvailable !== undefined
                         ? thenConfig.isAvailable
                         : true;
 
+                    if (premium === null || premium === 0) {
+                      isAvailable = false;
+                    }
+
                     // Always include the result, even if premium is 0 or isAvailable is false
                     result = {
+                      ...(entry.id && { id: entry.id }),
                       name: entry.name,
                       premium: premium !== null ? premium : 0,
                       isAvailable: isAvailable,
                     };
                   } else if (thenConfig.value !== undefined) {
                     // Direct value provided
+                    let isAvailable =
+                      thenConfig.isAvailable !== undefined
+                        ? thenConfig.isAvailable
+                        : false;
+                    const premium = thenConfig.value;
+                    if (premium === null || premium === 0) {
+                      isAvailable = false;
+                    }
                     result = {
+                      ...(entry.id && { id: entry.id }),
                       name: entry.name,
-                      premium: thenConfig.value,
-                      isAvailable:
-                        thenConfig.isAvailable !== undefined
-                          ? thenConfig.isAvailable
-                          : false,
+                      premium: premium !== null ? premium : 0,
+                      isAvailable: isAvailable,
                     };
                   }
                   break;
@@ -2837,6 +2906,11 @@ export async function resolveBySourceType(
             let isAvailable = hasId ? getAvailability(entry.id) : true;
 
             const premium = isAvailable ? await getPremium(entry) : null;
+
+            // If premium is 0 or null, mark as not available
+            if (premium === null || premium === 0) {
+              isAvailable = false;
+            }
 
             // Always include the entry, even if isAvailable is false or premium is 0
             // But only if it has an ID or is a conditional logic entry

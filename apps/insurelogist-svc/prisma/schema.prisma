@@ -534,6 +534,13 @@ model ProposalTransaction {
   premiumAmount      Decimal?  @map("premium_amount")        // Total Premium
   loadingAmount      Decimal?  @map("loading_amount")        // Medical/UW loading if any
   
+  // Policy OCR Upload Integration
+  policyUploadStatus      String?   @map("policy_upload_status")
+  policyUploadResponse    Json?     @map("policy_upload_response")
+  policyUploadError       String?   @map("policy_upload_error")
+  policyUploadRetryCount  Int       @default(0) @map("policy_upload_retry_count")
+  policyUploadAttemptedAt DateTime? @map("policy_upload_attempted_at")
+
   // Full raw callback payload & product-specific data (Health medicals, Motor break-in/inspection, etc.)
   metadata           Json?     @map("metadata")              
 
@@ -553,5 +560,7 @@ model ProposalTransaction {
   @@index([policyNumber])
   @@index([orderId])
   @@index([variantId])
+  @@index([policyUploadStatus])
   @@map("proposal_transactions")
 }
+

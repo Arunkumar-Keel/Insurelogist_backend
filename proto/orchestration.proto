@@ -1043,6 +1043,7 @@ message WorkflowPauseRequest {
   optional bool cpaCoverWithInternalAgent = 10;
   optional bool noEffectiveDrivingLicense = 11;
   optional bool standalonePAPolicy = 12;
+  optional string ZEOptedInPreviousPolicy = 13;
 }
 
 message Addon {

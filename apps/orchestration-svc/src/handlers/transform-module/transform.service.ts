@@ -470,9 +470,40 @@ async function processGenericArrayMappings(
   const output: Record<string, any> = {};
 
   for (const [groupKey, group] of groups.entries()) {
-    const sourceArray = group.genericArrayPath
+    let sourceArray = group.genericArrayPath
       ? resolveArraySourceValue(mappingContext, group.genericArrayPath)
       : null;
+
+    // Dynamic auto-fallback (Zero Hardcoding):
+    // If dedicated array is not found in context, inspect whether mapped fields exist directly in root context
+    if (!Array.isArray(sourceArray) || sourceArray.length === 0) {
+      const hasMatchingRootFields = group.fieldMappings.some((fm) => {
+        const meta = parseArrayMeta(fm);
+        if (meta?.genericArrayPath === "__root_array") return true;
+        const itemProp = meta?.genericItemPath;
+        if (itemProp && (getPath(mappingContext, itemProp) !== undefined || (mappingContext as any)[itemProp] !== undefined)) {
+          return true;
+        }
+        try {
+          const rawCfg = (fm as any).mappingConfig;
+          const cfg = rawCfg ? (typeof rawCfg === "string" ? JSON.parse(rawCfg) : rawCfg) : null;
+          const srcPath = cfg?.sourcePath;
+          if (srcPath && (getPath(mappingContext, srcPath) !== undefined || (mappingContext as any)[srcPath] !== undefined)) {
+            return true;
+          }
+        } catch {
+          // ignore
+        }
+        return false;
+      });
+
+      if (hasMatchingRootFields) {
+        console.log(
+          `[ARRAY] Dynamically falling back to root context for array "${group.arrayKey}" — matching root fields detected`,
+        );
+        sourceArray = [mappingContext];
+      }
+    }
 
     if (!Array.isArray(sourceArray) || sourceArray.length === 0) {
       console.warn(
@@ -735,11 +766,47 @@ async function processMotorArrayMappings(
   for (const [groupKey, group] of groups.entries()) {
     let sourceArray: any[] | null = null;
 
-    if (group.genericArrayPath === "__root_array") {
+    const hasExplicitRoot =
+      group.genericArrayPath === "__root_array" ||
+      group.fieldMappings.some(
+        (m) => parseArrayMeta(m)?.genericArrayPath === "__root_array",
+      );
+
+    if (hasExplicitRoot) {
       sourceArray = [mappingContext];
     } else if (group.genericArrayPath) {
       const raw = getPath(mappingContext, group.genericArrayPath);
       sourceArray = Array.isArray(raw) ? raw : raw != null ? [raw] : null;
+    }
+
+    // Dynamic auto-fallback (Zero Hardcoding):
+    // If sourceArray is not found in mappingContext, check if any field mapping's sourcePath exists directly in mappingContext
+    if (!sourceArray || sourceArray.length === 0) {
+      const hasMatchingRootFields = group.fieldMappings.some((fm) => {
+        const meta = parseArrayMeta(fm);
+        const itemProp = meta?.genericItemPath;
+        if (itemProp && (getPath(mappingContext, itemProp) !== undefined || (mappingContext as any)[itemProp] !== undefined)) {
+          return true;
+        }
+        try {
+          const rawCfg = (fm as any).mappingConfig;
+          const cfg = rawCfg ? (typeof rawCfg === "string" ? JSON.parse(rawCfg) : rawCfg) : null;
+          const srcPath = cfg?.sourcePath;
+          if (srcPath && (getPath(mappingContext, srcPath) !== undefined || (mappingContext as any)[srcPath] !== undefined)) {
+            return true;
+          }
+        } catch {
+          // ignore
+        }
+        return false;
+      });
+
+      if (hasMatchingRootFields) {
+        console.log(
+          `[MOTOR ARRAY] Dynamically falling back to root context for array "${group.arrayKey}" — matching root fields detected`,
+        );
+        sourceArray = [mappingContext];
+      }
     }
 
     if (!sourceArray || sourceArray.length === 0) {

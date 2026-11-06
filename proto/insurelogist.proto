@@ -800,6 +800,11 @@ message ProposalTransactionResponse {
   optional bool canDownloadPolicy = 25;
   optional bool isPolicyDownloaded = 26;
   optional string downloadWorkflowCode = 27;
+  optional string policyUploadStatus = 28;
+  optional string policyUploadResponse = 29;
+  optional string policyUploadError = 30;
+  optional int32 policyUploadRetryCount = 31;
+  optional string policyUploadAttemptedAt = 32;
 }
 
 message GetProposalTransactionRequest {
@@ -824,6 +829,11 @@ message UpdateProposalTransactionStatusRequest {
   optional string policyDocumentUrl = 13;
   optional string gProductId = 14;
   optional string gSubProductId = 15;
+  optional string policyUploadStatus = 16;
+  optional string policyUploadResponse = 17;
+  optional string policyUploadError = 18;
+  optional int32 policyUploadRetryCount = 19;
+  optional string policyUploadAttemptedAt = 20;
 }
 
 // ============================================================================
