@@ -83,3 +83,7 @@ docker-compose.yaml
 
 #documents
 *documents
+
+# Local backups
+backup/
+master-prod/
