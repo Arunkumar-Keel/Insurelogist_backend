@@ -782,3 +782,4 @@ sbi00001-aEnd-4000-8000-000000000013,sbi00001-aReg-4000-8000-000000000013,1f6160
   ""scheme"": ""Bearer"",
   ""headerName"": ""Authorization""
 }",60000,,,TRUE,FALSE,,,,"""2026-07-10 12:00:00.000""","""2026-07-10 12:00:00.000""",
+sbi00001-aEnd-4000-8000-000000000020,sbi00001-aReg-4000-8000-000000000020,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://devapi.sbigeneral.in/cld/v1/fullquote,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,47c63b24-4ffb-47fb-a562-9d2b0cce6050,"{""tokenSource"":""OAUTH2"",""tokenUrl"":""https://devapi.sbigeneral.in/cld/v1/token"",""method"":""GET"",""headers"":{""Content-Type"":""application/json"",""X-IBM-Client-Id"":""d4c3d02ca529ac78a4b452e3f30dece7"",""X-IBM-Client-Secret"":""e244594846a8612f90e88fa7d8bb2fe9""},""body"":{},""tokenPath"":""access_token"",""scheme"":""Bearer"",""headerName"":""Authorization""}",30000,,,TRUE,FALSE,,,,"2026-07-10 12:00:00.000","2026-07-10 12:00:00.000",
