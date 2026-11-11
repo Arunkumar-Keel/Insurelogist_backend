@@ -14,7 +14,7 @@ export class WebhookHandlerService {
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly orchestratorService: WorkflowOrchestratorService,
     private readonly prisma: PrismaService,
-  ) { }
+  ) {}
 
   /**
    * Handle Webhook Authentication - 100% Dynamic Version
@@ -221,19 +221,16 @@ export class WebhookHandlerService {
       // Check if this payment or original workflow instance was a shared payment
       let isSharedPayment = Boolean(
         payload.isSharedPayment === true ||
-        payload.isSharedPayment === "true" ||
-        payload.source === "share" ||
-        payload.channel === "share",
+          payload.isSharedPayment === "true" ||
+          payload.source === "share" ||
+          payload.channel === "share",
       );
 
       if (!isSharedPayment && orderId && orderId !== "UNKNOWN_ORDER") {
         try {
           const priorInstance = await this.prisma.workflowInstance.findFirst({
             where: {
-              OR: [
-                { instanceKey: orderId },
-                { entityId: orderId },
-              ],
+              OR: [{ instanceKey: orderId }, { entityId: orderId }],
             },
             select: { contextData: true },
           });
@@ -250,7 +247,6 @@ export class WebhookHandlerService {
       }
 
       const txnRefNo = payload.TxnReferenceNo || payload.billdeskTxnRef;
-
 
       const response = await this.orchestratorService.createExecuteWorkFlow({
         workflowCode,

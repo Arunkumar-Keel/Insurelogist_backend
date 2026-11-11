@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Param, Query, Res, Logger, Sse, MessageEvent, SetMetadata, UseGuards, Req } from "@nestjs/common";
+import { Controller, Get, Post, All, Body, Param, Query, Res, Logger, Sse, MessageEvent, SetMetadata, UseGuards, Req } from "@nestjs/common";
 import { Observable } from "rxjs";
 import {
   ApiOperation,
@@ -388,17 +388,18 @@ export class PaymentsController {
    *  &bankReferenceNo=xxx&paymentType=UPI&pgName=GHI_UAT_RAZOR_PAY
    *  &paymentDate=2024-08-10 07:00:46&functionCode=Collection&channelId=1000
    */
-  @Get(":insurerCode/callback")
+  @All(":insurerCode/callback")
   @ApiOperation({
     summary: "Payment Gateway browser redirect handler",
     description:
-      "GHI redirects the customer browser here after payment completion. " +
+      "Insurer payment gateway redirects the customer browser here after payment completion. " +
+      "Supports both GET and POST redirects for any insurer (GHI, STAR, SBI, etc.). " +
       "Triggers payment workflow as fallback, verifies status from DB, " +
       "then redirects customer to frontend success/failed/pending page.",
   })
   @ApiParam({
     name: "insurerCode",
-    description: "Insurer code e.g. ghi",
+    description: "Insurer code e.g. ghi, star, sbi",
     example: "ghi",
   })
   @ApiQuery({
@@ -414,7 +415,7 @@ export class PaymentsController {
   @ApiQuery({
     name: "orderId",
     required: false,
-    description: "Order ID from GHI PG",
+    description: "Order ID from insurer PG",
   })
   @ApiQuery({ name: "amount", required: false, description: "Amount paid" })
   @ApiQuery({
@@ -440,17 +441,17 @@ export class PaymentsController {
   @ApiQuery({
     name: "paymentDate",
     required: false,
-    description: "Payment date from GHI",
+    description: "Payment date from insurer",
   })
   @ApiQuery({
     name: "functionCode",
     required: false,
-    description: "GHI function code e.g. Collection",
+    description: "Insurer function code e.g. Collection",
   })
   @ApiQuery({
     name: "channelId",
     required: false,
-    description: "GHI channel ID",
+    description: "Insurer channel ID",
   })
   @ApiResponse({
     status: 302,
@@ -459,24 +460,30 @@ export class PaymentsController {
   async handleRedirect(
     @Param("insurerCode") insurerCode: string,
     @Query() query: Record<string, string>,
+    @Body() body: Record<string, any>,
     @Res() res: Response,
   ) {
     const frontendBase =
       this.configService.get<string>("FRONTEND_REDIRECT_URL") ||
       "https://keelisuat.in";
 
-    // ── Step 1: Normalize & Decrypt GHI query params ──────────────────────
-    let rawStatus = query.status || query.paymentStatus || "";
-    let rawRefNo = query.refNo || query.transactionId || query.proposalNo || "";
-    let rawOrderId = query.orderId || query.payment_id || "";
-    let rawAmount = query.amount || "";
-    let rawCurrency = query.currency || "INR";
-    let rawBankRefNo = query.bankReferenceNo || query.bank_ref_no || "";
-    let paymentDate = query.paymentDate || query.datetime || "";
-    const paymentType = query.paymentType || "";
-    const pgName = query.pgName || "";
-    const functionCode = query.functionCode || "";
-    const channelId = query.channelId || "";
+    // ── Step 1: Merge query and body params (supports both GET and POST redirects) ──
+    const incomingData: Record<string, any> = {
+      ...(body || {}),
+      ...(query || {}),
+    };
+
+    let rawStatus = incomingData.status || incomingData.paymentStatus || "";
+    let rawRefNo = incomingData.refNo || incomingData.transactionId || incomingData.proposalNo || "";
+    let rawOrderId = incomingData.orderId || incomingData.payment_id || incomingData.collectionRefNo || "";
+    let rawAmount = incomingData.amount || "";
+    let rawCurrency = incomingData.currency || "INR";
+    let rawBankRefNo = incomingData.bankReferenceNo || incomingData.bank_ref_no || incomingData.bankRefNo || "";
+    let paymentDate = incomingData.paymentDate || incomingData.datetime || "";
+    const paymentType = incomingData.paymentType || "";
+    const pgName = incomingData.pgName || "";
+    const functionCode = incomingData.functionCode || "";
+    const channelId = incomingData.channelId || "";
 
     if (insurerCode.toLowerCase() === "ghi") {
       if (rawStatus) rawStatus = this.decryptGhiParam(rawStatus);
@@ -488,7 +495,7 @@ export class PaymentsController {
       if (paymentDate) paymentDate = this.decryptGhiParam(paymentDate);
     }
 
-    // Map GHI status to standard status (CHARGED -> SUCCESS, PENDING_VBV -> PENDING, etc.)
+    // Map insurer status to standard status (CHARGED -> SUCCESS, PENDING_VBV -> PENDING, etc.)
     let pgStatus = rawStatus;
     if (rawStatus.toUpperCase() === "CHARGED") {
       pgStatus = "SUCCESS";
@@ -512,11 +519,6 @@ export class PaymentsController {
     );
 
     // ── Step 2: Fire-and-forget workflow trigger ────────────────────────────
-    // Trigger PAYMENT_CALLBACK_WF in background.
-    // This handles the case where:
-    //   - Browser redirect arrived BEFORE the server-to-server webhook
-    //   - Webhook was never delivered (GHI network issue)
-    // Orchestrator is idempotent — safe to call even if webhook already ran.
     if (refNo) {
       this.paymentsService
         .triggerCallbackWorkflow(insurerCode, {
@@ -538,9 +540,6 @@ export class PaymentsController {
     }
 
     // ── Step 3: Verify payment status from DB ──────────────────────────────
-    // Cross-check against DB to prevent spoofed redirects.
-    // GHI could append ?status=SUCCESS even if payment failed.
-    // DB (updated by webhook) is the source of truth.
     let verifiedStatus = pgStatus.toUpperCase();
     let dbRecord: any = null;
     if (refNo) {
@@ -550,13 +549,11 @@ export class PaymentsController {
         this.logger.debug(
           `DB payment status for refNo ${refNo}: ${dbStatus} | PG status: ${verifiedStatus}`,
         );
-        // DB SUCCESS takes precedence over everything
         if (dbStatus === "SUCCESS") {
           verifiedStatus = "SUCCESS";
         } else if (dbStatus === "FAILED" && verifiedStatus !== "SUCCESS") {
           verifiedStatus = "FAILED";
         }
-        // If DB still shows INITIATED (webhook not yet processed), trust PG status
       } else {
         this.logger.warn(
           `No DB record found for refNo: ${refNo} — trusting PG status: ${verifiedStatus}`,
@@ -564,18 +561,49 @@ export class PaymentsController {
       }
     }
 
-    // ── Step 4: Determine frontend path based on status ────────────────────
-    const isCustomerShare = Boolean(
-      query?.source === "share" ||
-      query?.channel === "share" ||
-      query?.isCustomer === "true" ||
-      (query as any)?.isCustomer === true ||
-      query?.isSharedPayment === "true" ||
-      (query as any)?.isSharedPayment === true,
+    // ── Step 4: Determine Shared Customer Flow vs Agent Portal ─────────────
+    let isCustomerShare = Boolean(
+      incomingData?.source === "share" ||
+      incomingData?.channel === "share" ||
+      incomingData?.isCustomer === "true" ||
+      incomingData?.isCustomer === true ||
+      incomingData?.isSharedPayment === "true" ||
+      incomingData?.isSharedPayment === true,
     );
 
+    if (!isCustomerShare && dbRecord) {
+      try {
+        const meta =
+          typeof dbRecord.metadata === "string"
+            ? JSON.parse(dbRecord.metadata)
+            : dbRecord.metadata;
+        isCustomerShare = Boolean(
+          meta?.isSharedPayment ||
+          meta?.source === "share" ||
+          dbRecord?.isSharedPayment,
+        );
+      } catch {
+        // ignore
+      }
+    }
+
+    if (!isCustomerShare && refNo) {
+      try {
+        const orchDetails = await this.paymentsService.getProposalPaymentDetails({
+          instanceId: refNo,
+          entityId: refNo,
+        });
+        if (orchDetails?.data?.payment?.isSharedPayment) {
+          isCustomerShare = true;
+        }
+      } catch {
+        // ignore
+      }
+    }
+
     let frontendPath: string;
-    if (verifiedStatus === "SUCCESS" || verifiedStatus === "COMPLETED") {
+    const isSuccess = verifiedStatus === "SUCCESS" || verifiedStatus === "COMPLETED";
+    if (isSuccess) {
       this.paymentsService.notifyPolicyIssued({
         type: "POLICY_ISSUED",
         refNo,
@@ -609,16 +637,22 @@ export class PaymentsController {
     if (isCustomerShare) {
       const customerBase =
         this.configService.get<string>(
-          verifiedStatus === "SUCCESS" || verifiedStatus === "COMPLETED"
+          isSuccess
             ? "CUSTOMER_PAYMENT_RETURN_URL"
             : "CUSTOMER_PAYMENT_RETURN_FAILED_URL",
-        ) || `${frontendBase}/front-pages${frontendPath}`;
+        ) ||
+        this.configService.get<string>(
+          isSuccess ? "PAYMENT_RETURN_URL" : "PAYMENT_RETURN_FAILED_URL",
+        ) ||
+        `${frontendBase}/front-pages${frontendPath}`;
+
       try {
         const u = new URL(customerBase);
         queryParams.forEach((val, key) => u.searchParams.set(key, val));
         redirectUrl = u.toString();
       } catch {
-        redirectUrl = `${customerBase}?${queryParams.toString()}`;
+        const sep = customerBase.includes("?") ? "&" : "?";
+        redirectUrl = `${customerBase}${sep}${queryParams.toString()}`;
       }
     } else {
       redirectUrl = `${frontendBase}${frontendPath}?${queryParams.toString()}`;
