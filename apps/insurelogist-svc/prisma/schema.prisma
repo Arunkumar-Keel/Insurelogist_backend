@@ -515,7 +515,7 @@ model PaymentTransaction {
 
 model ProposalTransaction {
   id                 String    @id @default(uuid())
-  entityId           String?   @map("entity_id")             // Journey ID / Lead ID
+  entityId           String?   @map("entity_id") @unique // Journey ID / Lead ID
   instanceKey        String?   @map("instance_key")          // quoteId / proposalId / orderId
   transactionId      String?   @map("transaction_id")       // External Ref ID / referenceNo
   orderId            String?   @map("order_id")              // Order ID passed in callbacks

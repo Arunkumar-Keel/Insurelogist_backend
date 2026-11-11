@@ -404,23 +404,21 @@ export class ProposalService {
 
   async updateStatus(id: string, dto: UpdateProposalTransactionStatusDto, meta?: any) {
     try {
-      let existing = await this.repo.getModel('proposalTransaction').findFirst({
-        where: { id, isDeleted: false },
-        orderBy: { createdAt: 'desc' },
-      });
+      const searchKey = id || dto.entityId;
+      let existing: any = null;
 
-      // Fallback search by transactionId / referenceNo / orderId if id lookup fails
-      if (!existing && id) {
+      if (searchKey) {
         existing = await this.repo.getModel('proposalTransaction').findFirst({
           where: {
             isDeleted: false,
             OR: [
-              { transactionId: id },
-              { instanceKey: id },
-              { orderId: id },
-              { proposalNumber: id },
-              { policyNumber: id },
-              { entityId: id },
+              { entityId: searchKey },
+              { id: searchKey },
+              { transactionId: searchKey },
+              { instanceKey: searchKey },
+              { orderId: searchKey },
+              { proposalNumber: searchKey },
+              { policyNumber: searchKey },
             ],
           },
           orderBy: { createdAt: 'desc' },

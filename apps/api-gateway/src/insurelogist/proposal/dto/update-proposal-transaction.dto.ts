@@ -2,6 +2,11 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, IsNumber } from 'class-validator';
 
 export class UpdateProposalTransactionDto {
+  @ApiPropertyOptional({ description: 'Entity ID (Journey ID / Lead ID)', example: 'ENT-12345' })
+  @IsOptional()
+  @IsString()
+  entityId?: string;
+
   @ApiPropertyOptional({ description: 'Proposal status', example: 'SUCCESS' })
   @IsOptional()
   @IsString()
@@ -56,4 +61,3 @@ export class UpdateProposalTransactionDto {
   @IsOptional()
   metadata?: any;
 }
-
