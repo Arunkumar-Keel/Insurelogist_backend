@@ -56,7 +56,7 @@ export class ProposalController {
     summary: 'Get proposal transaction',
     description: 'Retrieves a proposal transaction by ID or transaction ID.',
   })
-  @ApiParam({ name: 'id', description: 'Proposal transaction UUID' })
+  @ApiParam({ name: 'id', description: 'Proposal transaction UUID or Entity ID' })
   @ApiQuery({ name: 'transactionId', required: false, description: 'Optional transaction ID filter' })
   @ApiResponse({
     status: 200,
@@ -73,25 +73,25 @@ export class ProposalController {
     return ResponseFactory.success(result, 'Proposal transaction retrieved successfully');
   }
 
-  @Put('transaction/:id')
+  @Put('transaction/:entityId')
   @ApiOperation({
-    summary: 'Update proposal transaction status',
-    description: 'Updates a proposal transaction status and associated details.',
+    summary: 'Update proposal transaction status by Entity ID',
+    description: 'Updates a proposal transaction status and associated details by Entity ID (or transaction UUID).',
   })
-  @ApiParam({ name: 'id', description: 'Proposal transaction UUID' })
+  @ApiParam({ name: 'entityId', description: 'Proposal entity ID (e.g. ENT-12345) or transaction UUID' })
   @ApiResponse({
     status: 200,
     description: 'Proposal transaction updated successfully',
     type: BaseResponse,
   })
   async updateTransaction(
-    @Param('id') id: string,
+    @Param('entityId') entityId: string,
     @Body() dto: UpdateProposalTransactionDto,
     @Req() req: ExpressRequest,
   ): Promise<BaseResponse<any>> {
     const meta = extractMeta(req);
-    const result = await this.proposalService.updateProposalTransaction(id, dto, meta);
+    const lookupId = entityId || dto.entityId || '';
+    const result = await this.proposalService.updateProposalTransaction(lookupId, dto, meta);
     return ResponseFactory.success(result, 'Proposal transaction updated successfully');
   }
 }
-

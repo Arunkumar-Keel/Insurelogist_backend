@@ -27,6 +27,7 @@ export class CreateProposalTransactionDto {
 }
 
 export class UpdateProposalTransactionStatusDto {
+  @IsOptional() @IsString() entityId?: string;
   @IsOptional() @IsString() proposalStatus?: string;
   @IsOptional() @IsString() policyNumber?: string;
   @IsOptional() @IsString() proposalNumber?: string;
@@ -60,4 +61,3 @@ export class GetAllPoliciesDto {
   @IsOptional() isDownloaded?: boolean;
   @IsOptional() meta?: any;
 }
-

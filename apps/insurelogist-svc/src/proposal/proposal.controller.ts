@@ -49,6 +49,7 @@ export class ProposalController {
       undefined;
 
     const updateDto: UpdateProposalTransactionStatusDto = {
+      entityId: data.entityId || data.entity_id,
       proposalStatus: data.proposalStatus,
       policyNumber: data.policyNumber || data.policyNo || data.policy_number,
       proposalNumber: resolvedProposalNumber,
@@ -68,7 +69,8 @@ export class ProposalController {
       gProductId: data.gProductId || data.g_product_id,
       gSubProductId: data.gSubProductId || data.g_sub_product,
     };
-    return this.proposalService.updateStatus(data.id, updateDto, meta);
+    const lookupId = data.id || data.entityId || data.entity_id;
+    return this.proposalService.updateStatus(lookupId, updateDto, meta);
   }
 
   @GrpcMethod('InsurelogistService', 'GetJourneyDomainDetails')
@@ -102,6 +104,3 @@ export class ProposalController {
     });
   }
 }
-
-
-

@@ -40,9 +40,11 @@ export class ProposalService implements OnModuleInit {
     return await firstValueFrom(this.grpcService.GetProposalTransaction(payload));
   }
 
-  async updateProposalTransaction(id: string, dto: UpdateProposalTransactionDto, meta?: Record<string, any>) {
+  async updateProposalTransaction(entityId: string, dto: UpdateProposalTransactionDto, meta?: Record<string, any>) {
+    const lookupId = entityId || dto.entityId;
     const payload = {
-      id,
+      id: lookupId,
+      entityId: lookupId,
       ...dto,
       metadata: typeof dto.metadata === 'object' ? JSON.stringify(dto.metadata) : dto.metadata,
       meta,
@@ -50,4 +52,3 @@ export class ProposalService implements OnModuleInit {
     return await firstValueFrom(this.grpcService.UpdateProposalTransactionStatus(payload));
   }
 }
-

@@ -15,6 +15,11 @@
       "key": "proposalId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "entityId",
+      "value": "ENT-12345",
+      "type": "string"
     }
   ],
   "item": [
@@ -28,9 +33,14 @@
               "if (pm.response.code === 201 || pm.response.code === 200) {",
               "    const json = pm.response.json();",
               "    const id = json?.data?.id || json?.id;",
+              "    const entityId = json?.data?.entityId || json?.entityId || 'ENT-12345';",
               "    if (id) {",
               "        pm.collectionVariables.set('proposalId', id);",
               "        console.log('Saved proposalId:', id);",
+              "    }",
+              "    if (entityId) {",
+              "        pm.collectionVariables.set('entityId', entityId);",
+              "        console.log('Saved entityId:', entityId);",
               "    }",
               "}"
             ],
@@ -62,17 +72,17 @@
             "transaction"
           ]
         },
-        "description": "Creates a proposal transaction record via insurelogist-svc. Automatically saves response `id` to the `proposalId` collection variable."
+        "description": "Creates a proposal transaction record via insurelogist-svc. Automatically saves the created `id` and `entityId` to the collection variables."
       },
       "response": []
     },
     {
-      "name": "2. Get Proposal Transaction by ID",
+      "name": "2. Get Proposal Transaction by ID or Entity ID",
       "request": {
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "{{baseUrl}}/api/v1/proposal/transaction/{{proposalId}}",
+          "raw": "{{baseUrl}}/api/v1/proposal/transaction/{{entityId}}",
           "host": [
             "{{baseUrl}}"
           ],
@@ -81,10 +91,10 @@
             "v1",
             "proposal",
             "transaction",
-            "{{proposalId}}"
+            "{{entityId}}"
           ]
         },
-        "description": "Retrieves the proposal transaction details by its UUID."
+        "description": "Retrieves the proposal transaction details by its Entity ID or UUID."
       },
       "response": []
     },
@@ -118,7 +128,7 @@
       "response": []
     },
     {
-      "name": "4. Update Proposal Transaction Status",
+      "name": "4. Update Proposal Transaction by Entity ID",
       "request": {
         "method": "PUT",
         "header": [
@@ -129,10 +139,10 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"proposalStatus\": \"SUCCESS\",\n  \"policyNumber\": \"POL-2026-FINAL-001\",\n  \"proposalNumber\": \"PROP-2026-001\",\n  \"transactionId\": \"TXN-98765\",\n  \"orderId\": \"ORD-111\",\n  \"uwDecision\": \"APPROVED\",\n  \"uwRemarks\": \"Policy issued successfully\",\n  \"premiumAmount\": 12500.50,\n  \"loadingAmount\": 0,\n  \"policyDocumentUrl\": \"https://example.com/final-policy.pdf\",\n  \"metadata\": {\n    \"updatedVia\": \"POSTMAN_REST_API\",\n    \"status\": \"COMPLETED\"\n  }\n}"
+          "raw": "{\n  \"entityId\": \"{{entityId}}\",\n  \"proposalStatus\": \"SUCCESS\",\n  \"policyNumber\": \"POL-2026-FINAL-001\",\n  \"proposalNumber\": \"PROP-2026-001\",\n  \"transactionId\": \"TXN-98765\",\n  \"orderId\": \"ORD-111\",\n  \"uwDecision\": \"APPROVED\",\n  \"uwRemarks\": \"Policy issued successfully\",\n  \"premiumAmount\": 12500.50,\n  \"loadingAmount\": 0,\n  \"policyDocumentUrl\": \"https://example.com/final-policy.pdf\",\n  \"metadata\": {\n    \"updatedVia\": \"POSTMAN_REST_API\",\n    \"status\": \"COMPLETED\"\n  }\n}"
         },
         "url": {
-          "raw": "{{baseUrl}}/api/v1/proposal/transaction/{{proposalId}}",
+          "raw": "{{baseUrl}}/api/v1/proposal/transaction/{{entityId}}",
           "host": [
             "{{baseUrl}}"
           ],
@@ -141,10 +151,10 @@
             "v1",
             "proposal",
             "transaction",
-            "{{proposalId}}"
+            "{{entityId}}"
           ]
         },
-        "description": "Updates status, policy number, UW decision, or policy document URL of an existing proposal transaction."
+        "description": "Updates status, policy number, UW decision, or policy document URL by Entity ID."
       },
       "response": []
     },
@@ -160,7 +170,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"proposalNumber\": \"PROP-2026-ALT-002\",\n  \"proposalStatus\": \"INITIATED\",\n  \"insurerCode\": \"LIBERTY\",\n  \"premiumAmount\": 8900.00\n}"
+          "raw": "{\n  \"entityId\": \"ENT-ALT-999\",\n  \"proposalNumber\": \"PROP-2026-ALT-002\",\n  \"proposalStatus\": \"INITIATED\",\n  \"insurerCode\": \"LIBERTY\",\n  \"premiumAmount\": 8900.00\n}"
         },
         "url": {
           "raw": "{{baseUrl}}/api/v1/insurelogist/proposal/transaction",
@@ -181,4 +191,3 @@
     }
   ]
 }
-
