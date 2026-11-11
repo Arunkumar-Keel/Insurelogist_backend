@@ -567,6 +567,8 @@ export class PaymentsController {
       incomingData?.channel === "share" ||
       incomingData?.isCustomer === "true" ||
       incomingData?.isCustomer === true ||
+      incomingData?.isShared === "true" ||
+      incomingData?.isShared === true ||
       incomingData?.isSharedPayment === "true" ||
       incomingData?.isSharedPayment === true,
     );
@@ -578,9 +580,13 @@ export class PaymentsController {
             ? JSON.parse(dbRecord.metadata)
             : dbRecord.metadata;
         isCustomerShare = Boolean(
-          meta?.isSharedPayment ||
+          meta?.isSharedPayment === true ||
+          meta?.isSharedPayment === "true" ||
+          meta?.isShared === true ||
+          meta?.isShared === "true" ||
           meta?.source === "share" ||
-          dbRecord?.isSharedPayment,
+          dbRecord?.isSharedPayment === true ||
+          dbRecord?.isSharedPayment === "true",
         );
       } catch {
         // ignore
@@ -593,7 +599,12 @@ export class PaymentsController {
           instanceId: refNo,
           entityId: refNo,
         });
-        if (orchDetails?.data?.payment?.isSharedPayment) {
+        if (
+          orchDetails?.data?.payment?.isSharedPayment === true ||
+          orchDetails?.data?.payment?.isSharedPayment === "true" ||
+          orchDetails?.data?.isSharedPayment === true ||
+          orchDetails?.data?.isSharedPayment === "true"
+        ) {
           isCustomerShare = true;
         }
       } catch {
