@@ -474,8 +474,19 @@ export class PaymentsController {
     };
 
     let rawStatus = incomingData.status || incomingData.paymentStatus || "";
-    let rawRefNo = incomingData.refNo || incomingData.transactionId || incomingData.proposalNo || "";
-    let rawOrderId = incomingData.orderId || incomingData.payment_id || incomingData.collectionRefNo || "";
+    let rawRefNo =
+      incomingData.refNo ||
+      incomingData.referenceNo ||
+      incomingData.transactionId ||
+      incomingData.proposalNo ||
+      incomingData.merchantTxnNo ||
+      "";
+    let rawOrderId =
+      incomingData.orderId ||
+      incomingData.payment_id ||
+      incomingData.order_id ||
+      incomingData.collectionRefNo ||
+      "";
     let rawAmount = incomingData.amount || "";
     let rawCurrency = incomingData.currency || "INR";
     let rawBankRefNo = incomingData.bankReferenceNo || incomingData.bank_ref_no || incomingData.bankRefNo || "";
@@ -514,16 +525,28 @@ export class PaymentsController {
     const currency = rawCurrency;
     const bankRefNo = rawBankRefNo;
 
+    const candidateLookupKeys = [
+      refNo,
+      orderId,
+      rawRefNo,
+      rawOrderId,
+      incomingData.refNo,
+      incomingData.referenceNo,
+      incomingData.orderId,
+      incomingData.collectionRefNo,
+      incomingData.transactionId,
+    ].filter(Boolean) as string[];
+
     this.logger.log(
-      `Payment redirect received | insurer: ${insurerCode} | rawStatus: ${rawStatus} | pgStatus: ${pgStatus} | refNo: ${refNo} | orderId: ${orderId} | amount: ${amount}`,
+      `Payment redirect received | insurer: ${insurerCode} | rawStatus: ${rawStatus} | pgStatus: ${pgStatus} | refNo: ${refNo} | orderId: ${orderId} | amount: ${amount} | lookupKeys: ${candidateLookupKeys.join(", ")}`,
     );
 
     // ── Step 2: Fire-and-forget workflow trigger ────────────────────────────
-    if (refNo) {
+    if (refNo || orderId) {
       this.paymentsService
         .triggerCallbackWorkflow(insurerCode, {
           status: pgStatus,
-          refNo,
+          refNo: refNo || orderId,
           orderId,
           amount,
           currency,
@@ -542,23 +565,26 @@ export class PaymentsController {
     // ── Step 3: Verify payment status from DB ──────────────────────────────
     let verifiedStatus = pgStatus.toUpperCase();
     let dbRecord: any = null;
-    if (refNo) {
-      dbRecord = await this.paymentsService.getPaymentByRef(refNo);
+    for (const key of candidateLookupKeys) {
+      dbRecord = await this.paymentsService.getPaymentByRef(key);
       if (dbRecord) {
         const dbStatus = String(dbRecord.paymentStatus || "").toUpperCase();
         this.logger.debug(
-          `DB payment status for refNo ${refNo}: ${dbStatus} | PG status: ${verifiedStatus}`,
+          `DB payment status for key ${key}: ${dbStatus} | PG status: ${verifiedStatus}`,
         );
         if (dbStatus === "SUCCESS") {
           verifiedStatus = "SUCCESS";
         } else if (dbStatus === "FAILED" && verifiedStatus !== "SUCCESS") {
           verifiedStatus = "FAILED";
         }
-      } else {
-        this.logger.warn(
-          `No DB record found for refNo: ${refNo} — trusting PG status: ${verifiedStatus}`,
-        );
+        break;
       }
+    }
+
+    if (!dbRecord) {
+      this.logger.warn(
+        `No DB record found for lookup keys: [${candidateLookupKeys.join(", ")}] — trusting PG status: ${verifiedStatus}`,
+      );
     }
 
     // ── Step 4: Determine Shared Customer Flow vs Agent Portal ─────────────
@@ -593,22 +619,30 @@ export class PaymentsController {
       }
     }
 
-    if (!isCustomerShare && refNo) {
-      try {
-        const orchDetails = await this.paymentsService.getProposalPaymentDetails({
-          instanceId: refNo,
-          entityId: refNo,
-        });
-        if (
-          orchDetails?.data?.payment?.isSharedPayment === true ||
-          orchDetails?.data?.payment?.isSharedPayment === "true" ||
-          orchDetails?.data?.isSharedPayment === true ||
-          orchDetails?.data?.isSharedPayment === "true"
-        ) {
-          isCustomerShare = true;
+    if (!isCustomerShare && candidateLookupKeys.length > 0) {
+      for (const key of candidateLookupKeys) {
+        try {
+          const orchDetails = await this.paymentsService.getProposalPaymentDetails({
+            instanceId: key,
+            paymentInstanceId: key,
+            entityId: key,
+          });
+          const paymentInfo = orchDetails?.payment || orchDetails?.data?.payment || orchDetails || {};
+          if (
+            paymentInfo?.isSharedPayment === true ||
+            paymentInfo?.isSharedPayment === "true" ||
+            orchDetails?.isSharedPayment === true ||
+            orchDetails?.isSharedPayment === "true" ||
+            orchDetails?.data?.isSharedPayment === true ||
+            orchDetails?.data?.isSharedPayment === "true"
+          ) {
+            isCustomerShare = true;
+            this.logger.log(`Customer share flow detected via orchestrator key: ${key}`);
+            break;
+          }
+        } catch {
+          // ignore
         }
-      } catch {
-        // ignore
       }
     }
 
@@ -617,7 +651,7 @@ export class PaymentsController {
     if (isSuccess) {
       this.paymentsService.notifyPolicyIssued({
         type: "POLICY_ISSUED",
-        refNo,
+        refNo: refNo || orderId,
         amount,
         status: verifiedStatus,
         userId: (dbRecord as any)?.createdBy,
@@ -633,7 +667,7 @@ export class PaymentsController {
     // ── Step 5: Build redirect URL ─────────────────────────────────────────
     const queryParams = new URLSearchParams({
       status: verifiedStatus,
-      refNo,
+      refNo: refNo || orderId,
       orderId,
       amount,
       currency,
@@ -646,16 +680,29 @@ export class PaymentsController {
 
     let redirectUrl: string;
     if (isCustomerShare) {
-      const customerBase =
-        this.configService.get<string>(
-          isSuccess
-            ? "CUSTOMER_PAYMENT_RETURN_URL"
-            : "CUSTOMER_PAYMENT_RETURN_FAILED_URL",
-        ) ||
-        this.configService.get<string>(
+      let customerBase = this.configService.get<string>(
+        isSuccess
+          ? "CUSTOMER_PAYMENT_RETURN_URL"
+          : "CUSTOMER_PAYMENT_RETURN_FAILED_URL",
+      );
+
+      if (!customerBase) {
+        const defaultPaymentUrl = this.configService.get<string>(
           isSuccess ? "PAYMENT_RETURN_URL" : "PAYMENT_RETURN_FAILED_URL",
-        ) ||
-        `${frontendBase}/front-pages${frontendPath}`;
+        );
+        if (defaultPaymentUrl) {
+          customerBase = defaultPaymentUrl
+            .replace("/en/health", "/front-pages")
+            .replace("/en/insurelogist", "/front-pages");
+        }
+      }
+
+      if (!customerBase) {
+        const cleanBase = (frontendBase || "")
+          .replace(/\/en\/(health|insurelogist)/g, "")
+          .replace(/\/$/, "");
+        customerBase = `${cleanBase}/front-pages${frontendPath}`;
+      }
 
       try {
         const u = new URL(customerBase);
