@@ -87,3 +87,5 @@ docker-compose.yaml
 # Local backups
 backup/
 master-prod/
+Updated master_management/
+Updated motorInsurance/
