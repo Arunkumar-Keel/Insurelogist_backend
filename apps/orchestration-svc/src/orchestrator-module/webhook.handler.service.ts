@@ -196,55 +196,91 @@ export class WebhookHandlerService {
         "UNKNOWN_ORDER";
 
       // Check if this payment or original workflow instance was a shared payment
-      isSharedPayment = Boolean(
-        payload.isSharedPayment === true ||
-          payload.isSharedPayment === "true" ||
-          payload.source === "share" ||
-          payload.channel === "share",
-      );
+      isSharedPayment = this.hasShareFlag(payload);
 
-      const candidateLookupKeys = [
-        orderId !== "UNKNOWN_ORDER" ? orderId : null,
-        payload.orderId,
-        payload.orderid,
-        payload.refNo,
-        payload.referenceNo,
-        payload.proposalNo,
-        payload.proposalNumber,
-        payload.transactionId,
-      ].filter(Boolean) as string[];
+      const candidateLookupKeys = Array.from(
+        new Set(
+          [
+            orderId !== "UNKNOWN_ORDER" ? orderId : null,
+            payload.orderId,
+            payload.orderid,
+            payload.OrderId,
+            payload.refNo,
+            payload.RefNo,
+            payload.referenceNo,
+            payload.ReferenceNo,
+            payload.proposalNo,
+            payload.proposalNumber,
+            payload.transactionId,
+            payload.collectionRefNo,
+            payload.merchantTxnNo,
+            payload.entityId,
+            payload.instanceId,
+          ]
+            .filter(Boolean)
+            .map((k) => String(k)),
+        ),
+      );
 
       if (!isSharedPayment && candidateLookupKeys.length > 0) {
         try {
+          const uuidRegex =
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+          const uuidKeys = candidateLookupKeys.filter((k) => uuidRegex.test(k));
+
           const priorInstances = await this.prisma.workflowInstance.findMany({
             where: {
               OR: [
                 { instanceKey: { in: candidateLookupKeys } },
                 { entityId: { in: candidateLookupKeys } },
+                ...(uuidKeys.length > 0 ? [{ id: { in: uuidKeys } }] : []),
               ],
               isDeleted: false,
             },
-            select: { contextData: true },
+            select: { id: true, instanceKey: true, entityId: true, contextData: true },
           });
-          isSharedPayment = priorInstances.some((inst) => {
-            const ctx: any =
-              typeof inst?.contextData === "string"
-                ? (() => { try { return JSON.parse(inst.contextData); } catch { return {}; } })()
-                : inst?.contextData;
-            const nested = ctx?.workFlowInPut || ctx?.input || {};
-            return (
-              ctx?.isSharedPayment === true ||
-              ctx?.isSharedPayment === "true" ||
-              nested?.isSharedPayment === true ||
-              nested?.isSharedPayment === "true"
-            );
-          });
-          this.logger.log(
-            `Shared payment lookup | keys=${JSON.stringify(candidateLookupKeys)} | matchedInstances=${priorInstances.length} | isSharedPayment=${isSharedPayment}`,
+
+          isSharedPayment = priorInstances.some((inst) =>
+            this.hasShareInContext(inst?.contextData),
           );
-        } catch (e) {
-          // ignore lookup error
+
+          let relatedInstancesCount = 0;
+          if (!isSharedPayment && priorInstances.length > 0) {
+            const relatedEntityIds = Array.from(
+              new Set(
+                priorInstances
+                  .map((inst) => inst.entityId)
+                  .filter((eid): eid is string => Boolean(eid)),
+              ),
+            );
+            if (relatedEntityIds.length > 0) {
+              const relatedInstances =
+                await this.prisma.workflowInstance.findMany({
+                  where: {
+                    entityId: { in: relatedEntityIds },
+                    isDeleted: false,
+                  },
+                  select: { contextData: true },
+                });
+              relatedInstancesCount = relatedInstances.length;
+              isSharedPayment = relatedInstances.some((inst) =>
+                this.hasShareInContext(inst?.contextData),
+              );
+            }
+          }
+
+          this.logger.log(
+            `Shared payment lookup | keys=${JSON.stringify(candidateLookupKeys)} | matchedInstances=${priorInstances.length} | relatedInstances=${relatedInstancesCount} | isSharedPayment=${isSharedPayment}`,
+          );
+        } catch (e: any) {
+          this.logger.warn(
+            `Shared payment lookup failed | keys=${JSON.stringify(candidateLookupKeys)} | error=${e?.message}`,
+          );
         }
+      } else {
+        this.logger.log(
+          `Shared payment resolved directly from payload | isSharedPayment=${isSharedPayment} | keys=${JSON.stringify(candidateLookupKeys)}`,
+        );
       }
 
       // 3. Resolve actual Insurer UUID from company code
@@ -322,5 +358,49 @@ export class WebhookHandlerService {
         error: { code: "CALLBACK_ERROR", message: error.message },
       };
     }
+  }
+
+  /**
+   * Check whether an object carries any shared/customer-payment flag.
+   */
+  private hasShareFlag(obj: any): boolean {
+    if (!obj || typeof obj !== "object") return false;
+    const isTrue = (v: any) =>
+      v === true || v === "true" || v === "TRUE" || v === 1 || v === "1";
+    return Boolean(
+      obj.source === "share" ||
+        obj.channel === "share" ||
+        isTrue(obj.isSharedPayment) ||
+        isTrue(obj.isShared) ||
+        isTrue(obj.isShare) ||
+        isTrue(obj.isShareTrue) ||
+        isTrue(obj.isCustomer) ||
+        isTrue(obj.isCustomerShare),
+    );
+  }
+
+  /**
+   * Inspect workflow instance contextData (top-level and nested inputs/metadata) for share flags.
+   */
+  private hasShareInContext(rawContext: any): boolean {
+    const ctx: any =
+      typeof rawContext === "string"
+        ? (() => {
+            try {
+              return JSON.parse(rawContext);
+            } catch {
+              return {};
+            }
+          })()
+        : rawContext;
+    if (!ctx || typeof ctx !== "object") return false;
+    return (
+      this.hasShareFlag(ctx) ||
+      this.hasShareFlag(ctx.workFlowInPut) ||
+      this.hasShareFlag(ctx.input) ||
+      this.hasShareFlag(ctx.metadata) ||
+      this.hasShareFlag(ctx.payment) ||
+      this.hasShareFlag(ctx.data)
+    );
   }
 }
