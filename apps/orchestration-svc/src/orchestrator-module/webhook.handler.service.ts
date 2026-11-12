@@ -169,6 +169,7 @@ export class WebhookHandlerService {
       `Handling webhook callback for: ${normalizedInsurer} [${normalizedEvent}]`,
     );
 
+    let isSharedPayment = false;
     try {
       // 1. Resolve dynamic workflow code based on event type
       let workflowCode = `${normalizedEvent}_CALLBACK_WF`;
@@ -183,6 +184,7 @@ export class WebhookHandlerService {
       if (normalizedEvent === "PROPOSAL") entityTypeId = "proposal";
       const orderId =
         payload.orderId ||
+        payload.orderid ||
         payload.proposalNo ||
         payload.proposalNumber ||
         payload.referenceNo ||
@@ -193,33 +195,8 @@ export class WebhookHandlerService {
         payload.referenceId ||
         "UNKNOWN_ORDER";
 
-      // 3. Resolve actual Insurer UUID from company code
-      const insurerList = await this.grpcValidator.verify(
-        "masters",
-        "ListInsurers",
-        { limit: 100, page: 1 },
-        "insurer search",
-        { returnData: true },
-      );
-      this.logger.debug(
-        `Found ${insurerList?.items?.length} insurers in total.`,
-      );
-      // The generic webhook controller already normalizes 'CHOLA' → 'CM' before calling here.
-      // The master DB stores the Cholamandalam company code as 'CM'.
-      const insurer = insurerList?.items?.find(
-        (i: any) => i.companyCode === normalizedInsurer,
-      );
-      this.logger.debug(`Resolved Insurer: ${JSON.stringify(insurer)}`);
-      const actualInsurerId = insurer ? insurer.id : undefined;
-
-      if (!actualInsurerId) {
-        this.logger.warn(
-          `Could not resolve insurer UUID for code: ${normalizedInsurer}. Proceeding without insurer binding.`,
-        );
-      }
-
       // Check if this payment or original workflow instance was a shared payment
-      let isSharedPayment = Boolean(
+      isSharedPayment = Boolean(
         payload.isSharedPayment === true ||
           payload.isSharedPayment === "true" ||
           payload.source === "share" ||
@@ -229,6 +206,7 @@ export class WebhookHandlerService {
       const candidateLookupKeys = [
         orderId !== "UNKNOWN_ORDER" ? orderId : null,
         payload.orderId,
+        payload.orderid,
         payload.refNo,
         payload.referenceNo,
         payload.proposalNo,
@@ -261,9 +239,37 @@ export class WebhookHandlerService {
               nested?.isSharedPayment === "true"
             );
           });
+          this.logger.log(
+            `Shared payment lookup | keys=${JSON.stringify(candidateLookupKeys)} | matchedInstances=${priorInstances.length} | isSharedPayment=${isSharedPayment}`,
+          );
         } catch (e) {
           // ignore lookup error
         }
+      }
+
+      // 3. Resolve actual Insurer UUID from company code
+      const insurerList = await this.grpcValidator.verify(
+        "masters",
+        "ListInsurers",
+        { limit: 100, page: 1 },
+        "insurer search",
+        { returnData: true },
+      );
+      this.logger.debug(
+        `Found ${insurerList?.items?.length} insurers in total.`,
+      );
+      // The generic webhook controller already normalizes 'CHOLA' → 'CM' before calling here.
+      // The master DB stores the Cholamandalam company code as 'CM'.
+      const insurer = insurerList?.items?.find(
+        (i: any) => i.companyCode === normalizedInsurer,
+      );
+      this.logger.debug(`Resolved Insurer: ${JSON.stringify(insurer)}`);
+      const actualInsurerId = insurer ? insurer.id : undefined;
+
+      if (!actualInsurerId) {
+        this.logger.warn(
+          `Could not resolve insurer UUID for code: ${normalizedInsurer}. Proceeding without insurer binding.`,
+        );
       }
 
       const txnRefNo = payload.TxnReferenceNo || payload.billdeskTxnRef;
@@ -312,6 +318,7 @@ export class WebhookHandlerService {
       return {
         success: false,
         message: "Failed to process webhook callback",
+        data: JSON.stringify({ isSharedPayment }),
         error: { code: "CALLBACK_ERROR", message: error.message },
       };
     }
