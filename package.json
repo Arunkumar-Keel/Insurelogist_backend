@@ -33,7 +33,13 @@
     "seed:master": "ts-node apps/master-management-svc/src/database/seed.main.ts",
     "seed:insurer": "ts-node apps/motor-insurance-svc/src/database/seed.main.ts",
     "seed:all": "pnpm run seed:master && pnpm run seed:insurer",
-    "export:db:csv": "ts-node scripts/db-export/export.csv.ts"
+    "export:db:csv": "ts-node scripts/db-export/export.csv.ts",
+    "db:setup": "node scripts/db-orchestrate.js",
+    "db:generate": "node scripts/db-orchestrate.js --generate",
+    "db:migrate": "node scripts/db-orchestrate.js --migrate",
+    "db:seed": "node scripts/db-orchestrate.js --seed",
+    "db:reset": "node scripts/db-reset.js",
+    "db:reset:skip-seed": "node scripts/db-reset.js --skip-seed"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.947.0",
