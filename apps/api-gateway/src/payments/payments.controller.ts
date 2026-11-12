@@ -541,9 +541,10 @@ export class PaymentsController {
       `Payment redirect received | insurer: ${insurerCode} | rawStatus: ${rawStatus} | pgStatus: ${pgStatus} | refNo: ${refNo} | orderId: ${orderId} | amount: ${amount} | lookupKeys: ${candidateLookupKeys.join(", ")}`,
     );
 
-    // ── Step 2: Fire-and-forget workflow trigger ────────────────────────────
+    // ── Step 2: Trigger callback workflow (also resolves isSharedPayment from WorkflowInstance.contextData) ──
+    let callbackResult: { isSharedPayment?: boolean } | null = null;
     if (refNo || orderId) {
-      this.paymentsService
+      callbackResult = await this.paymentsService
         .triggerCallbackWorkflow(insurerCode, {
           status: pgStatus,
           refNo: refNo || orderId,
@@ -557,9 +558,7 @@ export class PaymentsController {
           functionCode,
           channelId,
         })
-        .catch(() => {
-          /* already logged inside service */
-        });
+        .catch(() => null);
     }
 
     // ── Step 3: Verify payment status from DB ──────────────────────────────
@@ -589,6 +588,7 @@ export class PaymentsController {
 
     // ── Step 4: Determine Shared Customer Flow vs Agent Portal ─────────────
     let isCustomerShare = Boolean(
+      callbackResult?.isSharedPayment ||
       incomingData?.source === "share" ||
       incomingData?.channel === "share" ||
       incomingData?.isCustomer === "true" ||
@@ -616,33 +616,6 @@ export class PaymentsController {
         );
       } catch {
         // ignore
-      }
-    }
-
-    if (!isCustomerShare && candidateLookupKeys.length > 0) {
-      for (const key of candidateLookupKeys) {
-        try {
-          const orchDetails = await this.paymentsService.getProposalPaymentDetails({
-            instanceId: key,
-            paymentInstanceId: key,
-            entityId: key,
-          });
-          const paymentInfo = orchDetails?.payment || orchDetails?.data?.payment || orchDetails || {};
-          if (
-            paymentInfo?.isSharedPayment === true ||
-            paymentInfo?.isSharedPayment === "true" ||
-            orchDetails?.isSharedPayment === true ||
-            orchDetails?.isSharedPayment === "true" ||
-            orchDetails?.data?.isSharedPayment === true ||
-            orchDetails?.data?.isSharedPayment === "true"
-          ) {
-            isCustomerShare = true;
-            this.logger.log(`Customer share flow detected via orchestrator key: ${key}`);
-            break;
-          }
-        } catch {
-          // ignore
-        }
       }
     }
 

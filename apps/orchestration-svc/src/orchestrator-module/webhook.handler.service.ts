@@ -226,21 +226,41 @@ export class WebhookHandlerService {
           payload.channel === "share",
       );
 
-      if (!isSharedPayment && orderId && orderId !== "UNKNOWN_ORDER") {
+      const candidateLookupKeys = [
+        orderId !== "UNKNOWN_ORDER" ? orderId : null,
+        payload.orderId,
+        payload.refNo,
+        payload.referenceNo,
+        payload.proposalNo,
+        payload.proposalNumber,
+        payload.transactionId,
+      ].filter(Boolean) as string[];
+
+      if (!isSharedPayment && candidateLookupKeys.length > 0) {
         try {
-          const priorInstance = await this.prisma.workflowInstance.findFirst({
+          const priorInstances = await this.prisma.workflowInstance.findMany({
             where: {
-              OR: [{ instanceKey: orderId }, { entityId: orderId }],
+              OR: [
+                { instanceKey: { in: candidateLookupKeys } },
+                { entityId: { in: candidateLookupKeys } },
+              ],
+              isDeleted: false,
             },
             select: { contextData: true },
           });
-          if (
-            priorInstance?.contextData &&
-            ((priorInstance.contextData as any).isSharedPayment === true ||
-              (priorInstance.contextData as any).isSharedPayment === "true")
-          ) {
-            isSharedPayment = true;
-          }
+          isSharedPayment = priorInstances.some((inst) => {
+            const ctx: any =
+              typeof inst?.contextData === "string"
+                ? (() => { try { return JSON.parse(inst.contextData); } catch { return {}; } })()
+                : inst?.contextData;
+            const nested = ctx?.workFlowInPut || ctx?.input || {};
+            return (
+              ctx?.isSharedPayment === true ||
+              ctx?.isSharedPayment === "true" ||
+              nested?.isSharedPayment === true ||
+              nested?.isSharedPayment === "true"
+            );
+          });
         } catch (e) {
           // ignore lookup error
         }

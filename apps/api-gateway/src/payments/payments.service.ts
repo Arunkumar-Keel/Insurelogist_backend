@@ -72,7 +72,10 @@ export class PaymentsService implements OnModuleInit {
    * 
    * If the workflow was already completed (idempotent), orchestrator silently returns success.
    */
-  async triggerCallbackWorkflow(insurerCode: string, payload: Record<string, string>): Promise<void> {
+  async triggerCallbackWorkflow(
+    insurerCode: string,
+    payload: Record<string, string>,
+  ): Promise<{ isSharedPayment?: boolean } | null> {
     try {
       this.logger.log(
         `Triggering PAYMENT_CALLBACK_WF for insurer: ${insurerCode} | refNo: ${payload.refNo}`,
@@ -81,7 +84,7 @@ export class PaymentsService implements OnModuleInit {
         (this.orchestratorSvc as any)?.handleWebhookCallback ||
         (this.orchestratorSvc as any)?.HandleWebhookCallback;
       if (typeof webhookFn === 'function') {
-        await firstValueFrom(
+        const res: any = await firstValueFrom(
           webhookFn.call(this.orchestratorSvc, {
             insurerCode,
             eventType: 'payment',
@@ -89,14 +92,22 @@ export class PaymentsService implements OnModuleInit {
           }),
         );
         this.logger.log(`PAYMENT_CALLBACK_WF triggered successfully for refNo: ${payload.refNo}`);
+        const parsed = res?.data
+          ? typeof res.data === 'string'
+            ? JSON.parse(res.data)
+            : res.data
+          : null;
+        return parsed ? { isSharedPayment: Boolean(parsed.isSharedPayment) } : null;
       } else {
         this.logger.warn('OrchestrationService.handleWebhookCallback method not found');
+        return null;
       }
     } catch (err) {
-      // Fire-and-forget — do not block the browser redirect on workflow errors
+      // Do not block the browser redirect on workflow errors
       this.logger.warn(
         `PAYMENT_CALLBACK_WF trigger failed for refNo ${payload.refNo}: ${err.message}`,
       );
+      return null;
     }
   }
 
