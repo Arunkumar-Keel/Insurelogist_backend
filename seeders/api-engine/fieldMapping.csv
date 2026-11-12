@@ -1375,13 +1375,13 @@ e4755241-08cd-4dc6-a6ae-a40c81b9f5b1,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
 bee10972-2de9-4175-b102-0dfcd0fb5e3e,0463d9d0-f46e-4607-9c4c-82717a0fe55d,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.vehicleModelCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""resolver"": {
     ""type"": ""GRPC"",
-    ""method"": ""GetByInsurerAndModelId"",
+    ""method"": ""GetInsurerVariantByInsurer"",
     ""params"": [
-      ""gInsurerId"",
-      ""modelId""
+      ""variantId"",
+      ""gInsurerId""
     ],
     ""service"": ""motor_insurer"",
-    ""description"": ""Fetch vehicle make code from id"",
+    ""description"": ""Fetch vehicle variant code from id"",
     ""responseKey"": ""code""
   },
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
