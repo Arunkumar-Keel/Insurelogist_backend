@@ -476,13 +476,17 @@ export class PaymentsController {
     let rawStatus = incomingData.status || incomingData.paymentStatus || "";
     let rawRefNo =
       incomingData.refNo ||
+      incomingData.RefNo ||
       incomingData.referenceNo ||
+      incomingData.ReferenceNo ||
       incomingData.transactionId ||
       incomingData.proposalNo ||
       incomingData.merchantTxnNo ||
       "";
     let rawOrderId =
       incomingData.orderId ||
+      incomingData.orderid ||
+      incomingData.OrderId ||
       incomingData.payment_id ||
       incomingData.order_id ||
       incomingData.collectionRefNo ||
