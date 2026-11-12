@@ -246,7 +246,7 @@ export class GenericWebhookController {
           normalizedEvent,
         );
         this.logger.log(
-          `Successfully executed handleCallback for ${normalizedEvent} transactionId=${transactionId}`,
+          `Successfully executed handleCallback for ${normalizedEvent} transactionId=${transactionId} | callbackData=${JSON.stringify(callbackResult?.data || null)}`,
         );
 
         if (
@@ -317,19 +317,7 @@ export class GenericWebhookController {
     isShared?: boolean,
   ): string {
     const isCustomerShare = Boolean(
-      isShared ||
-      query?.source === "share" ||
-      query?.channel === "share" ||
-      query?.isCustomer === "true" ||
-      query?.isCustomer === true ||
-      query?.isSharedPayment === "true" ||
-      query?.isSharedPayment === true ||
-      rawPayload?.source === "share" ||
-      rawPayload?.channel === "share" ||
-      rawPayload?.isCustomer === "true" ||
-      rawPayload?.isCustomer === true ||
-      rawPayload?.isSharedPayment === "true" ||
-      rawPayload?.isSharedPayment === true,
+      isShared || this.hasShareFlag(query) || this.hasShareFlag(rawPayload),
     );
 
     const defaultSuccessUrl = this.configService.get<string>("PAYMENT_RETURN_URL");
@@ -339,27 +327,50 @@ export class GenericWebhookController {
       // Customer Share Flow: Redirect to customer-facing success/failure page
       const customerSuccessUrl =
         this.configService.get<string>("CUSTOMER_PAYMENT_RETURN_URL") ||
-        defaultSuccessUrl?.replace("/en/insurelogist", "/front-pages") ||
-        defaultSuccessUrl?.replace("/en/insurelogist", "");
+        defaultSuccessUrl
+          ?.replace("/en/health", "/front-pages")
+          ?.replace("/en/insurelogist", "/front-pages");
       const customerFailedUrl =
         this.configService.get<string>("CUSTOMER_PAYMENT_RETURN_FAILED_URL") ||
-        defaultFailedUrl?.replace("/en/insurelogist", "/front-pages") ||
-        defaultFailedUrl?.replace("/en/insurelogist", "");
+        defaultFailedUrl
+          ?.replace("/en/health", "/front-pages")
+          ?.replace("/en/insurelogist", "/front-pages");
+
+      const resolvedCustomerUrl =
+        (parsedStatus === "SUCCESS" ? customerSuccessUrl : customerFailedUrl) ||
+        "";
 
       this.logger.log(
-        `Customer share flow detected — redirecting to customer screen: ${
-          parsedStatus === "SUCCESS" ? customerSuccessUrl : customerFailedUrl
-        }`,
+        `Customer share flow detected (isShared=${Boolean(isShared)}) — redirecting to customer screen: ${resolvedCustomerUrl}`,
       );
 
-      return (
-        (parsedStatus === "SUCCESS" ? customerSuccessUrl : customerFailedUrl) ||
-        ""
-      );
+      return resolvedCustomerUrl;
     }
 
-    return (
-      (parsedStatus === "SUCCESS" ? defaultSuccessUrl : defaultFailedUrl) || ""
+    const resolvedDefaultUrl =
+      (parsedStatus === "SUCCESS" ? defaultSuccessUrl : defaultFailedUrl) || "";
+    this.logger.log(
+      `Standard agent payment redirect (isCustomerShare=false) — targetUrl: ${resolvedDefaultUrl}`,
+    );
+    return resolvedDefaultUrl;
+  }
+
+  /**
+   * Check whether an object carries any shared/customer-payment flag.
+   */
+  private hasShareFlag(obj: any): boolean {
+    if (!obj || typeof obj !== "object") return false;
+    const isTrue = (v: any) =>
+      v === true || v === "true" || v === "TRUE" || v === 1 || v === "1";
+    return Boolean(
+      obj.source === "share" ||
+        obj.channel === "share" ||
+        isTrue(obj.isSharedPayment) ||
+        isTrue(obj.isShared) ||
+        isTrue(obj.isShare) ||
+        isTrue(obj.isShareTrue) ||
+        isTrue(obj.isCustomer) ||
+        isTrue(obj.isCustomerShare),
     );
   }
 }

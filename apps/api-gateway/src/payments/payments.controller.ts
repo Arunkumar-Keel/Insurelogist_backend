@@ -562,7 +562,15 @@ export class PaymentsController {
           functionCode,
           channelId,
         })
-        .catch(() => null);
+        .catch((err) => {
+          this.logger.warn(
+            `triggerCallbackWorkflow threw for refNo=${refNo} orderId=${orderId}: ${err?.message}`,
+          );
+          return null;
+        });
+      this.logger.log(
+        `Callback workflow result | refNo=${refNo} | orderId=${orderId} | callbackResult=${JSON.stringify(callbackResult)}`,
+      );
     }
 
     // ── Step 3: Verify payment status from DB ──────────────────────────────
@@ -572,8 +580,8 @@ export class PaymentsController {
       dbRecord = await this.paymentsService.getPaymentByRef(key);
       if (dbRecord) {
         const dbStatus = String(dbRecord.paymentStatus || "").toUpperCase();
-        this.logger.debug(
-          `DB payment status for key ${key}: ${dbStatus} | PG status: ${verifiedStatus}`,
+        this.logger.log(
+          `DB payment record matched for key=${key} | dbStatus=${dbStatus} | PG status=${verifiedStatus} | entityId=${dbRecord.entityId} | orderId=${dbRecord.orderId} | transactionId=${dbRecord.transactionId}`,
         );
         if (dbStatus === "SUCCESS") {
           verifiedStatus = "SUCCESS";
@@ -592,15 +600,7 @@ export class PaymentsController {
 
     // ── Step 4: Determine Shared Customer Flow vs Agent Portal ─────────────
     let isCustomerShare = Boolean(
-      callbackResult?.isSharedPayment ||
-      incomingData?.source === "share" ||
-      incomingData?.channel === "share" ||
-      incomingData?.isCustomer === "true" ||
-      incomingData?.isCustomer === true ||
-      incomingData?.isShared === "true" ||
-      incomingData?.isShared === true ||
-      incomingData?.isSharedPayment === "true" ||
-      incomingData?.isSharedPayment === true,
+      callbackResult?.isSharedPayment || this.hasShareFlag(incomingData),
     );
 
     if (!isCustomerShare && dbRecord) {
@@ -609,19 +609,41 @@ export class PaymentsController {
           typeof dbRecord.metadata === "string"
             ? JSON.parse(dbRecord.metadata)
             : dbRecord.metadata;
-        isCustomerShare = Boolean(
-          meta?.isSharedPayment === true ||
-          meta?.isSharedPayment === "true" ||
-          meta?.isShared === true ||
-          meta?.isShared === "true" ||
-          meta?.source === "share" ||
-          dbRecord?.isSharedPayment === true ||
-          dbRecord?.isSharedPayment === "true",
+        isCustomerShare = this.hasShareFlag(meta) || this.hasShareFlag(dbRecord);
+      } catch (e: any) {
+        this.logger.warn(
+          `Failed to parse dbRecord.metadata for share flag: ${e?.message}`,
         );
-      } catch {
-        // ignore
       }
     }
+
+    if (!isCustomerShare && (refNo || orderId || dbRecord?.entityId)) {
+      try {
+        const orch = await this.paymentsService.getProposalPaymentDetails({
+          instanceId: refNo || orderId || dbRecord?.entityId,
+          paymentInstanceId: refNo || orderId,
+          entityId: dbRecord?.entityId,
+        });
+        const orchShared =
+          this.hasShareFlag(orch?.payment) ||
+          this.hasShareFlag(orch?.proposal) ||
+          this.hasShareFlag(orch);
+        this.logger.log(
+          `Fallback orchestrator share lookup | refNo=${refNo} | orderId=${orderId} | entityId=${dbRecord?.entityId} | orchShared=${orchShared}`,
+        );
+        if (orchShared) {
+          isCustomerShare = true;
+        }
+      } catch (e: any) {
+        this.logger.warn(
+          `Fallback orchestrator share lookup failed | refNo=${refNo} | orderId=${orderId} | error=${e?.message}`,
+        );
+      }
+    }
+
+    this.logger.log(
+      `Share flow resolution | refNo=${refNo} | orderId=${orderId} | callbackIsShared=${Boolean(callbackResult?.isSharedPayment)} | incomingIsShare=${this.hasShareFlag(incomingData)} | isCustomerShare=${isCustomerShare}`,
+    );
 
     let frontendPath: string;
     const isSuccess = verifiedStatus === "SUCCESS" || verifiedStatus === "COMPLETED";
@@ -731,5 +753,24 @@ export class PaymentsController {
     } catch {
       return encryptedBase64Url;
     }
+  }
+
+  /**
+   * Check whether an object carries any shared/customer-payment flag.
+   */
+  private hasShareFlag(obj: any): boolean {
+    if (!obj || typeof obj !== "object") return false;
+    const isTrue = (v: any) =>
+      v === true || v === "true" || v === "TRUE" || v === 1 || v === "1";
+    return Boolean(
+      obj.source === "share" ||
+        obj.channel === "share" ||
+        isTrue(obj.isSharedPayment) ||
+        isTrue(obj.isShared) ||
+        isTrue(obj.isShare) ||
+        isTrue(obj.isShareTrue) ||
+        isTrue(obj.isCustomer) ||
+        isTrue(obj.isCustomerShare),
+    );
   }
 }

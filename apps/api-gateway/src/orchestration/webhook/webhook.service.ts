@@ -67,13 +67,23 @@ export class WebhookService implements OnModuleInit {
         }),
       );
 
+      const decodedData = response.data ? JSON.parse(response.data) : {};
+
       if (!response.success) {
-        this.logger.error(`Orchestration Callback handling failed for ${insurerCode}: ${response.message}`);
-        throw new Error(response.message);
+        this.logger.error(
+          `Orchestration Callback handling failed for ${insurerCode}: ${response.message} | data=${JSON.stringify(decodedData)}`,
+        );
+        return {
+          success: false,
+          message: response.message,
+          data: decodedData,
+        };
       }
 
-      const decodedData = response.data ? JSON.parse(response.data) : {};
-      
+      this.logger.log(
+        `Orchestration Callback handled for ${insurerCode} [${eventType}] | data=${JSON.stringify(decodedData)}`,
+      );
+
       return { 
         success: response.success,
         message: response.message,
