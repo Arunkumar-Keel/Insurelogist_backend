@@ -1,0 +1,248 @@
+QuickQuoteNumber,"{""sourceType"":""INTERNAL_GENERATION"",""generationType"":""UUID_V4""}"
+IsFullQuote,"{""sourceType"":""STATIC_VALUE"",""value"":false}"
+TPSourceName,"{""sourceType"":""STATIC_VALUE"",""value"":""TPservice""}"
+IMDNumber,"{""sourceType"":""STATIC_VALUE"",""value"":""TPservice""}"
+AgentCode,"{""sourceType"":""STATIC_VALUE"",""value"":""TPservice""}"
+ProductCode,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""field"": ""subProductKeyName"",
+      ""when"": ""EQUALS"",
+      ""equals"": ""Private Car"",
+      ""then"": 3151
+    },
+    {
+      ""field"": ""subProductKeyName"",
+      ""when"": ""EQUALS"",
+      ""equals"": ""Two Wheeler"",
+      ""then"": 3152
+    }
+  ]
+}"
+BusinessType,"{
+  ""sourcePath"": ""businessKeyName"",
+  ""sourceType"": ""USER_INPUT""
+}"
+PolicyTenure,
+PolicyStartDate,"{
+  ""sourceType"": ""USER_INPUT"",
+  ""sourcePath"": ""contract.startDate"",
+  ""transformFn"": {
+    ""type"": ""date_format"",
+    ""format"": ""DD/MM/YYYY""
+  }
+}"
+PolicyEndDate,"{
+  ""sourceType"": ""USER_INPUT"",
+  ""sourcePath"": ""contract.endDate"",
+  ""transformFn"": {
+    ""type"": ""date_format"",
+    ""format"": ""DD/MM/YYYY""
+  }
+}"
+,
+MakeCode,"{
+  ""resolver"": {
+    ""type"": ""GRPC"",
+    ""method"": ""GetByInsurerAndMakelId"",
+    ""params"": [
+      ""gInsurerId"",
+      ""makeId""
+    ],
+    ""service"": ""motor_insurer"",
+    ""description"": ""Fetch vehicle make code from id"",
+    ""responseKey"": ""code""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}"
+ModelCode,"{
+  ""resolver"": {
+    ""type"": ""GRPC"",
+    ""method"": ""GetByInsurerAndModelId"",
+    ""params"": [
+      ""gInsurerId"",
+      ""modelId""
+    ],
+    ""service"": ""motor_insurer"",
+    ""description"": ""Fetch vehicle model code from id"",
+    ""responseKey"": ""code""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}"
+ManfMonth,"{
+  ""sourcePath"": ""vaahanData.manufactureMonth"",
+  ""sourceType"": ""USER_INPUT""
+}"
+ManfYear,"{
+  ""resolver"": {
+    ""method"": ""GetInsurerVariantByInsurer"",
+    ""params"": [
+      ""variantId"",
+      ""gInsurerId""
+    ],
+    ""service"": ""motor_insurer"",
+    ""responseKey"": ""launchYear""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}"
+FuelType,"{
+  ""resolver"": {
+    ""method"": ""GetInsurerVariantByInsurer"",
+    ""params"": [
+      ""variantId"",
+      ""gInsurerId""
+    ],
+    ""service"": ""motor_insurer"",
+    ""responseKey"": ""iFuelTypeName""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}"
+VehicleIDV,"{
+  ""sourceType"": ""STATIC_VALUE"",
+  ""value"": 0
+}"
+,
+RtoCode,"{
+  ""resolver"": {
+    ""type"": ""GRPC"",
+    ""method"": ""GetByInsurerAndRto"",
+    ""params"": [
+      ""gInsurerId"",
+      ""rtoId""
+    ],
+    ""service"": ""motor_insurer"",
+    ""description"": ""Fetch vehicle rto code from id"",
+    ""responseKey"": ""code""
+  },
+  ""sourceType"": ""MASTER_TABLE_LOOKUP""
+}"
+RegNo1,"{
+  ""sourceType"": ""MASTER_TABLE_LOOKUP"",
+  ""resolver"": {
+    ""type"": ""GRPC"",
+    ""method"": ""GetByInsurerAndRto"",
+    ""params"": [""gInsurerId"", ""rtoId""],
+    ""service"": ""motor_insurer"",
+    ""description"": ""Fetch RTO state code part"",
+    ""responseKey"": ""rtoCode""
+  },
+  ""transformFn"": {
+    ""type"": ""split"",
+    ""separator"": ""-"",
+    ""index"": 0
+  }
+}"
+RegNo2,"{
+  ""sourceType"": ""MASTER_TABLE_LOOKUP"",
+  ""resolver"": {
+    ""type"": ""GRPC"",
+    ""method"": ""GetByInsurerAndRto"",
+    ""params"": [""gInsurerId"", ""rtoId""],
+    ""service"": ""motor_insurer"",
+    ""description"": ""Fetch RTO district code part"",
+    ""responseKey"": ""rtoCode""
+  },
+  ""transformFn"": {
+    ""type"": ""split"",
+    ""separator"": ""-"",
+    ""index"": 1
+  }
+}"
+RegNo3,
+RegNo4,
+RegistrationDate,"{
+  ""sourceType"": ""USER_INPUT"",
+  ""sourcePath"": ""registrationDate"",
+  ""transformFn"": {
+    ""type"": ""date_format"",
+    ""format"": ""DD/MM/YYYY""
+  }
+}"
+DeliveryDate,"{
+  ""sourceType"": ""USER_INPUT"",
+  ""sourcePath"": ""registrationDate"",
+  ""transformFn"": {
+    ""type"": ""date_format"",
+    ""format"": ""DD/MM/YYYY""
+  }
+}"
+,
+BuyerState,"{
+  ""sourcePath"": ""vaahanData.stateName"",
+  ""sourceType"": ""USER_INPUT""
+}"
+,
+PreviousPolicyInsurerName,
+PreviousPolicyType,
+PreviousPolicyNumber,
+PreviousPolicyStartDate,
+PreviousPolicyEndDate,
+PreviousPolicyTenure,
+PreviousPolicyODStartDate,
+PreviousPolicyODEndDate,
+PreviousPolicyTPStartDate,
+PreviousPolicyTPEndDate,"{
+  ""sourcePath"": ""tpExpiryDate"",
+  ""sourceType"": ""USER_INPUT"",
+  ""transformFn"": {
+    ""type"": ""date_format"",
+    ""format"": ""DD/MM/YYYY""
+  }
+}"
+NoPreviousPolicyHistory,
+NoOfClaims,
+ClaimAmount,
+PreviousYearNCBPercentage,
+IsNilDepOptedInPrevPolicy,
+lstPreviousAddonDetails,
+,
+ConsumableCover,
+DepreciationCover,
+RoadSideAsstCover,
+GAPCover,
+GAPCoverSI,
+EngineSafeCover,
+KeyLossCover,
+KeyLossCoverSI,
+PassengerAsstCover,
+,
+PAOwnerDriver,
+PAUnnnamed,
+NoOfPerunnamed,
+UnnamedPASI,
+PANamed,
+NoOfPernamed,
+NamedPASI,
+PAToPaidDriver,
+NoOfPaidDriverPassenger,
+PAToPaidDriverSI,
+,
+LegalLiabilityToPaidDriver,
+NoOfPassengerForLLToPaidDriver,
+LegalliabilityToEmployee,
+NoOfPassengerForLLToEmployee,
+,
+GeographicalExtn,
+GeographicalExtnList,
+ExternalFuelKit,
+FuelSI,
+,
+ElectricalAccessories,
+lstAccessories,
+NonElectricalAccessories,
+lstNonElecAccessories,
+,
+TPPDDiscount,
+AntiTheftDevice,
+DrivingTuition,
+VintageCar,
+LimtedtoOwnPremise,
+,
+AAIMembship,
+AAIMembshipNumber,
+AAIAssociationCode,
+AAIAssociationName,
+AAIMembshipExpiryDate,
+,
+NoNomineeDetails,

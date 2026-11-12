@@ -10,7 +10,9 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:generate": "prisma generate",
     "prisma:reset": "prisma migrate reset",
-    "prisma:seed": "prisma db seed"
+    "prisma:reset:live": "cross-env SEEDER_ENV=live prisma migrate reset",
+    "prisma:seed": "prisma db seed",
+    "prisma:seed:live": "cross-env SEEDER_ENV=live prisma db seed"
   },
   "prisma": {
     "seed": "ts-node -r tsconfig-paths/register prisma/seed.ts"
