@@ -5549,4 +5549,421 @@ e9a0ade5-7bb5-42dc-9ba6-000000000022,NIVA_BUPA_PRE_ISSUANCE_STATUS_REQ,286e0c4f-
   },
   ""required"": [""ApplicationNumber""]
 }","""2026-10-28 12:00:00""",,TRUE,FALSE,,,,"""2026-10-28 12:00:00""","""2026-10-28 12:00:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,1ba07a5f-fce8-4035-8e3d-df50247958a5
+79cb5d35-361f-48f6-b6d1-19688837d615,CHOLA_HEALTH_CKYC_VERIFY,286e0c4f-47b5-41e6-a841-d780cf7c1edd,"f6d3f66d-a74b-437e-9cca-f31e38a757ca
+
+","""1.0""","{
+
+  ""type"": ""object"",
+
+  ""title"": ""CHOLA_CKYC_REQUEST"",
+
+  ""required"": [
+
+    ""App_Ref_No"",
+
+    ""Customer_Type"",
+
+    ""Verify_Type"",
+
+    ""Customer_Name"",
+
+    ""Gender"",
+
+    ""DOB_DOI"",
+
+    ""PAN_No""
+
+  ],
+
+  ""properties"": {
+
+    ""App_Ref_No"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""Unique application reference number""
+
+    },
+
+    ""Customer_Type"": {
+
+      ""type"": ""string"",
+
+      ""enum"": [""I"", ""C""],
+
+      ""description"": ""I - Individual, C - Corporate""
+
+    },
+
+    ""Verify_Type"": {
+
+      ""type"": ""string"",
+
+      ""enum"": [""VERIFY"", ""SEARCH""],
+
+      ""description"": ""CKYC verification type""
+
+    },
+
+    ""Customer_Name"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""Customer full name""
+
+    },
+
+    ""Gender"": {
+
+      ""type"": ""string"",
+
+      ""enum"": [""M"", ""F"", ""O""],
+
+      ""description"": ""M - Male, F - Female, O - Other""
+
+    },
+
+    ""DOB_DOI"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""Date of Birth or Date of Incorporation in DD-MMM-YYYY format""
+
+    },
+
+    ""Mobile_No"": {
+
+      ""type"": ""string"",
+
+      ""pattern"": ""^[0-9]{10}$"",
+
+      ""description"": ""Customer mobile number""
+
+    },
+
+    ""CKYC_No"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""CKYC number if available""
+
+    },
+
+    ""PAN_No"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""PAN card number""
+
+    },
+
+    ""Aadhar_No"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""Aadhar number""
+
+    },
+
+    ""DL_No"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""Driving License number""
+
+    },
+
+    ""Voter_ID"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""Voter ID number""
+
+    },
+
+    ""Passport_no"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""Passport number""
+
+    },
+
+    ""CIN"": {
+
+      ""type"": ""string"",
+
+      ""description"": ""Corporate Identification Number""
+
+    },
+
+    ""Redirection_URL"": {
+
+      ""type"": ""string"",
+
+      ""format"": ""uri"",
+
+      ""description"": ""Redirect URL after CKYC verification""
+
+    }
+
+  },
+
+  ""additionalProperties"": true
+
+}
+ ","""2026-10-28 12:00:00""",,TRUE,FALSE,,,,"""2026-10-28 12:00:00""","""2026-10-28 12:00:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,870a52a9-52fb-4660-9de0-d1acd2e7e197
+37e2d69e-3156-44fb-9b73-6100d8204140,CHOLA_HEALTH_CKYC_QUERY,286e0c4f-47b5-41e6-a841-d780cf7c1edd,2a51ba57-0a91-4b08-a4b1-6baeac70605f,"""1.0""","{
+  ""type"": ""object"",
+  ""title"": ""CHOLA_CKYC_STATUS_REQUEST"",
+  ""required"": [
+  ""App_Ref_No"",
+  ""Transaction_ID""
+  ],
+  ""properties"": {
+ ""App_Ref_No"": {
+ ""type"": ""string"",
+  ""description"": ""Unique application reference number""
+ },
+ ""Transaction_ID"": {
+""type"": ""string"",
+  ""description"": ""Transaction ID received from CKYC initiation response""
+  }
+  },
+  ""additionalProperties"": true
+}","""2026-10-28 12:00:00""",,TRUE,FALSE,,,,"""2026-10-28 12:00:00""","""2026-10-28 12:00:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,870a52a9-52fb-4660-9de0-d1acd2e7e197
+fe8ccf15-4fcb-4e44-9685-f33c9599a652,CHOLA-HEALTH_PROPOSAL_REQ,286e0c4f-47b5-41e6-a841-d780cf7c1edd,9ba281ae-45e5-48b4-b93f-dd981461cf7d,"""1.0""","{
+  ""type"": ""object"",
+  ""title"": ""CHOLA_HEALTH_FHS_PROPOSAL_REQ"",
+  ""required"": [
+    ""UniqueTransactionID"",
+    ""TransactionType"",
+    ""IntermediaryCode"",
+    ""CustomerName"",
+    ""InsuredMembers""
+  ],
+  ""properties"": {
+    ""UniqueTransactionID"": { ""type"": [""string"", ""number""] },
+    ""TransactionType"": { ""type"": ""string"" },
+    ""IntermediaryCode"": { ""type"": ""string"" },
+    ""PartnerName"": { ""type"": ""string"" },
+    ""BasePolicyNo"": { ""type"": ""string"" },
+    ""POSCode"": { ""type"": ""string"" },
+    ""POSName"": { ""type"": ""string"" },
+    ""POSPANNumber"": { ""type"": ""string"" },
+    ""POSAadharNumber"": { ""type"": ""string"" },
+    ""NoofFamilyMembers"": { ""type"": [""integer"", ""number"", ""string""] },
+    ""CKYCNumber"": { ""type"": ""string"" },
+    ""OVDID"": { ""type"": ""string"" },
+    ""OVDType"": { ""type"": ""string"" },
+    ""AccountNumber"": { ""type"": ""string"" },
+    ""NameOfAccountHolder"": { ""type"": ""string"" },
+    ""BankName"": { ""type"": ""string"" },
+    ""BankBranch"": { ""type"": ""string"" },
+    ""DateOfIncorporation"": { ""type"": ""string"" },
+    ""DebitMandate"": { ""type"": ""string"" },
+    ""DebitPeriodFrom"": { ""type"": ""string"" },
+    ""DebitPeriodTo"": { ""type"": ""string"" },
+    ""DebitType"": { ""type"": ""string"" },
+    ""IFSCCode"": { ""type"": ""string"" },
+    ""MICRCode"": { ""type"": ""string"" },
+    ""TypeOfAccount"": { ""type"": ""string"" },
+    ""UntilCancelled"": { ""type"": ""string"" },
+    ""CustomerType"": { ""type"": ""string"" },
+    ""CustomerName"": { ""type"": ""string"" },
+    ""CustomerGender"": { ""type"": ""string"" },
+    ""CustomerEmail"": { ""type"": ""string"" },
+    ""CustomerMobileNo"": { ""type"": ""string"" },
+    ""CustomerDOB"": { ""type"": ""string"" },
+    ""CustomerPANNo"": { ""type"": ""string"" },
+    ""CustomerAddress1"": { ""type"": ""string"" },
+    ""CustomerAddress2"": { ""type"": ""string"" },
+    ""CustomerArea"": { ""type"": [""string"", ""number""] },
+    ""CustomerCity"": { ""type"": [""integer"", ""number"", ""string""] },
+    ""CustomerState"": { ""type"": [""integer"", ""number"", ""string""] },
+    ""CustomerPincode"": { ""type"": [""string"", ""number""] },
+    ""OfficeLocation"": { ""type"": [""integer"", ""number"", ""string""] },
+    ""AadhaarNo"": { ""type"": [""integer"", ""number"", ""string""] },
+    ""GSTNumber"": { ""type"": ""string"" },
+    ""ISDNNumber"": { ""type"": ""string"" },
+    ""CustomerID"": { ""type"": [""integer"", ""number"", ""string""] },
+    ""PolicyStartDate"": { ""type"": ""string"" },
+    ""PolicyStartTime"": { ""type"": ""string"" },
+    ""PolicyType"": { ""type"": ""string"" },
+    ""Plan"": { ""type"": ""string"" },
+    ""PaymentOption"": { ""type"": ""string"" },
+    ""PaymentMethod"": { ""type"": ""string"" },
+    ""Tenure"": { ""type"": [""string"", ""number""] },
+    ""FlexiOpCareApp"": { ""type"": ""string"" },
+    ""FlexiOpCareType"": { ""type"": ""string"" },
+    ""MSOApplicability"": { ""type"": ""string"" },
+    ""SP_Name"": { ""type"": ""string"" },
+    ""SP_ID"": { ""type"": [""integer"", ""number"", ""string""] },
+    ""physicalFormatrequirement"": { ""type"": ""string"" },
+    ""eFormatrequirement"": { ""type"": ""string"" },
+    ""NameofInsuranceRepository"": { ""type"": ""string"" },
+    ""Einsuranceaccountnumber"": { ""type"": ""string"" },
+    ""InsuredMembers"": {
+      ""type"": ""array"",
+      ""items"": {
+        ""type"": ""object"",
+        ""required"": [
+          ""InsuredName"",
+          ""Relation"",
+          ""InsuredDateofBirth""
+        ],
+        ""properties"": {
+          ""InsuredName"": { ""type"": ""string"" },
+          ""Relation"": { ""type"": ""string"" },
+          ""Gender"": { ""type"": ""string"" },
+          ""InsuredDateofBirth"": { ""type"": ""string"" },
+          ""EmailID"": { ""type"": ""string"" },
+          ""MobileNo"": { ""type"": ""string"" },
+          ""CustomerReferenceNo"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""AadhaarNo"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""PANNo"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""EInsuranceAccount"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""NomineeName"": { ""type"": ""string"" },
+          ""NomineeRelationship"": { ""type"": ""string"" },
+          ""NomineeGender"": { ""type"": ""string"" },
+          ""NomineeOthersDesc"": { ""type"": ""string"" },
+          ""NomineeContactNo"": { ""type"": ""string"" },
+          ""DateOfCommencement"": { ""type"": ""string"" },
+          ""SumInsured"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""AdverseHistory"": { ""type"": ""string"" },
+          ""AdverseHistoryDetails"": { ""type"": ""string"" },
+          ""Occupation"": { ""type"": ""string"" },
+          ""AnnualIncome"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""HeightInCentimeters"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""HeightInFeet"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""HeightInInches"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""Weight"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""Maritalstatus"": { ""type"": ""string"" },
+          ""ExistingCI"": { ""type"": ""string"" },
+          ""ExistingPolicyExpiryDate"": { ""type"": ""string"" },
+          ""ExistingPolicyStartDate"": { ""type"": ""string"" },
+          ""PortedCumulativeBonus"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""DateOfDeletion"": { ""type"": ""string"" },
+          ""UWComments"": { ""type"": ""string"" },
+          ""NameOfPrevInsurer"": { ""type"": ""string"" },
+          ""PreviousPolicySI"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""PreviousPolicyNo"": { ""type"": ""string"" },
+          ""WhetherPortedPolicy"": { ""type"": ""string"" },
+          ""PortedSI"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""PortedDate"": { ""type"": ""string"" },
+          ""SpecificExclusion"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""SpeExlRefNo"": { ""type"": ""string"" },
+          ""LoadingPercentage"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""PrecedingFirstYearPolStartDate"": { ""type"": ""string"" },
+          ""PrecedingFirstYearPolEndDate"": { ""type"": ""string"" },
+          ""PrecedingFirstYearInsurerName"": { ""type"": ""string"" },
+          ""PrecedingFirstYearPolicyNo"": { ""type"": ""string"" },
+          ""PrecedingFirstYearSumInsured"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""PrecedingSecondYearPolStartDate"": { ""type"": ""string"" },
+          ""PrecedingSecondYearPolEndDate"": { ""type"": ""string"" },
+          ""PrecedingSecondYearInsurerName"": { ""type"": ""string"" },
+          ""PrecedingSecondYearPolicyNo"": { ""type"": ""string"" },
+          ""PrecedingSecondYearSumInsured"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""PrecedingThirdYearPolStartDate"": { ""type"": ""string"" },
+          ""PrecedingThirdYearPolEndDate"": { ""type"": ""string"" },
+          ""PrecedingThirdYearInsurerName"": { ""type"": ""string"" },
+          ""PrecedingThirdYearPolicyNo"": { ""type"": ""string"" },
+          ""PrecedingThirdYearSumInsured"": { ""type"": [""integer"", ""number"", ""string""] },
+          ""Nominee_Email_ID"": { ""type"": ""string"" },
+          ""Nominee_Present_Address"": { ""type"": ""string"" },
+          ""Nominee_Permanent_Address"": { ""type"": ""string"" },
+          ""Nominee_DOB"": { ""type"": ""string"" },
+          ""Name_of_the_Bank_and_Branch"": { ""type"": ""string"" },
+          ""Account_No"": { ""type"": ""string"" },
+          ""IFSC_Code"": { ""type"": ""string"" },
+          ""MICR_Code"": { ""type"": ""string"" },
+          ""Name_of_the_Appointee"": { ""type"": ""string"" },
+          ""Relationship_to_Nominee"": { ""type"": ""string"" },
+          ""Appointee_others_description"": { ""type"": ""string"" },
+          ""Appointee_Mobile_number"": { ""type"": ""string"" },
+          ""Appointee_Present_address"": { ""type"": ""string"" },
+          ""Appointee_Permanent_address"": { ""type"": ""string"" },
+          ""Appointee_Email_ID"": { ""type"": ""string"" }
+        }
+      }
+    }
+  }
+}","""2026-10-28 12:00:00""",,TRUE,FALSE,,,,"""2026-10-28 12:00:00""","""2026-10-28 12:00:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,870a52a9-52fb-4660-9de0-d1acd2e7e197
+b6e2180e-cbb8-4543-ba9e-b562d2388e22,CHOLA_PAYMENT_API_CREATE_ORDER,286e0c4f-47b5-41e6-a841-d780cf7c1edd,18bce86c-8fe9-4413-ac40-3fb55d7a60a4,"""1.0""","{
+  ""type"": ""object"",
+  ""title"": ""CHOLA_HEALTH_PAYMENT_REQ"",
+  ""required"": [
+    ""order_id"",
+    ""amount"",
+    ""currency"",
+    ""customer_id"",
+    ""customer_email"",
+    ""customer_phone"",
+    ""payment_page_client_id"",
+    ""action"",
+    ""return_url""
+  ],
+  ""properties"": {
+    ""order_id"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""amount"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""currency"": {
+      ""type"": ""string""
+    },
+    ""customer_id"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""customer_email"": {
+      ""type"": ""string""
+    },
+    ""customer_phone"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""payment_page_client_id"": {
+      ""type"": ""string""
+    },
+    ""action"": {
+      ""type"": ""string""
+    },
+    ""return_url"": {
+      ""type"": ""string""
+    },
+    ""description"": {
+      ""type"": ""string""
+    },
+    ""first_name"": {
+      ""type"": ""string""
+    },
+    ""last_name"": {
+      ""type"": ""string""
+    },
+    ""options.create_mandate"": {
+      ""type"": ""string""
+    },
+    ""mandate.max_amount"": {
+      ""type"": [""string"", ""number""]
+    },
+    ""mandate.start_date"": {
+      ""type"": ""string""
+    },
+    ""mandate.end_date"": {
+      ""type"": ""string""
+    },
+    ""mandate.frequency"": {
+      ""type"": ""string""
+    },
+    ""source_object"": {
+      ""type"": ""string""
+    },
+    ""send_mail"": {
+      ""type"": ""boolean""
+    },
+    ""send_sms"": {
+      ""type"": ""boolean""
+    }
+  }
+}","""2026-10-28 12:00:00""",,TRUE,FALSE,,,,"""2026-10-28 12:00:00""","""2026-10-28 12:00:00""",,,,
 sbi00001-schm-4000-8000-000000000020,SBI_ALPHA_SELECT_PROPOSAL_REQ,286e0c4f-47b5-41e6-a841-d780cf7c1edd,9ba281ae-45e5-48b4-b93f-dd981461cf7d,"""1.0""","{""type"":""object"",""required"":[""RequestBody"",""RequestHeader""],""properties"":{""RequestBody"":{""type"":""object"",""required"":[""ProductCode"",""ProductVersion"",""ArogyaPolicyType"",""SBIGBranchStateCode"",""EffectiveDate"",""ExpiryDate"",""AgreementCode"",""DIYPolicyTenure"",""PolicyCustomerList"",""PolicyLobList""],""properties"":{""ProductCode"":{""type"":""string""},""ProductVersion"":{""type"":""string""},""ArogyaPolicyType"":{""type"":""string""},""DIYFamilyCat"":{""type"":""string""},""DIYPlanVariant"":{""type"":""string""},""SBIGBranchStateCode"":{""type"":""string""},""EffectiveDate"":{""type"":""string""},""ExpiryDate"":{""type"":""string""},""DIYPreHospDays"":{""type"":""string""},""DIYPostHospDays"":{""type"":""string""},""RoomRentCoverage"":{""type"":""string""},""DIYPEDWaiting"":{""type"":""string""},""HasConcurPolicy"":{""type"":""string""},""DIYSDWaiting"":{""type"":""string""},""AgreementCode"":{""type"":""string""},""DIYPolicyTenure"":{""type"":""string""},""RoadAmbSI"":{""type"":""string""},""AirAmbulanceSI"":{""type"":""string""},""RadioCabSI"":{""type"":""string""},""OrganDonorSI"":{""type"":""string""},""ModernTreatmentSI"":{""type"":""string""},""HomeHealthCareSI"":{""type"":""string""},""ConvalescenceSI"":{""type"":""string""},""CompanionSI"":{""type"":""string""},""AdventureSI"":{""type"":""string""},""GymSI"":{""type"":""string""},""VisionCorrectionSI"":{""type"":""string""},""VisionCorrWP"":{""type"":""string""},""ReconstructiveSI"":{""type"":""string""},""ProstheticsSI"":{""type"":""string""},""GenderReassignSI"":{""type"":""string""},""MaternityExpensesSI"":{""type"":""string""},""DIYMaternityWP"":{""type"":""string""},""DIYOPDLimit"":{""type"":""string""},""OPDCoPay"":{""type"":""string""},""GlobalWaiting"":{""type"":""string""},""DIYHDCSIPerDay"":{""type"":""string""},""DIYHDCPayPerYear"":{""type"":""string""},""DIYHDCDeductible"":{""type"":""string""},""DIYHealthCheckUp"":{""type"":""string""},""HospitalType"":{""type"":""string""},""VoluntaryDeductibleYN"":{""type"":""string""},""VoluntaryDeductible"":{""type"":""string""},""LimitDeductibleAmount"":{""type"":""string""},""NoClaimBonusType"":{""type"":""string""},""CoPayOpted"":{""type"":""string""},""CoPayPercent"":{""type"":[""string"",""null""]},""CommlieuDisc"":{""type"":""string""},""WelcomeDiscYN"":{""type"":""string""},""IsCrossSell"":{""type"":""string""},""ASBADeclaration"":{""type"":""string""},""IsOnlineDisc"":{""type"":""string""},""CriticalIllnessSI"":{""type"":""string""},""PolicyCustomerList"":{""type"":""array"",""items"":{""type"":""object""}},""PolicyLobList"":{""type"":""array"",""items"":{""type"":""object""}}}},""RequestHeader"":{""type"":""object"",""required"":[""action"",""channel"",""requestID"",""transactionTimestamp""],""properties"":{""action"":{""type"":""string""},""channel"":{""type"":""string""},""requestID"":{""type"":""string""},""transactionTimestamp"":{""type"":""string""}}}},""additionalProperties"":true}}","""2026-07-10 12:00:00""",,TRUE,FALSE,,,,"""2026-07-10 12:00:00""","""2026-07-10 12:00:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,sbi00001-0000-4000-8000-000000000001

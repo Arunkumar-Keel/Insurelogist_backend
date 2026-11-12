@@ -30,9 +30,10 @@
     "docker:build": "docker compose build --no-cache ",
     "docker:up": "docker compose up",
     "docker:down": "docker compose down ",
-    "seed:master": "ts-node apps/master-management-svc/src/database/seed.main.ts",
-    "seed:insurer": "ts-node apps/motor-insurance-svc/src/database/seed.main.ts",
-    "seed:all": "pnpm run seed:master && pnpm run seed:insurer",
+    "seed:live": "ts-node -r tsconfig-paths/register scripts/seed-live.ts",
+    "prisma:seed:live": "ts-node -r tsconfig-paths/register scripts/seed-live.ts",
+    "reset:live": "ts-node -r tsconfig-paths/register scripts/reset-live.ts",
+    "prisma:reset:live": "ts-node -r tsconfig-paths/register scripts/reset-live.ts",
     "export:db:csv": "ts-node scripts/db-export/export.csv.ts"
   },
   "dependencies": {

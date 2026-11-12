@@ -1,0 +1,5 @@
+id,categoryName,code,description,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+0d2d8c4a-92f3-4ab8-a3a3-1cf02f9a8e31,Workflow Category,WO_CA_001,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+9a446baf-fe56-4952-9215-6cf8075c8a54,Workflow Step Type,WO_ST_TY_002,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+17b36c3a-f435-4d69-bfc4-097b98423a23,Workflow Dependency Type,WO_DE_TY_003,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+7d3edda0-16bb-4d10-9ec2-7b7ea92df14c,Workflow Binding Type,WO_BI_TY_004,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
