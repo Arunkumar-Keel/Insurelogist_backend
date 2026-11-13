@@ -36,18 +36,25 @@ export class PdfGeneratorHandler {
 
       let combinedContext = { ...workFlowInPut };
 
-      // Fetch the current workflow instance to get its iRegistryId (insurer)
+      // Fetch the current workflow instance to get its iRegistryId (insurer) and entityId
       const currentWfInstance = await this.prisma.workflowInstance.findUnique({
         where: { id: workflowStepInstance.workflowInstanceId },
+        include: { workflowDefinition: true },
       });
 
-      // Fetch context from MTOR_QUOTE_WF dynamically based on entityId
-      if (workFlowInPut.entityId) {
+      const resolvedEntityId = workFlowInPut.entityId || currentWfInstance?.entityId;
+
+      // Clean separation: Health download uses HLTH_QUOTE_WF, Motor download uses MTOR_QUOTE_WF
+      const currentCode = currentWfInstance?.workflowDefinition?.code || '';
+      const targetQuoteCode = currentCode.includes('HLTH') ? 'HLTH_QUOTE_WF' : 'MTOR_QUOTE_WF';
+
+      // Fetch context dynamically based on entityId and line of business
+      if (resolvedEntityId) {
         const quoteWfInstance = await this.prisma.workflowInstance.findFirst({
           where: {
-            entityId: workFlowInPut.entityId,
+            entityId: resolvedEntityId,
             workflowDefinition: {
-              code: 'MTOR_QUOTE_WF',
+              code: targetQuoteCode,
             },
             isDeleted: false,
           },
@@ -56,6 +63,7 @@ export class PdfGeneratorHandler {
 
         console.log("\n\n=== DEBUG PDF GEN ===");
         console.log("currentWfInstance iRegistryId:", currentWfInstance?.iRegistryId);
+        console.log("resolvedEntityId:", resolvedEntityId);
         console.log("quoteWfInstance found?", !!quoteWfInstance);
         
         if (quoteWfInstance) {
@@ -140,18 +148,48 @@ export class PdfGeneratorHandler {
         : combinedContext;
 
       // Smart un-nesting: if quote data is nested under a step code key in contextData, extract it
-      if (templateData && !templateData.premium && !templateData.riskDetails) {
-        const requestedInsurerId = workFlowInPut.insurerId;
+      if (templateData && !templateData.premium && !templateData.riskDetails && !templateData.quoteResponse) {
+        const requestedInsurerId =
+          workFlowInPut.insurerId ||
+          workFlowInPut.iRegistryId ||
+          currentWfInstance?.iRegistryId;
         
         const findQuoteForInsurer = (obj: any): any => {
           if (!obj || typeof obj !== 'object') return null;
           
+          // Motor quote support (existing logic preserved)
           if (obj.premium && obj.riskDetails) {
             // If it's a quote object, make sure it matches the requested insurer
             if (requestedInsurerId && obj.insurerId !== requestedInsurerId && obj.gInsurerId !== requestedInsurerId) {
-              return null; 
+              return null;
             }
             return obj;
+          }
+
+          // Health quote support
+          if (obj.quoteResponse && typeof obj.quoteResponse === 'object') {
+            const qr = obj.quoteResponse;
+            if (requestedInsurerId && qr.insurerId && qr.insurerId !== requestedInsurerId && qr.gInsurerId !== requestedInsurerId) {
+              return null;
+            }
+            const premBreakdown = typeof qr.premiumBreakdown === 'object' ? qr.premiumBreakdown : {};
+            const prem = typeof qr.premium === 'object' ? qr.premium : {};
+            return {
+              ...obj,
+              ...qr,
+              ...premBreakdown,
+              ...prem,
+              insurerName: qr.insurerName || obj.insurerName || 'Galaxy Health Insurance',
+              planName: qr.planName || obj.planName || 'Galaxy Health Insurance Policy',
+              quoteId: qr.quoteId || obj.quoteId || obj.applicationNumber || '',
+              applicationNumber: qr.quoteId || obj.applicationNumber || obj.quoteId || '',
+              sumInsured: qr.sumInsured || obj.sumInsured || obj.confirmedSumInsured || '',
+              totalPremium: premBreakdown.totalPremium || qr.totalPremium || obj.totalPremium || prem.totalPremium || '',
+              basePremium: premBreakdown.basePremium || qr.basePremium || obj.basePremium || prem.basePremium || '',
+              tax: premBreakdown.tax || qr.tax || obj.tax || prem.tax || prem.gst || '',
+              gst: premBreakdown.tax || qr.tax || obj.tax || prem.tax || prem.gst || '',
+              members: qr.members || obj.members || obj.quoteMembers || [],
+            };
           }
 
           for (const key of Object.keys(obj)) {
@@ -168,6 +206,24 @@ export class PdfGeneratorHandler {
         } else {
           this.logger.warn("Could not find matching quote data for insurer " + requestedInsurerId);
         }
+      } else if (templateData?.quoteResponse) {
+        const qr = templateData.quoteResponse;
+        const premBreakdown = typeof qr.premiumBreakdown === 'object' ? qr.premiumBreakdown : {};
+        const prem = typeof qr.premium === 'object' ? qr.premium : {};
+        templateData = {
+          ...templateData,
+          ...qr,
+          ...premBreakdown,
+          ...prem,
+          insurerName: qr.insurerName || templateData.insurerName || 'Galaxy Health Insurance',
+          planName: qr.planName || templateData.planName || 'Galaxy Health Insurance Policy',
+          quoteId: qr.quoteId || templateData.quoteId || templateData.applicationNumber || '',
+          sumInsured: qr.sumInsured || templateData.sumInsured || templateData.confirmedSumInsured || '',
+          totalPremium: premBreakdown.totalPremium || qr.totalPremium || templateData.totalPremium || prem.totalPremium || '',
+          basePremium: premBreakdown.basePremium || qr.basePremium || templateData.basePremium || prem.basePremium || '',
+          tax: premBreakdown.tax || qr.tax || templateData.tax || prem.tax || prem.gst || '',
+          members: qr.members || templateData.members || templateData.quoteMembers || [],
+        };
       }
 
       const htmlContent = template(templateData || {});
@@ -199,7 +255,7 @@ export class PdfGeneratorHandler {
       let pdfUrl: string | null = null;
       if (this.fileUploadService && config.uploadDoc !== false) {
           try {
-              const filename = `Quote_${workFlowInPut.entityId || Date.now()}.pdf`;
+              const filename = `Quote_${resolvedEntityId || workFlowInPut.entityId || Date.now()}.pdf`;
               const uploadResult = await this.fileUploadService.uploadBuffer(
                   Buffer.from(pdfBuffer),
                   filename,
