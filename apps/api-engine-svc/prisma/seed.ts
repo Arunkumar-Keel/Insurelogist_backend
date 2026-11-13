@@ -54,12 +54,45 @@ async function main() {
     try {
       console.log(`\nRunning seeder for ${moduleName}...`);
 
-      const filePath = path.join(excelDir, moduleName);
+      if (moduleName === 'fieldMapping') {
+        const singleExists = ['.csv', '.xlsx', '.xls'].some(ext =>
+          fs.existsSync(path.join(excelDir, `${moduleName}${ext}`))
+        );
 
-      const rows = readFileWithoutExt(filePath);
+        if (singleExists) {
+          const filePath = path.join(excelDir, moduleName);
+          const rows = readFileWithoutExt(filePath);
+          const result = await seeder.seedModule(moduleName, rows);
+          console.log(`${moduleName} → inserted: ${result.inserted}, skipped: ${result.skipped}\n`);
+        } else {
+          const splitFiles = fs.readdirSync(excelDir).filter(
+            f => f.startsWith('fieldMapping') && !f.includes('- Copy') && (f.endsWith('.csv') || f.endsWith('.xlsx'))
+          );
 
-      const result = await seeder.seedModule(moduleName, rows);
-      console.log(`${moduleName} → inserted: ${result.inserted}, skipped: ${result.skipped}\n`);
+          let totalInserted = 0;
+          let totalSkipped = 0;
+
+          for (const file of splitFiles) {
+            const baseName = path.parse(file).name;
+            const subFilePath = path.join(excelDir, baseName);
+            try {
+              const rows = readFileWithoutExt(subFilePath);
+              const result = await seeder.seedModule('fieldMapping', rows);
+              totalInserted += result.inserted;
+              totalSkipped += result.skipped;
+              console.log(`  ${file} → inserted: ${result.inserted}, skipped: ${result.skipped}`);
+            } catch (err) {
+              console.error(`  Failed to seed ${file}:`, err.message);
+            }
+          }
+          console.log(`${moduleName} (all split files) → inserted: ${totalInserted}, skipped: ${totalSkipped}\n`);
+        }
+      } else {
+        const filePath = path.join(excelDir, moduleName);
+        const rows = readFileWithoutExt(filePath);
+        const result = await seeder.seedModule(moduleName, rows);
+        console.log(`${moduleName} → inserted: ${result.inserted}, skipped: ${result.skipped}\n`);
+      }
     } catch (err) {
       console.error(`Failed to seed module: ${moduleName}`, err.message);
     }
