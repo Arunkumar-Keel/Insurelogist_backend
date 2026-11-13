@@ -27,16 +27,16 @@ export class MappingHandler {
         exactFilename?: boolean,
       ): Promise<any>;
     },
-  ) {}
+  ) { }
 
 
-/**
-   * Extract value from internal data using multiple strategies
-   *
-   * If fieldId is present → resolve ONLY from fieldDict.name (deliberate mapping)
-   * If no fieldId → Strategy 1: Direct path, Strategy 2: Normalized path,
-   *                 Strategy 3: Field dict name, Strategy 4: Recursive search
-   */
+  /**
+     * Extract value from internal data using multiple strategies
+     *
+     * If fieldId is present → resolve ONLY from fieldDict.name (deliberate mapping)
+     * If no fieldId → Strategy 1: Direct path, Strategy 2: Normalized path,
+     *                 Strategy 3: Field dict name, Strategy 4: Recursive search
+     */
   private extractValue(
     internalData: any,
     externalFieldPath: string,
@@ -105,7 +105,7 @@ export class MappingHandler {
     if (lastKey) {
       value = this.findValueRecursive(internalData, lastKey);
       if (value !== undefined) {
-       
+
         return value;
       }
     }
@@ -117,7 +117,7 @@ export class MappingHandler {
   /**
    * Recursively search for a key (case-insensitive) in nested object/array
    */
- private findValueRecursive(obj: any, key: string): any {
+  private findValueRecursive(obj: any, key: string): any {
     if (obj === null || obj === undefined) return undefined;
 
     // Handle arrays — search each item
@@ -279,14 +279,29 @@ export class MappingHandler {
             { returnData: true }
           );
 
-        if (fnResp?.code && !(Array.isArray(value) && fnResp.code !== 'ARRAY_SAFE_CODE')) {
-    value = await this.dataTransformer.transform(value, fnResp.code, {});
+          if (fnResp?.code && !(Array.isArray(value) && fnResp.code !== 'ARRAY_SAFE_CODE')) {
+            value = await this.dataTransformer.transform(value, fnResp.code, {});
             // console.log(`[MAPPING] After transformation: ${JSON.stringify(value)}`);
           }
         }
 
         // ===== SET IN OUTPUT =====
-this.setNestedValue(output, targetPath, value !== undefined ? value : "");
+        // opt-in: mappingConfig.omitIfEmpty = true -> leave the field (and its array element) out of the request.
+        // mappingConfig can arrive as a JSON string or as an object, so normalise it first.
+        let cfgObj: any = mappingConfig;
+        if (typeof cfgObj === "string") {
+          try { cfgObj = JSON.parse(cfgObj); } catch { cfgObj = null; }
+        }
+        if (
+          cfgObj?.omitIfEmpty === true &&
+          (value === undefined ||
+            value === null ||
+            (typeof value === "string" && value.trim() === ""))
+        ) {
+          continue;
+        }
+
+        this.setNestedValue(output, targetPath, value !== undefined ? value : "");
         // console.log(`[MAPPING] Set value at ${targetPath}`);
 
       } catch (error) {

@@ -48,8 +48,9 @@ export function resolveKotakCkycConfig(authConfig: any): KotakCkycConfig {
   const c = (authConfig && authConfig.kotakCkyc) || {};
   const loginId = c.loginId || process.env.KOTAK_CKYC_LOGIN_ID || "";
   const tokenUrl = c.tokenUrl || process.env.KOTAK_CKYC_TOKEN_URL || "";
-  const clientSecret = process.env.KOTAK_CKYC_CLIENT_SECRET || "";
-  const tokenPassword = process.env.KOTAK_CKYC_TOKEN_PASSWORD || "";
+  // authConfig.kotakCkyc (written by kotak.ckyc.js) first, environment variables as fallback
+  const clientSecret = c.clientSecret || process.env.KOTAK_CKYC_CLIENT_SECRET || "";
+  const tokenPassword = c.tokenPassword || process.env.KOTAK_CKYC_TOKEN_PASSWORD || "";
 
   const missing: string[] = [];
   if (!loginId) missing.push("KOTAK_CKYC_LOGIN_ID");

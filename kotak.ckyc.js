@@ -3,8 +3,11 @@
  * kotak.ckyc.seed.js - one-file seed for the Zurich Kotak CKYC flow (UAT)
  *
  *   MTOR_KYC_WF          : KOTAK_CKYC_SEARCH  (service token is fetched inside the call, Kotak sends the OTP)
+ *   MTOR_KYC_STATUS_WF   : KOTAK_CKYC_STATUS_OVD  (Status call when the customer is back from the vKYC page)
  *   MTOR_VALIDATE_OTP_WF : PREP_KOTAK_CKYC_CTX -> KOTAK_CKYC_VERIFY -> KOTAK_CKYC_STATUS
  *   Search fails / no PAN / OTP fails : Kotak's vKYCURL is mapped to KYC_Redirection_URL (UI redirects to OVD)
+ *   After vKYC Kotak redirects to FRONTEND_KYC_URL (set in the KOTAK block below); the page runs MTOR_KYC_STATUS_WF.
+ *   Other server: edit FRONTEND_KYC_URL (+ the URLs / secrets) below, or set API_DB_URL / ORCH_DB_URL env vars.
  *
  * Steps 00 remove the rows of the earlier manual CKYC SQL (old md5 ids only; the new rows and the
  * Kotak quote rows are never touched). Every other step is an upsert, so the script is safe to re-run.
@@ -28,13 +31,19 @@
 
 // ----------------------------- CONFIG --------------------------------------
 const DB_URLS = {
-  api: "postgresql://postgres:postgres@localhost:5432/api_engine",
-  orch: "postgresql://postgres:postgres@localhost:5432/orchestration-svc",
+  api: process.env.API_DB_URL || "postgresql://postgres:postgres@localhost:5432/api_engine",
+  orch: process.env.ORCH_DB_URL || "postgresql://postgres:postgres@localhost:5432/orchestration-svc",
 };
 const OPTIONAL_DB = new Set([]);
 
 // ----------------------------- KOTAK CONFIG (edit here) --------------------
 const KOTAK = {
+  // ===================== REDIRECT URL - CHANGE FOR EACH SERVER =====================
+  // Kotak sends the customer back to this FRONTEND page after the vKYC/OVD page. The KYC page then calls
+  // the Status API: KYCSuccess -> goes on to the proposal page, anything else -> stays on this KYC page.
+  FRONTEND_KYC_URL: "http://localhost:3002/en/insurelogist/kyc",
+  // =================================================================================
+
   // from the Zurich Kotak CKYC UAT collection
   PARTNER_BPOS_LOGIN_ID: "3224530000",
   AUTH_CLIENT_SECRET: "aNLCNDpI48PPP7I7Pk7wrYilZQZskMoN",   // AES key for Search / Verify / Status
@@ -47,11 +56,6 @@ const KOTAK = {
   API_KEY_VERIFY: "o5wqlOVTup4Qn95b6lYnr7Y3DxS0PGPT5oDow35W",
   API_KEY_STATUS: "rxU3uGnK7I1Ow4AEd7r1K9mi5xCnvpJM2KaGePNR",
 
-  // Where Kotak sends the customer AFTER the vKYC page (success or failure). This is the BACKEND gateway
-  // route; it calls the Status API and then redirects to one of the two frontend pages below.
-  CALLBACK_URL: "http://localhost:3001/api/v1/webhook/KOTAK/kyc/callback",
-  FRONTEND_KYC_URL: "http://localhost:3002/en/insurelogist/kyc",            // status Failed  -> back to KYC page
-  FRONTEND_PROPOSAL_URL: "http://localhost:3002/en/insurelogist/proposal",  // status Success -> proposal page
 };
 // ---------------------------------------------------------------------------
 
@@ -67,9 +71,7 @@ const SECRETS = {
   __SEARCH_URL__: KOTAK.SEARCH_URL,
   __VERIFY_URL__: KOTAK.VERIFY_URL,
   __STATUS_URL__: KOTAK.STATUS_URL,
-  __CALLBACK_URL__: KOTAK.CALLBACK_URL,
   __FRONTEND_KYC_URL__: KOTAK.FRONTEND_KYC_URL,
-  __FRONTEND_PROPOSAL_URL__: KOTAK.FRONTEND_PROPOSAL_URL,
 };
 // ---------------------------------------------------------------------------
 
@@ -420,6 +422,14 @@ VALUES
       }
     },
     {
+      "when": "NOT_EMPTY",
+      "field": "ckycFirstName",
+      "then": {
+        "sourceType": "USER_INPUT",
+        "sourcePath": "ckycFirstName"
+      }
+    },
+    {
       "when": "DEFAULT",
       "then": {
         "sourceType": "USER_INPUT",
@@ -431,20 +441,80 @@ VALUES
    false, 0, '1.0', true, false, 'system', 'system', now(), now()),
   ('a419e329-f305-5a21-8b87-e88374ecede1', NULL, 'bf55a922-22dc-5b90-af92-1065751d059a', '2a51ba57-0a91-4b08-a4b1-6baeac70605f', 'MiddleName', '17af23e2-7c41-4cec-8457-5a4c3b991dbb', NULL, false,
    $j\${
-  "sourceType": "STATIC_VALUE",
-  "value": ""
+  "sourceType": "CONDITIONAL_LOGIC",
+  "conditions": [
+    {
+      "when": "EQUALS",
+      "field": "customerType",
+      "equals": "Corporate",
+      "then": {
+        "sourceType": "STATIC_VALUE",
+        "value": ""
+      }
+    },
+    {
+      "when": "NOT_EMPTY",
+      "field": "ckycMiddleName",
+      "then": {
+        "sourceType": "USER_INPUT",
+        "sourcePath": "ckycMiddleName"
+      }
+    },
+    {
+      "when": "DEFAULT",
+      "then": {
+        "sourceType": "STATIC_VALUE",
+        "value": ""
+      }
+    }
+  ]
 }$j$::jsonb,
    false, 0, '1.0', true, false, 'system', 'system', now(), now()),
   ('9f1bd81a-ac57-5526-a732-c0266c24c11f', NULL, 'bf55a922-22dc-5b90-af92-1065751d059a', '2a51ba57-0a91-4b08-a4b1-6baeac70605f', 'LastName', '17af23e2-7c41-4cec-8457-5a4c3b991dbb', NULL, false,
    $j\${
-  "sourceType": "STATIC_VALUE",
-  "value": ""
+  "sourceType": "CONDITIONAL_LOGIC",
+  "conditions": [
+    {
+      "when": "EQUALS",
+      "field": "customerType",
+      "equals": "Corporate",
+      "then": {
+        "sourceType": "STATIC_VALUE",
+        "value": ""
+      }
+    },
+    {
+      "when": "NOT_EMPTY",
+      "field": "ckycLastName",
+      "then": {
+        "sourceType": "USER_INPUT",
+        "sourcePath": "ckycLastName"
+      }
+    },
+    {
+      "when": "DEFAULT",
+      "then": {
+        "sourceType": "STATIC_VALUE",
+        "value": ""
+      }
+    }
+  ]
 }$j$::jsonb,
    false, 0, '1.0', true, false, 'system', 'system', now(), now()),
   ('e3210f06-df22-54b0-8d96-030fcd689fbd', NULL, 'bf55a922-22dc-5b90-af92-1065751d059a', '2a51ba57-0a91-4b08-a4b1-6baeac70605f', 'Gender', '17af23e2-7c41-4cec-8457-5a4c3b991dbb', NULL, false,
    $j\${
-  "sourceType": "STATIC_VALUE",
-  "value": ""
+  "sourceType": "USER_INPUT",
+  "sourcePath": "title",
+  "transformFn": {
+    "type": "map",
+    "map": {
+      "Mr.": "M",
+      "Mrs.": "F",
+      "Miss": "F",
+      "Ms.": "F"
+    },
+    "default": ""
+  }
 }$j$::jsonb,
    false, 0, '1.0', true, false, 'system', 'system', now(), now()),
   ('7bc0ffb6-2984-5d5d-bfdf-f749da2d8e86', NULL, 'bf55a922-22dc-5b90-af92-1065751d059a', '2a51ba57-0a91-4b08-a4b1-6baeac70605f', 'ApplicationFormNo', '17af23e2-7c41-4cec-8457-5a4c3b991dbb', NULL, false,
@@ -504,7 +574,7 @@ VALUES
   ('68203fc6-7de2-5c70-90ac-3f47c01cb9d7', NULL, 'bf55a922-22dc-5b90-af92-1065751d059a', '2a51ba57-0a91-4b08-a4b1-6baeac70605f', 'ClientCallBackURL', '17af23e2-7c41-4cec-8457-5a4c3b991dbb', NULL, false,
    $j\${
   "sourceType": "STATIC_VALUE",
-  "value": "__CALLBACK_URL__"
+  "value": "__FRONTEND_KYC_URL__"
 }$j$::jsonb,
    false, 0, '1.0', true, false, 'system', 'system', now(), now()),
   ('08befef6-8655-50f6-b942-47d968b86c94', NULL, 'bf55a922-22dc-5b90-af92-1065751d059a', '2a51ba57-0a91-4b08-a4b1-6baeac70605f', 'IsConsentFlag', '17af23e2-7c41-4cec-8457-5a4c3b991dbb', NULL, false,
@@ -538,14 +608,75 @@ VALUES
    false, 0, '1.0', true, false, 'system', 'system', now(), now()),
   ('b1c4f435-e269-5893-ae18-60f0f277bce8', NULL, 'bf55a922-22dc-5b90-af92-1065751d059a', '2a51ba57-0a91-4b08-a4b1-6baeac70605f', 'InputIdNo', '17af23e2-7c41-4cec-8457-5a4c3b991dbb', NULL, false,
    $j\${
-  "sourceType": "USER_INPUT",
-  "sourcePath": "panNo"
+  "sourceType": "CONDITIONAL_LOGIC",
+  "conditions": [
+    {
+      "when": "EQUALS",
+      "field": "documentType",
+      "equals": "aadhaar",
+      "then": {
+        "sourceType": "USER_INPUT",
+        "sourcePath": "aadharNo",
+        "transformFn": {
+          "type": "regex_replace",
+          "pattern": "^\\\\d{8}",
+          "replacement": ""
+        }
+      }
+    },
+    {
+      "when": "EQUALS",
+      "field": "documentType",
+      "equals": "voterid",
+      "then": {
+        "sourceType": "USER_INPUT",
+        "sourcePath": "voterID"
+      }
+    },
+    {
+      "when": "EQUALS",
+      "field": "documentType",
+      "equals": "dl",
+      "then": {
+        "sourceType": "USER_INPUT",
+        "sourcePath": "DLNo"
+      }
+    },
+    {
+      "when": "EQUALS",
+      "field": "documentType",
+      "equals": "passport",
+      "then": {
+        "sourceType": "USER_INPUT",
+        "sourcePath": "passportNo"
+      }
+    },
+    {
+      "when": "DEFAULT",
+      "then": {
+        "sourceType": "USER_INPUT",
+        "sourcePath": "panNo"
+      }
+    }
+  ]
 }$j$::jsonb,
    false, 0, '1.0', true, false, 'system', 'system', now(), now()),
   ('5a939f33-690e-54d9-a21d-00547e95ca86', NULL, 'bf55a922-22dc-5b90-af92-1065751d059a', '2a51ba57-0a91-4b08-a4b1-6baeac70605f', 'InputIdType', '17af23e2-7c41-4cec-8457-5a4c3b991dbb', NULL, false,
    $j\${
-  "sourceType": "STATIC_VALUE",
-  "value": "C"
+  "sourceType": "USER_INPUT",
+  "sourcePath": "documentType",
+  "transformFn": {
+    "type": "map",
+    "map": {
+      "pan": "C",
+      "aadhaar": "E",
+      "voterid": "B",
+      "dl": "D",
+      "passport": "A",
+      "ckyc": "Z"
+    },
+    "default": "C"
+  }
 }$j$::jsonb,
    false, 0, '1.0', true, false, 'system', 'system', now(), now()),
   ('4bcd865b-ef2b-5065-ac6c-501e7b57a7ee', NULL, 'bf55a922-22dc-5b90-af92-1065751d059a', '2a51ba57-0a91-4b08-a4b1-6baeac70605f', 'DateOfBirth', '17af23e2-7c41-4cec-8457-5a4c3b991dbb', NULL, false,
@@ -587,8 +718,24 @@ VALUES
    false, 0, '1.0', true, false, 'system', 'system', now(), now()),
   ('bded140d-14df-5df6-beb3-b738498769ea', NULL, 'bf55a922-22dc-5b90-af92-1065751d059a', '2a51ba57-0a91-4b08-a4b1-6baeac70605f', 'ApplicationRefNumber', '17af23e2-7c41-4cec-8457-5a4c3b991dbb', NULL, false,
    $j\${
-  "sourceType": "USER_INPUT",
-  "sourcePath": "entityId"
+  "sourceType": "CONDITIONAL_LOGIC",
+  "conditions": [
+    {
+      "when": "NOT_EMPTY",
+      "field": "entityId",
+      "then": {
+        "sourceType": "USER_INPUT",
+        "sourcePath": "entityId"
+      }
+    },
+    {
+      "when": "DEFAULT",
+      "then": {
+        "sourceType": "INTERNAL_GENERATION",
+        "generationType": "UUID_V4"
+      }
+    }
+  ]
 }$j$::jsonb,
    false, 0, '1.0', true, false, 'system', 'system', now(), now())
 ON CONFLICT (id) DO UPDATE SET external_field_path = EXCLUDED.external_field_path, mapping_config = EXCLUDED.mapping_config,
@@ -800,7 +947,7 @@ ON CONFLICT (id) DO UPDATE SET external_field_path = EXCLUDED.external_field_pat
   },
   {
     db: 'api',
-    name: '10 KOTAK_CKYC_STATUS request mappings (2)',
+    name: '10 KOTAK_CKYC_STATUS request mappings (3)',
     sql: `
 INSERT INTO field_mappings
   (id, field_id, i_registry_id, api_category_id, external_field_path, data_direction_id,
@@ -818,6 +965,12 @@ VALUES
    $j\${
   "sourceType": "USER_INPUT",
   "sourcePath": "partnerRequestId"
+}$j$::jsonb,
+   false, 0, '1.0', true, false, 'system', 'system', now(), now()),
+  ('15b75d90-3c21-5328-90a1-b31ba2366d84', NULL, 'bf55a922-22dc-5b90-af92-1065751d059a', 'f6d3f66d-a74b-437e-9cca-f31e38a757ca', 'PartnerBPOSLoginId', '17af23e2-7c41-4cec-8457-5a4c3b991dbb', NULL, false,
+   $j\${
+  "sourceType": "STATIC_VALUE",
+  "value": "__PARTNER_LOGIN_ID__"
 }$j$::jsonb,
    false, 0, '1.0', true, false, 'system', 'system', now(), now())
 ON CONFLICT (id) DO UPDATE SET external_field_path = EXCLUDED.external_field_path, mapping_config = EXCLUDED.mapping_config,
@@ -926,6 +1079,10 @@ VALUES
       "from": "partnerRequestId"
     },
     {
+      "to": "tokenId",
+      "from": "tokenId"
+    },
+    {
       "to": "mobileNo",
       "from": "mobileNo"
     }
@@ -972,6 +1129,46 @@ VALUES
   ('7a735a73-22fd-55e1-90e5-3b218ddcc8d3', 'bf55a922-22dc-5b90-af92-1065751d059a', '559a9908-6018-4dc2-ac7d-508d94a802b3', '4593f87f-116a-57ea-b5e3-5d63128d6d8f', true, false, 'system', 'system', now(), now())
 ON CONFLICT (id) DO UPDATE SET workflow_step_id = EXCLUDED.workflow_step_id, is_active = true, is_deleted = false, updated_at = now();
 `,
+  },
+  {
+    db: 'orch',
+    name: '23 workflow MTOR_KYC_STATUS_WF (Status call after the customer returns from the vKYC page)',
+    sql: `
+-- workflow row copied from MTOR_KYC_WF so every column is valid
+CREATE TEMP TABLE _wf AS SELECT * FROM workflow_dictionary WHERE code = 'MTOR_KYC_WF' LIMIT 1;
+UPDATE _wf SET id = md5('wf:MTOR_KYC_STATUS_WF')::uuid::text, code = 'MTOR_KYC_STATUS_WF',
+               name = 'Motor Kyc Status Workflow', created_at = now(), updated_at = now();
+INSERT INTO workflow_dictionary SELECT * FROM _wf ON CONFLICT (id) DO NOTHING;
+DROP TABLE _wf;
+
+INSERT INTO workflow_steps
+  (id, workflow_dictionary_id, step_code, step_name, step_type_id, step_order, is_parallel, is_optional, config,
+   is_active, is_deleted, created_by, updated_by, created_at, updated_at)
+VALUES
+  (md5('wf_step:KOTAK_CKYC_STATUS_OVD')::uuid::text, md5('wf:MTOR_KYC_STATUS_WF')::uuid::text,
+   'KOTAK_CKYC_STATUS_OVD', 'Kotak CKYC Status (after vKYC)', '9a1b2c44-4d11-4b0b-a111-3eab90102021',
+   1, false, false, '{}'::jsonb, true, false, 'system', 'system', now(), now())
+ON CONFLICT (id) DO UPDATE SET is_active = true, is_deleted = false, updated_at = now();
+
+-- same Status operation the OTP workflow uses
+INSERT INTO workflow_bindings
+  (id, workflow_step_id, binding_type_id, binding_id, environment_id,
+   is_active, is_deleted, created_by, updated_by, created_at, updated_at)
+VALUES
+  (md5('wf_binding:KOTAK_CKYC_STATUS_OVD')::uuid::text, md5('wf_step:KOTAK_CKYC_STATUS_OVD')::uuid::text,
+   'a1c9b001-1f55-4f12-9a21-5aef10204041', '5dc0c71d-f066-51d1-b107-1f85dc5162c1',
+   '18bbb0bb-828f-4bed-9d3e-cf9d1fb4d8bd', true, false, 'system', 'system', now(), now())
+ON CONFLICT (id) DO UPDATE SET binding_id = EXCLUDED.binding_id, is_active = true, is_deleted = false, updated_at = now();
+
+INSERT INTO insurer_workflow_config
+  (id, i_registry_id, workflow_id, workflow_step_id,
+   is_active, is_deleted, created_by, updated_by, created_at, updated_at)
+VALUES
+  (md5('iwc:KOTAK_CKYC_STATUS_OVD')::uuid::text, 'bf55a922-22dc-5b90-af92-1065751d059a',
+   md5('wf:MTOR_KYC_STATUS_WF')::uuid::text, md5('wf_step:KOTAK_CKYC_STATUS_OVD')::uuid::text,
+   true, false, 'system', 'system', now(), now())
+ON CONFLICT (id) DO UPDATE SET is_active = true, is_deleted = false, updated_at = now();
+`,
   }
 ];
 
@@ -1003,7 +1200,7 @@ const VERIFY = {
       GROUP BY 1, 2 ORDER BY 1, 2`],
   ],
   orch: [
-    ["workflow wiring (expect 4 rows: 1 search, 3 in the OTP workflow)",
+    ["workflow wiring (expect 5 rows: 1 search, 3 in the OTP workflow, 1 status-after-vKYC in MTOR_KYC_STATUS_WF)",
      `SELECT w.code AS workflow, s.step_code, s.step_order, (b.binding_id IS NOT NULL) AS has_binding, c.i_registry_id = 'bf55a922-22dc-5b90-af92-1065751d059a' AS tied_to_kotak
       FROM workflow_steps s
       JOIN workflow_dictionary w ON w.id = s.workflow_dictionary_id

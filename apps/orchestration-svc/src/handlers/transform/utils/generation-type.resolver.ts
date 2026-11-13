@@ -97,6 +97,52 @@ function resolveFinalKey(path: string): string {
    which is sometimes ~100-200 chars and NOT the actual document)
    from being mistaken for a real base64-encoded file.
 ========================== */
+
+/* =========================
+   AUTO-DETECT BASE64 PAYLOAD  (opt-in: mapping config "autoDetect": true)
+   Used when the insurer's key name for the document is not known: takes the
+   base64-looking string (> 500 chars) from the response, preferring a PDF ("JVBER...").
+   Mappings that do not set autoDetect are not affected.
+========================== */
+function stripDataUri(v: string): string {
+  return v.includes(";base64,") ? v.split(";base64,").pop()! : v;
+}
+
+function collectBase64Candidates(node: any, out: string[], depth = 0): void {
+  if (node == null || depth > 8) return;
+
+  if (typeof node === "string") {
+    const v = stripDataUri(node);
+
+    if (v.trim().length > 500 && /^[A-Za-z0-9+/=\s]+$/.test(v.slice(0, 2000))) out.push(node);
+
+    return;
+  }
+
+  if (Array.isArray(node)) {
+    for (const item of node) collectBase64Candidates(item, out, depth + 1);
+
+    return;
+  }
+
+  if (typeof node === "object") {
+    for (const key of Object.keys(node)) collectBase64Candidates(node[key], out, depth + 1);
+  }
+}
+
+function findBase64Payload(node: any): string | null {
+  const candidates: string[] = [];
+
+  collectBase64Candidates(node, candidates);
+
+  if (!candidates.length) return null;
+
+  const pdfs = candidates.filter((c) => stripDataUri(c).trim().startsWith("JVBER"));
+  const pool = pdfs.length ? pdfs : candidates;
+
+  return pool.sort((a, b) => b.length - a.length)[0];
+}
+
 function isLikelyBase64Document(v: any): v is string {
   return typeof v === "string" && v.trim().length > 500; // real documents are always >> this
 }
@@ -613,6 +659,47 @@ export async function resolveBySourceType(
           config,
         );
         return null;
+      }
+
+            // Zurich Kotak: hand the policy PDF back as base64 exactly as the insurer sent it - nothing is uploaded,
+      // the page turns it into a file download. Used only by mappings that say "formula": "extractBase64Document".
+      if (formula === "extractBase64Document") {
+        const strip = (v: string) => (v.includes(";base64,") ? v.split(";base64,").pop()! : v);
+        const found: string[] = [];
+        const scan = (node: any, depth = 0) => {
+          if (node == null || depth > 8) return;
+
+          if (typeof node === "string") {
+            const v = strip(node).trim();
+
+            if (v.length > 500 && /^[A-Za-z0-9+/=\s]+$/.test(v.slice(0, 2000))) found.push(v);
+
+            return;
+          }
+
+          if (typeof node === "object") {
+            for (const k of Object.keys(node)) scan(node[k], depth + 1);
+          }
+        };
+
+        // 1) the configured key (e.g. "pdfData")
+        let doc: any = config.sourcePath
+          ? (resolvePath(contextData, config.sourcePath) ?? getNestedValue(contextData, config.sourcePath))
+          : null;
+
+        if (typeof doc === "string" && strip(doc).trim().length > 500) {
+          doc = strip(doc).trim();
+        } else {
+          // 2) key name differs: take the PDF-looking base64 string from the response
+          scan(contextData);
+
+          const pdfs = found.filter((c) => c.startsWith("JVBER"));
+
+          doc = (pdfs.length ? pdfs : found).sort((a, b) => b.length - a.length)[0] ?? null;
+        }
+
+        resolvedValue = doc ? String(doc).replace(/\s+/g, "") : null;
+        break;
       }
 
       if (formula === "uploadBase64Document" || formula === "uploadDocumentToS3") {
@@ -3136,6 +3223,122 @@ export async function resolveBySourceType(
       //   resolvedValue = coveragesResult;
       //   break;
       // }
+
+      // ============================================================================================
+// PASTE THIS BLOCK into:
+//   D:\KEEL\Insurologist_Backend\apps\orchestration-svc\src\handlers\transform\utils\generation-type.resolver.ts
+// Place: inside  case "COMPUTED_FIELD":  right ABOVE the existing   if (formula === 'buildCholaMotorPaymentMsg') {
+// (same place/style as the Chola BillDesk formula; it only runs when a mapping says
+//  "formula": "buildKotakPayuForm", so no other insurer is affected).
+// `crypto`, `resolvePath`, `getNestedValue`, `contextData`, `config`, `resolvedValue` already exist in that file.
+// ============================================================================================
+     // ============================================================================================
+// PASTE THIS BLOCK into:
+//   D:\KEEL\Insurologist_Backend\apps\orchestration-svc\src\handlers\transform\utils\generation-type.resolver.ts
+// Place: inside  case "COMPUTED_FIELD":  right ABOVE the existing   if (formula === 'buildCholaMotorPaymentMsg') {
+// (same place/style as the Chola BillDesk formula; it only runs when a mapping says
+//  "formula": "buildKotakPayuForm", so no other insurer is affected).
+// `crypto`, `resolvePath`, `getNestedValue`, `contextData`, `config`, `resolvedValue` already exist in that file.
+// ============================================================================================
+      if (formula === 'buildKotakPayuForm') {
+        // PayU hosted-checkout form. returnType: html | txnid | amount | hash
+        const f = config.fields ?? {};
+        // "path or literal": use the context value when the path exists, otherwise treat it as a literal
+        const val = (p: string): string => {
+          if (!p) return '';
+          const v = resolvePath(contextData, p) ?? getNestedValue(contextData, p);
+          return v !== undefined && v !== null ? String(v) : p;
+        };
+        // path ONLY (no literal fallback): '' when the context has no such value. Used for customer data and amounts, so a
+        // missing value is reported instead of the field name being posted to PayU (e.g. firstname = "firstName").
+        const pv = (p: string): string => {
+          if (!p) return '';
+          const v = resolvePath(contextData, p) ?? getNestedValue(contextData, p);
+          return v !== undefined && v !== null ? String(v) : '';
+        };
+        // PayU silently strips special characters, so clean BEFORE hashing (what we post == what we hash)
+        const clean = (s: string, max: number) => String(s ?? '').replace(/[^A-Za-z0-9@\-_\/ .]/g, '').trim().slice(0, max);
+
+        // txnid: use the mapped value (Kotak proposal extQuoteId) when present; otherwise generate one.
+        // PayU rule: letters/digits only, max 25 chars. Same value is shared by every mapping row (same contextData).
+        if (!contextData.__kotakPayuTxnid) {
+          const given = pv(f.txnid).replace(/[^A-Za-z0-9]/g, '').slice(0, 25);
+          if (given) {
+            contextData.__kotakPayuTxnid = given;
+          } else {
+            const ts = Date.now().toString(36).toUpperCase();
+            const rnd = Math.random().toString(36).slice(2, 8).toUpperCase();
+            contextData.__kotakPayuTxnid = `${config.txnPrefix ?? 'KTK'}${ts}${rnd}`.slice(0, 25);
+          }
+        }
+        const txnid: string = contextData.__kotakPayuTxnid;
+        const amountNum = parseFloat(pv(f.amount));
+        const amount = !isNaN(amountNum) ? amountNum.toFixed(2) : '';
+
+        const returnType = config.returnType ?? 'html';
+        if (returnType === 'txnid') { resolvedValue = txnid; break; }
+        if (returnType === 'amount') { resolvedValue = amount; break; }
+
+        const key = config.key ?? process.env.KOTAK_PAYU_KEY ?? '';
+        const salt = config.salt ?? process.env.KOTAK_PAYU_SALT ?? '';
+        if (!key || !salt || !amount) {
+          validator.addSimple(ValidationStage.GENERATION,
+            `buildKotakPayuForm: key/salt/amount missing (key:${!!key} salt:${!!salt} amount:'${amount}')`, fieldPath, config);
+          resolvedValue = null;
+          break;
+        }
+
+        // customer name: firstname = first word, lastname = last word (when the name has 2+ words)
+        const nameWords = clean(pv(f.firstname), 100).split(/\s+/).filter(Boolean);
+        const firstname = (nameWords[0] ?? '').slice(0, 60);
+        const lastname = nameWords.length > 1 ? nameWords[nameWords.length - 1].slice(0, 60) : clean(pv(f.lastname), 60);
+        const email = pv(f.email).trim().slice(0, 50);
+        const phone = pv(f.phone).replace(/\D/g, '').slice(-10);
+        const missing = [!firstname && 'firstname', !email && 'email', phone.length !== 10 && 'phone'].filter(Boolean);
+        if (missing.length) {
+          validator.addSimple(ValidationStage.GENERATION,
+            `buildKotakPayuForm: customer ${missing.join(', ')} missing in the payment context (firstname path:'${f.firstname}', email path:'${f.email}', phone path:'${f.phone}')`, fieldPath, config);
+          resolvedValue = null;
+          break;
+        }
+
+        const fields: Record<string, string> = {
+          key,
+          txnid,
+          amount,
+          productinfo: clean(val(f.productinfo) || 'Motor Insurance', 100),
+          firstname,
+          ...(lastname ? { lastname } : {}), // not part of the hash
+          email,
+          phone,
+          surl: config.callbackUrl,
+          furl: config.callbackUrl,
+          curl: config.callbackUrl,
+          // udf1/udf2 carry the frontend success / failure page URLs (from the seed config). PayU returns them in the
+          // callback and they are part of PayU's response hash, so the webhook can trust them after verifying the hash.
+          udf1: String(config.successUrl ?? '').slice(0, 255),
+          udf2: String(config.failureUrl ?? '').slice(0, 255),
+          udf3: '', udf4: '', udf5: '',
+        };
+        // sha512(key|txnid|amount|productinfo|firstname|email|udf1|udf2|udf3|udf4|udf5||||||SALT)
+        const hash = crypto.createHash('sha512').update([
+          fields.key, fields.txnid, fields.amount, fields.productinfo, fields.firstname, fields.email,
+          fields.udf1, fields.udf2, fields.udf3, fields.udf4, fields.udf5, '', '', '', '', '', salt,
+        ].join('|'), 'utf8').digest('hex');
+        fields.hash = hash;
+
+        if (returnType === 'hash') { resolvedValue = hash; break; }
+
+        const esc = (v: string) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        const action = config.paymentUrl ?? 'https://test.payu.in/_payment';
+        resolvedValue =
+          `<form name="payu_form" method="post" action="${esc(action)}">` +
+          Object.entries(fields).map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}"/>`).join('') +
+          `</form>`;
+        break;
+      }
+
+
 if (formula === "buildSBIGroupedCoverages") {
   const getCtx = (p: string) =>
     resolvePath(contextData, p) ?? getNestedValue(contextData, p);
