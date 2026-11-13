@@ -1411,12 +1411,25 @@ export class WorkflowCompletionService {
         paymentInstance?.instanceKey ||
         "";
 
+      const candidatePaymentKeys = [
+        paymentId,
+        mainPaymentStep.orderId,
+        mainPaymentStep.order_id,
+        mainPaymentStep.orderid,
+        mainPaymentStep.transactionId,
+        mainPaymentStep.paymentId,
+        paymentInstance?.id,
+        paymentInstance?.instanceKey,
+        proposalNumber,
+      ].filter(Boolean) as string[];
+
       let paymentStatus = "INITIATED";
-      if (paymentId || resolvedEntityId) {
+      if (candidatePaymentKeys.length > 0 || resolvedEntityId) {
         const callbackWf = await this.prisma.workflowInstance.findFirst({
           where: {
             OR: [
-              ...(paymentId ? [{ instanceKey: paymentId }, { entityId: paymentId }] : []),
+              ...candidatePaymentKeys.map((k) => ({ instanceKey: k })),
+              ...candidatePaymentKeys.map((k) => ({ entityId: k })),
               ...(resolvedEntityId ? [{ entityId: resolvedEntityId }] : []),
             ],
             workflowDefinition: { code: { contains: "PAYMENT_CALLBACK" } },
