@@ -83,3 +83,6 @@ docker-compose.yaml
 
 #documents
 *documents
+/backup
+/Updated master_management
+/Updated motorInsurance
