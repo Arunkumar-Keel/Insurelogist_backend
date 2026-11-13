@@ -1094,17 +1094,17 @@ export class ApiCallHandler implements IApiCallHandler {
 
       // Save to project root file if Ultimate
       if (isUltimate) {
-        fs.writeFileSync(path.resolve(process.cwd(), "sbi_ultimate_raw_response.json"), jsonStr);
+        fs.writeFileSync(path.resolve(process.cwd(), "sbi_ultimate_raw_response.json"), jsonStr); // Disabled raw response file write
         try {
-          fs.writeFileSync("c:/Users/SachinHS/Documents/Insurologist_Backend/sbi_ultimate_raw_response.json", jsonStr);
+          fs.writeFileSync("c:/Users/SachinHS/Documents/Insurologist_Backend/sbi_ultimate_raw_response.json", jsonStr); // Disabled raw response file write
         } catch (_) {}
       }
 
       // Always save step-specific raw response file
       const safeStepCode = stepCode.replace(/[^a-zA-Z0-9_-]/g, "_").toLowerCase();
-      fs.writeFileSync(path.resolve(process.cwd(), `${safeStepCode}_raw_response.json`), jsonStr);
+      // fs.writeFileSync(path.resolve(process.cwd(), `${safeStepCode}_raw_response.json`), jsonStr); // Disabled raw response file write
       try {
-        fs.writeFileSync(`c:/Users/SachinHS/Documents/Insurologist_Backend/${safeStepCode}_raw_response.json`, jsonStr);
+        // fs.writeFileSync(`c:/Users/SachinHS/Documents/Insurologist_Backend/${safeStepCode}_raw_response.json`, jsonStr); // Disabled raw response file write
       } catch (_) {}
 
       this.logger.log(

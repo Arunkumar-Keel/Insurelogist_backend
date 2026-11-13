@@ -11,10 +11,18 @@ export class PaymentController {
   async createPaymentTransaction(data: any) {
     const { meta, ...dto } = data;
     // Map proto double/string to DTO types if needed
+    let parsedMetadata: any = undefined;
+    if (data.metadata) {
+      try {
+        parsedMetadata = typeof data.metadata === 'string' ? JSON.parse(data.metadata) : data.metadata;
+      } catch (e) {
+        parsedMetadata = { raw: data.metadata };
+      }
+    }
     const createDto: CreatePaymentTransactionDto = {
       ...dto,
-      amount: data.amount,
-      metadata: data.metadata ? JSON.parse(data.metadata) : undefined,
+      amount: data.amount ? Number(data.amount) : undefined,
+      metadata: parsedMetadata,
     };
     return this.paymentService.createTransaction({ ...createDto, meta });
   }
@@ -27,6 +35,14 @@ export class PaymentController {
   @GrpcMethod('InsurelogistService', 'UpdatePaymentTransactionStatus')
   async updatePaymentTransactionStatus(data: any) {
     const { meta, ...dto } = data;
+    let parsedMetadata: any = undefined;
+    if (data.metadata) {
+      try {
+        parsedMetadata = typeof data.metadata === 'string' ? JSON.parse(data.metadata) : data.metadata;
+      } catch (e) {
+        parsedMetadata = { raw: data.metadata };
+      }
+    }
     const updateDto: UpdatePaymentTransactionStatusDto = {
       paymentStatus: data.paymentStatus,
       bankRefNo: data.bankRefNo,
@@ -34,7 +50,7 @@ export class PaymentController {
       orderId: data.orderId,
       amount: data.amount ? Number(data.amount) : undefined,
       paymentDate: data.paymentDate,
-      metadata: data.metadata ? JSON.parse(data.metadata) : undefined,
+      metadata: parsedMetadata,
     };
     return this.paymentService.updateStatus(data.id, updateDto, meta);
   }

@@ -468,12 +468,24 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       webhookPayload.refNo,
       webhookPayload.referenceNo,
       webhookPayload.transactionId,
+      webhookPayload.transactionNumber,
+      webhookPayload.transactionNo,
+      webhookPayload.Transaction_ID,
+      webhookPayload.merchantTxnNo,
+      webhookPayload.target,
       webhookPayload.referenceId,
       webhookPayload.quoteId,
+      webhookPayload["quote/proposalId"],
+      webhookPayload.entityId,
       workFlowInput.orderId,
       workFlowInput.transactionId,
+      workFlowInput.transactionNumber,
+      workFlowInput.transactionNo,
+      workFlowInput.Transaction_ID,
       workFlowInput.refNo,
       workFlowInput.referenceNo,
+      workFlowInput.merchantTxnNo,
+      workFlowInput.entityId,
     ].filter((id): id is string => typeof id === "string" && id.trim().length > 0 && id !== "UNKNOWN_ORDER");
 
     const uniqueCandidates = [...new Set(candidateIds)];
@@ -494,7 +506,7 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       uniqueCandidates.map(async (candidate) => {
         try {
           const tx = await firstValueFrom<PaymentTransactionResponse>(
-            this.insurelogistService.GetPaymentTransaction({ transactionId: candidate })
+            this.insurelogistService.GetPaymentTransaction({ id: "", transactionId: candidate })
           );
           if (tx && tx.success && tx.id) {
             return { tx, candidate };
@@ -507,9 +519,31 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     );
 
     // Pick the first successful match according to candidate priority order
-    const match = lookupResults.find((res) => res !== null);
-    const existingTx: PaymentTransactionResponse | null = match?.tx || null;
-    const matchedCandidate: string | null = match?.candidate || null;
+    let match = lookupResults.find((res) => res !== null);
+    let existingTx: PaymentTransactionResponse | null = match?.tx || null;
+    let matchedCandidate: string | null = match?.candidate || null;
+
+    // Fallback: If not found and identifier is from a gateway (e.g. GoDigit '01_DI...') where only transactionNumber was returned,
+    // match against the most recent INITIATED transaction to prevent creating a duplicate row.
+    if (!existingTx || !existingTx.id) {
+      const isGatewayTxNum = uniqueCandidates.some(
+        (c) => typeof c === "string" && (c.startsWith("01_") || c.includes("_TEST")),
+      );
+      if (isGatewayTxNum) {
+        try {
+          const fallbackTx = await firstValueFrom<PaymentTransactionResponse>(
+            this.insurelogistService.GetPaymentTransaction({ id: "", transactionId: "INITIATED_FALLBACK" }),
+          );
+          if (fallbackTx && fallbackTx.success && fallbackTx.id) {
+            existingTx = fallbackTx;
+            matchedCandidate = "INITIATED_FALLBACK";
+            this.logger.log(`Matched recent INITIATED payment transaction ${existingTx.id} for gateway transaction number: ${uniqueCandidates[0]}`);
+          }
+        } catch (fallbackErr: any) {
+          this.logger.warn(`Fallback GetPaymentTransaction failed: ${fallbackErr.message}`);
+        }
+      }
+    }
 
     if (existingTx) {
       this.logger.debug("Found existing payment transaction", { matchedCandidate, txId: existingTx.id });
@@ -521,27 +555,42 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       // No existing record found — create one from the webhook callback data
       this.logger.warn(`No payment transaction found for [${uniqueCandidates.join(", ")}]. Creating a new record from webhook callback.`);
 
-      const primaryOrderId = webhookPayload.orderId || workFlowInput.orderId || uniqueCandidates[0];
+      const primaryOrderId =
+        webhookPayload.orderId ||
+        workFlowInput.orderId ||
+        webhookPayload.transactionNumber ||
+        webhookPayload.transactionId ||
+        webhookPayload.Transaction_ID ||
+        uniqueCandidates[0];
       let rawAmount = parseFloat(webhookPayload.amount || "0");
-      if ((isNaN(rawAmount) || rawAmount <= 0) && (workFlowInput.total_amount || workFlowInput.amount)) {
-        rawAmount = parseFloat(workFlowInput.total_amount || workFlowInput.amount || "0");
+      if ((isNaN(rawAmount) || rawAmount <= 0) && (workFlowInput.total_amount || workFlowInput.amount || webhookPayload.premium)) {
+        rawAmount = parseFloat(workFlowInput.total_amount || workFlowInput.amount || webhookPayload.premium || "0");
       }
       const amount = isNaN(rawAmount) ? 0 : rawAmount;
 
       const paymentCreatorId = await this.resolveCreatorId(workFlowInput, workflowStepInstance, null, primaryOrderId);
 
+      const callbackMetadata = {
+        createdFromCallback: true,
+        webhookPayload,
+        insurerId: workFlowInput.insurerId,
+        insurerCode: workFlowInput.insurerCode,
+        policyNo: webhookPayload.PolicyNo || webhookPayload.policyNo || webhookPayload.policyNumber,
+        paymentLink: webhookPayload.paymentLink,
+      };
+
       const createResult = await firstValueFrom<PaymentTransactionResponse>(
         this.insurelogistService.CreatePaymentTransaction({
           entityId: workFlowInput.entityId || workflowStepInstance.workflowInstance?.entityId,
-          instanceKey: webhookPayload.refNo || webhookPayload.referenceNo || primaryOrderId,
-          transactionId: primaryOrderId,
+          instanceKey: webhookPayload.refNo || webhookPayload.referenceNo || webhookPayload.transactionNumber || primaryOrderId,
+          transactionId: webhookPayload.transactionNumber || webhookPayload.transactionId || webhookPayload.Transaction_ID || primaryOrderId,
           orderId: primaryOrderId,
           workflowInstanceId: workflowStepInstance.workflowInstanceId,
           paymentGateway: workFlowInput.paymentGateway || "EXTERNAL",
           amount,
           currency: webhookPayload.currency || "INR",
           paymentStatus: "INITIATED",
-          metadata: JSON.stringify({ createdFromCallback: true, webhookPayload }),
+          metadata: JSON.stringify(callbackMetadata),
           meta: { createdBy: paymentCreatorId, updatedBy: paymentCreatorId }
         })
       );
@@ -579,16 +628,40 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     const updateCreatorId = await this.resolveCreatorId(workFlowInput, workflowStepInstance, existingTx, matchedCandidate || txId);
 
     // 3. Prepare update payload without overwriting valid data with blanks
+    let existingMeta: any = {};
+    if (existingTx?.metadata) {
+      try {
+        existingMeta = typeof existingTx.metadata === "string" ? JSON.parse(existingTx.metadata) : existingTx.metadata;
+      } catch (e) {
+        existingMeta = {};
+      }
+    }
+
+    const updatedMetadata = {
+      ...existingMeta,
+      webhookCallbackAt: new Date().toISOString(),
+      webhookPayload: webhookPayload,
+      insurerId: workFlowInput.insurerId || existingMeta.insurerId,
+      insurerCode: workFlowInput.insurerCode || existingMeta.insurerCode,
+      policyNo: webhookPayload.PolicyNo || webhookPayload.policyNo || webhookPayload.policyNumber || existingMeta.policyNo,
+      paymentLink: webhookPayload.paymentLink || existingMeta.paymentLink,
+    };
+
     const updatePayload: any = {
       id: txId,
       paymentStatus: newStatus,
       bankRefNo: webhookPayload.bankReferenceNo || webhookPayload.bankRefNo || existingTx?.bankRefNo,
       orderId: webhookPayload.orderId || workFlowInput.orderId || existingTx?.orderId,
-      transactionId: webhookPayload.orderId || webhookPayload.transactionId || webhookPayload.referenceNo || webhookPayload.refNo || existingTx?.transactionId,
-      metadata: JSON.stringify({
-        webhookCallbackAt: new Date().toISOString(),
-        webhookPayload: webhookPayload
-      }),
+      transactionId:
+        webhookPayload.transactionNumber ||
+        webhookPayload.transactionNo ||
+        webhookPayload.Transaction_ID ||
+        webhookPayload.orderId ||
+        webhookPayload.transactionId ||
+        webhookPayload.referenceNo ||
+        webhookPayload.refNo ||
+        existingTx?.transactionId,
+      metadata: JSON.stringify(updatedMetadata),
       meta: {
         createdBy: updateCreatorId,
         updatedBy: updateCreatorId
@@ -906,6 +979,253 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     }
 
     return existingTx?.createdBy && existingTx.createdBy !== 'system_webhook' ? String(existingTx.createdBy) : 'system';
+  }
+
+  /**
+   * Automatically persist payment transaction to payment_transactions table
+   * when a payment workflow finishes (e.g. MTOR_PYMT_WF / HLTH_PYMT_WF).
+   * Sets status to INITIATED so that a DB record exists before callback.
+   */
+  async savePaymentFromWorkflow(
+    workflowInstance: any,
+    request: any,
+    outputData: any,
+  ): Promise<void> {
+    try {
+      if (!outputData && !workflowInstance) return;
+
+      const wfInput = request?.workFlowInPut || {};
+      const wfCode = String(
+        request?.workflowCode ||
+        workflowInstance?.workflowDefinition?.code ||
+        "",
+      ).toUpperCase();
+
+      // NEVER persist payment transactions on callback workflows
+      if (wfCode.includes("CALLBACK") || wfCode.includes("KYC")) {
+        return;
+      }
+
+      // Extract payment details from outputData (MUST have an actual paymentLink)
+      let paymentData: any = null;
+      let paymentLink: string | null = null;
+
+      if (outputData && typeof outputData === "object") {
+        if (outputData.paymentLink || outputData.payment_link || outputData.paymentUrl) {
+          paymentLink = outputData.paymentLink || outputData.payment_link || outputData.paymentUrl;
+          paymentData = outputData;
+        } else {
+          for (const key of Object.keys(outputData)) {
+            const stepVal = outputData[key];
+            if (
+              stepVal &&
+              typeof stepVal === "object" &&
+              (stepVal.paymentLink || stepVal.payment_link || stepVal.paymentUrl)
+            ) {
+              paymentLink = stepVal.paymentLink || stepVal.payment_link || stepVal.paymentUrl;
+              paymentData = { ...stepVal, ...outputData };
+              break;
+            }
+          }
+        }
+      }
+
+      // If no payment link was generated, this is NOT a payment initiation step
+      if (!paymentLink || !paymentData) {
+        return;
+      }
+
+      const mergedData = { ...wfInput, ...outputData, ...(paymentData || {}) };
+
+      const orderId =
+        mergedData.orderId ||
+        mergedData["quote/proposalId"] ||
+        mergedData.quoteId ||
+        mergedData.requestReference ||
+        mergedData.PolicyNo ||
+        workflowInstance?.instanceKey ||
+        workflowInstance?.entityId;
+
+      const transactionId =
+        mergedData.Transaction_ID ||
+        mergedData.digitPaymentId ||
+        mergedData.transactionId ||
+        mergedData.target ||
+        mergedData.transactionNumber ||
+        orderId;
+
+      if (!orderId && !transactionId) {
+        this.logger.debug("No orderId or transactionId found to save payment transaction");
+        return;
+      }
+
+      const entityId =
+        workflowInstance?.entityId ||
+        request?.entityId ||
+        mergedData.entityId;
+
+      let rawAmount = parseFloat(
+        mergedData.premium ||
+        mergedData.amount ||
+        mergedData.total_amount ||
+        "0",
+      );
+      const amount = isNaN(rawAmount) ? 0 : rawAmount;
+
+      const policyNo =
+        mergedData.PolicyNo ||
+        mergedData.policyNo ||
+        mergedData.policyNumber;
+
+      const finalPaymentLink = mergedData.paymentLink || paymentLink;
+      const insurerId =
+        request?.insurerId ||
+        mergedData.gInsurerId ||
+        mergedData.insurerId;
+      const insurerCode =
+        mergedData.insurerCode ||
+        request?.workFlowInPut?.insurerCode ||
+        "GD";
+
+      const creatorId = await this.resolveCreatorId(
+        mergedData,
+        { workflowInstance },
+        null,
+        transactionId || orderId,
+      );
+
+      // Search if record already exists
+      const candidates = [
+        transactionId,
+        orderId,
+        mergedData.Transaction_ID,
+        mergedData.digitPaymentId,
+      ].filter((c): c is string => typeof c === "string" && c.trim().length > 0);
+
+      let existingTx: PaymentTransactionResponse | null = null;
+      for (const candidate of candidates) {
+        try {
+          const res = await firstValueFrom<PaymentTransactionResponse>(
+            this.insurelogistService.GetPaymentTransaction({ id: "", transactionId: candidate }),
+          );
+          if (res && res.success && res.id) {
+            existingTx = res;
+            break;
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      const metadataObj = {
+        policyNo,
+        paymentLink: finalPaymentLink,
+        insurerId,
+        insurerCode,
+        paymentType: mergedData.paymentType || "POLICY_PREMIUM_PAYMENT",
+        digitPaymentId: mergedData.digitPaymentId,
+        quoteProposalId: mergedData["quote/proposalId"],
+        rawOutput: outputData,
+      };
+
+      if (!existingTx || !existingTx.id) {
+        // Create new record with INITIATED status
+        const createPayload = {
+          entityId,
+          instanceKey: transactionId || orderId,
+          transactionId: transactionId || orderId,
+          orderId: orderId || transactionId,
+          workflowInstanceId: workflowInstance?.id,
+          paymentGateway: "EXTERNAL",
+          paymentMode: "UPI",
+          amount,
+          currency: mergedData.currency || "INR",
+          paymentStatus: "INITIATED",
+          metadata: JSON.stringify(metadataObj),
+          meta: { createdBy: creatorId, updatedBy: creatorId },
+        };
+
+        this.logger.log("Creating PaymentTransaction record from workflow output", {
+          orderId,
+          transactionId,
+          amount,
+        });
+
+        await firstValueFrom(
+          this.insurelogistService.CreatePaymentTransaction(createPayload),
+        );
+      } else {
+        let existingMeta: any = {};
+        if (existingTx.metadata) {
+          try {
+            existingMeta =
+              typeof existingTx.metadata === "string"
+                ? JSON.parse(existingTx.metadata)
+                : existingTx.metadata;
+          } catch {
+            existingMeta = {};
+          }
+        }
+
+        const updatePayload: any = {
+          id: existingTx.id,
+          paymentStatus: existingTx.paymentStatus || "INITIATED",
+          orderId: orderId || existingTx.orderId,
+          transactionId: transactionId || existingTx.transactionId,
+          amount: amount > 0 ? amount : existingTx.amount,
+          metadata: JSON.stringify({ ...existingMeta, ...metadataObj }),
+          meta: { createdBy: creatorId, updatedBy: creatorId },
+        };
+
+        this.logger.log("Updating existing PaymentTransaction record from workflow output", {
+          id: existingTx.id,
+          orderId,
+        });
+
+        await firstValueFrom(
+          this.insurelogistService.UpdatePaymentTransactionStatus(updatePayload),
+        );
+      }
+    } catch (err: any) {
+      this.logger.warn(`Failed to auto-save payment transaction from workflow: ${err.message}`);
+    }
+  }
+
+  /**
+   * Direct payment callback persistence method
+   * Called by WebhookHandlerService to ensure the PaymentTransaction row is ALWAYS updated/created
+   * with the status from the webhook callback (SUCCESS / FAILED).
+   */
+  async recordPaymentCallback(
+    insurerCode: string,
+    payload: any,
+    eventType: string = "PAYMENT",
+  ): Promise<any> {
+    const fakeStepInstance = {
+      id: "webhook_direct_" + Date.now(),
+      workflowInstanceId: payload.workflowInstanceId || null,
+      workflowInstance: {
+        id: payload.workflowInstanceId || null,
+        entityId: payload.entityId || null,
+      },
+    };
+    const fakeStep = {
+      stepCode: "WEBHOOK_PAYMENT_RECORD",
+      config: { recordType: "PAYMENT" },
+    };
+    const workFlowInput = {
+      ...payload,
+      insurerCode,
+      eventType,
+      webhookPayload: payload,
+    };
+    return await this.handlePaymentRecord(
+      fakeStepInstance,
+      fakeStep,
+      workFlowInput,
+      payload,
+      Date.now(),
+    );
   }
 }
 

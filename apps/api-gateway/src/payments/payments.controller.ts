@@ -480,6 +480,10 @@ export class PaymentsController {
       incomingData.referenceNo ||
       incomingData.ReferenceNo ||
       incomingData.transactionId ||
+      incomingData.transactionNumber ||
+      incomingData.transactionNo ||
+      incomingData.Transaction_ID ||
+      incomingData.target ||
       incomingData.proposalNo ||
       incomingData.merchantTxnNo ||
       "";
@@ -547,6 +551,10 @@ export class PaymentsController {
       incomingData.orderId,
       incomingData.collectionRefNo,
       incomingData.transactionId,
+      incomingData.transactionNumber,
+      incomingData.transactionNo,
+      incomingData.Transaction_ID,
+      incomingData.target,
     ].filter(Boolean) as string[];
 
     this.logger.log(
