@@ -512,13 +512,21 @@ export class PaymentsController {
 
     // Map insurer status to standard status (CHARGED -> SUCCESS, PENDING_VBV -> PENDING, etc.)
     let pgStatus = rawStatus;
-    if (rawStatus.toUpperCase() === "CHARGED") {
+    const upperRawStatus = (rawStatus || "").toUpperCase();
+    if (upperRawStatus === "CHARGED") {
       pgStatus = "SUCCESS";
-    } else if (rawStatus.toUpperCase() === "PENDING_VBV") {
+    } else if (upperRawStatus === "PENDING_VBV") {
       pgStatus = "PENDING";
     } else if (
-      rawStatus.toUpperCase() === "AUTHENTICATION_FAILED" ||
-      rawStatus.toUpperCase() === "AUTHORIZATION_FAILED"
+      upperRawStatus === "AUTHENTICATION_FAILED" ||
+      upperRawStatus === "AUTHORIZATION_FAILED" ||
+      upperRawStatus === "DECLINED" ||
+      upperRawStatus === "JUSPAY_DECLINED" ||
+      upperRawStatus.includes("DECLINED") ||
+      upperRawStatus.includes("FAIL") ||
+      upperRawStatus === "CANCELLED" ||
+      upperRawStatus === "ABORTED" ||
+      upperRawStatus === "USER_DROPPED"
     ) {
       pgStatus = "FAILED";
     }
@@ -583,9 +591,17 @@ export class PaymentsController {
         this.logger.log(
           `DB payment record matched for key=${key} | dbStatus=${dbStatus} | PG status=${verifiedStatus} | entityId=${dbRecord.entityId} | orderId=${dbRecord.orderId} | transactionId=${dbRecord.transactionId}`,
         );
-        if (dbStatus === "SUCCESS") {
+        if (dbStatus === "SUCCESS" || dbStatus === "COMPLETED") {
           verifiedStatus = "SUCCESS";
-        } else if (dbStatus === "FAILED" && verifiedStatus !== "SUCCESS") {
+        } else if (
+          (dbStatus === "FAILED" ||
+            dbStatus === "FAILURE" ||
+            dbStatus === "DECLINED" ||
+            dbStatus === "JUSPAY_DECLINED" ||
+            dbStatus.includes("DECLINED") ||
+            dbStatus.includes("FAIL")) &&
+          verifiedStatus !== "SUCCESS"
+        ) {
           verifiedStatus = "FAILED";
         }
         break;
@@ -646,7 +662,22 @@ export class PaymentsController {
     );
 
     let frontendPath: string;
-    const isSuccess = verifiedStatus === "SUCCESS" || verifiedStatus === "COMPLETED";
+    const upperVerified = (verifiedStatus || "").toUpperCase();
+    const isSuccess =
+      upperVerified === "SUCCESS" || upperVerified === "COMPLETED";
+    const isFailed =
+      upperVerified === "FAILED" ||
+      upperVerified === "FAILURE" ||
+      upperVerified === "DECLINED" ||
+      upperVerified === "JUSPAY_DECLINED" ||
+      upperVerified === "AUTHENTICATION_FAILED" ||
+      upperVerified === "AUTHORIZATION_FAILED" ||
+      upperVerified.includes("DECLINED") ||
+      upperVerified.includes("FAIL") ||
+      upperVerified.includes("CANCEL") ||
+      upperVerified.includes("ABORT") ||
+      upperVerified.includes("DROP");
+
     if (isSuccess) {
       this.paymentsService.notifyPolicyIssued({
         type: "POLICY_ISSUED",
@@ -657,7 +688,7 @@ export class PaymentsController {
         createdBy: (dbRecord as any)?.createdBy,
       });
       frontendPath = "/payment-success";
-    } else if (verifiedStatus === "FAILED" || verifiedStatus === "FAILURE") {
+    } else if (isFailed) {
       frontendPath = "/payment-failed";
     } else {
       frontendPath = "/payment-pending";

@@ -562,7 +562,15 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     if (rawStatus) {
       const statusStr = String(rawStatus).toUpperCase();
       if (statusStr === "SUCCESS" || statusStr === "COMPLETED" || statusStr === "CHARGED") newStatus = "SUCCESS";
-      else if (statusStr === "FAILED" || statusStr === "FAILURE" || statusStr === "AUTHENTICATION_FAILED" || statusStr === "AUTHORIZATION_FAILED") newStatus = "FAILED";
+      else if (
+        statusStr === "FAILED" ||
+        statusStr === "FAILURE" ||
+        statusStr === "AUTHENTICATION_FAILED" ||
+        statusStr === "AUTHORIZATION_FAILED" ||
+        statusStr === "DECLINED" ||
+        statusStr === "JUSPAY_DECLINED" ||
+        statusStr.includes("DECLINED")
+      ) newStatus = "FAILED";
       else if (statusStr === "CANCELLED" || statusStr === "CANCELED") newStatus = "CANCELLED";
       else if (statusStr === "PENDING" || statusStr === "PENDING_VBV") newStatus = "PENDING";
       else newStatus = statusStr;
