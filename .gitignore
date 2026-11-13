@@ -66,3 +66,6 @@ my-recovered-changes.patch
 *documents
 Dockerfile
 docker-compose.staging.yml
+/backup
+/Updated master_management
+/Updated motorInsurance
