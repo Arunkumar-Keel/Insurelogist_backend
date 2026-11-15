@@ -3885,6 +3885,39 @@ if (formula === "buildGroupedCoverages") {
           "";
         return String(val);
       });
+
+      // Automatically attach unique tracking query parameters (orderId, entityId, isShare)
+      // for payment webhook callbacks if not already specified in the template.
+      // This ensures 100% deterministic matching when payment gateways return callbacks.
+      if (
+        typeof resolvedValue === "string" &&
+        resolvedValue.includes("/payment/callback") &&
+        !resolvedValue.includes("orderId=")
+      ) {
+        const orderId =
+          contextData?.orderId ||
+          contextData?.quoteProposalId ||
+          contextData?.proposalId ||
+          contextData?.quoteId ||
+          contextData?.["quote/proposalId"] ||
+          contextData?.Transaction_ID ||
+          contextData?.transactionId;
+
+        const entityId =
+          contextData?.entityId ||
+          contextData?.journeyId ||
+          contextData?.leadId;
+
+        const queryParts: string[] = [];
+        if (orderId) queryParts.push(`orderId=${encodeURIComponent(String(orderId))}`);
+        if (entityId) queryParts.push(`entityId=${encodeURIComponent(String(entityId))}`);
+        if (isShareFlow) queryParts.push("isShare=true");
+
+        if (queryParts.length > 0) {
+          const separator = resolvedValue.includes("?") ? "&" : "?";
+          resolvedValue = `${resolvedValue}${separator}${queryParts.join("&")}`;
+        }
+      }
       break;
     }
 

@@ -538,8 +538,11 @@ export class PaymentsService implements OnModuleInit {
         // ignore
       }
     }
-    const prodName = p.gProductName || '';
-    const subProdName = p.gSubProductName || '';
+    const prodId = p.gProductId || p.gProduct?.id || '';
+    const prodName = p.gProductName || p.gProduct?.name || '';
+    const subProdId = p.gSubProductId || p.gSubProduct?.id || '';
+    const subProdName = p.gSubProductName || p.gSubProduct?.name || '';
+
     const isDownloaded = Boolean(
       p.policyDocumentUrl &&
       String(p.policyDocumentUrl).trim().length > 0 &&
@@ -563,6 +566,10 @@ export class PaymentsService implements OnModuleInit {
 
     return {
       ...p,
+      gProductId: prodId,
+      gProductName: prodName,
+      gSubProductId: subProdId,
+      gSubProductName: subProdName,
       metadata,
       policyUploadStatus: p.policyUploadStatus || (isDownloaded ? 'PENDING' : null),
       policyUploadResponse: uploadResponse || null,
@@ -576,11 +583,11 @@ export class PaymentsService implements OnModuleInit {
         p.downloadWorkflowCode ||
         (prodName.toUpperCase().includes('HEALTH') ? 'HLTH_POLICY_DOWNLOAD_WF' : 'MTOR_POLICY_DOWNLOAD_WF'),
       gProduct: {
-        id: p.gProductId || '',
+        id: prodId,
         name: prodName,
       },
       gSubProduct: {
-        id: p.gSubProductId || '',
+        id: subProdId,
         name: subProdName,
       },
     };

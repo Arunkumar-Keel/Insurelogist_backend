@@ -100,7 +100,30 @@ export class ProposalService {
 
         const items = result?.items || [];
         for (const item of items) {
-          subProductsList.push({ id: item.id, keyName: item.keyName });
+          // Check if this item has children (intermediate container, like Commercial having child subproducts)
+          let hasChildren = false;
+          try {
+            const childResult: any = await this.grpcValidator.verify(
+              'masters',
+              'ListGeneralKeyValueStoreAll',
+              { parentKeyId: item.id, isDeleted: false, isActive: true, limit: 100 },
+              'generalKeyValueStore',
+              { returnData: true },
+            );
+            const childItems = childResult?.items || [];
+            if (childItems.length > 0) {
+              hasChildren = true;
+              for (const child of childItems) {
+                subProductsList.push({ id: child.id, keyName: child.keyName });
+              }
+            }
+          } catch {
+            // ignore
+          }
+
+          if (!hasChildren) {
+            subProductsList.push({ id: item.id, keyName: item.keyName });
+          }
         }
       }
     } catch (err: any) {
@@ -150,6 +173,24 @@ export class ProposalService {
     return null;
   }
 
+  private async getChildKvsItems(parentKeyId: string): Promise<Array<any>> {
+    try {
+      if (this.grpcValidator && parentKeyId) {
+        const result: any = await this.grpcValidator.verify(
+          'masters',
+          'ListGeneralKeyValueStoreAll',
+          { parentKeyId, isDeleted: false, isActive: true, limit: 100 },
+          'generalKeyValueStore',
+          { returnData: true },
+        );
+        return result?.items || [];
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  }
+
   private async resolveProductAndSubProduct(p: any): Promise<{
     gProduct: { id: string; name: string };
     gSubProduct: { id: string; name: string };
@@ -182,13 +223,70 @@ export class ProposalService {
     const effectiveProdId = rawProdId || subProductKvs?.parentKeyId || subProductKvs?.parent?.id || null;
     if (effectiveProdId) {
       productKvs = await this.getKvsRecord(effectiveProdId);
+      // If the resolved product has a parent that is a top product, move up to top product
+      if (productKvs?.parentKeyId) {
+        const parentProduct = await this.getKvsRecord(productKvs.parentKeyId);
+        const knownProds = await this.getKnownProducts();
+        if (parentProduct && knownProds.some((kp) => kp.id === parentProduct.id)) {
+          productKvs = parentProduct;
+        }
+      }
     }
 
-    const subProductId = subProductKvs?.id || (rawSubId ? String(rawSubId) : '');
-    const subProductName = subProductKvs?.keyName || '';
+    let subProductId = subProductKvs?.id || (rawSubId ? String(rawSubId) : '');
+    let subProductName = subProductKvs?.keyName || '';
+    let productId = productKvs?.id || (effectiveProdId ? String(effectiveProdId) : '');
+    let productName = productKvs?.keyName || subProductKvs?.parent?.keyName || subProductKvs?.category?.categoryName || '';
 
-    const productId = productKvs?.id || (effectiveProdId ? String(effectiveProdId) : '');
-    const productName = productKvs?.keyName || subProductKvs?.parent?.keyName || subProductKvs?.category?.categoryName || '';
+    // If subProduct has child items in Master DB, it is an intermediate container.
+    // Dynamically resolve to the leaf child subproduct based on vehicleType / metadata!
+    if (subProductKvs?.id) {
+      const childItems = await this.getChildKvsItems(subProductKvs.id);
+      if (childItems.length > 0) {
+        const vType = String(rawMetadata?.vehicleType || '').toLowerCase();
+        const pcv = childItems.find((s: any) => s.keyName.toLowerCase().includes('pcv') || s.keyName.toLowerCase().includes('passenger'));
+        const mcv = childItems.find((s: any) => s.keyName.toLowerCase().includes('mcv') || s.keyName.toLowerCase().includes('misc'));
+        const gcv = childItems.find((s: any) => s.keyName.toLowerCase().includes('gcv') || s.keyName.toLowerCase().includes('goods'));
+
+        let matched = null;
+        if ((vType.includes('passenger') || vType.includes('pcv') || vType.includes('bus') || vType.includes('taxi')) && pcv) {
+          matched = pcv;
+        } else if ((vType.includes('misc') || vType.includes('mcv') || vType.includes('special')) && mcv) {
+          matched = mcv;
+        } else if (gcv) {
+          matched = gcv;
+        } else {
+          matched = childItems[0];
+        }
+
+        if (matched) {
+          subProductId = matched.id;
+          subProductName = matched.keyName;
+        }
+      }
+    }
+
+    // If product is Health or subproduct is Health, resolve dynamically to Health Product and Individual Health Product
+    const isHealthProd =
+      String(productName).toLowerCase().includes('health') ||
+      String(rawProdId).toLowerCase().includes('health') ||
+      String(subProductName).toLowerCase().includes('health') ||
+      String(p?.insurerCode || '').toLowerCase().includes('health');
+
+    if (isHealthProd) {
+      const knownProds = await this.getKnownProducts();
+      const healthProd = knownProds.find((prod) => prod.name.toLowerCase().includes('health'));
+      if (healthProd) {
+        productId = healthProd.id;
+        productName = healthProd.name;
+        const healthSubs = await this.getSubProductsForProduct(healthProd.id);
+        const individualSub = healthSubs.find((s) => s.keyName.toLowerCase().includes('individual')) || healthSubs[0];
+        if (individualSub) {
+          subProductId = individualSub.id;
+          subProductName = individualSub.keyName;
+        }
+      }
+    }
 
     return {
       gProduct: {
@@ -290,12 +388,33 @@ export class ProposalService {
         meta?.createdBy ||
         'system';
 
+      let prodId = dto.gProductId || (dto as any).g_product_id;
+      let subProdId = dto.gSubProductId || (dto as any).g_sub_product;
+
+      const knownProds = await this.getKnownProducts();
+      const healthProd = knownProds.find((prod) => prod.name.toLowerCase().includes('health'));
+      const isHealth =
+        (healthProd && prodId === healthProd.id) ||
+        String(prodId || '').toLowerCase().includes('health') ||
+        String(dto.insurerCode || '').toLowerCase().includes('health');
+
+      if (isHealth && healthProd) {
+        prodId = healthProd.id;
+        if (!subProdId) {
+          const healthSubs = await this.getSubProductsForProduct(healthProd.id);
+          const defaultSub = healthSubs.find((s) => s.keyName.toLowerCase().includes('individual')) || healthSubs[0];
+          if (defaultSub) {
+            subProdId = defaultSub.id;
+          }
+        }
+      }
+
       const transaction = await this.repo.create<any, any>(
         'proposalTransaction',
         {
           ...dto,
-          gProductId: dto.gProductId || (dto as any).g_product_id,
-          gSubProductId: dto.gSubProductId || (dto as any).g_sub_product,
+          gProductId: prodId,
+          gSubProductId: subProdId,
           createdBy: creatorId,
         },
       );
@@ -721,15 +840,37 @@ export class ProposalService {
         ],
       };
 
+      const knownProducts = await this.getKnownProducts();
+      const healthProduct = knownProducts.find((p) => p.name.toLowerCase().includes('health'));
+      const healthSubs = healthProduct ? await this.getSubProductsForProduct(healthProduct.id) : [];
+      const individualHealthSub = healthSubs.find((s) => s.keyName.toLowerCase().includes('individual')) || healthSubs[0];
+
+      const motorProduct = knownProducts.find((p) => p.name.toLowerCase().includes('motor'));
+      const motorSubs = motorProduct ? await this.getSubProductsForProduct(motorProduct.id) : [];
+
       if (query?.userId && query.userId !== 'system') {
         whereDownloaded.createdBy = query.userId;
         wherePaymentSuccess.createdBy = query.userId;
         whereTotalPolicies.createdBy = query.userId;
       }
       if (query?.gProductId) {
-        whereDownloaded.gProductId = query.gProductId;
-        wherePaymentSuccess.gProductId = query.gProductId;
-        whereTotalPolicies.gProductId = query.gProductId;
+        const selectedProd = knownProducts.find((p) => p.id === query.gProductId);
+        const isHealthFilter = selectedProd && selectedProd.name.toLowerCase().includes('health');
+
+        let prodMatch: any = { gProductId: query.gProductId };
+        if (isHealthFilter && selectedProd) {
+          const subIds = healthSubs.map((s) => s.id);
+          prodMatch = {
+            OR: [
+              { gProductId: query.gProductId },
+              ...(subIds.length > 0 ? [{ gSubProductId: { in: subIds } }] : []),
+            ],
+          };
+        }
+
+        whereDownloaded.AND = [...(whereDownloaded.AND || []), prodMatch];
+        wherePaymentSuccess.AND = [...(wherePaymentSuccess.AND || []), prodMatch];
+        whereTotalPolicies.AND = [...(whereTotalPolicies.AND || []), prodMatch];
       }
 
       const [successfulPaymentsCount, downloadedCount, totalPoliciesCount, totalProposals, premiumSum, recent, allActiveRecords] =
@@ -747,7 +888,22 @@ export class ProposalService {
             where: {
               isDeleted: false,
               ...(query?.userId && query.userId !== 'system' ? { createdBy: query.userId } : {}),
-              ...(query?.gProductId ? { gProductId: query.gProductId } : {}),
+              ...(query?.gProductId
+                ? (() => {
+                    const selectedProd = knownProducts.find((p) => p.id === query.gProductId);
+                    const isHealthFilter = selectedProd && selectedProd.name.toLowerCase().includes('health');
+                    if (isHealthFilter && selectedProd) {
+                      const subIds = healthSubs.map((s) => s.id);
+                      return {
+                        OR: [
+                          { gProductId: query.gProductId },
+                          ...(subIds.length > 0 ? [{ gSubProductId: { in: subIds } }] : []),
+                        ],
+                      };
+                    }
+                    return { gProductId: query.gProductId };
+                  })()
+                : {}),
             },
           }),
           this.repo.getModel('proposalTransaction').aggregate({
@@ -792,7 +948,16 @@ export class ProposalService {
             where: {
               isDeleted: false,
               ...(query?.userId && query.userId !== 'system' ? { createdBy: query.userId } : {}),
-              ...(query?.gProductId ? { gProductId: query.gProductId } : {}),
+              ...(query?.gProductId
+                ? query.gProductId === '286e0c4f-47b5-41e6-a841-d780cf7c1edd'
+                  ? {
+                      OR: [
+                        { gProductId: '286e0c4f-47b5-41e6-a841-d780cf7c1edd' },
+                        { gSubProductId: '1253ba76-eaa7-48c3-9c17-0c664757d97e' },
+                      ],
+                    }
+                  : { gProductId: query.gProductId }
+                : {}),
             },
             select: {
               gProductId: true,
@@ -801,6 +966,8 @@ export class ProposalService {
               policyNumber: true,
               policyDocumentUrl: true,
               premiumAmount: true,
+              metadata: true,
+              insurerCode: true,
             },
           }),
         ]);
@@ -826,7 +993,6 @@ export class ProposalService {
       }>();
 
       // Pre-initialize known products and their subproducts with 0 counts
-      const knownProducts = await this.getKnownProducts();
       const productsToInit = query?.gProductId
         ? knownProducts.filter((p) => p.id === query.gProductId)
         : knownProducts;
@@ -860,13 +1026,65 @@ export class ProposalService {
       }
 
       for (const r of allActiveRecords || []) {
-        const prodId = r.gProductId || 'unspecified';
-        const subId = r.gSubProductId || 'unspecified';
+        let prodId = r.gProductId || 'unspecified';
+        let subId = r.gSubProductId || 'unspecified';
+
+        let meta: any = r.metadata;
+        if (typeof meta === 'string') {
+          try {
+            meta = JSON.parse(meta);
+          } catch {
+            meta = {};
+          }
+        }
+
+        // Check metadata for prodId / subId if missing
+        if (prodId === 'unspecified') {
+          if (meta?.gProductId) prodId = meta.gProductId;
+          else if (meta?.productCategory) prodId = meta.productCategory;
+        }
+        if (subId === 'unspecified') {
+          if (meta?.gSubProductId) subId = meta.gSubProductId;
+          else if (meta?.subProductId) subId = meta.subProductId;
+        }
+
+        // Dynamic Health Product mapping
+        const isHealth =
+          (healthProduct && (prodId === healthProduct.id || String(meta?.gProductId || '').toLowerCase() === healthProduct.id.toLowerCase())) ||
+          (individualHealthSub && subId === individualHealthSub.id) ||
+          healthSubs.some((s) => s.id === subId) ||
+          String(prodId).toLowerCase().includes('health') ||
+          String(meta?.productCategory || '').toLowerCase().includes('health') ||
+          String(r.insurerCode || '').toLowerCase().includes('health') ||
+          String(meta?.planName || '').toLowerCase().includes('health');
+
+        if (isHealth && healthProduct) {
+          prodId = healthProduct.id;
+          subId = individualHealthSub ? individualHealthSub.id : subId;
+        }
+
+        // If subId is not already a leaf subproduct under motor, remap dynamically to child subproduct based on vehicleType
+        const isKnownMotorSub = motorSubs.some((s) => s.id === subId);
+        if (!isKnownMotorSub && motorSubs.length > 0 && (meta?.vehicleType || r.insurerCode)) {
+          const vType = String(meta?.vehicleType || '').toLowerCase();
+          const pcv = motorSubs.find((s) => s.keyName.toLowerCase().includes('pcv') || s.keyName.toLowerCase().includes('passenger'));
+          const mcv = motorSubs.find((s) => s.keyName.toLowerCase().includes('mcv') || s.keyName.toLowerCase().includes('misc'));
+          const gcv = motorSubs.find((s) => s.keyName.toLowerCase().includes('gcv') || s.keyName.toLowerCase().includes('goods'));
+
+          if ((vType.includes('passenger') || vType.includes('pcv') || vType.includes('bus') || vType.includes('taxi')) && pcv) {
+            subId = pcv.id;
+          } else if ((vType.includes('misc') || vType.includes('mcv') || vType.includes('special')) && mcv) {
+            subId = mcv.id;
+          } else if (gcv) {
+            subId = gcv.id;
+          }
+        }
 
         if (!productMap.has(prodId)) {
+          const prodObj = knownProducts.find((p) => p.id === prodId);
           productMap.set(prodId, {
             gProductId: prodId,
-            gProductName: '',
+            gProductName: prodObj?.name || (healthProduct && prodId === healthProduct.id ? healthProduct.name : ''),
             totalProposalsCount: 0,
             totalPoliciesCount: 0,
             downloadedPoliciesCount: 0,
@@ -881,9 +1099,14 @@ export class ProposalService {
         if (!prodEntry.subProductMap.has(subId)) {
           prodEntry.subProductMap.set(subId, {
             gSubProductId: subId,
-            gSubProductName: subId === 'unspecified' ? 'General Subproduct' : '',
+            gSubProductName:
+              individualHealthSub && subId === individualHealthSub.id
+                ? individualHealthSub.keyName
+                : subId === 'unspecified'
+                ? 'General Subproduct'
+                : '',
             gProductId: prodId,
-            gProductName: prodEntry.gProductName,
+            gProductName: prodEntry.gProductName || (healthProduct && prodId === healthProduct.id ? healthProduct.name : ''),
             totalProposalsCount: 0,
             totalPoliciesCount: 0,
             downloadedPoliciesCount: 0,
@@ -949,9 +1172,14 @@ export class ProposalService {
             })
           );
 
+          // Keep only valid leaf subproducts (intermediate parent containers were already resolved to child leaf nodes)
+          const validSubProducts = subProducts.filter(
+            (subItem: any) => subItem.gSubProductId !== 'unspecified'
+          );
+
           delete (prodItem as any).subProductMap;
-          (prodItem as any).subProducts = subProducts;
-          allSubProductWiseCounts.push(...subProducts);
+          (prodItem as any).subProducts = validSubProducts;
+          allSubProductWiseCounts.push(...validSubProducts);
 
           return prodItem;
         })
@@ -1020,7 +1248,30 @@ export class ProposalService {
 
       // Filter by SubProduct if provided
       if (query?.gSubProductId) {
-        where.gSubProductId = query.gSubProductId;
+        const knownProds = await this.getKnownProducts();
+        const healthProd = knownProds.find((p) => p.name.toLowerCase().includes('health'));
+        const healthSubs = healthProd ? await this.getSubProductsForProduct(healthProd.id) : [];
+        const isHealthSubFilter =
+          healthSubs.some((s) => s.id === query.gSubProductId) ||
+          String(query.gSubProductId).trim().toLowerCase().includes('health');
+
+        if (isHealthSubFilter && healthProd) {
+          where.OR = [
+            { gSubProductId: query.gSubProductId },
+            { gProductId: healthProd.id },
+            ...healthSubs.map((s) => ({ gSubProductId: s.id })),
+          ];
+        } else {
+          // If query.gSubProductId is an intermediate parent container, dynamically include all its child leaf subproducts
+          const containerChildren = await this.getChildKvsItems(query.gSubProductId);
+          if (containerChildren.length > 0) {
+            where.gSubProductId = {
+              in: [query.gSubProductId, ...containerChildren.map((c: any) => c.id)],
+            };
+          } else {
+            where.gSubProductId = query.gSubProductId;
+          }
+        }
       }
 
       // Filter by Date range
