@@ -141,15 +141,21 @@ export class StoreDomainRecordHandler implements OnModuleInit {
       workFlowInput.response?.proposalNo ||
       workFlowInput.response?.proposalId ||
       workFlowInput.response?.proposal_id ||
+      workFlowInput.response?.enquiryId ||
+      workFlowInput.response?.applicationId ||
       workFlowInput.data?.proposalNumber ||
       workFlowInput.data?.proposalNo ||
       workFlowInput.data?.proposalId ||
       workFlowInput.data?.proposal_id ||
+      workFlowInput.data?.enquiryId ||
+      workFlowInput.data?.applicationId ||
       workFlowInput.proposalNumber ||
       workFlowInput.proposalNo ||
       workFlowInput.proposalId ||
       workFlowInput.proposal_id ||
       workFlowInput.proposal_no ||
+      workFlowInput.enquiryId ||
+      workFlowInput.applicationId ||
       null;
 
     // Automatically resolve entityId, gProductId, gSubProductId from workflowInstance / workflowDictionary if not in workFlowInput
@@ -157,11 +163,26 @@ export class StoreDomainRecordHandler implements OnModuleInit {
     let gProductId =
       workFlowInput.gProductId ||
       workFlowInput.g_product_id ||
+      workFlowInput.productId ||
+      workFlowInput.product_id ||
+      workFlowInput.workFlowInPut?.gProductId ||
+      workFlowInput.workFlowInPut?.g_product_id ||
+      workFlowInput.workFlowInPut?.productId ||
+      workFlowInput.workFlowInPut?.product_id ||
+      workFlowInput.workFlowInput?.gProductId ||
+      workFlowInput.workFlowInput?.productId ||
       config.gProductId;
     let gSubProductId =
       workFlowInput.gSubProductId ||
       workFlowInput.g_sub_product ||
       workFlowInput.subProductId ||
+      workFlowInput.sub_product_id ||
+      workFlowInput.workFlowInPut?.gSubProductId ||
+      workFlowInput.workFlowInPut?.g_sub_product ||
+      workFlowInput.workFlowInPut?.subProductId ||
+      workFlowInput.workFlowInPut?.sub_product_id ||
+      workFlowInput.workFlowInput?.gSubProductId ||
+      workFlowInput.workFlowInput?.subProductId ||
       config.gSubProductId;
 
     if (!entityId || !gProductId) {
@@ -219,6 +240,11 @@ export class StoreDomainRecordHandler implements OnModuleInit {
       insurerCode:
         workFlowInput.insurerCode ||
         config.insurerCode,
+      insurerId:
+        workFlowInput.insurerId ||
+        workFlowInput.gInsurerId ||
+        config.insurerId ||
+        undefined,
       gProductId: gProductId || null,
       gSubProductId: gSubProductId || null,
       variantId:
