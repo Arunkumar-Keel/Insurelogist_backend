@@ -612,10 +612,38 @@ export async function resolveBySourceType(
         break;
       }
 
+      let amount = Number(config.amount) || 1;
+
+      // Dynamically adjust tenure years for policy duration calculations (e.g., 2Y, 3Y, 4Y)
+      if (
+        config.unit === "years" &&
+        config.operation === "add" &&
+        typeof config.sourcePath === "string" &&
+        (config.sourcePath.toLowerCase().includes("policystartdate") ||
+          config.sourcePath.toLowerCase().includes("effectivedate"))
+      ) {
+        const tenureStr = String(
+          resolvePath(contextData, "resolvedPolicyTenure") ??
+            getNestedValue(contextData, "resolvedPolicyTenure") ??
+            contextData?.policyTenure ??
+            contextData?.basicDetails?.policyTenure ??
+            resolvePath(contextData, "basicDetails.policyTenure") ??
+            getNestedValue(contextData, "basicDetails.policyTenure") ??
+            "",
+        );
+        const match = tenureStr.match(/\d+/);
+        if (match) {
+          const tenureYears = parseInt(match[0], 10);
+          if (tenureYears > 0) {
+            amount = tenureYears;
+          }
+        }
+      }
+
       if (config.operation === "add") {
-        m.add(config.amount, config.unit);
+        m.add(amount, config.unit);
       } else if (config.operation === "subtract") {
-        m.subtract(config.amount, config.unit);
+        m.subtract(amount, config.unit);
       }
 
       if (config.then) {
