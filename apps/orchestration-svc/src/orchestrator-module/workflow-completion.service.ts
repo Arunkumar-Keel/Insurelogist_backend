@@ -1107,9 +1107,10 @@ export class WorkflowCompletionService {
         const lookedUpTenure = await this.resolveGeneralKeyValue(tenureRaw);
         if (lookedUpTenure) tenureRaw = lookedUpTenure;
       }
-      tenureRaw = tenureRaw.replace(/Year\(s\)/gi, "").replace(/Year/gi, "").trim();
+      const tenureMatch = tenureRaw.match(/\d+/);
+      const tenureYears = tenureMatch ? parseInt(tenureMatch[0], 10) : 1;
       const policyPeriod = isHealth
-        ? (tenureRaw ? `${tenureRaw} Year` : "1 Year")
+        ? (tenureYears > 1 ? `${tenureYears} Years` : "1 Year")
         : (policyDetails.policyPeriod || "1 Year");
 
       // Dynamic Product / Plan Name resolution

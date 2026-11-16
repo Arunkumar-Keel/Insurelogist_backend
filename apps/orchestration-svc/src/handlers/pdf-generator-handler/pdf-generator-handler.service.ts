@@ -204,6 +204,9 @@ export class PdfGeneratorHandler {
             }
             const premBreakdown = typeof qr.premiumBreakdown === 'object' ? qr.premiumBreakdown : {};
             const prem = typeof qr.premium === 'object' ? qr.premium : {};
+            const rawDiscount = premBreakdown.discount ?? qr.discount ?? obj.discount;
+            const numDiscount = Number(rawDiscount);
+            const validDiscount = !isNaN(numDiscount) && numDiscount > 0 ? numDiscount : null;
             return {
               ...obj,
               ...qr,
@@ -214,10 +217,11 @@ export class PdfGeneratorHandler {
               quoteId: qr.quoteId || obj.quoteId || obj.applicationNumber || '',
               applicationNumber: qr.quoteId || obj.applicationNumber || obj.quoteId || '',
               sumInsured: qr.sumInsured || obj.sumInsured || obj.confirmedSumInsured || '',
-              totalPremium: premBreakdown.totalPremium || qr.totalPremium || obj.totalPremium || prem.totalPremium || '',
-              basePremium: premBreakdown.basePremium || qr.basePremium || obj.basePremium || prem.basePremium || '',
-              tax: premBreakdown.tax || qr.tax || obj.tax || prem.tax || prem.gst || '',
-              gst: premBreakdown.tax || qr.tax || obj.tax || prem.tax || prem.gst || '',
+              totalPremium: premBreakdown.totalPremium ?? qr.totalPremium ?? obj.totalPremium ?? prem.totalPremium ?? '',
+              basePremium: premBreakdown.basePremium ?? qr.basePremium ?? obj.basePremium ?? prem.basePremium ?? '',
+              discount: validDiscount,
+              tax: premBreakdown.tax ?? qr.tax ?? obj.tax ?? prem.tax ?? prem.gst ?? '',
+              gst: premBreakdown.tax ?? qr.tax ?? obj.tax ?? prem.tax ?? prem.gst ?? '',
               members: qr.members || obj.members || obj.quoteMembers || [],
             };
           }
@@ -279,6 +283,9 @@ export class PdfGeneratorHandler {
         const qr = templateData.quoteResponse;
         const premBreakdown = typeof qr.premiumBreakdown === 'object' ? qr.premiumBreakdown : {};
         const prem = typeof qr.premium === 'object' ? qr.premium : {};
+        const rawDiscount = premBreakdown.discount ?? qr.discount ?? templateData.discount;
+        const numDiscount = Number(rawDiscount);
+        const validDiscount = !isNaN(numDiscount) && numDiscount > 0 ? numDiscount : null;
         templateData = {
           ...templateData,
           ...qr,
@@ -288,9 +295,10 @@ export class PdfGeneratorHandler {
           planName: qr.planName || templateData.planName || 'Galaxy Health Insurance Policy',
           quoteId: qr.quoteId || templateData.quoteId || templateData.applicationNumber || '',
           sumInsured: qr.sumInsured || templateData.sumInsured || templateData.confirmedSumInsured || '',
-          totalPremium: premBreakdown.totalPremium || qr.totalPremium || templateData.totalPremium || prem.totalPremium || '',
-          basePremium: premBreakdown.basePremium || qr.basePremium || templateData.basePremium || prem.basePremium || '',
-          tax: premBreakdown.tax || qr.tax || templateData.tax || prem.tax || prem.gst || '',
+          totalPremium: premBreakdown.totalPremium ?? qr.totalPremium ?? templateData.totalPremium ?? prem.totalPremium ?? '',
+          basePremium: premBreakdown.basePremium ?? qr.basePremium ?? templateData.basePremium ?? prem.basePremium ?? '',
+          discount: validDiscount,
+          tax: premBreakdown.tax ?? qr.tax ?? templateData.tax ?? prem.tax ?? prem.gst ?? '',
           members: qr.members || templateData.members || templateData.quoteMembers || [],
         };
       }
