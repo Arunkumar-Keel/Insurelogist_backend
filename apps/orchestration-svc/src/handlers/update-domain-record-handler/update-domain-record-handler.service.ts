@@ -154,6 +154,9 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       webhookPayload.proposalNumber,
       webhookPayload.proposalId,
       webhookPayload.proposal_id,
+      webhookPayload.applicationId,
+      webhookPayload.application_id,
+      webhookPayload.enquiryId,
       webhookPayload.referenceNo,
       webhookPayload.refId,
       webhookPayload.policyNo,
@@ -162,6 +165,9 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       workFlowInput.proposalTransactionId,
       workFlowInput.proposalId,
       workFlowInput.proposal_id,
+      workFlowInput.applicationId,
+      workFlowInput.application_id,
+      workFlowInput.enquiryId,
       workFlowInput.quoteId,
       workFlowInput.quoteNumber,
       workFlowInput.instanceKey,
@@ -226,11 +232,26 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     let gProductId =
       workFlowInput.gProductId ||
       workFlowInput.g_product_id ||
+      workFlowInput.productId ||
+      workFlowInput.product_id ||
+      workFlowInput.workFlowInPut?.gProductId ||
+      workFlowInput.workFlowInPut?.g_product_id ||
+      workFlowInput.workFlowInPut?.productId ||
+      workFlowInput.workFlowInPut?.product_id ||
+      workFlowInput.workFlowInput?.gProductId ||
+      workFlowInput.workFlowInput?.productId ||
       existingTx?.gProductId;
     let gSubProductId =
       workFlowInput.gSubProductId ||
       workFlowInput.g_sub_product ||
       workFlowInput.subProductId ||
+      workFlowInput.sub_product_id ||
+      workFlowInput.workFlowInPut?.gSubProductId ||
+      workFlowInput.workFlowInPut?.g_sub_product ||
+      workFlowInput.workFlowInPut?.subProductId ||
+      workFlowInput.workFlowInPut?.sub_product_id ||
+      workFlowInput.workFlowInput?.gSubProductId ||
+      workFlowInput.workFlowInput?.subProductId ||
       existingTx?.gSubProductId;
 
     if (!gProductId || !gSubProductId) {
@@ -278,12 +299,18 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       webhookPayload.proposalNumber ||
       webhookPayload.proposalId ||
       webhookPayload.proposal_id ||
+      webhookPayload.enquiryId ||
+      webhookPayload.applicationId ||
+      webhookPayload.application_id ||
       existingTx?.proposalNumber ||
       workFlowInput.proposalNumber ||
       workFlowInput.proposalNo ||
       workFlowInput.proposalId ||
       workFlowInput.proposal_id ||
       workFlowInput.proposal_no ||
+      workFlowInput.enquiryId ||
+      workFlowInput.applicationId ||
+      workFlowInput.application_id ||
       (webhookPayload.referenceNo && !String(webhookPayload.referenceNo).startsWith('req-') ? webhookPayload.referenceNo : undefined);
 
     const proposalStatus =
@@ -299,6 +326,18 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       workFlowInput.policyDocumentUrl ||
       workFlowInput.PolicyUrl ||
       existingTx?.policyDocumentUrl;
+
+    const resolvedInsurerCode =
+      workFlowInput.insurerCode ||
+      config.insurerCode ||
+      workFlowInput.companyCode ||
+      undefined;
+
+    const resolvedInsurerId =
+      workFlowInput.insurerId ||
+      workFlowInput.gInsurerId ||
+      config.insurerId ||
+      undefined;
 
     if (!existingTx || !existingTx.success || !existingTx.id) {
       this.logger.warn(`No proposal transaction found for ${searchId}. Creating a new record from webhook callback.`);
@@ -318,7 +357,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
           policyNumber,
           proposalStatus,
           policyDocumentUrl: policyDocUrl,
-          insurerCode: workFlowInput.insurerCode || 'CM',
+          insurerCode: resolvedInsurerCode,
+          insurerId: resolvedInsurerId,
           gProductId,
           gSubProductId,
           variantId: workFlowInput.variantId || webhookPayload.variantId,
@@ -369,6 +409,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         proposalNumber,
         orderId: webhookPayload.orderId || existingTx.orderId,
         transactionId: existingTx.transactionId || webhookPayload.referenceNo || webhookPayload.refId,
+        ...(resolvedInsurerCode ? { insurerCode: resolvedInsurerCode } : {}),
+        ...(resolvedInsurerId ? { insurerId: resolvedInsurerId } : {}),
         uwDecision: webhookPayload.uwDecision || existingTx.uwDecision || (policyNumber ? 'APPROVED' : undefined),
         uwRemarks: webhookPayload.uwRemarks || webhookPayload.statusDescription || existingTx.uwRemarks,
         metadata: this.resolveMetadataFromConfig(

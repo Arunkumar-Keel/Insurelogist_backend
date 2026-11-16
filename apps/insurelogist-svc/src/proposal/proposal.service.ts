@@ -191,6 +191,29 @@ export class ProposalService {
     return [];
   }
 
+  private async getInsurerCode(insurerId?: string | null): Promise<string | null> {
+    if (!insurerId || typeof insurerId !== 'string' || insurerId.trim().length === 0) {
+      return null;
+    }
+    try {
+      if (this.grpcValidator) {
+        const insurerRecord = await this.grpcValidator.verify(
+          'masters',
+          'GetInsurer',
+          { id: insurerId.trim() },
+          'generalInsurer',
+          { returnData: true },
+        );
+        if (insurerRecord?.companyCode) {
+          return insurerRecord.companyCode;
+        }
+      }
+    } catch (err: any) {
+      this.logger.warn(`Could not resolve insurer companyCode for id ${insurerId}: ${err?.message}`);
+    }
+    return null;
+  }
+
   private async resolveProductAndSubProduct(p: any): Promise<{
     gProduct: { id: string; name: string };
     gSubProduct: { id: string; name: string };
@@ -391,12 +414,27 @@ export class ProposalService {
       let prodId = dto.gProductId || (dto as any).g_product_id;
       let subProdId = dto.gSubProductId || (dto as any).g_sub_product;
 
+      // 2. Resolve insurerCode dynamically from Masters
+      let insCode = dto.insurerCode;
+      const rawMeta =
+        typeof dto.metadata === 'string'
+          ? (() => { try { return JSON.parse(dto.metadata); } catch { return {}; } })()
+          : (dto.metadata || {});
+      const effectiveInsurerId = (dto as any).insurerId || (dto as any).gInsurerId || rawMeta.insurerId || rawMeta.gInsurerId;
+
+      if ((!insCode || insCode === 'CM') && effectiveInsurerId) {
+        const dynamicCode = await this.getInsurerCode(effectiveInsurerId);
+        if (dynamicCode) {
+          insCode = dynamicCode;
+        }
+      }
+
       const knownProds = await this.getKnownProducts();
       const healthProd = knownProds.find((prod) => prod.name.toLowerCase().includes('health'));
       const isHealth =
         (healthProd && prodId === healthProd.id) ||
         String(prodId || '').toLowerCase().includes('health') ||
-        String(dto.insurerCode || '').toLowerCase().includes('health');
+        String(insCode || '').toLowerCase().includes('health');
 
       if (isHealth && healthProd) {
         prodId = healthProd.id;
@@ -413,6 +451,7 @@ export class ProposalService {
         'proposalTransaction',
         {
           ...dto,
+          insurerCode: insCode,
           gProductId: prodId,
           gSubProductId: subProdId,
           createdBy: creatorId,
@@ -493,6 +532,7 @@ export class ProposalService {
         where.id = id;
       } else if (transactionId) {
         where.OR = [
+          { id: transactionId },
           { transactionId },
           { instanceKey: transactionId },
           { entityId: transactionId },
@@ -581,20 +621,33 @@ export class ProposalService {
         };
       }
 
+      let prodId = dto.gProductId || (dto as any).g_product_id || existing.gProductId;
+      let subProdId = dto.gSubProductId || (dto as any).g_sub_product || existing.gSubProductId;
+
+      let insCode = dto.insurerCode || existing.insurerCode;
+      const effectiveInsurerId = (dto as any).insurerId || (dto as any).gInsurerId || finalMeta.insurerId || finalMeta.gInsurerId;
+      if ((!insCode || insCode === 'CM') && effectiveInsurerId) {
+        const dynamicCode = await this.getInsurerCode(effectiveInsurerId);
+        if (dynamicCode) {
+          insCode = dynamicCode;
+        }
+      }
+
       const updateData: any = {
         proposalStatus: dto.proposalStatus || existing.proposalStatus,
         policyNumber: dto.policyNumber || existing.policyNumber,
         proposalNumber: dto.proposalNumber || existing.proposalNumber,
         orderId: dto.orderId || existing.orderId,
         transactionId: dto.transactionId || existing.transactionId,
+        ...(insCode ? { insurerCode: insCode } : {}),
         policyDocumentUrl: dto.policyDocumentUrl !== undefined ? dto.policyDocumentUrl : existing.policyDocumentUrl,
         uwDecision: dto.uwDecision || existing.uwDecision,
         uwRemarks: dto.uwRemarks || existing.uwRemarks,
         premiumAmount: dto.premiumAmount !== undefined && dto.premiumAmount !== null ? dto.premiumAmount : existing.premiumAmount,
         loadingAmount: dto.loadingAmount !== undefined && dto.loadingAmount !== null ? dto.loadingAmount : existing.loadingAmount,
         metadata: finalMeta,
-        gProductId: dto.gProductId || (dto as any).g_product_id || existing.gProductId,
-        gSubProductId: dto.gSubProductId || (dto as any).g_sub_product || existing.gSubProductId,
+        gProductId: prodId,
+        gSubProductId: subProdId,
         createdBy: updatedCreatedBy,
         updatedBy: (meta?.updatedBy && meta.updatedBy !== 'system_webhook' ? meta.updatedBy : null) || (meta?.createdBy && meta.createdBy !== 'system_webhook' ? meta.createdBy : null) || existing.updatedBy || 'system',
       };

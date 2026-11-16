@@ -33,6 +33,7 @@ export class UpdateProposalTransactionStatusDto {
   @IsOptional() @IsString() proposalNumber?: string;
   @IsOptional() @IsString() transactionId?: string;
   @IsOptional() @IsString() orderId?: string;
+  @IsOptional() @IsString() insurerCode?: string;
   @IsOptional() @IsString() policyDocumentUrl?: string;
   @IsOptional() @IsString() policyUploadStatus?: string;
   @IsOptional() policyUploadResponse?: any;

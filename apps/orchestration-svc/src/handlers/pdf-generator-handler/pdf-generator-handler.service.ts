@@ -47,6 +47,7 @@ export class PdfGeneratorHandler {
       // Clean separation: Health download uses HLTH_QUOTE_WF, Motor download uses MTOR_QUOTE_WF
       const currentCode = currentWfInstance?.workflowDefinition?.code || '';
       const targetQuoteCode = currentCode.includes('HLTH') ? 'HLTH_QUOTE_WF' : 'MTOR_QUOTE_WF';
+      const isHealth = targetQuoteCode === 'HLTH_QUOTE_WF';
 
       // Fetch context dynamically based on entityId and line of business
       if (resolvedEntityId) {
@@ -148,19 +149,48 @@ export class PdfGeneratorHandler {
         : combinedContext;
 
       // Smart un-nesting: if quote data is nested under a step code key in contextData, extract it
-      if (templateData && !templateData.premium && !templateData.riskDetails && !templateData.quoteResponse) {
+      const shouldUnnest = isHealth
+        ? (templateData && !templateData.premium && !templateData.riskDetails && !templateData.quoteResponse)
+        : (templateData && (!templateData.premium || !templateData.premium?.totalPremium));
+
+      if (shouldUnnest) {
         const requestedInsurerId =
           workFlowInPut.insurerId ||
           workFlowInPut.iRegistryId ||
           currentWfInstance?.iRegistryId;
+
+        let resolvedGInsurerId: string | null = null;
+        if (!isHealth && requestedInsurerId && this.grpc) {
+          try {
+            const regRes: any = await this.grpc.verify(
+              "api_engine",
+              "GetInsurerRegistry",
+              { id: requestedInsurerId },
+              "insurerRegistry",
+              { returnData: true },
+            );
+            const actualReg = regRes?.insurer_registry || regRes?.insurerRegistry || regRes;
+            if (actualReg?.gInsurerId) {
+              resolvedGInsurerId = actualReg.gInsurerId;
+            }
+          } catch {
+            // requestedInsurerId may already be gInsurerId
+          }
+        }
         
         const findQuoteForInsurer = (obj: any): any => {
           if (!obj || typeof obj !== 'object') return null;
           
-          // Motor quote support (existing logic preserved)
-          if (obj.premium && obj.riskDetails) {
+          // Motor quote support
+          if (obj.premium) {
             // If it's a quote object, make sure it matches the requested insurer
-            if (requestedInsurerId && obj.insurerId !== requestedInsurerId && obj.gInsurerId !== requestedInsurerId) {
+            if (
+              requestedInsurerId &&
+              obj.insurerId !== requestedInsurerId &&
+              obj.gInsurerId !== requestedInsurerId &&
+              obj.insurerId !== resolvedGInsurerId &&
+              obj.gInsurerId !== resolvedGInsurerId
+            ) {
               return null;
             }
             return obj;
@@ -201,7 +231,46 @@ export class PdfGeneratorHandler {
 
         const foundQuote = findQuoteForInsurer(templateData);
         if (foundQuote) {
-          templateData = { ...templateData, ...foundQuote };
+          if (!isHealth) {
+            templateData = {
+              ...templateData,
+              ...foundQuote,
+              riskDetails: {
+                ...(templateData.riskDetails || {}),
+                ...(foundQuote.riskDetails || {}),
+                make: {
+                  ...(templateData.riskDetails?.make || {}),
+                  ...(foundQuote.riskDetails?.make || {}),
+                },
+                model: {
+                  ...(templateData.riskDetails?.model || {}),
+                  ...(foundQuote.riskDetails?.model || {}),
+                },
+                variant: {
+                  ...(templateData.riskDetails?.variant || {}),
+                  ...(foundQuote.riskDetails?.variant || {}),
+                },
+                fuel: {
+                  ...(templateData.riskDetails?.fuel || {}),
+                  ...(foundQuote.riskDetails?.fuel || {}),
+                },
+              },
+              policyDetails: {
+                ...(templateData.policyDetails || {}),
+                ...(foundQuote.policyDetails || {}),
+              },
+            };
+            if (!templateData.riskDetails?.rtoCode) {
+              templateData.riskDetails = templateData.riskDetails || {};
+              templateData.riskDetails.rtoCode =
+                templateData.riskDetails?.registrationAuthority ||
+                (templateData.riskDetails?.registrationNo
+                  ? templateData.riskDetails.registrationNo.substring(0, 4)
+                  : '');
+            }
+          } else {
+            templateData = { ...templateData, ...foundQuote };
+          }
           this.logger.log("Successfully extracted quote data for insurer " + requestedInsurerId);
         } else {
           this.logger.warn("Could not find matching quote data for insurer " + requestedInsurerId);
