@@ -2516,6 +2516,10 @@ export async function resolveBySourceType(
         const rawTenure = String(
           resolvePath(contextData, "resolvedPolicyTenure") ??
             getNestedValue(contextData, "resolvedPolicyTenure") ??
+            contextData?.policyTenure ??
+            contextData?.basicDetails?.policyTenure ??
+            resolvePath(contextData, "basicDetails.policyTenure") ??
+            getNestedValue(contextData, "basicDetails.policyTenure") ??
             "1",
         );
         const match = rawTenure.match(/\d+/);
