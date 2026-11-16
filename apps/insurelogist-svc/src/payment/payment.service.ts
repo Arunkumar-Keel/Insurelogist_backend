@@ -1,7 +1,7 @@
 import { AuditPublisher } from '@app/shared/audit-log/audit-publisher';
 import { RepositoryService } from '@app/shared/repositories/prisma.respository';
 import { Inject, Injectable } from '@nestjs/common';
-import { CreatePaymentTransactionDto, UpdatePaymentTransactionStatusDto } from './dto/payment.dto';
+import { CreatePaymentTransactionDto, PaymentStatus, UpdatePaymentTransactionStatusDto } from './dto/payment.dto';
 import type { Logger } from 'pino';
 import { ResponseFactory } from '@app/shared';
 import { ResponseMessages } from '@app/shared/utils/response-messages';
@@ -175,11 +175,16 @@ export class PaymentService {
         return { success: false, message: 'Transaction not found' };
       }
 
+      let targetStatus = dto.paymentStatus;
+      if ((targetStatus as any) === 'FAILED') {
+        targetStatus = PaymentStatus.FAILURE;
+      }
+
       const updated = await this.repo.update<any, any>(
         'paymentTransaction',
         { id },
         {
-          paymentStatus: dto.paymentStatus,
+          paymentStatus: targetStatus,
           bankRefNo: dto.bankRefNo || existing.bankRefNo,
           orderId: dto.orderId || existing.orderId,
           transactionId: dto.transactionId || existing.transactionId,

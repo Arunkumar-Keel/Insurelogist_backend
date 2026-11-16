@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import { PaymentService } from './payment.service';
-import { CreatePaymentTransactionDto, UpdatePaymentTransactionStatusDto } from './dto/payment.dto';
+import { CreatePaymentTransactionDto, PaymentStatus, UpdatePaymentTransactionStatusDto } from './dto/payment.dto';
 
 @Controller()
 export class PaymentController {
@@ -19,8 +19,13 @@ export class PaymentController {
         parsedMetadata = { raw: data.metadata };
       }
     }
+    let paymentStatus = data.paymentStatus;
+    if (paymentStatus === 'FAILED') {
+      paymentStatus = PaymentStatus.FAILURE;
+    }
     const createDto: CreatePaymentTransactionDto = {
       ...dto,
+      ...(paymentStatus ? { paymentStatus } : {}),
       amount: data.amount ? Number(data.amount) : undefined,
       metadata: parsedMetadata,
     };
@@ -43,8 +48,12 @@ export class PaymentController {
         parsedMetadata = { raw: data.metadata };
       }
     }
+    let paymentStatus = data.paymentStatus;
+    if (paymentStatus === 'FAILED') {
+      paymentStatus = PaymentStatus.FAILURE;
+    }
     const updateDto: UpdatePaymentTransactionStatusDto = {
-      paymentStatus: data.paymentStatus,
+      paymentStatus: paymentStatus,
       bankRefNo: data.bankRefNo,
       transactionId: data.transactionId,
       orderId: data.orderId,

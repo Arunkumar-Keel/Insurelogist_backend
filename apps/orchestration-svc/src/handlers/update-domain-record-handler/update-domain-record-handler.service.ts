@@ -618,8 +618,9 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         statusStr === "AUTHORIZATION_FAILED" ||
         statusStr === "DECLINED" ||
         statusStr === "JUSPAY_DECLINED" ||
-        statusStr.includes("DECLINED")
-      ) newStatus = "FAILED";
+        statusStr.includes("DECLINED") ||
+        statusStr.includes("FAIL")
+      ) newStatus = "FAILURE";
       else if (statusStr === "CANCELLED" || statusStr === "CANCELED") newStatus = "CANCELLED";
       else if (statusStr === "PENDING" || statusStr === "PENDING_VBV") newStatus = "PENDING";
       else newStatus = statusStr;
