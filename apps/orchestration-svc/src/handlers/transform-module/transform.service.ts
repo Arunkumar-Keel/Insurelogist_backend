@@ -1542,10 +1542,15 @@ export class TransformService {
       : null;
     contextData.sumInsuredValue =
       sumInsuredRes?.keyName ?? sumInsuredRes?.code ?? null;
-    contextData.resolvedPolicyTenure = policyTenureRes?.keyName ?? null;
+    contextData.resolvedPolicyTenure =
+      policyTenureRes?.keyName ??
+      contextData?.basicDetails?.policyTenure ??
+      null;
     contextData.resolvedPremiumFrequency = premiumFrequencyRes?.code ?? null;
     contextData.policyTenure =
-      policyTenureRes?.keyName ?? contextData.policyTenure;
+      policyTenureRes?.keyName ??
+      contextData?.basicDetails?.policyTenure ??
+      contextData.policyTenure;
     contextData.premiumFrequency =
       premiumFrequencyRes?.keyName ??
       premiumFrequencyRes?.code ??
