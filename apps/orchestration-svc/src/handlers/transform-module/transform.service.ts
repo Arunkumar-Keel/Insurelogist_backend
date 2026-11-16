@@ -1358,13 +1358,12 @@ export class TransformService {
       .filter(Boolean);
     console.log(contextData.discountKeyNames, "DiscountKeyNames");
 
-    const [businessRes, policyTypeRes, subProductRes, fuelRes] =
-      await Promise.all([
-        contextData.businessTypeId ? getKvs(contextData.businessTypeId) : null,
-        contextData.policyTypeId ? getKvs(contextData.policyTypeId) : null,
-        contextData.subProductId ? getKvs(contextData.subProductId) : null,
-        contextData.fuelTypeId ? getKvs(contextData.fuelTypeId) : null,
-      ]);
+    const [businessRes, policyTypeRes, subProductRes, fuelRes] = await Promise.all([
+      contextData.businessTypeId ? getKvs(contextData.businessTypeId) : null,
+      contextData.policyTypeId ? getKvs(contextData.policyTypeId) : null,
+      contextData.subProductId ? getKvs(contextData.subProductId) : null,
+      contextData.fuelTypeId ? getKvs(contextData.fuelTypeId) : null,
+    ]);
 
     contextData.fuelKeyName = fuelRes?.keyName ?? null;
 
@@ -1397,7 +1396,7 @@ export class TransformService {
         "insurer",
         { returnData: true },
       );
-       contextData.insurerLogoPath = motorInsurerRes?.logo
+      contextData.insurerLogoPath = motorInsurerRes?.logo
         ? (/^https?:\/\//i.test(motorInsurerRes.logo)
             ? (motorInsurerRes.logo.includes("/master-management/insurer/")
                 ? motorInsurerRes.logo
@@ -1535,10 +1534,14 @@ export class TransformService {
     contextData.subProductName =
       subProductRes?.keyName ?? subProductRes?.name ?? null;
     contextData.insurerLogoPath = insurerRes?.logo
-      ? (this.fileUploadService.buildFileUrl(
-          "UPLOAD_PATH_GENERAL_INSURER",
-          insurerRes.logo,
-        ) ?? null)
+      ? (/^https?:\/\//i.test(insurerRes.logo)
+          ? (insurerRes.logo.includes("/master-management/insurer/")
+              ? insurerRes.logo
+              : `${insurerRes.logo.replace(/\/+$/, "") .replace(/\/[^/]*$/, "")}/master-management/insurer/${insurerRes.logo.split("/").pop()}`)
+          : (this.fileUploadService.buildFileUrl(
+              "UPLOAD_PATH_GENERAL_INSURER",
+              insurerRes.logo,
+            ) ?? null))
       : null;
     contextData.sumInsuredValue =
       sumInsuredRes?.keyName ?? sumInsuredRes?.code ?? null;
