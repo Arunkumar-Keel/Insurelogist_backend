@@ -248,7 +248,7 @@ export class ProposalService {
         const mcv = childItems.find((s: any) => s.keyName.toLowerCase().includes('mcv') || s.keyName.toLowerCase().includes('misc'));
         const gcv = childItems.find((s: any) => s.keyName.toLowerCase().includes('gcv') || s.keyName.toLowerCase().includes('goods'));
 
-        let matched = null;
+        let matched: any = null;
         if ((vType.includes('passenger') || vType.includes('pcv') || vType.includes('bus') || vType.includes('taxi')) && pcv) {
           matched = pcv;
         } else if ((vType.includes('misc') || vType.includes('mcv') || vType.includes('special')) && mcv) {
