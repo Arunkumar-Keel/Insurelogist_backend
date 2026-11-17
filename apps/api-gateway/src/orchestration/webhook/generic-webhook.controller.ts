@@ -99,6 +99,10 @@ export class GenericWebhookController {
       let parsedStatus = "SUCCESS";
       let transactionId =
         rawPayload.transactionId ||
+        rawPayload.transactionNumber ||
+        rawPayload.transactionNo ||
+        rawPayload.Transaction_ID ||
+        rawPayload.target ||
         rawPayload.Txnid ||
         rawPayload.txnid ||
         rawPayload.orderId ||
@@ -178,21 +182,36 @@ export class GenericWebhookController {
             );
           }
         } else {
-          // Case B: Direct JSON Payment callback
+          // Case B: Direct JSON / URL params Payment callback
           this.logger.log(
             `Processing JSON Payment callback for ${normalizedInsurer}`,
           );
-          parsedStatus = rawPayload.status
-            ? String(rawPayload.status).toUpperCase()
-            : (rawPayload.Status ? String(rawPayload.Status).toUpperCase() : "FAILED");
+          const rawStatusParam = rawPayload.status || query.status || rawPayload.Status;
+          if (rawStatusParam) {
+            parsedStatus = String(rawStatusParam).toUpperCase();
+          } else if (rawPayload.transactionNumber || rawPayload.target || rawPayload.transactionId || rawPayload.Txnid || rawPayload.txnid) {
+            // When callback is received at successReturnUrl / callback with a transactionNumber without failure indication
+            parsedStatus = "SUCCESS";
+          } else {
+            parsedStatus = "FAILED";
+          }
+
           callbackPayload = {
-            orderId: transactionId,
+            ...rawPayload,
+            orderId: rawPayload.orderId || transactionId,
+            transactionId: transactionId || rawPayload.transactionId,
+            transactionNumber: rawPayload.transactionNumber || rawPayload.transactionNo,
             status: parsedStatus,
-            amount: rawPayload.amount || rawPayload.Amount || "",
+            amount: rawPayload.amount || rawPayload.Amount || rawPayload.premium || "",
             bankRefNo: rawPayload.bankRefNo || rawPayload.bank_ref_num || rawPayload.Mihpayid || "",
             errorStatus: parsedStatus === "SUCCESS" ? "" : "ERROR",
             errorDescription: rawPayload.reason || rawPayload.message || "",
-            TxnReferenceNo: rawPayload.TxnReferenceNo || rawPayload.txnReferenceNo || rawPayload.billdeskTxnRef || "",
+            TxnReferenceNo:
+              rawPayload.TxnReferenceNo ||
+              rawPayload.txnReferenceNo ||
+              rawPayload.billdeskTxnRef ||
+              rawPayload.transactionNumber ||
+              "",
             merchantId: rawPayload.merchantId || "",
           };
 
@@ -248,20 +267,44 @@ export class GenericWebhookController {
           normalizedEvent,
         );
         this.logger.log(
-          `Successfully executed handleCallback for ${normalizedEvent} transactionId=${transactionId}`,
+          `Successfully executed handleCallback for ${normalizedEvent} transactionId=${transactionId} | callbackData=${JSON.stringify(callbackResult?.data || null)}`,
         );
 
-        if (
-          normalizedEvent === "PAYMENT" &&
-          (callbackResult?.data?.isSharedPayment || callbackResult?.data?.isCustomerShare)
-        ) {
-          targetUrl = this.resolvePaymentTargetUrl(parsedStatus, query, rawPayload, true);
+        let parsedCallbackData: any = {};
+        if (callbackResult?.data) {
+          try {
+            parsedCallbackData =
+              typeof callbackResult.data === "string"
+                ? JSON.parse(callbackResult.data)
+                : callbackResult.data;
+          } catch {}
+        }
+        const detectedLob = parsedCallbackData?.lob;
+        const isSharedFromCallback = Boolean(
+          parsedCallbackData?.isSharedPayment ||
+          parsedCallbackData?.isCustomerShare ||
+          parsedCallbackData?.isShare,
+        );
+
+        if (normalizedEvent === "PAYMENT") {
+          targetUrl = this.resolvePaymentTargetUrl(
+            parsedStatus,
+            query,
+            rawPayload,
+            isSharedFromCallback,
+            detectedLob,
+          );
         }
       } catch (err: any) {
         this.logger.error(
           `Failed handleCallback for ${normalizedEvent} transactionId=${transactionId}: ${err.message}`,
         );
       }
+
+      const isShareDetected = Boolean(
+        this.hasShareFlag(query) ||
+        this.hasShareFlag(rawPayload),
+      );
 
       // ── Return Browser Redirect OR Server JSON Response ──
       if (targetUrl) {
@@ -273,6 +316,9 @@ export class GenericWebhookController {
           redirectUrl.searchParams.set("TxnReferenceNo", callbackPayload.TxnReferenceNo);
         if (rawPayload.transno)
           redirectUrl.searchParams.set("transno", rawPayload.transno);
+        if (isShareDetected) {
+          redirectUrl.searchParams.set("isShare", "true");
+        }
         if (parsedStatus !== "SUCCESS" && rawPayload.errorDescription) {
           redirectUrl.searchParams.set("reason", rawPayload.errorDescription);
         }
@@ -290,6 +336,10 @@ export class GenericWebhookController {
         }
         if (callbackPayload.TxnReferenceNo) {
           responseData.TxnReferenceNo = callbackPayload.TxnReferenceNo;
+        }
+        if (isShareDetected) {
+          responseData.isShare = true;
+          responseData.isSharedPayment = true;
         }
 
         return res.json({
@@ -317,51 +367,67 @@ export class GenericWebhookController {
     query: any,
     rawPayload: any,
     isShared?: boolean,
+    detectedLob?: string,
   ): string {
     const isCustomerShare = Boolean(
-      isShared ||
-      query?.source === "share" ||
-      query?.channel === "share" ||
-      query?.isCustomer === "true" ||
-      query?.isCustomer === true ||
-      query?.isSharedPayment === "true" ||
-      query?.isSharedPayment === true ||
-      rawPayload?.source === "share" ||
-      rawPayload?.channel === "share" ||
-      rawPayload?.isCustomer === "true" ||
-      rawPayload?.isCustomer === true ||
-      rawPayload?.isSharedPayment === "true" ||
-      rawPayload?.isSharedPayment === true,
+      isShared || this.hasShareFlag(query) || this.hasShareFlag(rawPayload),
     );
 
-    const defaultSuccessUrl = this.configService.get<string>("PAYMENT_RETURN_URL");
-    const defaultFailedUrl = this.configService.get<string>("PAYMENT_RETURN_FAILED_URL");
+    const defaultSuccessUrl =
+      this.configService.get<string>("PAYMENT_RETURN_URL");
+
+    const defaultFailedUrl =
+      this.configService.get<string>("PAYMENT_RETURN_FAILED_URL");
 
     if (isCustomerShare) {
       // Customer Share Flow: Redirect to customer-facing success/failure page
       const customerSuccessUrl =
         this.configService.get<string>("CUSTOMER_PAYMENT_RETURN_URL") ||
-        defaultSuccessUrl?.replace("/en/insurelogist", "/front-pages") ||
-        defaultSuccessUrl?.replace("/en/insurelogist", "");
+        defaultSuccessUrl
+          ?.replace("/en/health", "/front-pages")
+          ?.replace("/en/insurelogist", "/front-pages");
+
       const customerFailedUrl =
         this.configService.get<string>("CUSTOMER_PAYMENT_RETURN_FAILED_URL") ||
-        defaultFailedUrl?.replace("/en/insurelogist", "/front-pages") ||
-        defaultFailedUrl?.replace("/en/insurelogist", "");
+        defaultFailedUrl
+          ?.replace("/en/health", "/front-pages")
+          ?.replace("/en/insurelogist", "/front-pages");
+
+      const resolvedCustomerUrl =
+        (parsedStatus === "SUCCESS" ? customerSuccessUrl : customerFailedUrl) ||
+        "";
 
       this.logger.log(
-        `Customer share flow detected — redirecting to customer screen: ${
-          parsedStatus === "SUCCESS" ? customerSuccessUrl : customerFailedUrl
-        }`,
+        `Customer share flow detected (isShared=${Boolean(isShared)}) — redirecting to customer screen: ${resolvedCustomerUrl}`,
       );
 
-      return (
-        (parsedStatus === "SUCCESS" ? customerSuccessUrl : customerFailedUrl) ||
-        ""
-      );
+      return resolvedCustomerUrl;
     }
 
-    return (
-      (parsedStatus === "SUCCESS" ? defaultSuccessUrl : defaultFailedUrl) || ""
+    const resolvedDefaultUrl =
+      (parsedStatus === "SUCCESS" ? defaultSuccessUrl : defaultFailedUrl) || "";
+    this.logger.log(
+      `Standard agent payment redirect (isCustomerShare=false) — targetUrl: ${resolvedDefaultUrl}`,
+    );
+    return resolvedDefaultUrl;
+  }
+
+  /**
+   * Check whether an object carries any shared/customer-payment flag.
+   */
+  private hasShareFlag(obj: any): boolean {
+    if (!obj || typeof obj !== "object") return false;
+    const isTrue = (v: any) =>
+      v === true || v === "true" || v === "TRUE" || v === 1 || v === "1";
+    return Boolean(
+      obj.source === "share" ||
+        obj.channel === "share" ||
+        isTrue(obj.isSharedPayment) ||
+        isTrue(obj.isShared) ||
+        isTrue(obj.isShare) ||
+        isTrue(obj.isShareTrue) ||
+        isTrue(obj.isCustomer) ||
+        isTrue(obj.isCustomerShare),
     );
   }
 }

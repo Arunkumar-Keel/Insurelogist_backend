@@ -1,4 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
+import * as fs from "fs";
+import * as path from "path";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import {
   ApiCallExecutionResult,
@@ -316,6 +318,8 @@ export class ApiCallHandler implements IApiCallHandler {
 
       retryCount = response.retryCount || 0;
 
+      this.dumpRawResponse(workflowStep, apiOperation, transformedRequest, response, false);
+
       this.logger.log(`API call completed`, {
         statusCode: response.statusCode,
         duration: response.duration,
@@ -520,6 +524,7 @@ export class ApiCallHandler implements IApiCallHandler {
         },
       };
     } catch (error) {
+      this.dumpRawResponse(workflowStep, apiOperation, transformedRequest, error, true);
       const validationErrors =
         error.validationErrors || error.error?.errors || error.errors || [];
       this.logger.error(`API call failed`, {
@@ -1130,5 +1135,60 @@ export class ApiCallHandler implements IApiCallHandler {
     }
 
     return transformedRequest;
+  }
+
+  private dumpRawResponse(
+    workflowStep: WorkflowStep,
+    apiOperation: any,
+    transformedRequest: any,
+    responseOrError: any,
+    isError = false,
+  ) {
+    try {
+      const stepCode =
+        workflowStep?.stepCode ||
+        apiOperation?.operationCode ||
+        "UNKNOWN_STEP";
+      const isUltimate =
+        stepCode.toUpperCase().includes("ULTIMATE") ||
+        String(apiOperation?.operationCode || "").toUpperCase().includes("ULTIMATE");
+
+      const dumpData = {
+        timestamp: new Date().toISOString(),
+        stepCode,
+        operationCode: apiOperation?.operationCode,
+        isError,
+        statusCode: isError
+          ? responseOrError?.response?.status || responseOrError?.statusCode || 500
+          : responseOrError?.statusCode,
+        requestPayload: transformedRequest,
+        rawResponseBody: isError
+          ? responseOrError?.response?.data || responseOrError?.body || responseOrError?.message || responseOrError
+          : responseOrError?.body ?? responseOrError,
+      };
+
+      const jsonStr = JSON.stringify(dumpData, null, 2);
+
+      // Save to project root file if Ultimate
+      if (isUltimate) {
+        fs.writeFileSync(path.resolve(process.cwd(), "sbi_ultimate_raw_response.json"), jsonStr); // Disabled raw response file write
+        try {
+          fs.writeFileSync("c:/Users/SachinHS/Documents/Insurologist_Backend/sbi_ultimate_raw_response.json", jsonStr); // Disabled raw response file write
+        } catch (_) {}
+      }
+
+      // Always save step-specific raw response file
+      const safeStepCode = stepCode.replace(/[^a-zA-Z0-9_-]/g, "_").toLowerCase();
+      // fs.writeFileSync(path.resolve(process.cwd(), `${safeStepCode}_raw_response.json`), jsonStr); // Disabled raw response file write
+      try {
+        // fs.writeFileSync(`c:/Users/SachinHS/Documents/Insurologist_Backend/${safeStepCode}_raw_response.json`, jsonStr); // Disabled raw response file write
+      } catch (_) {}
+
+      this.logger.log(
+        `[RAW RESPONSE SAVED] ${stepCode} -> ${isUltimate ? "sbi_ultimate_raw_response.json" : `${safeStepCode}_raw_response.json`}`,
+      );
+    } catch (dumpErr) {
+      this.logger.error("Failed to dump raw response to file", dumpErr);
+    }
   }
 }

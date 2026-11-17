@@ -411,9 +411,13 @@ private async getInsurerName(gInsurerId: string): Promise<string | null> {
       const whereClause: any = {
         iRegistryId,
         apiCategoryId,
-        dataDirectionId,
         isDeleted: false,
       };
+
+      // Only filter by dataDirectionId if it is valid and non-empty
+      if (dataDirectionId !== undefined && dataDirectionId !== null && dataDirectionId !== "" && dataDirectionId !== "undefined") {
+        whereClause.dataDirectionId = dataDirectionId;
+      }
 
       // Only filter by gSubProductId if it's valid
       if (gSubProductId !== undefined && gSubProductId !== null && gSubProductId !== "") {

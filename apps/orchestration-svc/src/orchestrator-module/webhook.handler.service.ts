@@ -1,9 +1,10 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, Optional } from "@nestjs/common";
 import { CryptoTransformService } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { ResponseFactory } from "@app/shared";
 import { WorkflowOrchestratorService } from "./orchestrator.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { UpdateDomainRecordHandler } from "../handlers/update-domain-record-handler/update-domain-record-handler.service";
 
 @Injectable()
 export class WebhookHandlerService {
@@ -14,7 +15,8 @@ export class WebhookHandlerService {
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly orchestratorService: WorkflowOrchestratorService,
     private readonly prisma: PrismaService,
-  ) { }
+    @Optional() private readonly updateDomainRecordHandler?: UpdateDomainRecordHandler,
+  ) {}
 
   /**
    * Handle Webhook Authentication - 100% Dynamic Version
@@ -169,6 +171,7 @@ export class WebhookHandlerService {
       `Handling webhook callback for: ${normalizedInsurer} [${normalizedEvent}]`,
     );
 
+    let isSharedPayment = false;
     try {
       // 1. Resolve dynamic workflow code based on event type
       let workflowCode = `${normalizedEvent}_CALLBACK_WF`;
@@ -183,6 +186,10 @@ export class WebhookHandlerService {
       if (normalizedEvent === "PROPOSAL") entityTypeId = "proposal";
       const orderId =
         payload.orderId ||
+        payload.orderid ||
+        payload.transactionNumber ||
+        payload.transactionNo ||
+        payload.Transaction_ID ||
         payload.proposalNo ||
         payload.proposalNumber ||
         payload.referenceNo ||
@@ -190,10 +197,106 @@ export class WebhookHandlerService {
         payload.policyNumber ||
         payload.refNo ||
         payload.transactionId ||
+        payload.target ||
+        payload.merchantTxnNo ||
+        payload["quote/proposalId"] ||
         payload.referenceId ||
         payload.Txnid ||
         payload.txnid ||
         "UNKNOWN_ORDER";
+
+      // Check if this payment or original workflow instance was a shared payment
+      isSharedPayment = this.hasShareFlag(payload);
+
+      const candidateLookupKeys = Array.from(
+        new Set(
+          [
+            orderId !== "UNKNOWN_ORDER" ? orderId : null,
+            payload.orderId,
+            payload.orderid,
+            payload.OrderId,
+            payload.transactionNumber,
+            payload.transactionNo,
+            payload.Transaction_ID,
+            payload.refNo,
+            payload.RefNo,
+            payload.referenceNo,
+            payload.ReferenceNo,
+            payload.proposalNo,
+            payload.proposalNumber,
+            payload.transactionId,
+            payload.collectionRefNo,
+            payload.merchantTxnNo,
+            payload.target,
+            payload["quote/proposalId"],
+            payload.entityId,
+            payload.instanceId,
+          ]
+            .filter(Boolean)
+            .map((k) => String(k)),
+        ),
+      );
+
+      if (!isSharedPayment && candidateLookupKeys.length > 0) {
+        try {
+          const uuidRegex =
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+          const uuidKeys = candidateLookupKeys.filter((k) => uuidRegex.test(k));
+
+          const priorInstances = await this.prisma.workflowInstance.findMany({
+            where: {
+              OR: [
+                { instanceKey: { in: candidateLookupKeys } },
+                { entityId: { in: candidateLookupKeys } },
+                ...(uuidKeys.length > 0 ? [{ id: { in: uuidKeys } }] : []),
+              ],
+              isDeleted: false,
+            },
+            select: { id: true, instanceKey: true, entityId: true, contextData: true },
+          });
+
+          isSharedPayment = priorInstances.some((inst) =>
+            this.hasShareInContext(inst?.contextData),
+          );
+
+          let relatedInstancesCount = 0;
+          if (!isSharedPayment && priorInstances.length > 0) {
+            const relatedEntityIds = Array.from(
+              new Set(
+                priorInstances
+                  .map((inst) => inst.entityId)
+                  .filter((eid): eid is string => Boolean(eid)),
+              ),
+            );
+            if (relatedEntityIds.length > 0) {
+              const relatedInstances =
+                await this.prisma.workflowInstance.findMany({
+                  where: {
+                    entityId: { in: relatedEntityIds },
+                    isDeleted: false,
+                  },
+                  select: { contextData: true },
+                });
+              relatedInstancesCount = relatedInstances.length;
+              isSharedPayment = relatedInstances.some((inst) =>
+                this.hasShareInContext(inst?.contextData),
+              );
+            }
+          }
+
+          this.logger.log(
+            `Shared payment lookup | keys=${JSON.stringify(candidateLookupKeys)} | matchedInstances=${priorInstances.length} | relatedInstances=${relatedInstancesCount} | isSharedPayment=${isSharedPayment}`,
+          );
+        } catch (e: any) {
+          this.logger.warn(
+            `Shared payment lookup failed | keys=${JSON.stringify(candidateLookupKeys)} | error=${e?.message}`,
+          );
+        }
+      } else {
+        this.logger.log(
+          `Shared payment resolved directly from payload | isSharedPayment=${isSharedPayment} | keys=${JSON.stringify(candidateLookupKeys)}`,
+        );
+      }
 
       // 3. Resolve actual Insurer UUID from company code
       const insurerList = await this.grpcValidator.verify(
@@ -220,39 +323,7 @@ export class WebhookHandlerService {
         );
       }
 
-      // Check if this payment or original workflow instance was a shared payment
-      let isSharedPayment = Boolean(
-        payload.isSharedPayment === true ||
-        payload.isSharedPayment === "true" ||
-        payload.source === "share" ||
-        payload.channel === "share",
-      );
-
-      if (!isSharedPayment && orderId && orderId !== "UNKNOWN_ORDER") {
-        try {
-          const priorInstance = await this.prisma.workflowInstance.findFirst({
-            where: {
-              OR: [
-                { instanceKey: orderId },
-                { entityId: orderId },
-              ],
-            },
-            select: { contextData: true },
-          });
-          if (
-            priorInstance?.contextData &&
-            ((priorInstance.contextData as any).isSharedPayment === true ||
-              (priorInstance.contextData as any).isSharedPayment === "true")
-          ) {
-            isSharedPayment = true;
-          }
-        } catch (e) {
-          // ignore lookup error
-        }
-      }
-
       const txnRefNo = payload.TxnReferenceNo || payload.billdeskTxnRef;
-
 
       const response = await this.orchestratorService.createExecuteWorkFlow({
         workflowCode,
@@ -267,12 +338,20 @@ export class WebhookHandlerService {
           orderId: payload.orderId || payload.Txnid || payload.txnid || orderId,
           isSharedPayment,
           transactionId:
+            payload.transactionNumber ||
+            payload.transactionNo ||
+            payload.Transaction_ID ||
             payload.transactionId ||
             payload.Txnid ||
             payload.txnid ||
             payload.referenceNo ||
             payload.refNo ||
             orderId,
+          transactionNumber:
+            payload.transactionNumber ||
+            payload.transactionNo ||
+            payload.Transaction_ID ||
+            undefined,
           TxnReferenceNo: txnRefNo || undefined,
           proposalNumber:
             payload.proposalNo ||
@@ -285,6 +364,35 @@ export class WebhookHandlerService {
         `Webhook callback workflow response: ${JSON.stringify(response)}`,
       );
 
+      const isMotor =
+        (normalizedInsurer !== "GHI" && normalizedInsurer !== "CARE") ||
+        normalizedEvent.includes("MOTOR") ||
+        normalizedEvent.includes("MTOR") ||
+        Boolean(payload.vehicleNo || payload.registrationNo);
+      const lob = isMotor ? "MOTOR" : "HEALTH";
+
+      const isPaymentOrKycCallback =
+        normalizedEvent === "PAYMENT" ||
+        normalizedEvent === "KYC" ||
+        Boolean(payload.transactionNumber || payload.transactionNo || payload.Transaction_ID || payload.target);
+
+      if (isPaymentOrKycCallback && this.updateDomainRecordHandler) {
+        try {
+          await this.updateDomainRecordHandler.recordPaymentCallback(
+            normalizedInsurer,
+            {
+              ...payload,
+              orderId,
+              entityId: orderId,
+            },
+            normalizedEvent,
+          );
+          this.logger.log(`Directly recorded payment domain record for ${normalizedInsurer}`);
+        } catch (recordErr: any) {
+          this.logger.warn(`Failed direct payment domain recording: ${recordErr.message}`);
+        }
+      }
+
       return {
         success: true,
         message: "Webhook callback processed",
@@ -293,6 +401,8 @@ export class WebhookHandlerService {
           status: "SUCCESS",
           workflowInstanceId: response?.workflowInstanceId || null,
           isSharedPayment,
+          isShare: isSharedPayment,
+          lob,
         }),
       };
     } catch (error) {
@@ -300,8 +410,53 @@ export class WebhookHandlerService {
       return {
         success: false,
         message: "Failed to process webhook callback",
+        data: JSON.stringify({ isSharedPayment, isShare: isSharedPayment }),
         error: { code: "CALLBACK_ERROR", message: error.message },
       };
     }
+  }
+
+  /**
+   * Check whether an object carries any shared/customer-payment flag.
+   */
+  private hasShareFlag(obj: any): boolean {
+    if (!obj || typeof obj !== "object") return false;
+    const isTrue = (v: any) =>
+      v === true || v === "true" || v === "TRUE" || v === 1 || v === "1";
+    return Boolean(
+      obj.source === "share" ||
+        obj.channel === "share" ||
+        isTrue(obj.isSharedPayment) ||
+        isTrue(obj.isShared) ||
+        isTrue(obj.isShare) ||
+        isTrue(obj.isShareTrue) ||
+        isTrue(obj.isCustomer) ||
+        isTrue(obj.isCustomerShare),
+    );
+  }
+
+  /**
+   * Inspect workflow instance contextData (top-level and nested inputs/metadata) for share flags.
+   */
+  private hasShareInContext(rawContext: any): boolean {
+    const ctx: any =
+      typeof rawContext === "string"
+        ? (() => {
+            try {
+              return JSON.parse(rawContext);
+            } catch {
+              return {};
+            }
+          })()
+        : rawContext;
+    if (!ctx || typeof ctx !== "object") return false;
+    return (
+      this.hasShareFlag(ctx) ||
+      this.hasShareFlag(ctx.workFlowInPut) ||
+      this.hasShareFlag(ctx.input) ||
+      this.hasShareFlag(ctx.metadata) ||
+      this.hasShareFlag(ctx.payment) ||
+      this.hasShareFlag(ctx.data)
+    );
   }
 }

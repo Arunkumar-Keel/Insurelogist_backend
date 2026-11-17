@@ -365,10 +365,41 @@ export abstract class BaseSeederService {
   async genericInsert(table: string, row: any): Promise<boolean> {
     const data = this.normalizeRow(row);
 
+    // Skip rows where all business (non-system) fields are null or empty
+    const systemFields = [
+      "version",
+      "apiVersion",
+      "isActive",
+      "isDeleted",
+      "createdBy",
+      "updatedBy",
+      "deletedBy",
+      "createdAt",
+      "updatedAt",
+      "deletedAt",
+      "isExternalOnlyField",
+      "isArrayMapping",
+      "arrayDepth",
+    ];
+    const nonNullBusinessKeys = Object.keys(data).filter(
+      (k) =>
+        !systemFields.includes(k) &&
+        data[k] !== null &&
+        data[k] !== undefined &&
+        data[k] !== "",
+    );
+    if (nonNullBusinessKeys.length === 0) {
+      return false;
+    }
+
     // Apply defaults
     data.isActive ??= true;
     data.isDeleted ??= false;
     data.createdBy ??= "system";
+    if (table === "fieldMapping" || table === "FieldMapping") {
+      data.isExternalOnlyField ??= false;
+      data.isArrayMapping ??= false;
+    }
 
     // If the row has an explicit id, use upsert so that re-seeding after a
     // reset updates existing records (e.g. workflowStepId changes) instead of

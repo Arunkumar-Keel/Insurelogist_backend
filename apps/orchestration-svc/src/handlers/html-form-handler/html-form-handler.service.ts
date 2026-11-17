@@ -106,9 +106,12 @@ export class HtmlFormGeneratorHandler {
       const hasMappedFields = Object.keys(mappedData).length > 0;
       const sourceData = hasMappedFields ? mappedData : workFlowInPut;
 
-      const inputData = config.inputKey
-        ? sourceData[config.inputKey] || sourceData
-        : sourceData;
+      let inputData: any;
+      if (config.inputKey) {
+        inputData = mappedData[config.inputKey] || workFlowInPut?.[config.inputKey] || sourceData[config.inputKey] || sourceData;
+      } else {
+        inputData = sourceData;
+      }
 
       if (!inputData || typeof inputData !== "object") {
         this.logger.warn(

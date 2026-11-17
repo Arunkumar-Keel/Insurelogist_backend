@@ -1,0 +1,4 @@
+id,gProductId,categoryKey,categoryName,sortOrder,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+gfc-hlth-0002-basic-features-00000000002,286e0c4f-47b5-41e6-a841-d780cf7c1edd,basic_features,Coverages,1,True,False,system,,,2026-08-02 00:00:00.000,2026-08-02 00:00:00.000,
+gfc-hlth-0003-special-features-0000000003,286e0c4f-47b5-41e6-a841-d780cf7c1edd,special_features,Special Features,2,True,False,system,,,2026-08-02 00:00:00.000,2026-08-02 00:00:00.000,
+gfc-hlth-0004-waiting-period-000000000004,286e0c4f-47b5-41e6-a841-d780cf7c1edd,waiting_period,Waiting Period,3,True,False,system,,,2026-08-02 00:00:00.000,2026-08-02 00:00:00.000,

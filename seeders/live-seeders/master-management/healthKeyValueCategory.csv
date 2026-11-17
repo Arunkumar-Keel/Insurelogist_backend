@@ -1,0 +1,22 @@
+id,categoryName,code,description,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+9f2c7b4e-6a91-4f3d-8c2a-7d5e1a9b3c10,Risk Class,RSKCLSS_001,Underwriting risk classification,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+3a8e6d91-bf42-4c7a-9e13-2f6b7c8d4a21,Room Type,RMTYP_002,Type of hospital room,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+c7b91e4a-2d5f-4a88-b6c1-9f3a7d2e5b32,Room Rent Modifier,RMCTGRY_003,Room rent modification options,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+5d3f8a21-7c4b-4e19-9a6d-1b2f3c7e8d43,Member Status,MMBRSTS_004,Current status of the insured member,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+a1c9e7b3-4d62-4f8a-b2e7-6c9d3f1a5e54,Member Sub Status,MMBRSBSTS_005,Detailed sub-status of the insured member,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+8e4b2c9d-1f73-4a6e-9c5b-3d7a1f2e6b65,Waiting Period Type,WTNGPRDTYP_006,Type of waiting period applicable,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+2f6a9c1e-8b34-4d7f-a9e2-5c1b3d8f7a76,Claim Type,CLMTYP_007,Mode of claim settlement,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+b4d7a2c9-5e61-4f3a-8b9d-7c2e1f6a8b87,Deductible Options,DDCTBLPTNS_008,Deductible options available,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+6c1e9b4a-3d72-4a8f-b5c1-9e7a2d3f4c98,Deductible Per Claim,DDCTBLPRCLM_009,Deductible applicable per claim,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+d9a3f7c1-2b84-4e6a-9c2d-5f8b1a7e6d09,PED Buy Back Options,PDBYBCKPTNS_010,Options to reduce PED waiting period,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+4b8e1d7c-9a25-4f3b-b6d2-3c7a9e1f5b10,OPD Rider Plan,OPDPLN_011,OPD rider plan variants,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+e2f7a4b9-6c13-4d8a-9b5e-1a3f7c2d6e21,Cover Type,CVRTYP_012,Classification of cover,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+1c8a7e4d-5b62-4f93-9a1d-7e3c2b8f6a11,Cover Category,CVRCATG_013,Category of cover benefit,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+7e2b9c4a-3d15-4f8e-b6a2-9c1d7f5b8a22,Network Type,NTWRKTYP_014,Hospital network classification,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+a4f1c9b7-6d38-4e2a-8b5f-2d7c9a1e3b33,Sub Plan Type,SBPLNTYP_015,Sub-variant of the main plan,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+e4b7c2d9-6a1f-4b8e-9c3d-2f7a5e1d9021,Disease,DISEASE_047,Disease master category,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+hlthadtp-0000-4000-8000-000000000001,Health Addon Type,HE_ADTYP_048,Category of health insurance addon - Modifier or Optional Benefit,TRUE,FALSE,system,,,"""2026-08-14 05:30:00.000""","""2026-08-14 05:30:00.000""",
+3b9f1e2a-4c8d-4e5f-9a1b-2c3d4e5f6049,Voluntary Co-payment Options,VOLCOPAY_049,Voluntary co-payment percentage options,TRUE,FALSE,system,,,"""2026-08-17 05:30:00.000""","""2026-08-17 05:30:00.000""",
+hlthmult-ctgy-4000-8000-000000000001,Multiplier Benefit,MLTPLR_049,Sum insured multiplier options for Enhanced Multiplier addon,TRUE,FALSE,system,,,"""2026-08-16 15:35:59.265""","""2026-08-16 15:35:59.265""",
+
+

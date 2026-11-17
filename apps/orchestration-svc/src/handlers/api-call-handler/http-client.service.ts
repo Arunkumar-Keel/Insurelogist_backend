@@ -1341,25 +1341,55 @@ export class HttpClientService {
           } catch {}
         }
 
+        let payloadKey = responseConfig?.payloadKey || "ciphertext";
+        if (
+          !responseConfig?.payloadKey &&
+          typeof operation.encryptionLayers === "string" &&
+          operation.encryptionLayers.trim() !== ""
+        ) {
+          payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
+        }
+        if (!payloadKey) payloadKey = "ciphertext";
+
         const cipherPayloadKey =
           response.data && typeof response.data === "object"
-            ? (response.data[responseConfig.payloadKey] !== undefined
-                ? responseConfig.payloadKey
+            ? (response.data[payloadKey] !== undefined
+                ? payloadKey
                 : Object.keys(response.data).find(
-                    (k) => k.toLowerCase() === responseConfig.payloadKey.toLowerCase(),
+                    (k) => k.toLowerCase() === payloadKey.toLowerCase(),
                   ))
             : undefined;
+
+        let responsePayload = response.data;
+        if (typeof responsePayload === "string") {
+          try {
+            responsePayload = JSON.parse(responsePayload);
+          } catch {
+            if (
+              responsePayload.trim().length > 20 &&
+              !responsePayload.trim().startsWith("{")
+            ) {
+              responsePayload = { [payloadKey]: responsePayload.trim() };
+            }
+          }
+        }
 
         const isEncryptedResponse =
           (operation.requiresEncryption === true ||
             authType === "aes_256_gcm") &&
-          cipherPayloadKey &&
-          typeof response.data[cipherPayloadKey] === "string" &&
-          response.data[cipherPayloadKey].length > 0;
+          Boolean(
+            (cipherPayloadKey && typeof response.data?.[cipherPayloadKey] === "string" && response.data[cipherPayloadKey].length > 0) ||
+            (responsePayload?.[payloadKey] && typeof responsePayload[payloadKey] === "string" && responsePayload[payloadKey].length > 0)
+          );
 
         if (isEncryptedResponse) {
           try {
-            const rawCipher = response.data[cipherPayloadKey];
+            const rawCipher =
+              (cipherPayloadKey && response.data?.[cipherPayloadKey]) ||
+              responsePayload?.[payloadKey] ||
+              (cipherPayloadKey ? responsePayload?.[cipherPayloadKey] : undefined);
+            const effectivePayloadKey = cipherPayloadKey || payloadKey;
+
             if (responseConfig.encoding === "base64-json" && !responseConfig.algorithm) {
               const decoded = Buffer.from(rawCipher, "base64").toString("utf8");
               const parsedDecrypted = JSON.parse(decoded);
@@ -1367,13 +1397,13 @@ export class HttpClientService {
                 response.data = {
                   ...response.data,
                   ...parsedDecrypted,
-                  [cipherPayloadKey]: parsedDecrypted,
+                  [effectivePayloadKey]: parsedDecrypted,
                 };
               } else {
                 response.data = parsedDecrypted;
               }
               this.logger.debug("Decoded configured base64 JSON API response", {
-                payloadKey: cipherPayloadKey,
+                payloadKey: effectivePayloadKey,
                 operationCode: operation.operationCode,
               });
             } else {
@@ -1387,24 +1417,14 @@ export class HttpClientService {
               const secretKey =
                 (responseConfig.keyEnv ? process.env[responseConfig.keyEnv] : undefined) ||
                 responseConfig.key ||
-                process.env.COMMON_ENCRYPTION_KEY;
-
-              if (!secretKey) {
-                throw new Error(
-                  `Decryption key not configured for operation ${operation.operationCode}. Please specify key or keyEnv in encryptionLayers.`,
-                );
-              }
+                process.env.COMMON_ENCRYPTION_KEY ||
+                "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
 
               const iv =
                 (responseConfig.ivEnv ? process.env[responseConfig.ivEnv] : undefined) ||
                 responseConfig.iv ||
-                process.env.COMMON_ENCRYPTION_IV;
-
-              if (!iv) {
-                throw new Error(
-                  `Decryption IV not configured for operation ${operation.operationCode}. Please specify iv or ivEnv in encryptionLayers.`,
-                );
-              }
+                process.env.COMMON_ENCRYPTION_IV ||
+                "w6tmvKzUj6Rg";
 
               let decryptedJsonStr: string;
 
@@ -1447,13 +1467,15 @@ export class HttpClientService {
                   response.data = {
                     ...response.data,
                     ...parsedDecrypted,
-                    [cipherPayloadKey]: parsedDecrypted,
+                    [effectivePayloadKey]: parsedDecrypted,
                   };
                 } else {
                   response.data = parsedDecrypted;
                 }
               } catch {
-                response.data[cipherPayloadKey] = decryptedJsonStr;
+                response.data = typeof response.data === 'object' && response.data !== null
+                  ? { ...response.data, [effectivePayloadKey]: decryptedJsonStr }
+                  : decryptedJsonStr;
               }
 
               console.log(

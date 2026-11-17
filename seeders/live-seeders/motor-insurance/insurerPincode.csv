@@ -1,0 +1,5 @@
+id,gInsurerId,gPincodeId,code,pinCode,iCityId,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+ba33c56d-f4b4-4efe-98e9-ce1d62474a32,f23a0720-4b87-4c41-a344-5a45c1ad52ef,3c4d5e6f-7a8b-9c0d-1e2f-3a4b5c6d7e8f,TN,600017,6e7f8a9b-0c1d-2e3f-4a5b-6c7d8e9f0a11,TRUE,FALSE,system,,,"""2026-02-25 20:14:37.229""","""2026-02-25 20:14:37.229""",
+ba33c56d-f4b4-4efe-98e9-ce1d62474a33,3db5afb8-3f7f-4977-a7b4-d0e2c1128de5,3c4d5e6f-7a8b-9c0d-1e2f-3a4b5c6d7e8f,TN,600017,6e7f8a9b-0c1d-2e3f-4a5b-6c7d8e9f0a11,TRUE,FALSE,system,,,"""2026-02-25 20:14:37.229""","""2026-02-25 20:14:37.229""",
+ba33c56d-f4b4-4efe-98e9-ce1d62474a34,7e3f8a7b-2f9a-4d9b-9c8d-3a1e6f5c2b41,3c4d5e6f-7a8b-9c0d-1e2f-3a4b5c6d7e8f,TN,600017,6e7f8a9b-0c1d-2e3f-4a5b-6c7d8e9f0a11,TRUE,FALSE,system,,,"""2026-02-25 20:14:37.229""","""2026-02-25 20:14:37.229""",
+ba33c56d-f4b4-4efe-98e9-ce1d62474a35,3db5afb8-3f7f-4977-a7b4-d0e2c1128de5,2c3c4289-4e63-4ab8-84f7-49ef8295a473,BR,800025,6e7f8a9b-0c1d-2e3f-4a5b-6c7d8e9f0a14,TRUE,FALSE,system,,,"""2026-02-25 20:14:37.229""","""2026-02-25 20:14:37.229""",
