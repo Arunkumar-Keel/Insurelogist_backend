@@ -74,6 +74,16 @@ function resolvePath(obj: any, path: string): any {
       }
     } else if (key === "fullName" && (obj.firstName || obj.lastName)) {
       value = `${obj.firstName || ""} ${obj.lastName || ""}`.trim();
+    } else if (typeof obj === "object" && obj !== null && !Array.isArray(obj)) {
+      const lowerKey = key.toLowerCase();
+      const foundKey = Object.keys(obj).find((k) => k.toLowerCase() === lowerKey);
+      if (foundKey) {
+        value = obj[foundKey];
+        if (indexMatch && Array.isArray(value)) {
+          const idx = parseInt(indexMatch[1], 10);
+          value = value[idx];
+        }
+      }
     }
   }
 
@@ -177,6 +187,7 @@ export async function resolveBySourceType(
       pathEnvKey?: string,
       isPublic?: boolean,
       exactFilename?: boolean,
+      subFolder?: string,
     ): Promise<any>;
   },
 ): Promise<any> {
@@ -229,6 +240,17 @@ export async function resolveBySourceType(
           getNestedValue(contextData, config.sourcePath);
       } else {
         resolvedValue = inputValue;
+      }
+      if (
+        (resolvedValue === undefined ||
+          resolvedValue === null ||
+          resolvedValue === "") &&
+        (config.defaultValue !== undefined ||
+          config.default !== undefined ||
+          config.value !== undefined)
+      ) {
+        resolvedValue =
+          config.defaultValue ?? config.default ?? config.value;
       }
       break;
 
@@ -707,42 +729,51 @@ export async function resolveBySourceType(
           ? contextData[0]
           : contextData?.[0] || contextData?.["0"];
 
-        let rawBase64 =
+        const candidateBase64 =
           (config.sourcePath
             ? (resolvePath(contextData, config.sourcePath) ??
               getNestedValue(contextData, config.sourcePath) ??
               resolvePath(firstElem, config.sourcePath) ??
               getNestedValue(firstElem, config.sourcePath))
-            : null) ?? inputValue;
+            : null) ??
+          firstElem?.policyBytePDF ??
+          resolvePath(contextData, "[0].policyBytePDF") ??
+          getNestedValue(contextData, "[0].policyBytePDF") ??
+          resolvePath(contextData, "policyBytePDF") ??
+          getNestedValue(contextData, "policyBytePDF") ??
+          firstElem?.base64ByteArray ??
+          resolvePath(contextData, "[0].base64ByteArray") ??
+          getNestedValue(contextData, "[0].base64ByteArray") ??
+          resolvePath(contextData, "base64ByteArray") ??
+          getNestedValue(contextData, "base64ByteArray") ??
+          firstElem?.base64Content ??
+          resolvePath(contextData, "[0].base64Content") ??
+          getNestedValue(contextData, "[0].base64Content") ??
+          resolvePath(contextData, "base64Content") ??
+          getNestedValue(contextData, "base64Content") ??
+          firstElem?.docContent ??
+          firstElem?.documentContent ??
+          resolvePath(contextData, "[0].docContent") ??
+          resolvePath(contextData, "docContent") ??
+          resolvePath(contextData, "[0].documentContent") ??
+          resolvePath(contextData, "documentContent") ??
+          // GHI-specific: document returned as base64 token in docId field
+          firstElem?.docId ??
+          resolvePath(contextData, "[0].docId") ??
+          getNestedValue(contextData, "[0].docId") ??
+          resolvePath(contextData, "docId") ??
+          getNestedValue(contextData, "docId");
+
+        let rawBase64 = isLikelyBase64Document(candidateBase64)
+          ? candidateBase64
+          : (candidateBase64 ?? inputValue);
 
         const isUrl =
           typeof rawBase64 === "string" &&
           (rawBase64.startsWith("http://") || rawBase64.startsWith("https://"));
 
         if (!isUrl && !isLikelyBase64Document(rawBase64)) {
-          rawBase64 =
-            firstElem?.base64ByteArray ??
-            resolvePath(contextData, "[0].base64ByteArray") ??
-            getNestedValue(contextData, "[0].base64ByteArray") ??
-            resolvePath(contextData, "base64ByteArray") ??
-            getNestedValue(contextData, "base64ByteArray") ??
-            firstElem?.base64Content ??
-            resolvePath(contextData, "[0].base64Content") ??
-            getNestedValue(contextData, "[0].base64Content") ??
-            resolvePath(contextData, "base64Content") ??
-            getNestedValue(contextData, "base64Content") ??
-            firstElem?.docContent ??
-            firstElem?.documentContent ??
-            resolvePath(contextData, "[0].docContent") ??
-            resolvePath(contextData, "docContent") ??
-            resolvePath(contextData, "[0].documentContent") ??
-            resolvePath(contextData, "documentContent") ??
-            // GHI-specific: document returned as base64 token in docId field
-            firstElem?.docId ??
-            resolvePath(contextData, "[0].docId") ??
-            getNestedValue(contextData, "[0].docId") ??
-            resolvePath(contextData, "docId") ??
-            getNestedValue(contextData, "docId");
+          rawBase64 = candidateBase64;
         }
 
         const isResolvedUrl =
@@ -774,14 +805,18 @@ export async function resolveBySourceType(
 
         try {
           const proposalNumber =
+            resolvePath(contextData, "policyNumber") ??
+            getNestedValue(contextData, "policyNumber") ??
+            resolvePath(contextData, "PolicyNumber") ??
+            getNestedValue(contextData, "PolicyNumber") ??
+            resolvePath(contextData, "policyNo") ??
+            getNestedValue(contextData, "policyNo") ??
+            resolvePath(contextData, "PolicyNo") ??
+            getNestedValue(contextData, "PolicyNo") ??
             resolvePath(contextData, "proposalNumber") ??
             getNestedValue(contextData, "proposalNumber") ??
             resolvePath(contextData, "proposalNo") ??
             getNestedValue(contextData, "proposalNo") ??
-            resolvePath(contextData, "policyNo") ??
-            getNestedValue(contextData, "policyNo") ??
-            resolvePath(contextData, "policyNumber") ??
-            getNestedValue(contextData, "policyNumber") ??
             resolvePath(contextData, "policyId") ??
             getNestedValue(contextData, "policyId") ??
             resolvePath(contextData, "orderId") ??
@@ -793,7 +828,10 @@ export async function resolveBySourceType(
           const filename = proposalNumber
             ? `${proposalNumber}.${extension}`
             : config.fileName || `policy_${Date.now()}.${extension}`;
-          const pathEnvKey = config.pathEnvKey || "UPLOAD_INS_LEADS_POL_DOC";
+          const pathEnvKey =
+            config.pathEnvKey ||
+            (config.subFolder ? "UPLOAD_PATH_GENERAL_INSURER" : "UPLOAD_INS_LEADS_POL_DOC");
+          const subFolder = config.subFolder;
           let mimeType = config.mimeType || "application/pdf";
           let buffer: Buffer;
 
@@ -835,6 +873,7 @@ export async function resolveBySourceType(
             pathEnvKey,
             true,
             true,
+            subFolder,
           );
 
           resolvedValue =
@@ -2692,8 +2731,20 @@ export async function resolveBySourceType(
           break;
         }
 
+        const policyType =
+          resolvePath(contextData, "policyType") ??
+          getNestedValue(contextData, "policyType") ??
+          resolvePath(contextData, "policyTypeKeyName") ??
+          getNestedValue(contextData, "policyTypeKeyName");
+
+        const isSAOD =
+          coverCode === "SAOD" ||
+          policyType === "SAOD" ||
+          policyType === "StandAloneOD" ||
+          policyType === "Standalone Own Damage";
+
         let sourcePath;
-        if (coverCode === "SAOD") {
+        if (isSAOD) {
           sourcePath = "odExpiryDate";
         } else {
           sourcePath = "tpExpiryDate";
@@ -2743,7 +2794,7 @@ export async function resolveBySourceType(
         break;
       }
 
-      if (formula === "buildAddonsArray") {
+if (formula === "buildAddonsArray") {
         // ── 1. Merge all fields (addon + coverage) ──
         const toSafeArray = (val: any): any[] =>
           Array.isArray(val) ? val : [];
@@ -2754,23 +2805,30 @@ export async function resolveBySourceType(
           ...(config.discountFields ?? []),
         ];
 
+        const userSelectedRaw = [
+          ...toSafeArray(
+            resolvePath(contextData, "addons") ??
+              getNestedValue(contextData, "addons"),
+          ),
+          ...toSafeArray(
+            resolvePath(contextData, "coverages") ??
+              getNestedValue(contextData, "coverages"),
+          ),
+          ...toSafeArray(
+            resolvePath(contextData, "discounts") ??
+              getNestedValue(contextData, "discounts"),
+          ),
+        ];
+
         const userSelectedIds = new Set(
-          [
-            ...toSafeArray(
-              resolvePath(contextData, "addons") ??
-                getNestedValue(contextData, "addons"),
-            ),
-            ...toSafeArray(
-              resolvePath(contextData, "coverages") ??
-                getNestedValue(contextData, "coverages"),
-            ),
-            ...toSafeArray(
-              resolvePath(contextData, "discounts") ??
-                getNestedValue(contextData, "discounts"),
-            ),
-          ]
+          userSelectedRaw
             .map((i: any) => i?.id)
             .filter(Boolean),
+        );
+        const userSelectedMap = new Map<string, any>(
+          userSelectedRaw
+            .filter((i: any) => i?.id)
+            .map((i: any) => [String(i.id), i]),
         );
 
         // ── 3. Meta maps ──
@@ -2945,6 +3003,14 @@ export async function resolveBySourceType(
               // Return the result (even if premium is 0 or isAvailable is false)
               // This ensures the addon shows up in the array with its status
               if (result) {
+                const isSelected = result.id && userSelectedIds.has(result.id);
+                const isCoverageOrDiscount = Boolean(fieldPath && /(^|\.)(coverages|discounts)$/.test(fieldPath));
+                if (isCoverageOrDiscount && !isSelected) {
+                  return null;
+                }
+                if (!isSelected && (result.isAvailable === false || result.premium === 0)) {
+                  return null;
+                }
                 return result;
               }
               return null;
@@ -2953,41 +3019,106 @@ export async function resolveBySourceType(
             // ── HANDLE REGULAR ENTRIES ──
             const hasId = entry.id !== undefined && entry.id !== null;
 
-            // Skip if has ID and not selected by user
-            if (hasId && !userSelectedIds.has(entry.id)) return null;
+            let isAvailable =
+              entry.isAvailable !== undefined
+                ? Boolean(entry.isAvailable)
+                : hasId
+                  ? getAvailability(entry.id)
+                  : true;
 
-            let isAvailable = hasId ? getAvailability(entry.id) : true;
+            const premiumVal = isAvailable ? await getPremium(entry) : null;
+            const premium =
+              premiumVal !== null && !isNaN(premiumVal) ? premiumVal : 0;
 
-            const premium = isAvailable ? await getPremium(entry) : null;
-
-            // If premium is 0 or null, mark as not available
-            if (premium === null || premium === 0) {
-              isAvailable = false;
+            const isUserSelected = hasId && userSelectedIds.has(entry.id);
+            const isCoverageOrDiscount = Boolean(fieldPath && /(^|\.)(coverages|discounts)$/.test(fieldPath));
+            if (isCoverageOrDiscount && !isUserSelected) {
+              return null;
+            }
+            if (!isUserSelected && (isAvailable === false || premium === 0)) {
+              return null;
             }
 
-            // Always include the entry, even if isAvailable is false or premium is 0
-            // But only if it has an ID or is a conditional logic entry
-            if (!hasId) {
-              // For entries without ID, only include if they are available
-              if (isAvailable === false) return null;
-              if (premium === null || premium === 0) return null;
-            }
+            const userEntry = hasId ? userSelectedMap.get(String(entry.id)) : null;
+            const entryVal =
+              userEntry?.value ??
+              userEntry?.selectedValue ??
+              entry.value ??
+              entry.selectedValue;
 
             return {
               ...(hasId && { id: entry.id }),
               name: entry.name,
-              premium: premium !== null ? premium : 0,
+              premium: premium,
               isAvailable: isAvailable,
+              ...(entryVal !== undefined && { value: entryVal }),
               ...(entry.status !== undefined && { status: entry.status }),
             };
           }),
         );
 
-        // Filter out null/undefined, but keep entries with isAvailable: false
-        // Only filter out entries that are null or undefined
-        resolvedValue = results.filter(
+        const validResults = results.filter(
           (item): item is any => item !== null && item !== undefined,
         );
+
+        // Deduplicate entries by name (case-insensitive) dynamically
+        const dedupedMap = new Map<string, any>();
+        for (const item of validResults) {
+          const key = (item.name || item.id || '').trim().toLowerCase();
+          if (!key) {
+            dedupedMap.set(Math.random().toString(), item);
+            continue;
+          }
+          if (!dedupedMap.has(key)) {
+            dedupedMap.set(key, item);
+            continue;
+          }
+
+          const existing = dedupedMap.get(key);
+          const itemSelected = item.id ? userSelectedIds.has(item.id) : false;
+          const existingSelected = existing.id
+            ? userSelectedIds.has(existing.id)
+            : false;
+
+          // Priority 1: User-selected entry
+          if (itemSelected && !existingSelected) {
+            dedupedMap.set(key, item);
+            continue;
+          }
+          if (!itemSelected && existingSelected) {
+            continue;
+          }
+
+          // Priority 2: Non-zero premium
+          if (item.premium > 0 && existing.premium === 0) {
+            dedupedMap.set(key, item);
+            continue;
+          }
+          if (item.premium === 0 && existing.premium > 0) {
+            continue;
+          }
+
+          // Priority 3: Dynamic subProduct match if available on entry/context
+          const itemSubProduct = item.subProductId || item.gSubProductId;
+          const existingSubProduct = existing.subProductId || existing.gSubProductId;
+          const currentSubProduct =
+            resolvePath(contextData, 'subProductId') ??
+            resolvePath(contextData, 'gSubProductId') ??
+            resolvePath(contextData, 'workFlowInPut.subProductId') ??
+            getNestedValue(contextData, 'subProductId') ??
+            getNestedValue(contextData, 'gSubProductId') ??
+            getNestedValue(contextData, 'workFlowInPut.subProductId');
+
+          if (
+            currentSubProduct &&
+            itemSubProduct === currentSubProduct &&
+            existingSubProduct !== currentSubProduct
+          ) {
+            dedupedMap.set(key, item);
+          }
+        }
+
+        resolvedValue = Array.from(dedupedMap.values());
         break;
       }
 
@@ -4097,9 +4228,19 @@ export async function resolveBySourceType(
         const matches = arr.filter((el: any) => {
           return Object.entries(config.filters).every(([key, val]) => {
             if (Array.isArray(val)) {
-              return val.map(String).includes(String(el?.[key]));
+              if (val.map(String).includes(String(el?.[key]))) return true;
+              if (key === "id") {
+                if (el?.name && val.some((v) => String(v).toLowerCase() === String(el.name).toLowerCase())) return true;
+                if (el?.code && val.some((v) => String(v).toLowerCase() === String(el.code).toLowerCase())) return true;
+              }
+              return false;
             }
-            return String(el?.[key]) === String(val);
+            if (String(el?.[key]) === String(val)) return true;
+            if (key === "id") {
+              if (el?.name && String(val).toLowerCase() === String(el.name).toLowerCase()) return true;
+              if (el?.code && String(val).toLowerCase() === String(el.code).toLowerCase()) return true;
+            }
+            return false;
           });
         });
 
@@ -4119,7 +4260,54 @@ export async function resolveBySourceType(
           );
         }
 
-        resolvedValue = item ? item?.[config.returnField] : null;
+        let extractedValue = item ? item?.[config.returnField] : null;
+
+        if (
+          (extractedValue === undefined ||
+            extractedValue === null ||
+            extractedValue === "" ||
+            extractedValue === 0) &&
+          matches.length > 0
+        ) {
+          if (config.returnField === "value") {
+            extractedValue =
+              item?.selectedValue ??
+              item?.sumInsured;
+          }
+          if (
+            extractedValue === undefined ||
+            extractedValue === null ||
+            extractedValue === "" ||
+            extractedValue === 0
+          ) {
+            extractedValue =
+              (fieldPath
+                ? (resolvePath(contextData, fieldPath) ??
+                  getNestedValue(contextData, fieldPath) ??
+                  resolvePath(contextData, `workFlowInPut.${fieldPath}`) ??
+                  getNestedValue(contextData, `workFlowInPut.${fieldPath}`))
+                : null) ??
+              (config.fallbackPath
+                ? (resolvePath(contextData, config.fallbackPath) ??
+                  getNestedValue(contextData, config.fallbackPath))
+                : null);
+          }
+        }
+
+        resolvedValue =
+          extractedValue !== undefined &&
+          extractedValue !== null &&
+          extractedValue !== ""
+            ? extractedValue
+            : null;
+
+        if (
+          resolvedValue !== null &&
+          typeof config.default === "number" &&
+          !isNaN(Number(resolvedValue))
+        ) {
+          resolvedValue = Number(resolvedValue);
+        }
       } catch (err) {
         validator.add({
           stage: ValidationStage.GENERATION,

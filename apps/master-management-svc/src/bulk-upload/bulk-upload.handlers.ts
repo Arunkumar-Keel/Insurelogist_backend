@@ -385,8 +385,8 @@ export async function createGeneralAddonWithMapping(prisma: PrismaService, row: 
       mandatory: row.mandatory ?? false,
       isActive: row.isActive ?? true,
       motorCategoryId: row.motorCategoryId,
-      sortOrder: row.sortOrder ? Number(row.sortOrder) : 0,
-    },
+      ...(row.sortOrder !== undefined ? { sortOrder: Number(row.sortOrder) } : {}),
+    } as any,
   });
 
   if (!row.productId) return ResponseFactory.notFound('Missing productId');

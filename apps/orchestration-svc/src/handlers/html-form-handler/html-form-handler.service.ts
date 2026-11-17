@@ -15,7 +15,7 @@ export class HtmlFormGeneratorHandler {
 
   /**
    * Execute HTML Form Generation logic
-   * This takes mapped data from workFlowInPut and converts it to a dynamic HTML form
+   * Dynamically resolves field mappings and generates an auto-submitting HTML form
    */
   async execute(
     workflowStepInstance: any,
@@ -35,36 +35,39 @@ export class HtmlFormGeneratorHandler {
         typeof workflowStep.config === "string"
           ? JSON.parse(workflowStep.config)
           : workflowStep.config || {};
-      const actionUrl = config.actionUrl;
-      const method = config.method;
+
+      const actionUrl = config.actionUrl || "";
+      const method = (config.method || "POST").toUpperCase();
 
       let mappedData: Record<string, any> = {};
 
-      // If config explicitly defines the registry details, execute manual field mapping directly to avoid ApiSchema requirement
+      // Dynamically resolve field mappings if registry and category are defined in step config
       if (config.apiCategoryId && config.iRegistryId) {
         try {
           this.logger.debug(
-            `Executing raw field mapping extraction for HTML form`,
+            `Executing dynamic field mapping extraction for HTML form`,
           );
 
-          // Bypass TransformService and fetch fields directly to avoid API Operation validation!
+          const dataDirectionId =
+            config.dataDirectionId ||
+            (typeof config.dataDirection === "string" &&
+            config.dataDirection.length > 20
+              ? config.dataDirection
+              : undefined);
+
           const mappingRes: any = await this.grpc.verify(
             "api_engine",
-            "getFieldMap",
+            "GetFieldMap",
             {
               iRegistryId: config.iRegistryId,
               apiCategoryId: config.apiCategoryId,
-              dataDirectionId: undefined, // Intentionally undefined to fetch all fields for this category!
+              dataDirectionId,
             },
             "getFieldMapping",
             { returnData: true },
           );
 
-          if (
-            mappingRes &&
-            mappingRes.items &&
-            Array.isArray(mappingRes.items)
-          ) {
+          if (mappingRes?.items && Array.isArray(mappingRes.items)) {
             for (const field of mappingRes.items) {
               const fieldName = field.externalFieldPath;
               if (!fieldName) continue;
@@ -73,14 +76,14 @@ export class HtmlFormGeneratorHandler {
               if (typeof mappingCfg === "string") {
                 try {
                   mappingCfg = JSON.parse(mappingCfg);
-                } catch (e) {
+                } catch {
                   continue;
                 }
               }
 
               if (!mappingCfg) continue;
 
-              let val = await resolveBySourceType(
+              const val = await resolveBySourceType(
                 undefined,
                 mappingCfg,
                 this.grpc,
@@ -94,15 +97,18 @@ export class HtmlFormGeneratorHandler {
           }
         } catch (err) {
           this.logger.warn(
-            `Failed to execute direct field mapping, falling back to raw input: ${err.message}`,
+            `Failed to execute dynamic field mapping, falling back to input context: ${err.message}`,
           );
         }
       }
 
-      // Allow overriding which object key to use for inputs, or default to the root workFlowInPut
+      // If mapped data was resolved, use it; otherwise fall back to workFlowInPut
+      const hasMappedFields = Object.keys(mappedData).length > 0;
+      const sourceData = hasMappedFields ? mappedData : workFlowInPut;
+
       const inputData = config.inputKey
-        ? mappedData[config.inputKey]
-        : mappedData;
+        ? sourceData[config.inputKey] || sourceData
+        : sourceData;
 
       if (!inputData || typeof inputData !== "object") {
         this.logger.warn(
@@ -110,13 +116,26 @@ export class HtmlFormGeneratorHandler {
         );
       }
 
+      const outputKey = config.outputKey || "paymentFormHtml";
+      const excludeKeys = new Set([
+        outputKey,
+        ...(Array.isArray(config.excludeKeys)
+          ? config.excludeKeys
+          : ["metadata"]),
+      ]);
+
       let hiddenInputs = "";
-      if (inputData) {
+      if (inputData && typeof inputData === "object") {
         for (const [key, value] of Object.entries(inputData)) {
-          // Avoid serializing huge or complex nested objects directly into value attributes if they shouldn't be there
-          if (typeof value !== "object" && value !== undefined) {
-            const safeVal = String(value !== null ? value : "")
-              .replace(/"/g, "&quot;");
+          if (
+            typeof value !== "object" &&
+            value !== undefined &&
+            !excludeKeys.has(key)
+          ) {
+            const safeVal = String(value !== null ? value : "").replace(
+              /"/g,
+              "&quot;",
+            );
             hiddenInputs += `  <input type="hidden" name="${key}" id="${key}" value="${safeVal}">\n`;
           }
         }
@@ -125,37 +144,25 @@ export class HtmlFormGeneratorHandler {
       const formId = config.formId || "PostForm";
       const formName = config.formName || formId;
       const title = config.title || "Payment Redirection";
+      const submitButtonText = config.submitButtonText || "Submit";
       const autoSubmit = config.autoSubmit !== false;
       const autoSubmitScript = autoSubmit
         ? `<script type="text/javascript">document.getElementById("${formId}").submit();</script>`
         : "";
 
-      const htmlForm = `<html> \n<head><title>${title}</title></head>\n<body> \n<form id="${formId}" name="${formName}" autocomplete="off" action="${actionUrl}" method="${method}"> \n${hiddenInputs}  <input type="submit" class="btn-view-summary" value="Submit" title="Submit"> \n</form> \n${autoSubmitScript}\n</body> \n</html>`;
+      const htmlForm = `<html>\n<head><title>${title}</title></head>\n<body>\n<form id="${formId}" name="${formName}" autocomplete="off" action="${actionUrl}" method="${method}">\n${hiddenInputs}  <input type="submit" class="btn-view-summary" value="${submitButtonText}" title="${submitButtonText}">\n</form>\n${autoSubmitScript}\n</body>\n</html>`;
 
       this.logger.log("HTML form generated successfully", {
         stepCode: workflowStep.stepCode,
         duration: Date.now() - startTime,
       });
 
-      const outputKey = config.outputKey || "paymentFormHtml";
-
-      const txId =
-        inputData?.Transaction_ID ||
-        workFlowInPut?.Transaction_ID ||
-        inputData?.txnid ||
-        workFlowInPut?.txnid ||
-        inputData?.transactionId ||
-        workFlowInPut?.transactionId;
-
       return {
         success: true,
         outputData: {
-          paymentFormHtml: htmlForm, // Guaranteed backward compatibility for existing consumers
-          ...(outputKey !== "paymentFormHtml" ? { [outputKey]: htmlForm } : {}),
-          premium: inputData?.premium || workFlowInPut?.premium,
-          Transaction_ID: txId, // Guaranteed backward compatibility for Royal Sundaram
-          txnid: txId,
-          transactionId: txId,
+          ...workFlowInPut,
+          ...inputData,
+          [outputKey]: htmlForm,
         },
       };
     } catch (error) {

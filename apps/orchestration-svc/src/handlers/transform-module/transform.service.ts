@@ -477,25 +477,44 @@ async function processGenericArrayMappings(
     // Dynamic auto-fallback (Zero Hardcoding):
     // If dedicated array is not found in context, inspect whether mapped fields exist directly in root context
     if (!Array.isArray(sourceArray) || sourceArray.length === 0) {
-      const hasMatchingRootFields = group.fieldMappings.some((fm) => {
+      let hasMatchingRootFields = false;
+      if (group.arrayKey === "lstAccessories") {
+        hasMatchingRootFields =
+          mappingContext.ElectricalAccessories === "Yes" ||
+          mappingContext.ElectricalAccessories === true ||
+          Number(mappingContext.ElectricalAccesorySumInsured) > 0;
+      } else if (group.arrayKey === "lstNonElecAccessories") {
+        hasMatchingRootFields =
+          mappingContext.NonElectricalAccessories === "Yes" ||
+          mappingContext.NonElectricalAccessories === true ||
+          Number(mappingContext.NonElectricalAccessoriessumInsured) > 0;
+      } else {
+        hasMatchingRootFields = group.fieldMappings.some((fm) => {
         const meta = parseArrayMeta(fm);
         if (meta?.genericArrayPath === "__root_array") return true;
         const itemProp = meta?.genericItemPath;
-        if (itemProp && (getPath(mappingContext, itemProp) !== undefined || (mappingContext as any)[itemProp] !== undefined)) {
-          return true;
+        if (itemProp) {
+          const val = getPath(mappingContext, itemProp) ?? (mappingContext as any)[itemProp];
+          if (val !== undefined && val !== null && val !== "" && val !== 0 && val !== "0" && val !== false) {
+            return true;
+          }
         }
         try {
           const rawCfg = (fm as any).mappingConfig;
           const cfg = rawCfg ? (typeof rawCfg === "string" ? JSON.parse(rawCfg) : rawCfg) : null;
           const srcPath = cfg?.sourcePath;
-          if (srcPath && (getPath(mappingContext, srcPath) !== undefined || (mappingContext as any)[srcPath] !== undefined)) {
-            return true;
+          if (srcPath) {
+            const val = getPath(mappingContext, srcPath) ?? (mappingContext as any)[srcPath];
+            if (val !== undefined && val !== null && val !== "" && val !== 0 && val !== "0" && val !== false) {
+              return true;
+            }
           }
         } catch {
           // ignore
         }
         return false;
       });
+      }
 
       if (hasMatchingRootFields) {
         console.log(
@@ -780,9 +799,23 @@ async function processMotorArrayMappings(
     }
 
     // Dynamic auto-fallback (Zero Hardcoding):
-    // If sourceArray is not found in mappingContext, check if any field mapping's sourcePath exists directly in mappingContext
-    if (!sourceArray || sourceArray.length === 0) {
-      const hasMatchingRootFields = group.fieldMappings.some((fm) => {
+    // If sourceArray is not found in mappingContext, check if any field mapping's sourcePath exists directly in mappingContext.
+    // NOTE: NESTED_LOOP groups represent complex array structures from the insurer response (e.g., subplans from AddonCovers).
+    // They must NEVER fall back to root context when the insurer does NOT return the array!
+    if ((!sourceArray || sourceArray.length === 0) && group.iterationType !== "NESTED_LOOP") {
+      let hasMatchingRootFields = false;
+      if (group.arrayKey === "lstAccessories") {
+        hasMatchingRootFields =
+          mappingContext.ElectricalAccessories === "Yes" ||
+          mappingContext.ElectricalAccessories === true ||
+          Number(mappingContext.ElectricalAccesorySumInsured) > 0;
+      } else if (group.arrayKey === "lstNonElecAccessories") {
+        hasMatchingRootFields =
+          mappingContext.NonElectricalAccessories === "Yes" ||
+          mappingContext.NonElectricalAccessories === true ||
+          Number(mappingContext.NonElectricalAccessoriessumInsured) > 0;
+      } else {
+        hasMatchingRootFields = group.fieldMappings.some((fm) => {
         const meta = parseArrayMeta(fm);
         const itemProp = meta?.genericItemPath;
         if (itemProp && (getPath(mappingContext, itemProp) !== undefined || (mappingContext as any)[itemProp] !== undefined)) {
@@ -800,6 +833,7 @@ async function processMotorArrayMappings(
         }
         return false;
       });
+      }
 
       if (hasMatchingRootFields) {
         console.log(
@@ -2138,10 +2172,43 @@ export class TransformService {
     if (contextData?.cover === "SAOD") {
       delete mappedOutput.PAAddon;
     }
+    const effectiveContext = { ...mappingContext, ...mappedOutput };
+    if (!effectiveContext.ElectricalAccesorySumInsured && Array.isArray(effectiveContext.coverages)) {
+      const elecCov = effectiveContext.coverages.find((c: any) =>
+        c && (
+          String(c.name || c.code || "").toLowerCase().includes("electrical accessories") ||
+          ["5e4b7f34-3660-4d37-a94d-011c3a47b819", "926a9ade-0f17-41dc-91c0-991de9564daa", "029b6442-9bc8-4d56-8a60-c482515840b9", "8ed2be8c-db1f-4eb7-9f89-b14994f8551a"].includes(String(c.id))
+        )
+      );
+      if (elecCov && elecCov.value) {
+        effectiveContext.ElectricalAccesorySumInsured = Number(elecCov.value);
+        if (!effectiveContext.ElectricalAccessories || effectiveContext.ElectricalAccessories === "No") {
+          effectiveContext.ElectricalAccessories = "Yes";
+        }
+      }
+    }
+    if (!effectiveContext.NonElectricalAccessoriessumInsured && Array.isArray(effectiveContext.coverages)) {
+      const nonElecCov = effectiveContext.coverages.find((c: any) =>
+        c && (
+          String(c.name || c.code || "").toLowerCase().includes("non electrical accessories") ||
+          ["248c8b71-9d4a-4bc8-9187-4c52d15e4994", "541a98ea-1773-4509-a09e-108bdd39fd1e", "62a84864-0f0f-4274-9212-94b4b0bff417", "3892a5f2-9718-4b1d-9fa7-c95443bb36eb"].includes(String(c.id))
+        )
+      );
+      if (nonElecCov && nonElecCov.value) {
+        effectiveContext.NonElectricalAccessoriessumInsured = Number(nonElecCov.value);
+        if (!effectiveContext.NonElectricalAccessories || effectiveContext.NonElectricalAccessories === "No") {
+          effectiveContext.NonElectricalAccessories = "Yes";
+        }
+      }
+    }
+    if (!effectiveContext.manfYear && effectiveContext.riskDetails?.manufactureYear) {
+      effectiveContext.manfYear = String(effectiveContext.riskDetails.manufactureYear);
+    }
+
     if (motorArrayMappings.length > 0) {
       const motorArrayOutput = await processMotorArrayMappings(
         motorArrayMappings,
-        mappingContext,
+        effectiveContext,
         fieldDicts,
         this.mappingHandler,
       );
@@ -2159,7 +2226,7 @@ export class TransformService {
     if (healthArrayMappings.length > 0) {
       const arrayOutput = await processGenericArrayMappings(
         healthArrayMappings,
-        mappingContext,
+        effectiveContext,
         fieldDicts,
         this.mappingHandler,
       );
@@ -2289,6 +2356,17 @@ export class TransformService {
           : [];
       }
     }
+    // Ensure subplans is strictly empty if no valid plans exist from insurer
+    if (Array.isArray(output.subplans)) {
+      output.subplans = output.subplans.filter((sp: any) => {
+        if (!sp || typeof sp !== "object") return false;
+        const hasPlanName = typeof sp.planName === "string" && sp.planName.trim().length > 0;
+        const hasPlanId = sp.planId != null && sp.planId !== "";
+        const hasValidAddons = Array.isArray(sp.addons) && sp.addons.some((a: any) => a && (a.name || a.addonName || a.code));
+        return hasPlanName || hasPlanId || hasValidAddons;
+      });
+    }
+
     console.log(JSON.stringify(output, null, 2), "Final Output");
 
     return output;

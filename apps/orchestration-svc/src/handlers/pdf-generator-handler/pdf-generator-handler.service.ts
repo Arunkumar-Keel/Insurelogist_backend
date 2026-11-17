@@ -1,3 +1,4 @@
+import * as fs from 'fs';
 import { Injectable, Logger } from "@nestjs/common";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { resolveBySourceType } from "../transform/utils/generation-type.resolver";
@@ -141,14 +142,30 @@ export class PdfGeneratorHandler {
 
       // Smart un-nesting: if quote data is nested under a step code key in contextData, extract it
       if (templateData && !templateData.premium && !templateData.riskDetails) {
-        const requestedInsurerId = workFlowInPut.insurerId;
+        const currentContext =
+          typeof currentWfInstance?.contextData === 'string'
+            ? JSON.parse(currentWfInstance.contextData)
+            : currentWfInstance?.contextData || {};
+
+        const requestedInsurerId =
+          workFlowInPut.insurerId ||
+          workFlowInPut.gInsurerId ||
+          currentContext.insurerId ||
+          currentContext.gInsurerId ||
+          currentWfInstance?.iRegistryId;
         
         const findQuoteForInsurer = (obj: any): any => {
           if (!obj || typeof obj !== 'object') return null;
           
           if (obj.premium && obj.riskDetails) {
             // If it's a quote object, make sure it matches the requested insurer
-            if (requestedInsurerId && obj.insurerId !== requestedInsurerId && obj.gInsurerId !== requestedInsurerId) {
+            if (
+              requestedInsurerId &&
+              obj.insurerId !== requestedInsurerId &&
+              obj.gInsurerId !== requestedInsurerId &&
+              obj.iRegistryId !== requestedInsurerId &&
+              obj.insuranceRegistryId !== requestedInsurerId
+            ) {
               return null; 
             }
             return obj;
@@ -170,6 +187,54 @@ export class PdfGeneratorHandler {
         }
       }
 
+      // Subplan Resolution: If a specific subplan was requested (by planName, subplanName, planId, or planIndex),
+      // locate it within templateData.subplans and overlay its details (premium, addons, coverages, discounts).
+      const currentCtx =
+        typeof currentWfInstance?.contextData === "string"
+          ? JSON.parse(currentWfInstance.contextData)
+          : currentWfInstance?.contextData || {};
+
+      const targetPlan =
+        workFlowInPut?.planName ||
+        workFlowInPut?.subplanName ||
+        workFlowInPut?.planId ||
+        workFlowInPut?.planIndex ||
+        combinedContext?.planName ||
+        combinedContext?.subplanName ||
+        currentCtx?.planName ||
+        currentCtx?.subplanName ||
+        templateData?.planName ||
+        templateData?.subplanName;
+
+      if (targetPlan && Array.isArray(templateData?.subplans) && templateData.subplans.length > 0) {
+        let matchedSubplan: any = null;
+        if (typeof targetPlan === "number" || (!isNaN(Number(targetPlan)) && String(targetPlan).length < 3)) {
+          matchedSubplan = templateData.subplans[Number(targetPlan)];
+        }
+        if (!matchedSubplan) {
+          const targetLower = String(targetPlan).trim().toLowerCase();
+          matchedSubplan = templateData.subplans.find((sp) => {
+            if (!sp) return false;
+            const spName = String(sp.planName || sp.name || "").trim().toLowerCase();
+            const spId = String(sp.planId || sp.id || "").trim().toLowerCase();
+            return spName === targetLower || spId === targetLower || spName.includes(targetLower);
+          });
+        }
+
+        if (matchedSubplan) {
+          this.logger.log(`Matched subplan "${matchedSubplan.planName || targetPlan}" for quote PDF generation`);
+          templateData = {
+            ...templateData,
+            ...matchedSubplan,
+            planName: matchedSubplan.planName || targetPlan,
+            premium: matchedSubplan.premium || templateData.premium,
+            addons: matchedSubplan.addons || templateData.addons,
+            coverages: matchedSubplan.coverages || templateData.coverages,
+            discounts: matchedSubplan.discounts || templateData.discounts,
+          };
+        }
+      }
+
       const htmlContent = template(templateData || {});
 
       // Dynamically import ESM Puppeteer inside CJS
@@ -188,6 +253,18 @@ export class PdfGeneratorHandler {
 
       if (process.env.PUPPETEER_EXECUTABLE_PATH) {
         launchOptions.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
+      } else {
+        const defaultChromePaths = [
+          'C:/Program Files/Google/Chrome/Application/chrome.exe',
+          'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+          'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+          '/usr/bin/google-chrome',
+          '/usr/bin/chromium-browser',
+        ];
+        const foundPath = defaultChromePaths.find((p) => fs.existsSync(p));
+        if (foundPath) {
+          launchOptions.executablePath = foundPath;
+        }
       }
 
       const browser = await puppeteer.launch(launchOptions);

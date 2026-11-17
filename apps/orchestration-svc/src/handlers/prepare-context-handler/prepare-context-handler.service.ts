@@ -19,10 +19,17 @@ export class PrepareContextHandler {
   ): Promise<any> {
     const startTime = Date.now();
     try {
-      const config =
+      let config =
         typeof workflowStep.config === "string"
           ? JSON.parse(workflowStep.config)
           : workflowStep.config || {};
+      if (typeof config === "string") {
+        try {
+          config = JSON.parse(config);
+        } catch {
+          // ignore
+        }
+      }
 
       this.logger.log(
         `Executing PREPARE_CONTEXT for step: ${workflowStep.stepCode}`,
@@ -266,7 +273,7 @@ export class PrepareContextHandler {
         for (const mapping of mappings) {
           const { from, to } = mapping;
           const value = this.getValueByPath(mergedSourceData, from);
-          if (value !== undefined) {
+          if (value !== undefined && value !== null && value !== "") {
             this.setValueByPath(preparedContext, to, value);
             mappedCount++;
           } else {

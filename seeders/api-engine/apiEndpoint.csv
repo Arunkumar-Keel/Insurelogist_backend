@@ -406,7 +406,7 @@ b10c2dbe-fc67-4037-9fb1-8a9cca6b861f,f86e334b-601d-40d7-8616-6b132a8ef30c,1f6160
   ""tokenSource"": ""OAUTH2"",
   ""expiresInPath"": ""expiresIn""
 }",60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
-LGI-AE-96a4b511-f639-4051-a1cb-0866a6a4f0ff,LGI-AR-c2dc0214-af71-43c0-8e41-7aa4b42fc2dc,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api-uat.libertyinsurance.in/motor/API/IMDTPService/PostPremiumDetails,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,,60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+LGI-AE-96a4b511-f639-4051-a1cb-0866a6a4f0ff,LGI-AR-c2dc0214-af71-43c0-8e41-7aa4b42fc2dc,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api-uat.libertyinsurance.in/Motor/api/IMDTPService/SecurePostPremiumDetails,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,"{""insecureHTTPParser"":true}",,60000,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 24834cf1-6f10-462a-af9b-c95fd1464770,e80e2a72-777d-449f-9f0e-37ed2c4c69f0,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://routetwo.royalsundaram.net/kyc/eKycServices/ekyc/generateKYCToken,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,,,"{
   ""body"": {
     ""scope"": ""api://6668e1a8-8a5e-4310-a725-2343c7c6cf5f/.default"",
@@ -739,7 +739,7 @@ fe0d4cdd-c8eb-4b99-b0fc-e719bf017820,73378334-b49c-4cc8-916c-358b8ab7c60c,1f6160
     ""Client_id"": ""257399a318d84d3281bb1c15e9268cd8""
   }
 }",60000,,,TRUE,FALSE,,,,"""2026-10-28 12:00:00.000""","""2026-10-28 12:00:00.000""",
-c94be18b-1e39-4a92-a35d-912fa7fd9681,1fb8294f-c51d-4acd-9547-1d3cef1efd8b,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api-uat.libertyinsurance.in/motor/API/IMDTPService/PostPremiumDetails,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,"{""insecureHTTPParser"":true}",,"{""tokenSource"":""NONE"",
+c94be18b-1e39-4a92-a35d-912fa7fd9681,1fb8294f-c51d-4acd-9547-1d3cef1efd8b,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api-uat.libertyinsurance.in/Motor/api/IMDTPService/SecurePostPremiumDetails,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,"{""insecureHTTPParser"":true}",,"{""tokenSource"":""NONE"",
 ""method"":""POST"",
 ""authMode"":""HEADER"",
 ""headers"":{
@@ -751,7 +751,7 @@ c94be18b-1e39-4a92-a35d-912fa7fd9681,1fb8294f-c51d-4acd-9547-1d3cef1efd8b,1f6160
 },
 ""headerName"":""Authorization"",
 ""scheme"":""""}",60000,,,TRUE,FALSE,,,,"""2025-09-23 12:37:18.382""","""2026-09-23 12:37:18.382""",
-6a3c4849-d0df-45bb-b7b3-1a47e0b7d1c4,a6e1d506-fb6b-42c2-a889-e5a25b504810,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api-uat.libertyinsurance.in/motor/API/IMDTPService/PostPremiumDetails,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,"{""insecureHTTPParser"":true}",,"{""tokenSource"":""NONE"",
+6a3c4849-d0df-45bb-b7b3-1a47e0b7d1c4,a6e1d506-fb6b-42c2-a889-e5a25b504810,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api-uat.libertyinsurance.in/Motor/api/IMDTPService/SecurePostPremiumDetails,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,"{""insecureHTTPParser"":true}",,"{""tokenSource"":""NONE"",
 ""method"":""POST"",
 ""authMode"":""HEADER"",
 ""headers"":{
@@ -784,4 +784,4 @@ f7bdbf46-09e1-4329-a8af-116f41e8085c,15ec6805-4703-4309-9bcb-7fd280ea7e29,1f6160
 }",60000,,,TRUE,FALSE,,,,"""2026-10-07 12:00:00.000""","""2026-10-07 12:00:00.000""",
 34d9f1c2-7716-41ef-97d7-991ac7589f35,cdfdea84-e09e-4bb4-8103-5125f052d7fa,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://uatapigw.universalsompo.com/WebAggBlaze/Service1.svc,73b0673b-877e-4cf0-8820-5e88679793c1,,,,,,,,60000,,,TRUE,FALSE,,,,"""2025-09-02 12:37:18.382""","""2025-09-02 12:37:18.382""",
 b2010006-d0df-45bb-b7b3-1a47e0b7d001,b2010003-7eae-404c-ae21-21059d07a003,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api-uat.libertyinsurance.in/motor/API/IMDTPService/GetPolicy,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,"{""insecureHTTPParser"":true}",,"{""tokenSource"":""NONE"",""method"":""POST"",""authMode"":""HEADER"",""headers"":{""Cache-Control"":""no-cache"",""Content-Type"":""application/json"",""Accept-Encoding"":""gzip,deflate,br"",""Connection"":""keep-alive"",""Authorization"":""e760e3484e7cfdf8580c3f35b4165a58dc4b9dafc592ed9511dca3ba0a389f5f""},""headerName"":""Authorization"",""scheme"":""""}",60000,,,TRUE,FALSE,,,,"""2026-10-29 12:00:00.000""","""2026-10-29 12:00:00.000""",
-b2010006-d0df-45bb-b7b3-1a47e0b7d002,b2010004-7eae-404c-ae21-21059d07a004,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api-uat.libertyinsurance.in/Motor/Home/GetPolicyPDFBytes,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,"{""insecureHTTPParser"":true}",,"{""tokenSource"":""NONE"",""method"":""POST"",""authMode"":""HEADER"",""headers"":{""Cache-Control"":""no-cache"",""Content-Type"":""application/x-www-form-urlencoded"",""Accept-Encoding"":""gzip,deflate,br"",""Connection"":""keep-alive"",""Authorization"":""e760e3484e7cfdf8580c3f35b4165a58dc4b9dafc592ed9511dca3ba0a389f5f"",""uniqueId"":""IMD1046412""},""headerName"":""Authorization"",""scheme"":""""}",60000,,,TRUE,FALSE,,,,"""2026-10-29 12:00:00.000""","""2026-11-03 12:00:00.000""",
+b2010006-d0df-45bb-b7b3-1a47e0b7d002,b2010004-7eae-404c-ae21-21059d07a004,1f61604e-26d2-41ad-806f-41361b4f4cc5,https://api-uat.libertyinsurance.in/Motor/API/IMDTPService/GetPolicySchedule?strCustomerGcId=&strPolicyNumber={policyNumber}&strProductType=3151,8a63859b-d0d1-4ae9-a35a-8441cf5d3406,,,,,"{""insecureHTTPParser"":true}",,"{""tokenSource"":""NONE"",""method"":""GET"",""authMode"":""HEADER"",""headers"":{""Cache-Control"":""no-cache"",""Accept"":""*/*"",""Authorization"":""e760e3484e7cfdf8580c3f35b4165a58dc4b9dafc592ed9511dca3ba0a389f5f""},""headerName"":""Authorization"",""scheme"":""""}",60000,,,TRUE,FALSE,,,,"""2026-10-29 12:00:00.000""","""2026-11-05 12:00:00.000""",

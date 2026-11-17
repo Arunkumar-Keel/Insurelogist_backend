@@ -395,7 +395,9 @@ export class HttpClientService {
     if (["POST", "PUT", "PATCH"].includes(method)) {
       axiosConfig.data = xmlBody;
     } else if (method === "GET") {
-      axiosConfig.params = data;
+      if (data && typeof data === "object" && Object.keys(data).length > 0 && !url.includes("?")) {
+        axiosConfig.params = data;
+      }
     }
 
     // ── [7] RETRY LOOP ─────────────────────────────────────────────────────
@@ -1066,27 +1068,63 @@ export class HttpClientService {
         const requestConfig = encryptionConfig.request;
         let encoded: string;
 
-        if (requestConfig.encoding === "base64") {
+        if (requestConfig.encoding === "base64" && !requestConfig.algorithm) {
           encoded = Buffer.from(plainText, "utf8").toString("base64");
         } else {
           const crypto = require("crypto");
+          const algorithm = (
+            requestConfig.algorithm ||
+            requestConfig.encoding ||
+            "aes-256-gcm"
+          ).toLowerCase();
+
           const secretKey =
-            process.env.COMMON_ENCRYPTION_KEY ||
-            "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
-          const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
-          const keyBuffer = Buffer.from(secretKey, "utf-8");
-          const ivBuffer = Buffer.from(iv, "utf-8");
-          const cipher = crypto.createCipheriv(
-            "aes-256-gcm",
-            keyBuffer,
-            ivBuffer,
-          );
-          const encrypted = Buffer.concat([
-            cipher.update(plainText, "utf8"),
-            cipher.final(),
-          ]);
-          const authTag = cipher.getAuthTag();
-          encoded = Buffer.concat([encrypted, authTag]).toString("base64");
+            (requestConfig.keyEnv ? process.env[requestConfig.keyEnv] : undefined) ||
+            requestConfig.key ||
+            process.env.COMMON_ENCRYPTION_KEY;
+
+          if (!secretKey) {
+            throw new Error(
+              `Encryption key not configured for operation ${operation.operationCode}. Please specify key or keyEnv in encryptionLayers.`,
+            );
+          }
+
+          const iv =
+            (requestConfig.ivEnv ? process.env[requestConfig.ivEnv] : undefined) ||
+            requestConfig.iv ||
+            process.env.COMMON_ENCRYPTION_IV;
+
+          if (!iv) {
+            throw new Error(
+              `Encryption IV not configured for operation ${operation.operationCode}. Please specify iv or ivEnv in encryptionLayers.`,
+            );
+          }
+
+          if (algorithm.includes("cbc")) {
+            const { keyBuffer, ivBuffer } = this.getKeyAndIvBuffers(
+              secretKey,
+              iv,
+              algorithm,
+            );
+            const cipher = crypto.createCipheriv(algorithm, keyBuffer, ivBuffer);
+            let enc = cipher.update(plainText, "utf8", "base64");
+            enc += cipher.final("base64");
+            encoded = enc;
+          } else {
+            const keyBuffer = Buffer.from(secretKey, "utf-8");
+            const ivBuffer = Buffer.from(iv, "utf-8");
+            const cipher = crypto.createCipheriv(
+              algorithm.includes("gcm") ? algorithm : "aes-256-gcm",
+              keyBuffer,
+              ivBuffer,
+            );
+            const encrypted = Buffer.concat([
+              cipher.update(plainText, "utf8"),
+              cipher.final(),
+            ]);
+            const authTag = cipher.getAuthTag();
+            encoded = Buffer.concat([encrypted, authTag]).toString("base64");
+          }
         }
 
         headers = await this.buildHeaders(endpoint, operation);
@@ -1162,7 +1200,9 @@ export class HttpClientService {
         config.data = requestBody;
       }
     } else if (method === "GET") {
-      config.params = data;
+      if (data && typeof data === "object" && Object.keys(data).length > 0 && !url.includes("?")) {
+        config.params = data;
+      }
     }
 
     let lastError: any;
@@ -1289,56 +1329,141 @@ export class HttpClientService {
           (typeof response.data === "string" && response.data.length > 30
             ? response.data
             : null);
-        console.log(`[REST Response] URL: ${url} Status: ${response.status}`);
-        console.log("[REST Response Body]:", response.data);
 
-        console.log("=======>>>>>>", response.data.results);
 
         const responseConfig = this.getEncryptionConfig(operation.encryptionLayers).response;
+
+        let responseDataObj = response.data;
+        if (typeof responseDataObj === "string") {
+          try {
+            responseDataObj = JSON.parse(responseDataObj);
+            response.data = responseDataObj;
+          } catch {}
+        }
+
+        const cipherPayloadKey =
+          response.data && typeof response.data === "object"
+            ? (response.data[responseConfig.payloadKey] !== undefined
+                ? responseConfig.payloadKey
+                : Object.keys(response.data).find(
+                    (k) => k.toLowerCase() === responseConfig.payloadKey.toLowerCase(),
+                  ))
+            : undefined;
 
         const isEncryptedResponse =
           (operation.requiresEncryption === true ||
             authType === "aes_256_gcm") &&
-          response.data?.[responseConfig.payloadKey];
+          cipherPayloadKey &&
+          typeof response.data[cipherPayloadKey] === "string" &&
+          response.data[cipherPayloadKey].length > 0;
+
         if (isEncryptedResponse) {
           try {
-            if (responseConfig.encoding === "base64-json") {
-              const decoded = Buffer.from(response.data[responseConfig.payloadKey], "base64").toString("utf8");
-              response.data = JSON.parse(decoded);
+            const rawCipher = response.data[cipherPayloadKey];
+            if (responseConfig.encoding === "base64-json" && !responseConfig.algorithm) {
+              const decoded = Buffer.from(rawCipher, "base64").toString("utf8");
+              const parsedDecrypted = JSON.parse(decoded);
+              if (typeof parsedDecrypted === "object" && parsedDecrypted !== null && !Array.isArray(parsedDecrypted)) {
+                response.data = {
+                  ...response.data,
+                  ...parsedDecrypted,
+                  [cipherPayloadKey]: parsedDecrypted,
+                };
+              } else {
+                response.data = parsedDecrypted;
+              }
               this.logger.debug("Decoded configured base64 JSON API response", {
-                payloadKey: responseConfig.payloadKey,
+                payloadKey: cipherPayloadKey,
                 operationCode: operation.operationCode,
               });
             } else {
-            const crypto = require("crypto");
-            const secretKey =
-              process.env.COMMON_ENCRYPTION_KEY ||
-              "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
-            const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
-            const keyBuffer = Buffer.from(secretKey, "utf-8");
-            const ivBuffer = Buffer.from(iv, "utf-8");
-            const combined = Buffer.from(response.data[responseConfig.payloadKey], "base64");
-            const authTag = combined.slice(-16);
-            const encrypted = combined.slice(0, -16);
-            const decipher = crypto.createDecipheriv(
-              "aes-256-gcm",
-              keyBuffer,
-              ivBuffer,
-            );
-            decipher.setAuthTag(authTag);
-            const decrypted = Buffer.concat([
-              decipher.update(encrypted),
-              decipher.final(),
-            ]);
-            response.data = JSON.parse(decrypted.toString("utf8"));
-            console.log(
-              "\n=======================================================",
-            );
-            console.log(`🔓 [DECRYPTED RESPONSE BODY RECEIVED]:`);
-            console.dir(response.data, { depth: null, colors: true });
-            console.log(
-              "=======================================================\n",
-            );
+              const crypto = require("crypto");
+              const algorithm = (
+                responseConfig.algorithm ||
+                responseConfig.encoding ||
+                "aes-256-gcm"
+              ).toLowerCase();
+
+              const secretKey =
+                (responseConfig.keyEnv ? process.env[responseConfig.keyEnv] : undefined) ||
+                responseConfig.key ||
+                process.env.COMMON_ENCRYPTION_KEY;
+
+              if (!secretKey) {
+                throw new Error(
+                  `Decryption key not configured for operation ${operation.operationCode}. Please specify key or keyEnv in encryptionLayers.`,
+                );
+              }
+
+              const iv =
+                (responseConfig.ivEnv ? process.env[responseConfig.ivEnv] : undefined) ||
+                responseConfig.iv ||
+                process.env.COMMON_ENCRYPTION_IV;
+
+              if (!iv) {
+                throw new Error(
+                  `Decryption IV not configured for operation ${operation.operationCode}. Please specify iv or ivEnv in encryptionLayers.`,
+                );
+              }
+
+              let decryptedJsonStr: string;
+
+              if (algorithm.includes("cbc")) {
+                const { keyBuffer, ivBuffer } = this.getKeyAndIvBuffers(
+                  secretKey,
+                  iv,
+                  algorithm,
+                );
+                const decipher = crypto.createDecipheriv(
+                  algorithm,
+                  keyBuffer,
+                  ivBuffer,
+                );
+                let dec = decipher.update(rawCipher, "base64", "utf8");
+                dec += decipher.final("utf8");
+                decryptedJsonStr = dec;
+              } else {
+                const keyBuffer = Buffer.from(secretKey, "utf-8");
+                const ivBuffer = Buffer.from(iv, "utf-8");
+                const combined = Buffer.from(rawCipher, "base64");
+                const authTag = combined.slice(-16);
+                const encrypted = combined.slice(0, -16);
+                const decipher = crypto.createDecipheriv(
+                  algorithm.includes("gcm") ? algorithm : "aes-256-gcm",
+                  keyBuffer,
+                  ivBuffer,
+                );
+                decipher.setAuthTag(authTag);
+                const decrypted = Buffer.concat([
+                  decipher.update(encrypted),
+                  decipher.final(),
+                ]);
+                decryptedJsonStr = decrypted.toString("utf8");
+              }
+
+              try {
+                const parsedDecrypted = JSON.parse(decryptedJsonStr);
+                if (typeof parsedDecrypted === "object" && parsedDecrypted !== null && !Array.isArray(parsedDecrypted)) {
+                  response.data = {
+                    ...response.data,
+                    ...parsedDecrypted,
+                    [cipherPayloadKey]: parsedDecrypted,
+                  };
+                } else {
+                  response.data = parsedDecrypted;
+                }
+              } catch {
+                response.data[cipherPayloadKey] = decryptedJsonStr;
+              }
+
+              console.log(
+                "\n=======================================================",
+              );
+              console.log(`🔓 [DECRYPTED RESPONSE BODY RECEIVED]:`);
+              console.dir(response.data, { depth: null, colors: true });
+              console.log(
+                "=======================================================\n",
+              );
             }
           } catch (e) {
             this.logger.error("Failed to decrypt response", {
@@ -2810,9 +2935,48 @@ export class HttpClientService {
     return headers;
   }
 
+  private getKeyAndIvBuffers(
+    secretKey: string,
+    iv: string,
+    algorithm: string,
+  ): { keyBuffer: Buffer; ivBuffer: Buffer } {
+    const keyLength = algorithm.includes("256")
+      ? 32
+      : algorithm.includes("192")
+        ? 24
+        : 16;
+    const ivLength = 16;
+
+    const keyBuffer = Buffer.alloc(keyLength, 0);
+    const srcKey = Buffer.from(secretKey, "utf-8");
+    srcKey.copy(keyBuffer, 0, 0, Math.min(srcKey.length, keyLength));
+
+    const ivBuffer = Buffer.alloc(ivLength, 0);
+    const srcIv = Buffer.from(iv, "utf-8");
+    srcIv.copy(ivBuffer, 0, 0, Math.min(srcIv.length, ivLength));
+
+    return { keyBuffer, ivBuffer };
+  }
+
   private getEncryptionConfig(encryptionLayers?: string | Record<string, any> | string[]): {
-    request: { payloadKey: string; encoding: string };
-    response: { payloadKey: string; encoding: string };
+    request: {
+      payloadKey: string;
+      encoding: string;
+      algorithm?: string;
+      key?: string;
+      iv?: string;
+      keyEnv?: string;
+      ivEnv?: string;
+    };
+    response: {
+      payloadKey: string;
+      encoding: string;
+      algorithm?: string;
+      key?: string;
+      iv?: string;
+      keyEnv?: string;
+      ivEnv?: string;
+    };
   } {
     const defaults = {
       request: { payloadKey: "ciphertext", encoding: "aes-256-gcm" },

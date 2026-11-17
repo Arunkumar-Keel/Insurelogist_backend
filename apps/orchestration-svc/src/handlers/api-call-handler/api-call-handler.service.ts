@@ -194,10 +194,17 @@ export class ApiCallHandler implements IApiCallHandler {
           ? JSON.parse(instance.contextData)
           : instance?.contextData || {};
 
-      const stepConfig =
+      let stepConfig =
         typeof workflowStep.config === "string"
           ? JSON.parse(workflowStep.config || "{}")
           : workflowStep.config || {};
+      if (typeof stepConfig === "string") {
+        try {
+          stepConfig = JSON.parse(stepConfig);
+        } catch {
+          // ignore
+        }
+      }
 
       // Generic URL variables resolver from workflowStep.config
       if (stepConfig?.urlVariables && typeof stepConfig.urlVariables === "object") {
@@ -263,8 +270,16 @@ export class ApiCallHandler implements IApiCallHandler {
 
         const lookup: Record<string, any> = {};
         for (const [k, v] of Object.entries(mergedForUrl)) {
-          lookup[k] = v;
-          lookup[toSnakeCase(k)] = v;
+          if (v !== undefined && v !== null && String(v).trim() !== "") {
+            lookup[k] = v;
+            lookup[toSnakeCase(k)] = v;
+          }
+        }
+        for (const [k, v] of Object.entries(contextData)) {
+          if (v !== undefined && v !== null && String(v).trim() !== "") {
+            lookup[k] = v;
+            lookup[toSnakeCase(k)] = v;
+          }
         }
 
         const resolvedEndpointUrl = apiEndpoint.endpointUrl
@@ -282,10 +297,17 @@ export class ApiCallHandler implements IApiCallHandler {
         };
       }
 
+      const requestPayloadForCall =
+        (apiEndpoint?.method === "GET" || apiOperation?.httpMethod?.code === "GET") &&
+        !hasRequestSchema &&
+        endpointToExecute?.endpointUrl?.includes("?")
+          ? undefined
+          : transformedRequest;
+
       const response = await this.httpClient.executeRequest(
         endpointToExecute,
         apiOperation,
-        transformedRequest,
+        requestPayloadForCall,
         apiEndpoint.retryPolicy,
         protocolName,
         authTypeName,
