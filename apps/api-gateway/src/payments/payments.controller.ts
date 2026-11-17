@@ -765,8 +765,29 @@ export class PaymentsController {
   private decryptGhiParam(encryptedBase64Url: string): string {
     if (!encryptedBase64Url) return "";
     try {
-      const salt = "GALAXY9876HEALTH";
-      const ivStr = "GALAXYHEALTH5432";
+      const env = (
+        this.configService.get<string>("NODE_ENV") ||
+        process.env.NODE_ENV ||
+        "development"
+      ).toLowerCase();
+      const isProd = env.includes("prod");
+
+      const salt =
+        (isProd
+          ? this.configService.get<string>("GHI_PG_SALT_PROD")
+          : this.configService.get<string>("GHI_PG_SALT_UAT")) ||
+        this.configService.get<string>("GHI_PG_SALT");
+
+      const ivStr =
+        (isProd
+          ? this.configService.get<string>("GHI_PG_IV_PROD")
+          : this.configService.get<string>("GHI_PG_IV_UAT")) ||
+        this.configService.get<string>("GHI_PG_IV");
+
+      if (!salt || !ivStr) {
+        return encryptedBase64Url;
+      }
+
       const key = Buffer.from(salt, "utf8");
       const iv = Buffer.from(ivStr, "utf8");
 
