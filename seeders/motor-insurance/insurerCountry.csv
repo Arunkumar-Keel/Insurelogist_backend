@@ -1,2 +1,3 @@
 id,gInsurerId,gCountryId,code,name,countryCode,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
 38c6bc80-9be5-45a5-9299-5aae8a387c70,7e670f8b-bae3-4c17-8e37-b8ec535dad78,6d8e9dcb-515c-47ba-a8cc-1d816faf1659,1000000108,India,IN,TRUE,FALSE,,,,"""2025-12-19 07:07:18.382""","""2025-12-19 07:07:18.382""",
+kotak-icountry-in,6c9f2bdb-d891-48d1-ab63-3ae95acdcca9,0a99a2ad-1ed2-4b23-bfff-84dbf8c68928,IN,India,IN,TRUE,FALSE,system,system,,2026-11-13 02:07:39.299,2026-11-13 02:07:39.299,
