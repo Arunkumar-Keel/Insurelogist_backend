@@ -65,7 +65,9 @@ export class SwaggerDocumentationConfig {
       .addServer(
         configService.get('SWAGGER_UAT_URL'),
         'UAT'
-      );
+      )
+     .addServer(configService.get('SWAGGER_PROD_URL'), 'live');
+
   }
 
   static setupSwagger(
