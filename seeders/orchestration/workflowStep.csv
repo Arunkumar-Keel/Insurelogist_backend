@@ -2877,3 +2877,103 @@ b2010012-7bb8-4f2e-8c84-e88dc4395512,59638b80-d35d-4a3e-beea-82981aacff0a,LIBERT
 b2010020-7bb8-4f2e-8c84-e88dc4395520,b8950350-21d7-493d-8346-656f908ec14d,LIBERTY_QUOTE_DOWNLOAD,Liberty Quote Download,8b4c2b68-38ce-5ce3-9e2c-357446f9ebbd,1,FALSE,FALSE,"{
   ""templateHtml"": ""<!DOCTYPE html><html lang=\""en\""><head><meta charset=\""UTF-8\""><style>  body { font-family: 'Inter', Arial, sans-serif; margin: 0; padding: 0; color: #333; background-color: #fff; }  .container { width: 100%; max-width: 800px; margin: 0 auto; padding: 20px; box-sizing: border-box; }  .header { text-align: center; margin-bottom: 20px; }  .header p { font-size: 12px; color: #666; margin: 5px 0 0 0; }  .section-title { background-color: #e6f0ff; color: #4a90e2; padding: 8px 15px; font-weight: bold; font-size: 14px; text-align: center; margin-top: 20px; border-radius: 4px; }  .sub-title { background-color: #f2f7ff; color: #4a90e2; padding: 6px 15px; font-weight: bold; font-size: 13px; display: flex; justify-content: space-between; }  .flex-row { display: flex; justify-content: space-between; padding: 10px 15px; font-size: 13px; }  .flex-col { display: flex; flex-direction: column; align-items: center; }  .flex-col span:first-child { font-size: 12px; color: #666; margin-bottom: 5px; }  .flex-col span:last-child { font-weight: bold; }  table { width: 100%; border-collapse: collapse; font-size: 13px; }  td { padding: 8px 15px; border-bottom: 1px solid #f0f0f0; }  .right-align { text-align: right; }  .bg-light-blue { background-color: #e6f0ff; font-weight: bold; }  .total-row { background-color: #e6f0ff; color: #4a90e2; font-weight: bold; }  .buy-btn { background-color: #ff9800; color: #fff; text-align: center; padding: 15px; font-size: 16px; font-weight: bold; border-radius: 4px; margin-top: 20px; width: 100%; border: none; box-sizing: border-box; }  .footer-note { font-size: 11px; color: #666; margin-top: 20px; }  .row-flex { display: flex; width: 100%; }  .col-half { width: 50%; padding: 0 15px; box-sizing: border-box; }  .col-half td { padding: 8px 0; }</style></head><body><div class=\""container\"">  <div class=\""header\"">    <img src=\""http://localhost:3001/uploads/logo.svg\"" alt=\""Logo\"" style=\""height: 50px; margin-bottom: 10px;\"">  </div>  <div class=\""section-title\"">Vehicle Details</div>  <div class=\""flex-row\"">    <div class=\""flex-col\"" style=\""align-items: flex-start;\"">      <span>Vehicle Variant, Fuel & RTO/City</span>      <span>{{riskDetails.make.name}} {{riskDetails.model.name}} {{riskDetails.variant.name}} {{riskDetails.fuel.name}} {{riskDetails.rtoCode}}</span>    </div>    <div class=\""flex-col\"" style=\""align-items: flex-end;\"">      <span>Registration Date</span>      <span>{{riskDetails.registrationDate}}</span>    </div>  </div>  <div class=\""section-title\"">Premium New Policy</div>  <div class=\""flex-row\"">    <div class=\""flex-col\"">      <span>Insurer Name</span>      <span>{{insurerName}}</span>    </div>    <div class=\""flex-col\"">      <span>Total IDV</span>      <span>{{policyDetails.selectedIdv}}</span>    </div>    <div class=\""flex-col\"">      <span>Start Date</span>      <span>{{policyDetails.policyStartDate}}</span>    </div>    <div class=\""flex-col\"">      <span>Owner Type</span>      <span>{{policyDetails.businessType}}</span>    </div>  </div>  <div class=\""section-title\"">Premium Breakup</div>  <div class=\""sub-title\"">    <div style=\""width: 50%; text-align: center;\"">Basic Own Damage</div>    <div style=\""width: 50%; text-align: center;\"">Liability</div>  </div>    <div class=\""row-flex\"">    <div class=\""col-half\"" style=\""border-right: 1px solid #f0f0f0;\"">      <table style=\""border: none;\"">        <tr>          <td style=\""border: none;\"">Basic Own Damage(OD)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.basicODPremium}}</td>        </tr>        <tr>          <td style=\""border: none;\"">NCB Discount ({{policyDetails.ncbPercent}}%)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.ncbdiscount}}</td>        </tr>      </table>    </div>    <div class=\""col-half\"">      <table style=\""border: none;\"">        <tr>          <td style=\""border: none;\"">Third Party Liability(TP)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.basicTPPremium}}</td>        </tr>      </table>    </div>  </div>    <div class=\""row-flex bg-light-blue\"" style=\""padding: 10px 0; margin-top: 10px;\"">    <div class=\""col-half flex-row\"" style=\""padding: 0 15px;\"">      <span>Total OD Premium</span>      <span class=\""right-align\"">{{premium.basicODPremium}}</span>    </div>    <div class=\""col-half flex-row\"" style=\""padding: 0 15px;\"">      <span>Total Third Party Premium</span>      <span class=\""right-align\"">{{premium.basicTPPremium}}</span>    </div>  </div>  <div class=\""section-title\"">Own Damage Discount</div>  <table>    {{#if discounts}}      {{#each discounts}}      <tr>        <td>{{this.name}}</td>        <td class=\""right-align\"">{{this.amount}}</td>      </tr>      {{/each}}    {{else}}      <tr><td>No Discounts</td><td class=\""right-align\"">0</td></tr>    {{/if}}  </table>  <div class=\""section-title\"">Addons</div>  <table>    {{#if addons}}      {{#each addons}}      <tr>        <td>{{this.name}}</td>        <td class=\""right-align\"">{{this.premium}}</td>      </tr>      {{/each}}    {{else}}      <tr><td>No Addons</td><td class=\""right-align\"">0</td></tr>    {{/if}}  </table>  <table style=\""margin-top: 20px;\"">    <tr>      <td>Total OD Payable (A)</td>      <td class=\""right-align\"">{{premium.basicODPremium}}</td>    </tr>    <tr>      <td>Total TP Payable (B)</td>      <td class=\""right-align\"">{{premium.basicTPPremium}}</td>    </tr>    <tr>      <td>Total Addons (D)</td>      <td class=\""right-align\"">{{premium.addonPremium}}</td>    </tr>    <tr>      <td>GST (18%) (C)</td>      <td class=\""right-align\"">{{premium.gst}}</td>    </tr>    <tr>      <td>Net Premium</td>      <td class=\""right-align\"">{{premium.netPremium}}</td>    </tr>    <tr class=\""total-row\"">      <td>Gross Premium (incl. GST) (A+B+C)</td>      <td class=\""right-align\"">{{premium.totalPremium}}</td>    </tr>  </table>  <div class=\""buy-btn\"">    Buy Now {{premium.totalPremium}}  </div>  <div class=\""footer-note\"">    <p>*Premium is subject to change based on selected Addons combination, Previous Policy details or Vehicle Details</p>    <p>*Quote is valid till midnight (12:00 AM) only.</p>  </div></div></body></html>""
 }",,TRUE,FALSE,,,,"""2026-03-23 00:00:00""","""2026-03-23 00:00:00""",
+a7b1c110-7bb8-4f2e-8c84-e88dc43955a1,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,PREP_NATIONAL_PAYMENT_CTX,Prepare National Payment,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
+  ""sources"": [
+    {
+      ""stepCode"": ""NATIONAL_PROPOSAL"",
+      ""mandatory"": true,
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""MTOR_PROPOSAL_WF""
+    },
+    {
+      ""stepCode"": ""NATIONAL_QUOTE_API_CALL"",
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""MTOR_QUOTE_WF""
+    },
+    {
+      ""stepCode"": ""NATIONAL_CKYC_API_CALL"",
+      ""mandatory"": false,
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""MTOR_KYC_WF""
+    }
+  ],
+  ""mappings"": [
+    {
+      ""to"": ""payment_id"",
+      ""from"": ""paymentId""
+    },
+    {
+      ""to"": ""total_amount"",
+      ""from"": ""premium.totalPremium""
+    },
+    {
+      ""to"": ""quoteNumber"",
+      ""from"": ""quoteNumber""
+    },
+    {
+      ""to"": ""Transaction_ID"",
+      ""from"": ""Transaction_ID""
+    },
+    {
+      ""to"": ""proposalNumber"",
+      ""from"": ""quoteNumber""
+    },
+    {
+      ""to"": ""ProposalNo"",
+      ""from"": ""quoteNumber""
+    }
+  ],
+  ""mandatory"": true
+}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
+a7b1c110-7bb8-4f2e-8c84-e88dc43955a2,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,NATIONAL_PAYMENT_URL,Prepare National billdesk payment Context,a7c1b667-7111-4f78-d387-bghi70804047,2,FALSE,FALSE,"{
+  ""insurerRegistryId"": ""7c2f1a94-6d83-4b17-92e5-0a71c4d8f236"",
+  ""apiCategoryId"": ""18bce86c-8fe9-4413-ac40-3fb55d7a60a4"",
+  ""dataDirection"": ""response""
+}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
+a7b1c110-7bb8-4f2e-8c84-e88dc43955b1,59638b80-d35d-4a3e-beea-82981aacff0a,PREP_NATIONAL_BILLPAYMENT_CTX,Prepare National payment Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
+  ""sources"": [
+    {
+      ""stepCode"": ""NATIONAL_PROPOSAL"",
+      ""mandatory"": true,
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""MTOR_PROPOSAL_WF""
+    },
+    {
+      ""stepCode"": ""NATIONAL_QUOTE_API_CALL"",
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""MTOR_QUOTE_WF""
+    },
+    {
+      ""stepCode"": ""NATIONAL_CKYC_API_CALL"",
+      ""mandatory"": false,
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""MTOR_KYC_WF""
+    },
+    {
+      ""stepCode"": ""NATIONAL_PAYMENT_URL"",
+      ""mandatory"": true,
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""MTOR_PYMT_WF""
+    },
+    {
+      ""stepCode"": ""UPDATE_PYMT_RECORD"",
+      ""mandatory"": false,
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""PAYMENT_CALLBACK_WF""
+    }
+  ],
+  ""mappings"": [
+    { ""to"": ""payment_id"", ""from"": ""paymentId"" },
+    { ""to"": ""total_amount"", ""from"": ""premium.totalPremium"" },
+    { ""to"": ""quoteNumber"", ""from"": ""quoteNumber"" },
+    { ""to"": ""proposalNumber"", ""from"": ""quoteNumber"" },
+    { ""to"": ""ProposalNo"", ""from"": ""quoteNumber"" },
+    { ""to"": ""Transaction_ID"", ""from"": ""Transaction_ID"" },
+    { ""to"": ""paymentLink"", ""from"": ""paymentLink"" },
+    { ""to"": ""TxnReferenceNo"", ""from"": ""webhookPayload.TxnReferenceNo"" },
+    { ""to"": ""TxnReferenceNo"", ""from"": ""TxnReferenceNo"" },
+    { ""to"": ""TransactionNo"", ""from"": ""webhookPayload.TxnReferenceNo"" }
+  ],
+  ""mandatory"": true
+}",,TRUE,FALSE,,,,"""2026-11-16 12:37:18.382""","""2026-11-16 12:37:18.382""",
+a7b1c110-7bb8-4f2e-8c84-e88dc43955b2,59638b80-d35d-4a3e-beea-82981aacff0a,NATIONAL_BIND_AND_ISSUE,National Bind and Issue Policy,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,"{""instanceKeyPath"": ""policyNo""}",,TRUE,FALSE,,,,"""2026-11-16 12:37:18.382""","""2026-11-16 12:37:18.382""",

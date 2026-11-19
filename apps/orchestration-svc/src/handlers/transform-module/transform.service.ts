@@ -1978,7 +1978,9 @@ export class TransformService {
 
     // ── Step 6: Resolve insurer + product category ─────────────────────────
     const insurer = await this.getInsurerRegistry(mappings.iRegistryId);
-    const gInsurerId: string = insurer?.insurerRegistry?.gInsurerId;
+    const gInsurerId: string =
+      insurer?.insurerRegistry?.gInsurerId ??
+      (insurer as any)?.insurer_registry?.gInsurerId;
     const gSubProductId = mappings?.gSubProductId;
     const isValidGSubProductId =
       gSubProductId !== undefined &&
