@@ -313,8 +313,7 @@ export class PdfGeneratorHandler {
         };
       }
 
-      // Subplan Resolution: If a specific subplan was requested (by planName, subplanName, planId, or planIndex),
-      // locate it within templateData.subplans and overlay its details (premium, addons, coverages, discounts).
+      // Changes made for Liberty: overlay requested subplan details onto quote PDF templateData when subplans exist
       const currentCtx =
         typeof currentWfInstance?.contextData === "string"
           ? JSON.parse(currentWfInstance.contextData)
@@ -380,6 +379,7 @@ export class PdfGeneratorHandler {
       if (process.env.PUPPETEER_EXECUTABLE_PATH) {
         launchOptions.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
       } else {
+        // Changes made for Liberty: fallback to local Chrome/Edge executable when PUPPETEER_EXECUTABLE_PATH is unset
         const defaultChromePaths = [
           'C:/Program Files/Google/Chrome/Application/chrome.exe',
           'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',

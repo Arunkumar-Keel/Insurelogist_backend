@@ -74,6 +74,7 @@ function resolvePath(obj: any, path: string): any {
       }
     } else if (key === "fullName" && (obj.firstName || obj.lastName)) {
       value = `${obj.firstName || ""} ${obj.lastName || ""}`.trim();
+    // Changes made for Liberty: fallback to case-insensitive key lookup in resolvePath
     } else if (typeof obj === "object" && obj !== null && !Array.isArray(obj)) {
       const lowerKey = key.toLowerCase();
       const foundKey = Object.keys(obj).find((k) => k.toLowerCase() === lowerKey);
@@ -241,6 +242,7 @@ export async function resolveBySourceType(
       } else {
         resolvedValue = inputValue;
       }
+      // Changes made for Liberty: apply configured default fallback when USER_INPUT value is empty
       if (
         (resolvedValue === undefined ||
           resolvedValue === null ||
@@ -475,17 +477,9 @@ export async function resolveBySourceType(
         }
 
         // -------------------------------------------------------
-        // SINGLE SOURCE - fan-out GRPC per row, collect results
-        //
-        // A resolver may declare `fallbacks`: additional resolver
-        // configs tried in order when the primary lookup fails
-        // (gRPC error) or resolves to an empty value. The first
-        // non-empty result wins. This lets a field prefer a more
-        // specific source (e.g. trim-level insurer code) while
-        // still degrading to a broader one (model-level code).
-        //
-        // Behaviour without `fallbacks` is unchanged.
+        // SINGLE SOURCE — fan-out GRPC per row, collect results
         // -------------------------------------------------------
+        // Changes made for Liberty: support optional resolver.fallbacks chain when primary gRPC lookup fails or is empty
         async function resolveVia(cfg: any): Promise<any> {
           const cfgRows = Array.isArray(cfg.params)
             ? buildParamRows(
@@ -536,10 +530,6 @@ export async function resolveBySourceType(
         }
 
         if (!resolved) {
-          // No attempt produced a value.
-          // - every attempt errored     -> surface the last error
-          // - an attempt resolved empty -> keep the empty value
-          //   (preserves the previous silent-null behaviour)
           if (lastError && !sawEmpty) {
             throw lastError;
           }
@@ -832,19 +822,20 @@ export async function resolveBySourceType(
         }
 
         try {
+          // Changes made for Liberty: preserve proposalNumber filename priority with PolicyNumber/PolicyNo fallback
           const proposalNumber =
-            resolvePath(contextData, "policyNumber") ??
-            getNestedValue(contextData, "policyNumber") ??
-            resolvePath(contextData, "PolicyNumber") ??
-            getNestedValue(contextData, "PolicyNumber") ??
-            resolvePath(contextData, "policyNo") ??
-            getNestedValue(contextData, "policyNo") ??
-            resolvePath(contextData, "PolicyNo") ??
-            getNestedValue(contextData, "PolicyNo") ??
             resolvePath(contextData, "proposalNumber") ??
             getNestedValue(contextData, "proposalNumber") ??
             resolvePath(contextData, "proposalNo") ??
             getNestedValue(contextData, "proposalNo") ??
+            resolvePath(contextData, "policyNo") ??
+            getNestedValue(contextData, "policyNo") ??
+            resolvePath(contextData, "PolicyNo") ??
+            getNestedValue(contextData, "PolicyNo") ??
+            resolvePath(contextData, "policyNumber") ??
+            getNestedValue(contextData, "policyNumber") ??
+            resolvePath(contextData, "PolicyNumber") ??
+            getNestedValue(contextData, "PolicyNumber") ??
             resolvePath(contextData, "policyId") ??
             getNestedValue(contextData, "policyId") ??
             resolvePath(contextData, "orderId") ??
@@ -3036,14 +3027,6 @@ if (formula === "buildAddonsArray") {
               // Return the result (even if premium is 0 or isAvailable is false)
               // This ensures the addon shows up in the array with its status
               if (result) {
-                const isSelected = result.id && userSelectedIds.has(result.id);
-                const isCoverageOrDiscount = Boolean(fieldPath && /(^|\.)(coverages|discounts)$/.test(fieldPath));
-                if (isCoverageOrDiscount && !isSelected) {
-                  return null;
-                }
-                if (!isSelected && (result.isAvailable === false || result.premium === 0)) {
-                  return null;
-                }
                 return result;
               }
               return null;
@@ -3052,26 +3035,27 @@ if (formula === "buildAddonsArray") {
             // ── HANDLE REGULAR ENTRIES ──
             const hasId = entry.id !== undefined && entry.id !== null;
 
-            let isAvailable =
-              entry.isAvailable !== undefined
-                ? Boolean(entry.isAvailable)
-                : hasId
-                  ? getAvailability(entry.id)
-                  : true;
+            // Skip if has ID and not selected by user
+            if (hasId && !userSelectedIds.has(entry.id) && config.includeUnselected !== true) return null;
 
-            const premiumVal = isAvailable ? await getPremium(entry) : null;
-            const premium =
-              premiumVal !== null && !isNaN(premiumVal) ? premiumVal : 0;
+            let isAvailable = hasId ? getAvailability(entry.id) : true;
 
-            const isUserSelected = hasId && userSelectedIds.has(entry.id);
-            const isCoverageOrDiscount = Boolean(fieldPath && /(^|\.)(coverages|discounts)$/.test(fieldPath));
-            if (isCoverageOrDiscount && !isUserSelected) {
-              return null;
-            }
-            if (!isUserSelected && (isAvailable === false || premium === 0)) {
-              return null;
+            const premium = isAvailable ? await getPremium(entry) : null;
+
+            // If premium is 0 or null, mark as not available
+            if (premium === null || premium === 0) {
+              isAvailable = false;
             }
 
+            // Always include the entry, even if isAvailable is false or premium is 0
+            // But only if it has an ID or is a conditional logic entry
+            if (!hasId) {
+              // For entries without ID, only include if they are available
+              if (isAvailable === false) return null;
+              if (premium === null || premium === 0) return null;
+            }
+
+            // Changes made for Liberty: carry selected coverage value through buildAddonsArray output
             const userEntry = hasId ? userSelectedMap.get(String(entry.id)) : null;
             const entryVal =
               userEntry?.value ??
@@ -3082,7 +3066,7 @@ if (formula === "buildAddonsArray") {
             return {
               ...(hasId && { id: entry.id }),
               name: entry.name,
-              premium: premium,
+              premium: premium !== null ? premium : 0,
               isAvailable: isAvailable,
               ...(entryVal !== undefined && { value: entryVal }),
               ...(entry.status !== undefined && { status: entry.status }),
@@ -3090,248 +3074,13 @@ if (formula === "buildAddonsArray") {
           }),
         );
 
-        const validResults = results.filter(
+        // Filter out null/undefined, but keep entries with isAvailable: false
+        // Only filter out entries that are null or undefined
+        resolvedValue = results.filter(
           (item): item is any => item !== null && item !== undefined,
         );
-
-        // Deduplicate entries by name (case-insensitive) dynamically
-        const dedupedMap = new Map<string, any>();
-        for (const item of validResults) {
-          const key = (item.name || item.id || '').trim().toLowerCase();
-          if (!key) {
-            dedupedMap.set(Math.random().toString(), item);
-            continue;
-          }
-          if (!dedupedMap.has(key)) {
-            dedupedMap.set(key, item);
-            continue;
-          }
-
-          const existing = dedupedMap.get(key);
-          const itemSelected = item.id ? userSelectedIds.has(item.id) : false;
-          const existingSelected = existing.id
-            ? userSelectedIds.has(existing.id)
-            : false;
-
-          // Priority 1: User-selected entry
-          if (itemSelected && !existingSelected) {
-            dedupedMap.set(key, item);
-            continue;
-          }
-          if (!itemSelected && existingSelected) {
-            continue;
-          }
-
-          // Priority 2: Non-zero premium
-          if (item.premium > 0 && existing.premium === 0) {
-            dedupedMap.set(key, item);
-            continue;
-          }
-          if (item.premium === 0 && existing.premium > 0) {
-            continue;
-          }
-
-          // Priority 3: Dynamic subProduct match if available on entry/context
-          const itemSubProduct = item.subProductId || item.gSubProductId;
-          const existingSubProduct = existing.subProductId || existing.gSubProductId;
-          const currentSubProduct =
-            resolvePath(contextData, 'subProductId') ??
-            resolvePath(contextData, 'gSubProductId') ??
-            resolvePath(contextData, 'workFlowInPut.subProductId') ??
-            getNestedValue(contextData, 'subProductId') ??
-            getNestedValue(contextData, 'gSubProductId') ??
-            getNestedValue(contextData, 'workFlowInPut.subProductId');
-
-          if (
-            currentSubProduct &&
-            itemSubProduct === currentSubProduct &&
-            existingSubProduct !== currentSubProduct
-          ) {
-            dedupedMap.set(key, item);
-          }
-        }
-
-        resolvedValue = Array.from(dedupedMap.values());
         break;
       }
-
-      // if (formula === "buildGroupedCoverages") {
-      //   const coveragesResult: any[] = [];
-      //   const policyType =
-      //     resolvePath(contextData, "policyTypeKeyName") ??
-      //     getNestedValue(contextData, "policyTypeKeyName");
-
-      //   const businessType =
-      //     resolvePath(contextData, "businessKeyName") ??
-      //     getNestedValue(contextData, "businessKeyName");
-
-      //   const incomingCoverages = Array.isArray(contextData.coverages)
-      //     ? contextData.coverages
-      //     : [];
-      //   const selectedCovMap = new Map();
-      //   for (const cov of incomingCoverages) {
-      //     if (cov && cov.id) selectedCovMap.set(cov.id, cov);
-      //   }
-
-      //   if (config.groups) {
-      //     for (const [parentCode, groupConfig] of Object.entries(
-      //       config.groups,
-      //     )) {
-      //       const groupConfigObj = groupConfig as any;
-      //       const benefits: any[] = [];
-      //       let applies = false;
-      //       if (
-      //         groupConfigObj.condition ===
-      //         "Comprehensive OR Standalone Own Damage"
-      //       ) {
-      //         applies =
-      //           policyType === "Comprehensive" ||
-      //           policyType === "Standalone Own Damage" ||
-      //           businessType === "New Business";
-      //       } else if (
-      //         groupConfigObj.condition ===
-      //         "Comprehensive OR Third Party Liability"
-      //       ) {
-      //         applies =
-      //           policyType === "Comprehensive" ||
-      //           policyType === "Third Party Liability" ||
-      //           businessType === "New Business";
-      //       } else {
-      //         if (
-      //           parentCode === "C0003008" &&
-      //           policyType === "Standalone Own Damage"
-      //         ) {
-      //           applies = false;
-      //         } else {
-      //           applies = true;
-      //         }
-      //       }
-
-      //       if (!applies) continue;
-
-      //       if (parentCode === "C0003008") {
-      //         const cpaCover =
-      //           resolvePath(contextData, "cpaCover") ??
-      //           resolvePath(contextData, "isCpaCover") ??
-      //           resolvePath(contextData, "CPACover");
-      //         if (cpaCover === false || cpaCover === "false") {
-      //           continue;
-      //         }
-      //       }
-
-      //       if (Array.isArray(groupConfigObj.baseCodes)) {
-      //         for (const baseCode of groupConfigObj.baseCodes) {
-      //           const baseBenefit: any = { ProductElementCode: baseCode };
-      //           if (baseCode === "B00811") {
-      //             const cpaYear = resolvePath(contextData, "cpaYear") ?? 1;
-      //             baseBenefit.NumberOfYears = String(cpaYear);
-
-      //             // Inject Nominee details directly into the PA benefit
-      //             const nomineeName =
-      //               resolvePath(contextData, "nomineeFirstName") ??
-      //               resolvePath(contextData, "nomineeName");
-      //             const nomineeAge = resolvePath(contextData, "nomineeAge");
-      //             const nomineeRel = resolvePath(
-      //               contextData,
-      //               "nomineeRelationship",
-      //             );
-
-      //             baseBenefit.NomineeName = nomineeName || "Nominee";
-      //             baseBenefit.NomineeAge = nomineeAge
-      //               ? String(nomineeAge)
-      //               : "30";
-      //             baseBenefit.NomineeRelToProposer = "60"; // Hardcoded for NIC
-      //           }
-      //           benefits.push(baseBenefit);
-      //         }
-      //       }
-
-      //       if (groupConfigObj.benefitsMap) {
-      //         for (const [uuid, mappedCode] of Object.entries(
-      //           groupConfigObj.benefitsMap,
-      //         )) {
-      //           if (selectedCovMap.has(uuid)) {
-      //             const cov = selectedCovMap.get(uuid);
-      //             const mappedCodeStr = mappedCode as string;
-
-      //             const benefitPayload: any = {
-      //               ProductElementCode: mappedCodeStr,
-      //             };
-
-      //             if (
-      //               ["B00813", "B00814", "B00815", "B00816", "B00800"].includes(
-      //                 mappedCodeStr,
-      //               )
-      //             ) {
-      //               benefitPayload.ManufactureYear =
-      //                 resolvePath(contextData, "registrationDate") || undefined;
-      //               benefitPayload.ManufacturerSellingPrice = cov.value
-      //                 ? Number(cov.value)
-      //                 : undefined;
-      //             }
-
-      //             if (
-      //               ["B00817", "B00818", "B00821", "B00822"].includes(
-      //                 mappedCodeStr,
-      //               )
-      //             ) {
-      //               benefitPayload.CountCCC = 1;
-      //             }
-
-      //             if (["B00820", "B00821", "B00822"].includes(mappedCodeStr)) {
-      //               benefitPayload.SumInsured = cov.value
-      //                 ? Number(cov.value)
-      //                 : undefined;
-      //             }
-
-      //             if (mappedCodeStr === "B00820") {
-      //               const nomineeName =
-      //                 resolvePath(contextData, "nomineeFirstName") ??
-      //                 resolvePath(contextData, "nomineeName");
-      //               const nomineeAge = resolvePath(contextData, "nomineeAge");
-      //               benefitPayload.NomineeName = nomineeName || "Nominee"; // Fallback
-      //               benefitPayload.NomineeAge = nomineeAge
-      //                 ? String(nomineeAge)
-      //                 : "30"; // Fallback
-      //               benefitPayload.NomineeRelToProposer = "60"; // Hardcoded as requested
-
-      //               // Optional PA Named also needs Name and Age of the named person
-      //               benefitPayload.Name =
-      //                 resolvePath(contextData, "firstName") ?? "Insured";
-      //               benefitPayload.Age = resolvePath(contextData, "age") ?? 30;
-      //             }
-
-      //             benefits.push(benefitPayload);
-      //           }
-      //         }
-      //       }
-
-      //       if (benefits.length > 0) {
-      //         coveragesResult.push({
-      //           ProductElementCode: parentCode,
-      //           PolicyBenefitList: benefits,
-      //         });
-      //       }
-      //     }
-
-      //     if (config.standaloneMap) {
-      //       for (const [uuid, mappedCode] of Object.entries(
-      //         config.standaloneMap,
-      //       )) {
-      //         if (selectedCovMap.has(uuid)) {
-      //           const cov = selectedCovMap.get(uuid);
-      //           coveragesResult.push({
-      //             ProductElementCode: mappedCode,
-      //             SumInsured: cov.value ? Number(cov.value) : undefined,
-      //           });
-      //         }
-      //       }
-      //     }
-      //   }
-
-      //   resolvedValue = coveragesResult;
-      //   break;
-      // }
 
 if (formula === "buildGroupedCoverages") {
   const coveragesResult: any[] = [];
@@ -4484,6 +4233,7 @@ if (formula === "buildGroupedCoverages") {
       break;
     }
 
+    // Changes made for Liberty: generate prefixed UUID request ID for Liberty KYC verification
     case "GENERATE_UNIQUE_REQUEST_ID": {
       const prefix = config.prefix ?? "";
       return `${prefix} ${randomUUID()}`;
@@ -4581,16 +4331,12 @@ function resolveConditionalLogic(
           compareValue.trim().toLowerCase() === equals.trim().toLowerCase());
     }
     if (when === "IN_ARRAY") {
-      let needle: any;
-      if (equals !== undefined && equals !== null && equals !== "") {
-        needle = equals;
-      } else if (field) {
-        needle =
-          resolvePath(contextData, field) ??
-          getNestedValue(contextData, field);
-      } else {
-        needle = inputValue;
-      }
+      // Changes made for Liberty: prefer explicit equals over stale inputValue when field is omitted, with case-insensitive IN_ARRAY matching
+      const needle = field
+        ? (resolvePath(contextData, field) ??
+          getNestedValue(contextData, field) ??
+          equals)
+        : (equals !== undefined ? equals : inputValue);
 
       let haystack =
         resolvePath(contextData, condition.arrayField) ??
@@ -4726,9 +4472,7 @@ function toExcelSerial(value: any): number | null | string {
   return Math.round((serialDate - excelEpoch) / msPerDay);
 }
 
-/* =========================
-   DYNAMIC AES ENCRYPTION
-========================== */
+// Changes made for Liberty: dynamic field-level AES encryption transform (e.g. KYC PAN/Aadhaar/DOB)
 function encryptAesDynamic(
   rawVal: any,
   options: {

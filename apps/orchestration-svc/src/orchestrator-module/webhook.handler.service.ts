@@ -201,6 +201,7 @@ export class WebhookHandlerService {
         payload.merchantTxnNo ||
         payload["quote/proposalId"] ||
         payload.referenceId ||
+        // Changes made for Liberty: support PayU/Liberty Txnid key as orderId/transactionId fallback
         payload.Txnid ||
         payload.txnid ||
         "UNKNOWN_ORDER";

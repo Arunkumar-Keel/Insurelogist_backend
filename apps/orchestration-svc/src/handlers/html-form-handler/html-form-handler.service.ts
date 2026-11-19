@@ -41,7 +41,7 @@ export class HtmlFormGeneratorHandler {
 
       let mappedData: Record<string, any> = {};
 
-      // Dynamically resolve field mappings if registry and category are defined in step config
+      // Changes made for Liberty: resolve dynamic field mappings with optional dataDirectionId for KYC and payment forms
       if (config.apiCategoryId && config.iRegistryId) {
         try {
           this.logger.debug(
@@ -102,7 +102,6 @@ export class HtmlFormGeneratorHandler {
         }
       }
 
-      // If mapped data was resolved, use it; otherwise fall back to workFlowInPut
       const hasMappedFields = Object.keys(mappedData).length > 0;
       const sourceData = hasMappedFields ? mappedData : workFlowInPut;
 
@@ -144,16 +143,11 @@ export class HtmlFormGeneratorHandler {
         }
       }
 
+      // Changes made for Liberty: support configurable form attributes and outputKey without auto-submitting form
       const formId = config.formId || "PostForm";
       const formName = config.formName || formId;
-      const title = config.title || "Payment Redirection";
       const submitButtonText = config.submitButtonText || "Submit";
-      const autoSubmit = config.autoSubmit !== false;
-      const autoSubmitScript = autoSubmit
-        ? `<script type="text/javascript">document.getElementById("${formId}").submit();</script>`
-        : "";
-
-      const htmlForm = `<html>\n<head><title>${title}</title></head>\n<body>\n<form id="${formId}" name="${formName}" autocomplete="off" action="${actionUrl}" method="${method}">\n${hiddenInputs}  <input type="submit" class="btn-view-summary" value="${submitButtonText}" title="${submitButtonText}">\n</form>\n${autoSubmitScript}\n</body>\n</html>`;
+      const htmlForm = `<html>\n<body>\n<form id="${formId}" name="${formName}" autocomplete="off" action="${actionUrl}" method="${method}">\n${hiddenInputs}  <input type="submit" class="btn-view-summary" value="${submitButtonText}" title="${submitButtonText}">\n</form>\n</body>\n</html>`;
 
       this.logger.log("HTML form generated successfully", {
         stepCode: workflowStep.stepCode,

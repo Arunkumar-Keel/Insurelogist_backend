@@ -477,43 +477,34 @@ async function processGenericArrayMappings(
     // Dynamic auto-fallback (Zero Hardcoding):
     // If dedicated array is not found in context, inspect whether mapped fields exist directly in root context
     if (!Array.isArray(sourceArray) || sourceArray.length === 0) {
+      // Changes made for Liberty: evaluate declarative arrayMetadata fallbackWhenField before generic root fallback
+      const groupMeta = group.fieldMappings.map((fm) => parseArrayMeta(fm)).find((m) => m?.fallbackWhenField);
       let hasMatchingRootFields = false;
-      if (group.arrayKey === "lstAccessories") {
-        hasMatchingRootFields =
-          mappingContext.ElectricalAccessories === "Yes" ||
-          mappingContext.ElectricalAccessories === true ||
-          Number(mappingContext.ElectricalAccesorySumInsured) > 0;
-      } else if (group.arrayKey === "lstNonElecAccessories") {
-        hasMatchingRootFields =
-          mappingContext.NonElectricalAccessories === "Yes" ||
-          mappingContext.NonElectricalAccessories === true ||
-          Number(mappingContext.NonElectricalAccessoriessumInsured) > 0;
+      if (groupMeta?.fallbackWhenField) {
+        const flagVal = getPath(mappingContext, groupMeta.fallbackWhenField) ?? (mappingContext as any)[groupMeta.fallbackWhenField];
+        hasMatchingRootFields = groupMeta.fallbackWhenValue !== undefined
+          ? String(flagVal).toLowerCase() === String(groupMeta.fallbackWhenValue).toLowerCase() || flagVal === true
+          : Boolean(flagVal);
       } else {
         hasMatchingRootFields = group.fieldMappings.some((fm) => {
-        const meta = parseArrayMeta(fm);
-        if (meta?.genericArrayPath === "__root_array") return true;
-        const itemProp = meta?.genericItemPath;
-        if (itemProp) {
-          const val = getPath(mappingContext, itemProp) ?? (mappingContext as any)[itemProp];
-          if (val !== undefined && val !== null && val !== "" && val !== 0 && val !== "0" && val !== false) {
+          const meta = parseArrayMeta(fm);
+          if (meta?.genericArrayPath === "__root_array") return true;
+          const itemProp = meta?.genericItemPath;
+          if (itemProp && (getPath(mappingContext, itemProp) !== undefined || (mappingContext as any)[itemProp] !== undefined)) {
             return true;
           }
-        }
-        try {
-          const rawCfg = (fm as any).mappingConfig;
-          const cfg = rawCfg ? (typeof rawCfg === "string" ? JSON.parse(rawCfg) : rawCfg) : null;
-          const srcPath = cfg?.sourcePath;
-          if (srcPath) {
-            const val = getPath(mappingContext, srcPath) ?? (mappingContext as any)[srcPath];
-            if (val !== undefined && val !== null && val !== "" && val !== 0 && val !== "0" && val !== false) {
+          try {
+            const rawCfg = (fm as any).mappingConfig;
+            const cfg = rawCfg ? (typeof rawCfg === "string" ? JSON.parse(rawCfg) : rawCfg) : null;
+            const srcPath = cfg?.sourcePath;
+            if (srcPath && (getPath(mappingContext, srcPath) !== undefined || (mappingContext as any)[srcPath] !== undefined)) {
               return true;
             }
+          } catch {
+            // ignore
           }
-        } catch {
-          // ignore
-        }
-        return false;
-      });
+          return false;
+        });
       }
 
       if (hasMatchingRootFields) {
@@ -799,40 +790,35 @@ async function processMotorArrayMappings(
     }
 
     // Dynamic auto-fallback (Zero Hardcoding):
-    // If sourceArray is not found in mappingContext, check if any field mapping's sourcePath exists directly in mappingContext.
-    // NOTE: NESTED_LOOP groups represent complex array structures from the insurer response (e.g., subplans from AddonCovers).
-    // They must NEVER fall back to root context when the insurer does NOT return the array!
+    // If sourceArray is not found in mappingContext, check if any field mapping's sourcePath exists directly in mappingContext
+    // Changes made for Liberty: skip NESTED_LOOP root fallback and support declarative fallbackWhenField in arrayMetadata
     if ((!sourceArray || sourceArray.length === 0) && group.iterationType !== "NESTED_LOOP") {
+      const groupMeta = group.fieldMappings.map((fm) => parseArrayMeta(fm)).find((m) => m?.fallbackWhenField);
       let hasMatchingRootFields = false;
-      if (group.arrayKey === "lstAccessories") {
-        hasMatchingRootFields =
-          mappingContext.ElectricalAccessories === "Yes" ||
-          mappingContext.ElectricalAccessories === true ||
-          Number(mappingContext.ElectricalAccesorySumInsured) > 0;
-      } else if (group.arrayKey === "lstNonElecAccessories") {
-        hasMatchingRootFields =
-          mappingContext.NonElectricalAccessories === "Yes" ||
-          mappingContext.NonElectricalAccessories === true ||
-          Number(mappingContext.NonElectricalAccessoriessumInsured) > 0;
+      if (groupMeta?.fallbackWhenField) {
+        const flagVal = getPath(mappingContext, groupMeta.fallbackWhenField) ?? (mappingContext as any)[groupMeta.fallbackWhenField];
+        hasMatchingRootFields = groupMeta.fallbackWhenValue !== undefined
+          ? String(flagVal).toLowerCase() === String(groupMeta.fallbackWhenValue).toLowerCase() || flagVal === true
+          : Boolean(flagVal);
       } else {
         hasMatchingRootFields = group.fieldMappings.some((fm) => {
-        const meta = parseArrayMeta(fm);
-        const itemProp = meta?.genericItemPath;
-        if (itemProp && (getPath(mappingContext, itemProp) !== undefined || (mappingContext as any)[itemProp] !== undefined)) {
-          return true;
-        }
-        try {
-          const rawCfg = (fm as any).mappingConfig;
-          const cfg = rawCfg ? (typeof rawCfg === "string" ? JSON.parse(rawCfg) : rawCfg) : null;
-          const srcPath = cfg?.sourcePath;
-          if (srcPath && (getPath(mappingContext, srcPath) !== undefined || (mappingContext as any)[srcPath] !== undefined)) {
+          const meta = parseArrayMeta(fm);
+          const itemProp = meta?.genericItemPath;
+          if (itemProp && (getPath(mappingContext, itemProp) !== undefined || (mappingContext as any)[itemProp] !== undefined)) {
             return true;
           }
-        } catch {
-          // ignore
-        }
-        return false;
-      });
+          try {
+            const rawCfg = (fm as any).mappingConfig;
+            const cfg = rawCfg ? (typeof rawCfg === "string" ? JSON.parse(rawCfg) : rawCfg) : null;
+            const srcPath = cfg?.sourcePath;
+            if (srcPath && (getPath(mappingContext, srcPath) !== undefined || (mappingContext as any)[srcPath] !== undefined)) {
+              return true;
+            }
+          } catch {
+            // ignore
+          }
+          return false;
+        });
       }
 
       if (hasMatchingRootFields) {
@@ -2180,38 +2166,8 @@ export class TransformService {
     if (contextData?.cover === "SAOD") {
       delete mappedOutput.PAAddon;
     }
+    // Changes made for Liberty: expose mapped scalar outputs to array mappings for declarative fallback evaluation
     const effectiveContext = { ...mappingContext, ...mappedOutput };
-    if (!effectiveContext.ElectricalAccesorySumInsured && Array.isArray(effectiveContext.coverages)) {
-      const elecCov = effectiveContext.coverages.find((c: any) =>
-        c && (
-          String(c.name || c.code || "").toLowerCase().includes("electrical accessories") ||
-          ["5e4b7f34-3660-4d37-a94d-011c3a47b819", "926a9ade-0f17-41dc-91c0-991de9564daa", "029b6442-9bc8-4d56-8a60-c482515840b9", "8ed2be8c-db1f-4eb7-9f89-b14994f8551a"].includes(String(c.id))
-        )
-      );
-      if (elecCov && elecCov.value) {
-        effectiveContext.ElectricalAccesorySumInsured = Number(elecCov.value);
-        if (!effectiveContext.ElectricalAccessories || effectiveContext.ElectricalAccessories === "No") {
-          effectiveContext.ElectricalAccessories = "Yes";
-        }
-      }
-    }
-    if (!effectiveContext.NonElectricalAccessoriessumInsured && Array.isArray(effectiveContext.coverages)) {
-      const nonElecCov = effectiveContext.coverages.find((c: any) =>
-        c && (
-          String(c.name || c.code || "").toLowerCase().includes("non electrical accessories") ||
-          ["248c8b71-9d4a-4bc8-9187-4c52d15e4994", "541a98ea-1773-4509-a09e-108bdd39fd1e", "62a84864-0f0f-4274-9212-94b4b0bff417", "3892a5f2-9718-4b1d-9fa7-c95443bb36eb"].includes(String(c.id))
-        )
-      );
-      if (nonElecCov && nonElecCov.value) {
-        effectiveContext.NonElectricalAccessoriessumInsured = Number(nonElecCov.value);
-        if (!effectiveContext.NonElectricalAccessories || effectiveContext.NonElectricalAccessories === "No") {
-          effectiveContext.NonElectricalAccessories = "Yes";
-        }
-      }
-    }
-    if (!effectiveContext.manfYear && effectiveContext.riskDetails?.manufactureYear) {
-      effectiveContext.manfYear = String(effectiveContext.riskDetails.manufactureYear);
-    }
 
     if (motorArrayMappings.length > 0) {
       const motorArrayOutput = await processMotorArrayMappings(
@@ -2364,7 +2320,7 @@ export class TransformService {
           : [];
       }
     }
-    // Ensure subplans is strictly empty if no valid plans exist from insurer
+    // Changes made for Liberty: filter out empty placeholder subplan objects when insurer returns no addon plans
     if (Array.isArray(output.subplans)) {
       output.subplans = output.subplans.filter((sp: any) => {
         if (!sp || typeof sp !== "object") return false;

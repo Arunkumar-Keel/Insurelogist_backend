@@ -169,11 +169,11 @@ export class ApiCallHandler implements IApiCallHandler {
         JSON.stringify(transformedRequest, null, 2),
       );
 
-      // this.logger.debug(`Transformed request`, {
-      //   inputKeys: Object.keys(workFlowInPut),
-      //   transformedKeys: Object.keys(transformedRequest),
-      //   workflowInstanceId,
-      // });
+      this.logger.debug(`Transformed request`, {
+        inputKeys: Object.keys(workFlowInPut),
+        transformedKeys: Object.keys(transformedRequest),
+        workflowInstanceId,
+      });
 
       // Step 6: Validate Request Schema (if defined)
       // if (apiOperation.requestSchemaId) {
@@ -196,6 +196,7 @@ export class ApiCallHandler implements IApiCallHandler {
           ? JSON.parse(instance.contextData)
           : instance?.contextData || {};
 
+      // Changes made for Liberty: handle double-stringified step config JSON safely
       let stepConfig =
         typeof workflowStep.config === "string"
           ? JSON.parse(workflowStep.config || "{}")
@@ -204,7 +205,6 @@ export class ApiCallHandler implements IApiCallHandler {
         try {
           stepConfig = JSON.parse(stepConfig);
         } catch {
-          // ignore
         }
       }
 
@@ -299,6 +299,7 @@ export class ApiCallHandler implements IApiCallHandler {
         };
       }
 
+      // Changes made for Liberty: avoid sending full context as GET query params when URL already has query string and no request schema
       const requestPayloadForCall =
         (apiEndpoint?.method === "GET" || apiOperation?.httpMethod?.code === "GET") &&
         !hasRequestSchema &&
@@ -398,11 +399,11 @@ export class ApiCallHandler implements IApiCallHandler {
         );
       }
 
-      // this.logger.debug(`Transformed response`, {
-      //   responseKeys: Object.keys(response.body),
-      //   transformedKeys: Object.keys(transformedResponse),
-      //   variantId: apiRegistryData?.variantId,
-      // });
+      this.logger.debug(`Transformed response`, {
+        responseKeys: Object.keys(response.body),
+        transformedKeys: Object.keys(transformedResponse),
+        variantId: apiRegistryData?.variantId,
+      });
 
       await this.auditHelper
         .log({
@@ -672,7 +673,7 @@ export class ApiCallHandler implements IApiCallHandler {
     }
   }
 
-  /** Decode a response wrapper only when the API operation explicitly configures one. */
+  // Changes made for Liberty: decode base64-json response wrapper when configured in apiOperation.encryptionLayers
   private decodeConfiguredResponseBody(body: any, encryptionLayers?: string): any {
     let responseConfig: any;
     try {

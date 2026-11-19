@@ -2367,7 +2367,23 @@ c68d3a7b-ee92-46a6-96e3-43ab41b0e998,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,2a51b
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 c33ae471-7b22-4d71-b067-9b52be312558,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,2a51ba57-0a91-4b08-a4b1-6baeac70605f,Transaction_ID,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""ckycNo""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 b46059b9-e15e-4717-bc44-7fdbaad527fa,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,2a51ba57-0a91-4b08-a4b1-6baeac70605f,KYC_Redirection_URL,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""url""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-1a252595-aeae-4d5a-a795-5bedfd3c2642,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,2a51ba57-0a91-4b08-a4b1-6baeac70605f,proccessStatus,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""kycStatus""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+1a252595-aeae-4d5a-a795-5bedfd3c2642,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,2a51ba57-0a91-4b08-a4b1-6baeac70605f,proccessStatus,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""kycStatus"",
+      ""equals"": true,
+      ""then"": ""SUCCESS""
+    },
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""kycStatus"",
+      ""equals"": false,
+      ""then"": ""FAILURE""
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 f4bec570-bcb9-4944-b0e0-cf59c8219f4a,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,2a51ba57-0a91-4b08-a4b1-6baeac70605f,kycId,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""ckycNo""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 cb27a7c6-ea08-48c3-b16e-346b82eddcf4,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,f6d3f66d-a74b-437e-9cca-f31e38a757ca,uniqueId,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""uniqueId""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 cb27a7c6-ea08-48c3-b16e-346b82eddcf5,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,f6d3f66d-a74b-437e-9cca-f31e38a757ca,ckycNo,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""ckycNo""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
@@ -2463,7 +2479,7 @@ b1ef7f3a-34ed-4b62-a373-9c68d0150e1d,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba28
 10119bfd-a102-4a7e-861f-1c47fe87ffe3,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.nomineeAge,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""nomineeAge""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 3888f8f3-34c4-46fd-b97a-dee8279d159a,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.nomineeName,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""nomineeFirstName""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 e9b536b2-feb0-4217-b3c0-2e1c10fc2064,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.occupation,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""proposerDetails.occupation""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-c566a4f3-318e-4ffe-a10c-2e25de7f007e,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.panNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""proposerDetails.panNumber""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+c566a4f3-318e-4ffe-a10c-2e25de7f007e,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.panNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""panNumber""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 b9064fc9-ed15-4421-af26-79ea0e980528,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.regCity,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""proposerDetails.regCity""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 a7b650f0-df23-4177-b3b8-05a2e8cfe116,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.regPinCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""proposerDetails.regPinCode""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 63e6cfc1-be00-459e-a70f-f9b144d90f71,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.relationshipWithNominee,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""nomineeRelation""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
@@ -2504,12 +2520,57 @@ efda4b72-da83-4608-b1e7-edd6273ddbee,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba28
 229a3553-d950-4a44-9aa0-df8d6baa33eb,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.strStdCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""proposerDetails.strStdCode""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 def31950-5c7c-4835-b607-70e054bcadd2,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.strTitle,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""Title"",""equals"":""Mr"",""then"":{""sourceType"":""STATIC_VALUE"",""value"":""Mr""}},{""when"":""EQUALS"",""field"":""Title"",""equals"":""Mr."",""then"":{""sourceType"":""STATIC_VALUE"",""value"":""Mr""}},{""when"":""EQUALS"",""field"":""Title"",""equals"":""Mrs"",""then"":{""sourceType"":""STATIC_VALUE"",""value"":""Mrs""}},{""when"":""EQUALS"",""field"":""Title"",""equals"":""Mrs."",""then"":{""sourceType"":""STATIC_VALUE"",""value"":""Mrs""}},{""when"":""EQUALS"",""field"":""Title"",""equals"":""Ms"",""then"":{""sourceType"":""STATIC_VALUE"",""value"":""Miss""}},{""when"":""EQUALS"",""field"":""Title"",""equals"":""Ms."",""then"":{""sourceType"":""STATIC_VALUE"",""value"":""Miss""}},{""when"":""EQUALS"",""field"":""Title"",""equals"":""Miss"",""then"":{""sourceType"":""STATIC_VALUE"",""value"":""Miss""}},{""when"":""EQUALS"",""field"":""Title"",""equals"":""Miss."",""then"":{""sourceType"":""STATIC_VALUE"",""value"":""Miss""}},{""when"":""EQUALS"",""field"":""Title"",""equals"":""M/s"",""then"":{""sourceType"":""STATIC_VALUE"",""value"":""M/S""}},{""when"":""EQUALS"",""field"":""Title"",""equals"":""M/s."",""then"":{""sourceType"":""STATIC_VALUE"",""value"":""M/S""}},{""when"":""EQUALS"",""field"":""Title"",""equals"":""M/S"",""then"":{""sourceType"":""STATIC_VALUE"",""value"":""M/S""}},{""when"":""EQUALS"",""field"":""Title"",""equals"":""M/S."",""then"":{""sourceType"":""STATIC_VALUE"",""value"":""M/S""}},{""when"":""DEFAULT"",""then"":{""sourceType"":""STATIC_VALUE"",""value"":""Mr""}}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 28ef1afd-006c-4504-816e-e3cae9dcf45a,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.uniqueId,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""proposerDetails.uniqueId""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-9b56f019-43a6-4645-a9e4-60b0fa791e6b,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.uploadForm,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""proposerDetails.uploadForm""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+9b56f019-43a6-4645-a9e4-60b0fa791e6b,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.uploadForm,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""conditions"": [
+    {
+      ""when"": ""EXISTS"",
+      ""field"": ""proposerDetails.panNumber"",
+      ""then"": {
+        ""sourceType"": ""STATIC_VALUE"",
+        ""value"": """"
+      }
+    },
+    {
+      ""when"": ""EXISTS"",
+      ""field"": ""panNumber"",
+      ""then"": {
+        ""sourceType"": ""STATIC_VALUE"",
+        ""value"": """"
+      }
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": {
+        ""sourceType"": ""CONTEXT"",
+        ""sourcePath"": ""form97""
+      }
+    }
+  ],
+  ""sourceType"": ""CONDITIONAL_LOGIC""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 4aa274cc-6ff5-4c1b-b5af-de413efbe807,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.userName,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourcePath"": ""firstName"",
   ""sourceType"": ""USER_INPUT""
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-16cd73a8-b45f-4759-a269-abf3183312e8,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.validatePan,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""proposerDetails.validatePan""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+16cd73a8-b45f-4759-a269-abf3183312e8,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,proposerDetails.validatePan,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""conditions"": [
+    {
+      ""when"": ""EXISTS"",
+      ""field"": ""proposerDetails.panNumber"",
+      ""then"": ""Yes""
+    },
+    {
+      ""when"": ""EXISTS"",
+      ""field"": ""panNumber"",
+      ""then"": ""Yes""
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": ""No""
+    }
+  ],
+  ""sourceType"": ""CONDITIONAL_LOGIC""
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 2c2cb4d3-ed57-4913-b5a9-fa48ca510a66,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,regionCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""regionCode""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 9601bfdc-06b4-4205-9524-dbddc60dac4f,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,reqType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""JSON""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 d7137455-d550-4f9c-9910-b763dad4630a,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,respType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""JSON""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,

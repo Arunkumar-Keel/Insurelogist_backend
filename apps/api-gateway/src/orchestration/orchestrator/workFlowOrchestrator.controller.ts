@@ -164,6 +164,7 @@ export class OrchestratorController {
 
     const response =
       await this.workFlowOrchestratorSvc.createWorkFlowOrchestration(dto);
+    // Changes made for Liberty: throw explicit error when orchestration returns no workflow object
     if (!response?.workflow) {
       const message =
         response?.error?.message ||

@@ -1,7 +1,7 @@
-import {
-  S3Client,
-  PutObjectCommand,
-  DeleteObjectCommand,
+import { 
+  S3Client, 
+  PutObjectCommand, 
+  DeleteObjectCommand, 
   HeadObjectCommand,
   GetObjectCommand
 } from '@aws-sdk/client-s3';
@@ -24,7 +24,7 @@ export class S3Provider implements FileStorageProvider {
       region,
       credentials: { accessKeyId, secretAccessKey },
     });
-
+    
     this.logger.log(`S3Provider initialized for bucket: ${bucket} in region: ${region}`);
     if (cdnUrl) {
       this.logger.log(`Using CloudFront CDN: ${cdnUrl}`);
@@ -42,7 +42,7 @@ export class S3Provider implements FileStorageProvider {
       const storageKey = `${uploadPath}/${filename}`;
 
       const metadata = options?.metadata || {};
-
+      
       const command = new PutObjectCommand({
         Bucket: this.bucket,
         Key: storageKey,
@@ -53,7 +53,7 @@ export class S3Provider implements FileStorageProvider {
       });
 
       await this.s3Client.send(command);
-
+      
       this.logger.log(`File uploaded to S3: ${storageKey}`);
 
       return {
@@ -76,13 +76,13 @@ export class S3Provider implements FileStorageProvider {
 
   async delete(storageKey: string): Promise<void> {
     try {
-      const command = new DeleteObjectCommand({
-        Bucket: this.bucket,
-        Key: storageKey
+      const command = new DeleteObjectCommand({ 
+        Bucket: this.bucket, 
+        Key: storageKey 
       });
-
+      
       await this.s3Client.send(command);
-
+      
       this.logger.log(`File deleted from S3: ${storageKey}`);
     } catch (error) {
       this.logger.error(`S3 deletion failed: ${error.message}`);
@@ -96,11 +96,11 @@ export class S3Provider implements FileStorageProvider {
 
   async exists(storageKey: string): Promise<boolean> {
     try {
-      const command = new HeadObjectCommand({
-        Bucket: this.bucket,
-        Key: storageKey
+      const command = new HeadObjectCommand({ 
+        Bucket: this.bucket, 
+        Key: storageKey 
       });
-
+      
       await this.s3Client.send(command);
       return true;
     } catch {
@@ -114,11 +114,11 @@ export class S3Provider implements FileStorageProvider {
         Bucket: this.bucket,
         Key: storageKey,
       });
-
+      
       const signedUrl = await getSignedUrl(this.s3Client, command, { expiresIn });
-
+      
       this.logger.log(`Generated signed URL for: ${storageKey}`);
-
+      
       return signedUrl;
     } catch (error) {
       this.logger.error(`Failed to generate signed URL: ${error.message}`);
@@ -156,7 +156,7 @@ export class S3Provider implements FileStorageProvider {
     if (this.cdnUrl) {
       return `${this.cdnUrl}/${storageKey}`;
     }
-
+    
     return `https://${this.bucket}.s3.${this.region}.amazonaws.com/${storageKey}`;
   }
 }

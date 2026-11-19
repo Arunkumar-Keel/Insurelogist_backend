@@ -103,6 +103,7 @@ export class GenericWebhookController {
         rawPayload.transactionNo ||
         rawPayload.Transaction_ID ||
         rawPayload.target ||
+        // Changes made for Liberty: extract PayU/Liberty webhook Txnid, Status, Amount, and bank reference keys
         rawPayload.Txnid ||
         rawPayload.txnid ||
         rawPayload.orderId ||

@@ -45,7 +45,7 @@ export class InsurerRegistryService {
       );
       return data?.keyName || "";
     } catch (error) {
-      // console.error(`Failed to fetch keyName for ID ${keyId}:`, error);
+      console.error(`Failed to fetch keyName for ID ${keyId}:`, error);
       return "";
     }
   }

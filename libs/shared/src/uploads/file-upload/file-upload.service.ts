@@ -109,8 +109,8 @@ export class FileUploadService {
   private getUploadPath(pathEnvKey: string): string {
     let path = this.configService.get<string>(pathEnvKey);
 
+    // Changes made for Liberty: resolve alternate UPLOAD_/PATH_ env keys and optional subFolder for insurer uploads
     if (!path) {
-      // Dynamic fallback: check alternate prefix (UPLOAD_ <-> PATH_)
       if (pathEnvKey.startsWith("UPLOAD_")) {
         path = this.configService.get<string>(
           pathEnvKey.replace(/^UPLOAD_/, "PATH_"),
@@ -123,7 +123,6 @@ export class FileUploadService {
     }
 
     if (!path) {
-      // Dynamic generic fallback for insurer document paths configured in environment
       path =
         this.configService.get<string>("UPLOAD_PATH_GENERAL_INSURER") ||
         this.configService.get<string>("PATH_GENERAL_INSURER") ||

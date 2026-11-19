@@ -10,46 +10,12 @@ async function main() {
     const app = await NestFactory.createApplicationContext(SeedModule);
     const seeder = app.get(MotorInsuranceSeederService);
 
-    // Order matters: the DB has ON DELETE RESTRICT foreign keys, so every parent
-    // table must be seeded before its children. Enforced by the @relation fields
-    // in prisma/schema.prisma:
-    //   insurerBodyStyle  -> insurerBodyType
-    //   insurerModel      -> insurerMake
-    //   insurerVariant    -> insurerModel, insurerBodyType, insurerBodyStyle,
-    //                        insurerKeyValueStore
-    //   insurerState      -> insurerCountry
-    //   insurerDistrict   -> insurerState
-    //   insurerCity       -> insurerDistrict
-    //   insurerPinCode    -> insurerCity
-    //   insurerRto        -> insurerCity, insurerKeyValueStore
-    //   insurerBankBranch -> insurerBank
-    //   insurerCategoryRelation -> insurerKeyValueCategory
-    //   insurerKeyValueStore     -> insurerKeyValueCategory
-    //   insurerAddonMap          -> insurerAddon
-    //   insurerCoverageMap       -> insurerCoverage
-    //   insurerDiscountMap       -> insurerDiscount
-    //   insurerFeature           -> insurerSubProductVariant
     const modules = [
         // Level 1: Standalone Root Masters (No FKs)
         'insurerKeyValueCategory',
         'insurerCountry',
         'insurerMake',
         'insurerBodyType',
-        'insurerBodyStyle',
-        'insurerMake',
-        'insurerModel',
-        'insurerKeyValueCategory',
-        'insurerCategoryRelation',
-        'insurerKeyValueStore',
-        'insurerVariant',
-        'insurerCountry',
-        'insurerState',
-        'insurerDistrict',
-        'insurerCity',
-        'insurerPinCode',
-        'insurerRto',
-        'insurerBank',
-        'insurerBankBranch',
         'insurerFinancer',
         'insurerPreviousInsurer',
         'insurerAddon',

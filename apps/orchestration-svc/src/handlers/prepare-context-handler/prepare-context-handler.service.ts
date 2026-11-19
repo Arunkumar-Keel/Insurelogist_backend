@@ -19,6 +19,7 @@ export class PrepareContextHandler {
   ): Promise<any> {
     const startTime = Date.now();
     try {
+      // Changes made for Liberty: handle double-stringified step config JSON safely
       let config =
         typeof workflowStep.config === "string"
           ? JSON.parse(workflowStep.config)
@@ -273,13 +274,22 @@ export class PrepareContextHandler {
         for (const mapping of mappings) {
           const { from, to } = mapping;
           const value = this.getValueByPath(mergedSourceData, from);
-          if (value !== undefined && value !== null && value !== "") {
+          if (value !== undefined) {
             this.setValueByPath(preparedContext, to, value);
             mappedCount++;
           } else {
             this.logger.debug(`Mapping field not found in source: ${from}`, {
               stepCode: workflowStep.stepCode,
             });
+          }
+        }
+      }
+
+      // Changes made for Liberty: keep fresh non-empty workflow input fields over stale source context when mergeAll is enabled
+      if (config.mergeAll === true && rawInput && typeof rawInput === "object") {
+        for (const [k, v] of Object.entries(rawInput)) {
+          if (v !== undefined && v !== null && v !== "") {
+            preparedContext[k] = typeof v === "string" ? v.trim() : v;
           }
         }
       }
