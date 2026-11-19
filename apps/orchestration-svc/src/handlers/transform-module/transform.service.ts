@@ -477,25 +477,35 @@ async function processGenericArrayMappings(
     // Dynamic auto-fallback (Zero Hardcoding):
     // If dedicated array is not found in context, inspect whether mapped fields exist directly in root context
     if (!Array.isArray(sourceArray) || sourceArray.length === 0) {
-      const hasMatchingRootFields = group.fieldMappings.some((fm) => {
-        const meta = parseArrayMeta(fm);
-        if (meta?.genericArrayPath === "__root_array") return true;
-        const itemProp = meta?.genericItemPath;
-        if (itemProp && (getPath(mappingContext, itemProp) !== undefined || (mappingContext as any)[itemProp] !== undefined)) {
-          return true;
-        }
-        try {
-          const rawCfg = (fm as any).mappingConfig;
-          const cfg = rawCfg ? (typeof rawCfg === "string" ? JSON.parse(rawCfg) : rawCfg) : null;
-          const srcPath = cfg?.sourcePath;
-          if (srcPath && (getPath(mappingContext, srcPath) !== undefined || (mappingContext as any)[srcPath] !== undefined)) {
+      // Changes made for Liberty: evaluate declarative arrayMetadata fallbackWhenField before generic root fallback
+      const groupMeta = group.fieldMappings.map((fm) => parseArrayMeta(fm)).find((m) => m?.fallbackWhenField);
+      let hasMatchingRootFields = false;
+      if (groupMeta?.fallbackWhenField) {
+        const flagVal = getPath(mappingContext, groupMeta.fallbackWhenField) ?? (mappingContext as any)[groupMeta.fallbackWhenField];
+        hasMatchingRootFields = groupMeta.fallbackWhenValue !== undefined
+          ? String(flagVal).toLowerCase() === String(groupMeta.fallbackWhenValue).toLowerCase() || flagVal === true
+          : Boolean(flagVal);
+      } else {
+        hasMatchingRootFields = group.fieldMappings.some((fm) => {
+          const meta = parseArrayMeta(fm);
+          if (meta?.genericArrayPath === "__root_array") return true;
+          const itemProp = meta?.genericItemPath;
+          if (itemProp && (getPath(mappingContext, itemProp) !== undefined || (mappingContext as any)[itemProp] !== undefined)) {
             return true;
           }
-        } catch {
-          // ignore
-        }
-        return false;
-      });
+          try {
+            const rawCfg = (fm as any).mappingConfig;
+            const cfg = rawCfg ? (typeof rawCfg === "string" ? JSON.parse(rawCfg) : rawCfg) : null;
+            const srcPath = cfg?.sourcePath;
+            if (srcPath && (getPath(mappingContext, srcPath) !== undefined || (mappingContext as any)[srcPath] !== undefined)) {
+              return true;
+            }
+          } catch {
+            // ignore
+          }
+          return false;
+        });
+      }
 
       if (hasMatchingRootFields) {
         console.log(
@@ -781,25 +791,35 @@ async function processMotorArrayMappings(
 
     // Dynamic auto-fallback (Zero Hardcoding):
     // If sourceArray is not found in mappingContext, check if any field mapping's sourcePath exists directly in mappingContext
-    if (!sourceArray || sourceArray.length === 0) {
-      const hasMatchingRootFields = group.fieldMappings.some((fm) => {
-        const meta = parseArrayMeta(fm);
-        const itemProp = meta?.genericItemPath;
-        if (itemProp && (getPath(mappingContext, itemProp) !== undefined || (mappingContext as any)[itemProp] !== undefined)) {
-          return true;
-        }
-        try {
-          const rawCfg = (fm as any).mappingConfig;
-          const cfg = rawCfg ? (typeof rawCfg === "string" ? JSON.parse(rawCfg) : rawCfg) : null;
-          const srcPath = cfg?.sourcePath;
-          if (srcPath && (getPath(mappingContext, srcPath) !== undefined || (mappingContext as any)[srcPath] !== undefined)) {
+    // Changes made for Liberty: skip NESTED_LOOP root fallback and support declarative fallbackWhenField in arrayMetadata
+    if ((!sourceArray || sourceArray.length === 0) && group.iterationType !== "NESTED_LOOP") {
+      const groupMeta = group.fieldMappings.map((fm) => parseArrayMeta(fm)).find((m) => m?.fallbackWhenField);
+      let hasMatchingRootFields = false;
+      if (groupMeta?.fallbackWhenField) {
+        const flagVal = getPath(mappingContext, groupMeta.fallbackWhenField) ?? (mappingContext as any)[groupMeta.fallbackWhenField];
+        hasMatchingRootFields = groupMeta.fallbackWhenValue !== undefined
+          ? String(flagVal).toLowerCase() === String(groupMeta.fallbackWhenValue).toLowerCase() || flagVal === true
+          : Boolean(flagVal);
+      } else {
+        hasMatchingRootFields = group.fieldMappings.some((fm) => {
+          const meta = parseArrayMeta(fm);
+          const itemProp = meta?.genericItemPath;
+          if (itemProp && (getPath(mappingContext, itemProp) !== undefined || (mappingContext as any)[itemProp] !== undefined)) {
             return true;
           }
-        } catch {
-          // ignore
-        }
-        return false;
-      });
+          try {
+            const rawCfg = (fm as any).mappingConfig;
+            const cfg = rawCfg ? (typeof rawCfg === "string" ? JSON.parse(rawCfg) : rawCfg) : null;
+            const srcPath = cfg?.sourcePath;
+            if (srcPath && (getPath(mappingContext, srcPath) !== undefined || (mappingContext as any)[srcPath] !== undefined)) {
+              return true;
+            }
+          } catch {
+            // ignore
+          }
+          return false;
+        });
+      }
 
       if (hasMatchingRootFields) {
         console.log(
@@ -2148,10 +2168,13 @@ export class TransformService {
     if (contextData?.cover === "SAOD") {
       delete mappedOutput.PAAddon;
     }
+    // Changes made for Liberty: expose mapped scalar outputs to array mappings for declarative fallback evaluation
+    const effectiveContext = { ...mappingContext, ...mappedOutput };
+
     if (motorArrayMappings.length > 0) {
       const motorArrayOutput = await processMotorArrayMappings(
         motorArrayMappings,
-        mappingContext,
+        effectiveContext,
         fieldDicts,
         this.mappingHandler,
       );
@@ -2169,7 +2192,7 @@ export class TransformService {
     if (healthArrayMappings.length > 0) {
       const arrayOutput = await processGenericArrayMappings(
         healthArrayMappings,
-        mappingContext,
+        effectiveContext,
         fieldDicts,
         this.mappingHandler,
       );
@@ -2299,6 +2322,17 @@ export class TransformService {
           : [];
       }
     }
+    // Changes made for Liberty: filter out empty placeholder subplan objects when insurer returns no addon plans
+    if (Array.isArray(output.subplans)) {
+      output.subplans = output.subplans.filter((sp: any) => {
+        if (!sp || typeof sp !== "object") return false;
+        const hasPlanName = typeof sp.planName === "string" && sp.planName.trim().length > 0;
+        const hasPlanId = sp.planId != null && sp.planId !== "";
+        const hasValidAddons = Array.isArray(sp.addons) && sp.addons.some((a: any) => a && (a.name || a.addonName || a.code));
+        return hasPlanName || hasPlanId || hasValidAddons;
+      });
+    }
+
     console.log(JSON.stringify(output, null, 2), "Final Output");
 
     return output;

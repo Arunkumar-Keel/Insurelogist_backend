@@ -21,23 +21,23 @@ export class MasterSeederService extends BaseSeederService {
         success ? inserted++ : skipped++;
       } catch (err) {
         // this.logger.error(`Seeder error → ${moduleName}`, err);
-        // skipped++;
-        //   this.logger.error({
-        // msg: `Seeder error → ${moduleName}`,
-        // error: {
-        //   message: err.message,
-        //   stack: err.stack,
-        //   code: err.code,
-        //   meta: err.meta,
-        //   // For Prisma errors
-        //   cause: err.cause,
-        //   // For PostgreSQL errors
-        //   detail: err.detail,
-        //   constraint: err.constraint,
-        //   table: err.table,
-        //   column: err.column,
-        //   data: row // Log the problematic data
-        // }
+        skipped++;
+      //     this.logger.error({
+      //   msg: `Seeder error → ${moduleName}`,
+      //   error: {
+      //     message: err.message,
+      //     stack: err.stack,
+      //     code: err.code,
+      //     meta: err.meta,
+      //     // For Prisma errors
+      //     cause: err.cause,
+      //     // For PostgreSQL errors
+      //     detail: err.detail,
+      //     constraint: err.constraint,
+      //     table: err.table,
+      //     column: err.column,
+      //     data: row // Log the problematic data
+      //   }
       // });
     
       }

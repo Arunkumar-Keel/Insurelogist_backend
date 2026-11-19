@@ -103,6 +103,9 @@ export class GenericWebhookController {
         rawPayload.transactionNo ||
         rawPayload.Transaction_ID ||
         rawPayload.target ||
+        // Changes made for Liberty: extract PayU/Liberty webhook Txnid, Status, Amount, and bank reference keys
+        rawPayload.Txnid ||
+        rawPayload.txnid ||
         rawPayload.orderId ||
         rawPayload.transno ||
         rawPayload.referenceNo ||
@@ -113,7 +116,7 @@ export class GenericWebhookController {
         "";
       let callbackPayload: Record<string, any> = { ...rawPayload };
       let targetUrl: string | undefined;
-      console.log(rawPayload, "rawPayloadrawPayload");
+      this.logger.debug(`Webhook raw payload: ${JSON.stringify(rawPayload)}`);
       // ── Event-Specific Business Logic & Redirection Target Determination ──
       if (normalizedEvent === "PAYMENT") {
         const msg = rawPayload.msg;
@@ -184,10 +187,10 @@ export class GenericWebhookController {
           this.logger.log(
             `Processing JSON Payment callback for ${normalizedInsurer}`,
           );
-          const rawStatusParam = rawPayload.status || query.status;
+          const rawStatusParam = rawPayload.status || query.status || rawPayload.Status;
           if (rawStatusParam) {
             parsedStatus = String(rawStatusParam).toUpperCase();
-          } else if (rawPayload.transactionNumber || rawPayload.target || rawPayload.transactionId) {
+          } else if (rawPayload.transactionNumber || rawPayload.target || rawPayload.transactionId || rawPayload.Txnid || rawPayload.txnid) {
             // When callback is received at successReturnUrl / callback with a transactionNumber without failure indication
             parsedStatus = "SUCCESS";
           } else {
@@ -200,8 +203,8 @@ export class GenericWebhookController {
             transactionId: transactionId || rawPayload.transactionId,
             transactionNumber: rawPayload.transactionNumber || rawPayload.transactionNo,
             status: parsedStatus,
-            amount: rawPayload.amount || rawPayload.premium || "",
-            bankRefNo: rawPayload.bankRefNo || "",
+            amount: rawPayload.amount || rawPayload.Amount || rawPayload.premium || "",
+            bankRefNo: rawPayload.bankRefNo || rawPayload.bank_ref_num || rawPayload.Mihpayid || "",
             errorStatus: parsedStatus === "SUCCESS" ? "" : "ERROR",
             errorDescription: rawPayload.reason || rawPayload.message || "",
             TxnReferenceNo:

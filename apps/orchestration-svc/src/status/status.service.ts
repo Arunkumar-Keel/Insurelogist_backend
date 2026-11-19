@@ -1458,7 +1458,11 @@ export class StatusService {
     const merged: Record<string, any> = {};
 
     for (const rd of riskDetailsList) {
-      for (const [key, value] of Object.entries(rd)) {
+      for (let [key, value] of Object.entries(rd)) {
+        // Changes made for Liberty: Strip time from riskDetails date fields
+        if (key.toLowerCase().includes('date')) {
+          value = this.stripTimeFromDateValue(value);
+        }
         if (merged[key] === undefined || isEmpty(merged[key])) {
           if (!isEmpty(value)) {
             merged[key] = value;
@@ -2065,6 +2069,55 @@ export class StatusService {
    * fields (e.g. GoDigit's policyStartDate/policyEndDate are null) while
    * others return fully resolved values — first non-empty value per field wins.
    */
+  
+  // Changes made for Liberty: Strip time portion from date strings to ensure date-only display
+  private stripTimeFromDateValue(val: any): any {
+    if (typeof val === 'string') {
+      // Matches DD/MM/YYYY HH:mm:ss or DD-MM-YYYY HH:mm:ss
+      if (/^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}\s+\d{1,2}:\d{2}(:\d{2})?/.test(val)) {
+        return val.split(' ')[0].trim();
+      }
+      // Matches YYYY-MM-DDTHH:mm:ss or YYYY-MM-DD HH:mm:ss
+      if (/^\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}[T\s]\d{1,2}:\d{2}(:\d{2})?/.test(val)) {
+        return val.split('T')[0].split(' ')[0].trim();
+      }
+    }
+    return val;
+  }
+
+  // Changes made for Liberty: recursively sanitize date strings in outputData to remove time
+  private sanitizeOutputDates(data: any): any {
+    if (!data) return data;
+    if (typeof data === 'string') {
+      const parsed = this.safeJsonParse(data);
+      if (parsed && typeof parsed === 'object') {
+        return this.sanitizeOutputDates(parsed);
+      }
+      return this.stripTimeFromDateValue(data);
+    }
+    if (Array.isArray(data)) {
+      return data.map((item) => this.sanitizeOutputDates(item));
+    }
+    if (typeof data === 'object') {
+      const cleaned: Record<string, any> = {};
+      for (const [k, v] of Object.entries(data)) {
+        if (
+          k.toLowerCase().includes('date') ||
+          k === 'policyStartDate' ||
+          k === 'policyEndDate'
+        ) {
+          cleaned[k] = this.stripTimeFromDateValue(v);
+        } else if (typeof v === 'object' && v !== null) {
+          cleaned[k] = this.sanitizeOutputDates(v);
+        } else {
+          cleaned[k] = v;
+        }
+      }
+      return cleaned;
+    }
+    return data;
+  }
+
   private extractCommonPolicyDetails(
     stepInstances: any[],
   ): Record<string, any> | null {
@@ -2096,7 +2149,15 @@ export class StatusService {
     const merged: Record<string, any> = {};
 
     for (const pd of policyDetailsList) {
-      for (const [key, value] of Object.entries(pd)) {
+      for (let [key, value] of Object.entries(pd)) {
+        // Changes made for Liberty: Strip time from policyStartDate, policyEndDate, or any date field
+        if (
+          key.toLowerCase().includes('date') ||
+          key === 'policyStartDate' ||
+          key === 'policyEndDate'
+        ) {
+          value = this.stripTimeFromDateValue(value);
+        }
         if (merged[key] === undefined || isEmpty(merged[key])) {
           if (!isEmpty(value) || merged[key] === undefined) {
             merged[key] = value;
@@ -2190,7 +2251,7 @@ export class StatusService {
           completedAt: si.completedAt ?? null,
           stepStatus: si.stepStatus, // ✅ shows 'failed' or 'completed'
           instanceKey: si.instanceKey ?? null,
-          outputData: si.outputData ?? null,
+          outputData: this.sanitizeOutputDates(si.outputData),
           errorMessage: si.errorMessage ?? null,
         }));
       const response: GetWorkflowResultResponse = {
@@ -2259,7 +2320,7 @@ export class StatusService {
           completedAt: si.completedAt ?? null,
           stepStatus: si.stepStatus, // ✅ shows 'failed' or 'completed'
           instanceKey: si.instanceKey ?? null,
-          outputData: si.outputData ?? null,
+          outputData: this.sanitizeOutputDates(si.outputData),
           errorMessage: si.errorMessage ?? null, // ✅ shows failure reason
         }));
 
@@ -2311,7 +2372,12 @@ export class StatusService {
 
     for (const field of businessFields) {
       if (contextData[field] !== undefined) {
-        extracted[field] = contextData[field];
+        let val = contextData[field];
+        // Changes made for Liberty: Strip time from businessData date fields
+        if (field.toLowerCase().includes('date')) {
+          val = this.stripTimeFromDateValue(val);
+        }
+        extracted[field] = val;
       }
     }
 
@@ -2387,7 +2453,7 @@ export class StatusService {
       completedAt: step.completedAt?.toISOString(),
       instanceKey: step.instanceKey ?? null,
       inputData: step.inputData,
-      outputData: step.outputData,
+      outputData: this.sanitizeOutputDates(step.outputData),
       errorMessage: step.errorMessage,
       retryCount: step.retryCount,
     }));

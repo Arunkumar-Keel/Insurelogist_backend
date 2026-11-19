@@ -6,6 +6,7 @@ import { ValidationHandler } from "../../validation-handler/validation.handler";
 import { ValidationStage } from "../../validation-handler/validation.types";
 import { getValue as getNestedValue } from "../utils/path-utils";
 import moment from "moment";
+import { randomUUID } from "crypto";
 
 let appNumberSequence = Math.floor(Math.random() * 10000);
 
@@ -73,6 +74,17 @@ function resolvePath(obj: any, path: string): any {
       }
     } else if (key === "fullName" && (obj.firstName || obj.lastName)) {
       value = `${obj.firstName || ""} ${obj.lastName || ""}`.trim();
+    // Changes made for Liberty: fallback to case-insensitive key lookup in resolvePath
+    } else if (typeof obj === "object" && obj !== null && !Array.isArray(obj)) {
+      const lowerKey = key.toLowerCase();
+      const foundKey = Object.keys(obj).find((k) => k.toLowerCase() === lowerKey);
+      if (foundKey) {
+        value = obj[foundKey];
+        if (indexMatch && Array.isArray(value)) {
+          const idx = parseInt(indexMatch[1], 10);
+          value = value[idx];
+        }
+      }
     }
   }
 
@@ -176,6 +188,7 @@ export async function resolveBySourceType(
       pathEnvKey?: string,
       isPublic?: boolean,
       exactFilename?: boolean,
+      subFolder?: string,
     ): Promise<any>;
   },
 ): Promise<any> {
@@ -229,6 +242,18 @@ export async function resolveBySourceType(
       } else {
         resolvedValue = inputValue;
       }
+      // Changes made for Liberty: apply configured default fallback when USER_INPUT value is empty
+      if (
+        (resolvedValue === undefined ||
+          resolvedValue === null ||
+          resolvedValue === "") &&
+        (config.defaultValue !== undefined ||
+          config.default !== undefined ||
+          config.value !== undefined)
+      ) {
+        resolvedValue =
+          config.defaultValue ?? config.default ?? config.value;
+      }
       break;
 
     /* =========================
@@ -246,9 +271,11 @@ export async function resolveBySourceType(
           resolvePath(contextData, cleanPath) ??
           getNestedValue(contextData, cleanPath) ??
           resolvePath(contextData, config.sourcePath) ??
-          getNestedValue(contextData, config.sourcePath);
+          getNestedValue(contextData, config.sourcePath) ??
+          config.default ??
+          config.value;
       } else {
-        resolvedValue = inputValue;
+        resolvedValue = inputValue ?? config.default ?? config.value;
       }
       break;
 
@@ -452,25 +479,64 @@ export async function resolveBySourceType(
         // -------------------------------------------------------
         // SINGLE SOURCE — fan-out GRPC per row, collect results
         // -------------------------------------------------------
-        const rows = Array.isArray(resolver.params)
-          ? buildParamRows(
-              resolver.params,
-              resolver.payloadKeys,
-              resolver.payloadKey,
-              contextData,
-              inputValue,
-            )
-          : [{}];
+        // Changes made for Liberty: support optional resolver.fallbacks chain when primary gRPC lookup fails or is empty
+        async function resolveVia(cfg: any): Promise<any> {
+          const cfgRows = Array.isArray(cfg.params)
+            ? buildParamRows(
+                cfg.params,
+                cfg.payloadKeys,
+                cfg.payloadKey,
+                contextData,
+                inputValue,
+              )
+            : [{}];
 
-        const rowResults: any[] = [];
-        for (const row of rows) {
-          const res = await cachedGrpc(resolver.service, resolver.method, row);
-          rowResults.push(
-            resolver.responseKey ? res?.[resolver.responseKey] : res,
-          );
+          const cfgResults: any[] = [];
+          for (const row of cfgRows) {
+            const res = await cachedGrpc(cfg.service, cfg.method, row);
+            cfgResults.push(
+              cfg.responseKey ? res?.[cfg.responseKey] : res,
+            );
+          }
+
+          return normalise(cfgResults);
         }
 
-        resolvedValue = normalise(rowResults);
+        const chain: any[] = [resolver];
+        if (Array.isArray(resolver.fallbacks)) {
+          chain.push(...resolver.fallbacks.filter(Boolean));
+        }
+
+        let resolved = false;
+        let sawEmpty = false;
+        let emptyValue: any = undefined;
+        let lastError: any = null;
+
+        for (const cfg of chain) {
+          try {
+            const value = await resolveVia(cfg);
+            if (value !== null && value !== undefined && value !== "") {
+              resolvedValue = value;
+              resolved = true;
+              break;
+            }
+            if (!sawEmpty) {
+              emptyValue = value;
+              sawEmpty = true;
+            }
+          } catch (err) {
+            lastError = err;
+          }
+        }
+
+        if (!resolved) {
+          if (lastError && !sawEmpty) {
+            throw lastError;
+          }
+          if (sawEmpty) {
+            resolvedValue = emptyValue;
+          }
+        }
       } catch (err) {
         console.error(
           "[MASTER_TABLE_LOOKUP ERROR]",
@@ -681,42 +747,51 @@ export async function resolveBySourceType(
           ? contextData[0]
           : contextData?.[0] || contextData?.["0"];
 
-        let rawBase64 =
+        const candidateBase64 =
           (config.sourcePath
             ? (resolvePath(contextData, config.sourcePath) ??
               getNestedValue(contextData, config.sourcePath) ??
               resolvePath(firstElem, config.sourcePath) ??
               getNestedValue(firstElem, config.sourcePath))
-            : null) ?? inputValue;
+            : null) ??
+          firstElem?.policyBytePDF ??
+          resolvePath(contextData, "[0].policyBytePDF") ??
+          getNestedValue(contextData, "[0].policyBytePDF") ??
+          resolvePath(contextData, "policyBytePDF") ??
+          getNestedValue(contextData, "policyBytePDF") ??
+          firstElem?.base64ByteArray ??
+          resolvePath(contextData, "[0].base64ByteArray") ??
+          getNestedValue(contextData, "[0].base64ByteArray") ??
+          resolvePath(contextData, "base64ByteArray") ??
+          getNestedValue(contextData, "base64ByteArray") ??
+          firstElem?.base64Content ??
+          resolvePath(contextData, "[0].base64Content") ??
+          getNestedValue(contextData, "[0].base64Content") ??
+          resolvePath(contextData, "base64Content") ??
+          getNestedValue(contextData, "base64Content") ??
+          firstElem?.docContent ??
+          firstElem?.documentContent ??
+          resolvePath(contextData, "[0].docContent") ??
+          resolvePath(contextData, "docContent") ??
+          resolvePath(contextData, "[0].documentContent") ??
+          resolvePath(contextData, "documentContent") ??
+          // GHI-specific: document returned as base64 token in docId field
+          firstElem?.docId ??
+          resolvePath(contextData, "[0].docId") ??
+          getNestedValue(contextData, "[0].docId") ??
+          resolvePath(contextData, "docId") ??
+          getNestedValue(contextData, "docId");
+
+        let rawBase64 = isLikelyBase64Document(candidateBase64)
+          ? candidateBase64
+          : (candidateBase64 ?? inputValue);
 
         const isUrl =
           typeof rawBase64 === "string" &&
           (rawBase64.startsWith("http://") || rawBase64.startsWith("https://"));
 
         if (!isUrl && !isLikelyBase64Document(rawBase64)) {
-          rawBase64 =
-            firstElem?.base64ByteArray ??
-            resolvePath(contextData, "[0].base64ByteArray") ??
-            getNestedValue(contextData, "[0].base64ByteArray") ??
-            resolvePath(contextData, "base64ByteArray") ??
-            getNestedValue(contextData, "base64ByteArray") ??
-            firstElem?.base64Content ??
-            resolvePath(contextData, "[0].base64Content") ??
-            getNestedValue(contextData, "[0].base64Content") ??
-            resolvePath(contextData, "base64Content") ??
-            getNestedValue(contextData, "base64Content") ??
-            firstElem?.docContent ??
-            firstElem?.documentContent ??
-            resolvePath(contextData, "[0].docContent") ??
-            resolvePath(contextData, "docContent") ??
-            resolvePath(contextData, "[0].documentContent") ??
-            resolvePath(contextData, "documentContent") ??
-            // GHI-specific: document returned as base64 token in docId field
-            firstElem?.docId ??
-            resolvePath(contextData, "[0].docId") ??
-            getNestedValue(contextData, "[0].docId") ??
-            resolvePath(contextData, "docId") ??
-            getNestedValue(contextData, "docId");
+          rawBase64 = candidateBase64;
         }
 
         const isResolvedUrl =
@@ -747,6 +822,7 @@ export async function resolveBySourceType(
         }
 
         try {
+          // Changes made for Liberty: preserve proposalNumber filename priority with PolicyNumber/PolicyNo fallback
           const proposalNumber =
             resolvePath(contextData, "proposalNumber") ??
             getNestedValue(contextData, "proposalNumber") ??
@@ -754,8 +830,12 @@ export async function resolveBySourceType(
             getNestedValue(contextData, "proposalNo") ??
             resolvePath(contextData, "policyNo") ??
             getNestedValue(contextData, "policyNo") ??
+            resolvePath(contextData, "PolicyNo") ??
+            getNestedValue(contextData, "PolicyNo") ??
             resolvePath(contextData, "policyNumber") ??
             getNestedValue(contextData, "policyNumber") ??
+            resolvePath(contextData, "PolicyNumber") ??
+            getNestedValue(contextData, "PolicyNumber") ??
             resolvePath(contextData, "policyId") ??
             getNestedValue(contextData, "policyId") ??
             resolvePath(contextData, "orderId") ??
@@ -767,7 +847,10 @@ export async function resolveBySourceType(
           const filename = proposalNumber
             ? `${proposalNumber}.${extension}`
             : config.fileName || `policy_${Date.now()}.${extension}`;
-          const pathEnvKey = config.pathEnvKey || "UPLOAD_INS_LEADS_POL_DOC";
+          const pathEnvKey =
+            config.pathEnvKey ||
+            (config.subFolder ? "UPLOAD_PATH_GENERAL_INSURER" : "UPLOAD_INS_LEADS_POL_DOC");
+          const subFolder = config.subFolder;
           let mimeType = config.mimeType || "application/pdf";
           let buffer: Buffer;
 
@@ -809,6 +892,7 @@ export async function resolveBySourceType(
             pathEnvKey,
             true,
             true,
+            subFolder,
           );
 
           resolvedValue =
@@ -2671,8 +2755,20 @@ export async function resolveBySourceType(
           break;
         }
 
+        const policyType =
+          resolvePath(contextData, "policyType") ??
+          getNestedValue(contextData, "policyType") ??
+          resolvePath(contextData, "policyTypeKeyName") ??
+          getNestedValue(contextData, "policyTypeKeyName");
+
+        const isSAOD =
+          coverCode === "SAOD" ||
+          policyType === "SAOD" ||
+          policyType === "StandAloneOD" ||
+          policyType === "Standalone Own Damage";
+
         let sourcePath;
-        if (coverCode === "SAOD") {
+        if (isSAOD) {
           sourcePath = "odExpiryDate";
         } else {
           sourcePath = "tpExpiryDate";
@@ -2722,7 +2818,7 @@ export async function resolveBySourceType(
         break;
       }
 
-      if (formula === "buildAddonsArray") {
+if (formula === "buildAddonsArray") {
         // ── 1. Merge all fields (addon + coverage) ──
         const toSafeArray = (val: any): any[] =>
           Array.isArray(val) ? val : [];
@@ -2733,23 +2829,30 @@ export async function resolveBySourceType(
           ...(config.discountFields ?? []),
         ];
 
+        const userSelectedRaw = [
+          ...toSafeArray(
+            resolvePath(contextData, "addons") ??
+              getNestedValue(contextData, "addons"),
+          ),
+          ...toSafeArray(
+            resolvePath(contextData, "coverages") ??
+              getNestedValue(contextData, "coverages"),
+          ),
+          ...toSafeArray(
+            resolvePath(contextData, "discounts") ??
+              getNestedValue(contextData, "discounts"),
+          ),
+        ];
+
         const userSelectedIds = new Set(
-          [
-            ...toSafeArray(
-              resolvePath(contextData, "addons") ??
-                getNestedValue(contextData, "addons"),
-            ),
-            ...toSafeArray(
-              resolvePath(contextData, "coverages") ??
-                getNestedValue(contextData, "coverages"),
-            ),
-            ...toSafeArray(
-              resolvePath(contextData, "discounts") ??
-                getNestedValue(contextData, "discounts"),
-            ),
-          ]
+          userSelectedRaw
             .map((i: any) => i?.id)
             .filter(Boolean),
+        );
+        const userSelectedMap = new Map<string, any>(
+          userSelectedRaw
+            .filter((i: any) => i?.id)
+            .map((i: any) => [String(i.id), i]),
         );
 
         // ── 3. Meta maps ──
@@ -2933,7 +3036,7 @@ export async function resolveBySourceType(
             const hasId = entry.id !== undefined && entry.id !== null;
 
             // Skip if has ID and not selected by user
-            if (hasId && !userSelectedIds.has(entry.id)) return null;
+            if (hasId && !userSelectedIds.has(entry.id) && config.includeUnselected !== true) return null;
 
             let isAvailable = hasId ? getAvailability(entry.id) : true;
 
@@ -2952,11 +3055,20 @@ export async function resolveBySourceType(
               if (premium === null || premium === 0) return null;
             }
 
+            // Changes made for Liberty: carry selected coverage value through buildAddonsArray output
+            const userEntry = hasId ? userSelectedMap.get(String(entry.id)) : null;
+            const entryVal =
+              userEntry?.value ??
+              userEntry?.selectedValue ??
+              entry.value ??
+              entry.selectedValue;
+
             return {
               ...(hasId && { id: entry.id }),
               name: entry.name,
               premium: premium !== null ? premium : 0,
               isAvailable: isAvailable,
+              ...(entryVal !== undefined && { value: entryVal }),
               ...(entry.status !== undefined && { status: entry.status }),
             };
           }),
@@ -2969,184 +3081,6 @@ export async function resolveBySourceType(
         );
         break;
       }
-
-      // if (formula === "buildGroupedCoverages") {
-      //   const coveragesResult: any[] = [];
-      //   const policyType =
-      //     resolvePath(contextData, "policyTypeKeyName") ??
-      //     getNestedValue(contextData, "policyTypeKeyName");
-
-      //   const businessType =
-      //     resolvePath(contextData, "businessKeyName") ??
-      //     getNestedValue(contextData, "businessKeyName");
-
-      //   const incomingCoverages = Array.isArray(contextData.coverages)
-      //     ? contextData.coverages
-      //     : [];
-      //   const selectedCovMap = new Map();
-      //   for (const cov of incomingCoverages) {
-      //     if (cov && cov.id) selectedCovMap.set(cov.id, cov);
-      //   }
-
-      //   if (config.groups) {
-      //     for (const [parentCode, groupConfig] of Object.entries(
-      //       config.groups,
-      //     )) {
-      //       const groupConfigObj = groupConfig as any;
-      //       const benefits: any[] = [];
-      //       let applies = false;
-      //       if (
-      //         groupConfigObj.condition ===
-      //         "Comprehensive OR Standalone Own Damage"
-      //       ) {
-      //         applies =
-      //           policyType === "Comprehensive" ||
-      //           policyType === "Standalone Own Damage" ||
-      //           businessType === "New Business";
-      //       } else if (
-      //         groupConfigObj.condition ===
-      //         "Comprehensive OR Third Party Liability"
-      //       ) {
-      //         applies =
-      //           policyType === "Comprehensive" ||
-      //           policyType === "Third Party Liability" ||
-      //           businessType === "New Business";
-      //       } else {
-      //         if (
-      //           parentCode === "C0003008" &&
-      //           policyType === "Standalone Own Damage"
-      //         ) {
-      //           applies = false;
-      //         } else {
-      //           applies = true;
-      //         }
-      //       }
-
-      //       if (!applies) continue;
-
-      //       if (parentCode === "C0003008") {
-      //         const cpaCover =
-      //           resolvePath(contextData, "cpaCover") ??
-      //           resolvePath(contextData, "isCpaCover") ??
-      //           resolvePath(contextData, "CPACover");
-      //         if (cpaCover === false || cpaCover === "false") {
-      //           continue;
-      //         }
-      //       }
-
-      //       if (Array.isArray(groupConfigObj.baseCodes)) {
-      //         for (const baseCode of groupConfigObj.baseCodes) {
-      //           const baseBenefit: any = { ProductElementCode: baseCode };
-      //           if (baseCode === "B00811") {
-      //             const cpaYear = resolvePath(contextData, "cpaYear") ?? 1;
-      //             baseBenefit.NumberOfYears = String(cpaYear);
-
-      //             // Inject Nominee details directly into the PA benefit
-      //             const nomineeName =
-      //               resolvePath(contextData, "nomineeFirstName") ??
-      //               resolvePath(contextData, "nomineeName");
-      //             const nomineeAge = resolvePath(contextData, "nomineeAge");
-      //             const nomineeRel = resolvePath(
-      //               contextData,
-      //               "nomineeRelationship",
-      //             );
-
-      //             baseBenefit.NomineeName = nomineeName || "Nominee";
-      //             baseBenefit.NomineeAge = nomineeAge
-      //               ? String(nomineeAge)
-      //               : "30";
-      //             baseBenefit.NomineeRelToProposer = "60"; // Hardcoded for NIC
-      //           }
-      //           benefits.push(baseBenefit);
-      //         }
-      //       }
-
-      //       if (groupConfigObj.benefitsMap) {
-      //         for (const [uuid, mappedCode] of Object.entries(
-      //           groupConfigObj.benefitsMap,
-      //         )) {
-      //           if (selectedCovMap.has(uuid)) {
-      //             const cov = selectedCovMap.get(uuid);
-      //             const mappedCodeStr = mappedCode as string;
-
-      //             const benefitPayload: any = {
-      //               ProductElementCode: mappedCodeStr,
-      //             };
-
-      //             if (
-      //               ["B00813", "B00814", "B00815", "B00816", "B00800"].includes(
-      //                 mappedCodeStr,
-      //               )
-      //             ) {
-      //               benefitPayload.ManufactureYear =
-      //                 resolvePath(contextData, "registrationDate") || undefined;
-      //               benefitPayload.ManufacturerSellingPrice = cov.value
-      //                 ? Number(cov.value)
-      //                 : undefined;
-      //             }
-
-      //             if (
-      //               ["B00817", "B00818", "B00821", "B00822"].includes(
-      //                 mappedCodeStr,
-      //               )
-      //             ) {
-      //               benefitPayload.CountCCC = 1;
-      //             }
-
-      //             if (["B00820", "B00821", "B00822"].includes(mappedCodeStr)) {
-      //               benefitPayload.SumInsured = cov.value
-      //                 ? Number(cov.value)
-      //                 : undefined;
-      //             }
-
-      //             if (mappedCodeStr === "B00820") {
-      //               const nomineeName =
-      //                 resolvePath(contextData, "nomineeFirstName") ??
-      //                 resolvePath(contextData, "nomineeName");
-      //               const nomineeAge = resolvePath(contextData, "nomineeAge");
-      //               benefitPayload.NomineeName = nomineeName || "Nominee"; // Fallback
-      //               benefitPayload.NomineeAge = nomineeAge
-      //                 ? String(nomineeAge)
-      //                 : "30"; // Fallback
-      //               benefitPayload.NomineeRelToProposer = "60"; // Hardcoded as requested
-
-      //               // Optional PA Named also needs Name and Age of the named person
-      //               benefitPayload.Name =
-      //                 resolvePath(contextData, "firstName") ?? "Insured";
-      //               benefitPayload.Age = resolvePath(contextData, "age") ?? 30;
-      //             }
-
-      //             benefits.push(benefitPayload);
-      //           }
-      //         }
-      //       }
-
-      //       if (benefits.length > 0) {
-      //         coveragesResult.push({
-      //           ProductElementCode: parentCode,
-      //           PolicyBenefitList: benefits,
-      //         });
-      //       }
-      //     }
-
-      //     if (config.standaloneMap) {
-      //       for (const [uuid, mappedCode] of Object.entries(
-      //         config.standaloneMap,
-      //       )) {
-      //         if (selectedCovMap.has(uuid)) {
-      //           const cov = selectedCovMap.get(uuid);
-      //           coveragesResult.push({
-      //             ProductElementCode: mappedCode,
-      //             SumInsured: cov.value ? Number(cov.value) : undefined,
-      //           });
-      //         }
-      //       }
-      //     }
-      //   }
-
-      //   resolvedValue = coveragesResult;
-      //   break;
-      // }
 
 if (formula === "buildGroupedCoverages") {
   const coveragesResult: any[] = [];
@@ -3912,11 +3846,22 @@ if (formula === "buildGroupedCoverages") {
 
       resolvedValue = resolvedTemplate.replace(/\{(\w+)\}/g, (_, key) => {
         const sourcePath = params[key] ?? key;
-        const val =
+        let val =
           resolvePath(contextData, sourcePath) ??
-          getNestedValue(contextData, sourcePath) ??
-          "";
-        return String(val);
+          getNestedValue(contextData, sourcePath);
+
+        if (val === undefined || val === null || val === "") {
+          if (key.toLowerCase().includes("policy")) {
+            val =
+              resolvePath(contextData, "policyNo") ??
+              getNestedValue(contextData, "policyNo") ??
+              resolvePath(contextData, "policyNumber") ??
+              getNestedValue(contextData, "policyNumber") ??
+              resolvePath(contextData, "PolicyNumber") ??
+              getNestedValue(contextData, "PolicyNumber");
+          }
+        }
+        return val !== undefined && val !== null ? String(val) : "";
       });
 
       // Automatically attach unique tracking query parameters (orderId, entityId, isShare)
@@ -4087,9 +4032,19 @@ if (formula === "buildGroupedCoverages") {
         const matches = arr.filter((el: any) => {
           return Object.entries(config.filters).every(([key, val]) => {
             if (Array.isArray(val)) {
-              return val.map(String).includes(String(el?.[key]));
+              if (val.map(String).includes(String(el?.[key]))) return true;
+              if (key === "id") {
+                if (el?.name && val.some((v) => String(v).toLowerCase() === String(el.name).toLowerCase())) return true;
+                if (el?.code && val.some((v) => String(v).toLowerCase() === String(el.code).toLowerCase())) return true;
+              }
+              return false;
             }
-            return String(el?.[key]) === String(val);
+            if (String(el?.[key]) === String(val)) return true;
+            if (key === "id") {
+              if (el?.name && String(val).toLowerCase() === String(el.name).toLowerCase()) return true;
+              if (el?.code && String(val).toLowerCase() === String(el.code).toLowerCase()) return true;
+            }
+            return false;
           });
         });
 
@@ -4109,7 +4064,54 @@ if (formula === "buildGroupedCoverages") {
           );
         }
 
-        resolvedValue = item ? item?.[config.returnField] : null;
+        let extractedValue = item ? item?.[config.returnField] : null;
+
+        if (
+          (extractedValue === undefined ||
+            extractedValue === null ||
+            extractedValue === "" ||
+            extractedValue === 0) &&
+          matches.length > 0
+        ) {
+          if (config.returnField === "value") {
+            extractedValue =
+              item?.selectedValue ??
+              item?.sumInsured;
+          }
+          if (
+            extractedValue === undefined ||
+            extractedValue === null ||
+            extractedValue === "" ||
+            extractedValue === 0
+          ) {
+            extractedValue =
+              (fieldPath
+                ? (resolvePath(contextData, fieldPath) ??
+                  getNestedValue(contextData, fieldPath) ??
+                  resolvePath(contextData, `workFlowInPut.${fieldPath}`) ??
+                  getNestedValue(contextData, `workFlowInPut.${fieldPath}`))
+                : null) ??
+              (config.fallbackPath
+                ? (resolvePath(contextData, config.fallbackPath) ??
+                  getNestedValue(contextData, config.fallbackPath))
+                : null);
+          }
+        }
+
+        resolvedValue =
+          extractedValue !== undefined &&
+          extractedValue !== null &&
+          extractedValue !== ""
+            ? extractedValue
+            : null;
+
+        if (
+          resolvedValue !== null &&
+          typeof config.default === "number" &&
+          !isNaN(Number(resolvedValue))
+        ) {
+          resolvedValue = Number(resolvedValue);
+        }
       } catch (err) {
         validator.add({
           stage: ValidationStage.GENERATION,
@@ -4231,6 +4233,12 @@ if (formula === "buildGroupedCoverages") {
       break;
     }
 
+    // Changes made for Liberty: generate prefixed UUID request ID for Liberty KYC verification
+    case "GENERATE_UNIQUE_REQUEST_ID": {
+      const prefix = config.prefix ?? "";
+      return `${prefix} ${randomUUID()}`;
+    }
+
     /* =========================
        UNKNOWN SOURCE TYPE
     ========================== */
@@ -4256,7 +4264,7 @@ if (formula === "buildGroupedCoverages") {
   /* =========================
      APPLY TRANSFORM LAST
   ========================== */
-  return applyTransformFn(resolvedValue, transformFn);
+  return applyTransformFn(resolvedValue, transformFn, contextData);
 }
 
 /* =========================
@@ -4298,10 +4306,13 @@ function resolveConditionalLogic(
           getNestedValue(contextData, field))
         : inputValue;
 
-      matches =
-        typeof compareValue === "string" &&
-        typeof equals === "string" &&
-        compareValue.includes(equals);
+      if (typeof compareValue === "string" && typeof equals === "string") {
+        matches = compareValue.toLowerCase().includes(equals.toLowerCase());
+      } else if (Array.isArray(compareValue) && typeof equals === "string") {
+        matches = compareValue.some(
+          (c: any) => typeof c === "string" && c.toLowerCase().includes(equals.toLowerCase())
+        );
+      }
     }
     if (when === "EQUALS") {
       const compareValue = field
@@ -4320,18 +4331,32 @@ function resolveConditionalLogic(
           compareValue.trim().toLowerCase() === equals.trim().toLowerCase());
     }
     if (when === "IN_ARRAY") {
-      const compareValue = field
+      // Changes made for Liberty: prefer explicit equals over stale inputValue when field is omitted, with case-insensitive IN_ARRAY matching
+      const needle = field
         ? (resolvePath(contextData, field) ??
-          getNestedValue(contextData, field))
-        : inputValue;
+          getNestedValue(contextData, field) ??
+          equals)
+        : (equals !== undefined ? equals : inputValue);
 
-      const haystack =
+      let haystack =
         resolvePath(contextData, condition.arrayField) ??
         getNestedValue(contextData, condition.arrayField) ??
         [];
 
-      matches =
-        Array.isArray(haystack) && haystack.includes(compareValue ?? equals);
+      if (!Array.isArray(haystack)) {
+        haystack =
+          haystack !== undefined && haystack !== null && haystack !== ""
+            ? [haystack]
+            : [];
+      }
+
+      matches = haystack.some((item: any) => {
+        if (item === needle) return true;
+        if (typeof item === "string" && typeof needle === "string") {
+          return item.trim().toLowerCase() === needle.trim().toLowerCase();
+        }
+        return false;
+      });
     }
     if (when === "AND" && Array.isArray(nestedConditions)) {
       matches = nestedConditions.every((c: any) => {
@@ -4446,6 +4471,94 @@ function toExcelSerial(value: any): number | null | string {
 
   return Math.round((serialDate - excelEpoch) / msPerDay);
 }
+
+// Changes made for Liberty: dynamic field-level AES encryption transform (e.g. KYC PAN/Aadhaar/DOB)
+function encryptAesDynamic(
+  rawVal: any,
+  options: {
+    key?: string;
+    keyPath?: string;
+    keyEnv?: string;
+    iv?: string;
+    ivPath?: string;
+    ivEnv?: string;
+    useKeyAsIv?: boolean;
+    algorithm?: string;
+    keyLength?: number;
+    ivLength?: number;
+    padKeyWithZeroes?: boolean;
+    outputEncoding?: "base64" | "hex";
+    inputEncoding?: BufferEncoding;
+    autoPadding?: boolean;
+  },
+  contextData?: any,
+): string | null {
+  if (rawVal === undefined || rawVal === null || rawVal === "") {
+    return "";
+  }
+  const text = String(rawVal);
+  const keyStr =
+    options?.key ||
+    (options?.keyPath && contextData
+      ? (resolvePath(contextData, options.keyPath) ??
+        getNestedValue(contextData, options.keyPath))
+      : undefined) ||
+    (options?.keyEnv ? process.env[options.keyEnv] : undefined);
+
+  if (!keyStr || typeof keyStr !== "string") {
+    return null;
+  }
+
+  const algorithm = (options?.algorithm || "aes-256-cbc").toLowerCase();
+  const keyLength =
+    options?.keyLength ||
+    (algorithm.includes("256") ? 32 : algorithm.includes("192") ? 24 : 16);
+  const ivLength = options?.ivLength || 16;
+  const inputEncoding: BufferEncoding = (options?.inputEncoding as BufferEncoding) || "utf8";
+
+  const keyBuf = Buffer.alloc(keyLength, 0);
+  const srcKey = Buffer.from(keyStr, inputEncoding);
+  srcKey.copy(keyBuf, 0, 0, Math.min(srcKey.length, keyLength));
+
+  let ivBuf: Buffer;
+  const ivStr =
+    options?.iv ||
+    (options?.useKeyAsIv ? keyStr : undefined) ||
+    (options?.ivPath && contextData
+      ? (resolvePath(contextData, options.ivPath) ??
+        getNestedValue(contextData, options.ivPath))
+      : undefined) ||
+    (options?.ivEnv ? process.env[options.ivEnv] : undefined);
+
+  if (algorithm.includes("ecb")) {
+    ivBuf = Buffer.alloc(0);
+  } else if (ivStr) {
+    ivBuf = Buffer.alloc(ivLength, 0);
+    const srcIv = Buffer.from(String(ivStr), inputEncoding);
+    srcIv.copy(ivBuf, 0, 0, Math.min(srcIv.length, ivLength));
+  } else {
+    ivBuf = Buffer.alloc(ivLength, 0);
+  }
+
+  try {
+    const cipher = crypto.createCipheriv(
+      algorithm,
+      keyBuf,
+      algorithm.includes("ecb") ? null : ivBuf,
+    );
+    if (options?.autoPadding !== undefined) {
+      cipher.setAutoPadding(options.autoPadding);
+    }
+    const outEnc = options?.outputEncoding || "base64";
+    let enc = cipher.update(text, inputEncoding, outEnc);
+    enc += cipher.final(outEnc);
+    return enc;
+  } catch (err) {
+    console.error("[encryptAesDynamic ERROR]", err);
+    return null;
+  }
+}
+
 /* =========================
    ISO DATETIME FORMATTER
    Output: "2018-01-09T00:00:00"
@@ -4508,7 +4621,19 @@ function applyTransformFn(
     limit?: number;
     length?: number;
     keepTime?: boolean;
+    key?: string;
+    keyPath?: string;
+    keyEnv?: string;
+    iv?: string;
+    ivPath?: string;
+    ivEnv?: string;
+    useKeyAsIv?: boolean;
+    algorithm?: string;
+    keyLength?: number;
+    ivLength?: number;
+    outputEncoding?: "base64" | "hex";
   },
+  contextData?: any,
 ): any {
   if (!transformFn) return value;
 
@@ -4632,6 +4757,14 @@ function applyTransformFn(
     }
     case "to_array":
       return [value];
+    case "encrypt_aes":
+    case "encrypt_aes_256_cbc":
+    case "aes_encrypt":
+    case "encrypt": {
+      if (value === undefined || value === null || value === "") return value;
+      const enc = encryptAesDynamic(value, transformFn as any, contextData);
+      return enc !== null ? enc : value;
+    }
     default:
       return value;
   }
@@ -4648,18 +4781,21 @@ function formatDate(value: any, format?: string): string | null {
   if (value instanceof Date) {
     date = value;
   } else if (typeof value === "string") {
-    // ✅ Try DD/MM/YYYY
-    const slashParts = value.split("/");
-    if (slashParts.length === 3 && slashParts[2].length === 4) {
-      const day = parseInt(slashParts[0], 10);
-      const month = parseInt(slashParts[1], 10) - 1;
-      const year = parseInt(slashParts[2], 10);
+    // ✅ Try DD/MM/YYYY (with or without time)
+    const matchSlash = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    const matchDash = value.match(/^(\d{1,2})-(\d{1,2})-(\d{4})/);
+    if (matchSlash) {
+      const day = parseInt(matchSlash[1], 10);
+      const month = parseInt(matchSlash[2], 10) - 1;
+      const year = parseInt(matchSlash[3], 10);
       date = new Date(year, month, day);
     }
-    // ✅ Try DD-MM-YYYY (e.g. "30-08-1997")
-    else if (/^\d{2}-\d{2}-\d{4}$/.test(value)) {
-      const [d, m, y] = value.split("-");
-      date = new Date(parseInt(y), parseInt(m) - 1, parseInt(d));
+    // ✅ Try DD-MM-YYYY (with or without time)
+    else if (matchDash) {
+      const day = parseInt(matchDash[1], 10);
+      const month = parseInt(matchDash[2], 10) - 1;
+      const year = parseInt(matchDash[3], 10);
+      date = new Date(year, month, day);
     }
     // ✅ Try YYYY-MM-DD (ISO)
     else if (/^\d{4}-\d{2}-\d{2}/.test(value)) {

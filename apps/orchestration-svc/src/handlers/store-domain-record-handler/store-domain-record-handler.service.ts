@@ -1,3 +1,39 @@
+// Changes made for Liberty: strip time component from stored proposal date fields
+function formatDateOnly(d: any): string {
+  if (!d) return "";
+  const str = String(d).trim();
+  if (!str) return "";
+  const slashMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (slashMatch) {
+    const dd = slashMatch[1].padStart(2, "0");
+    const mm = slashMatch[2].padStart(2, "0");
+    const yyyy = slashMatch[3];
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  const dashMatch = str.match(/^(\d{1,2})-(\d{1,2})-(\d{4})/);
+  if (dashMatch) {
+    const dd = dashMatch[1].padStart(2, "0");
+    const mm = dashMatch[2].padStart(2, "0");
+    const yyyy = dashMatch[3];
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const yyyy = isoMatch[1];
+    const mm = isoMatch[2];
+    const dd = isoMatch[3];
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  const parsed = new Date(str);
+  if (!isNaN(parsed.getTime())) {
+    const dd = String(parsed.getDate()).padStart(2, "0");
+    const mm = String(parsed.getMonth() + 1).padStart(2, "0");
+    const yyyy = parsed.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  return str.split("T")[0].split(" ")[0].trim();
+}
+
 import { Inject, Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import * as microservices from "@nestjs/microservices";
 import { firstValueFrom } from "rxjs";
@@ -526,7 +562,7 @@ export class StoreDomainRecordHandler implements OnModuleInit {
       Title: workFlowInput.Title || workFlowInput.title,
       customerType: workFlowInput.customerType || workFlowInput.Customertype,
       firstName: workFlowInput.firstName || workFlowInput.first_name,
-      dob: workFlowInput.dob || workFlowInput.customer_dob_input,
+      dob: formatDateOnly(workFlowInput.dob || workFlowInput.customer_dob_input),
       Email: workFlowInput.Email || workFlowInput.email || workFlowInput.email_id,
       mobileNo: workFlowInput.mobileNo || workFlowInput.mobile_no || workFlowInput.phone_no,
       age: workFlowInput.age,
@@ -535,7 +571,7 @@ export class StoreDomainRecordHandler implements OnModuleInit {
       pincode: workFlowInput.pincode,
       gender: workFlowInput.gender,
       nomineeRelation: workFlowInput.nomineeRelation || workFlowInput.nominee_relationship,
-      nomineeDob: workFlowInput.nomineeDob,
+      nomineeDob: formatDateOnly(workFlowInput.nomineeDob),
       nomineeAge: workFlowInput.nomineeAge,
       nomineeFirstName: workFlowInput.nomineeFirstName || workFlowInput.nominee_name,
       isFinancierDetails: workFlowInput.isFinancierDetails ?? false,

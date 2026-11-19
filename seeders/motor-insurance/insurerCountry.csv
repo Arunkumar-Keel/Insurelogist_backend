@@ -1,2 +1,10 @@
 id,gInsurerId,gCountryId,code,name,countryCode,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
 fa589300-7aa7-4567-947d-14c519a1abf4,3db5afb8-3f7f-4977-a7b4-d0e2c1128de5,0a99a2ad-1ed2-4b23-bfff-84dbf8c68928,IN,India,IN,TRUE,FALSE,system,,,"""2026-02-26 12:44:37.229""","""2026-02-26 12:44:37.229""",
+dc4a22e5-bef0-4bcf-ba0a-95128c1546e1,f23a0720-4b87-4c41-a344-5a45c1ad52ef,0a99a2ad-1ed2-4b23-bfff-84dbf8c68928,IN,India,IN,TRUE,FALSE,system,,,"""2026-02-26 12:44:37.229""","""2026-02-26 12:44:37.229""",
+dc4a22e5-bef0-4bcf-ba0a-95128c1546e2,3db5afb8-3f7f-4977-a7b4-d0e2c1128de5,0a99a2ad-1ed2-4b23-bfff-84dbf8c68928,IN,India,IN,TRUE,FALSE,system,,,"""2026-02-26 12:44:37.229""","""2026-02-26 12:44:37.229""",
+dc4a22e5-bef0-4bcf-ba0a-95128c1546e3,7e3f8a7b-2f9a-4d9b-9c8d-3a1e6f5c2b41,0a99a2ad-1ed2-4b23-bfff-84dbf8c68928,IN,India,IN,TRUE,FALSE,system,,,"""2026-02-26 12:44:37.229""","""2026-02-26 12:44:37.229""",
+dc4a22e5-bef0-4bcf-ba0a-95128c1546e4,afb2381a-e8bb-4e2d-9fb0-c46729fac01a,0a99a2ad-1ed2-4b23-bfff-84dbf8c68928,IN,India,IN,TRUE,FALSE,system,,,"""2026-02-26 12:44:37.229""","""2026-02-26 12:44:37.229""",
+dba185fd-03a8-4a01-b845-d6d92966fd31,4baf5290-e43f-4527-a787-e0c9d0df8566,0a99a2ad-1ed2-4b23-bfff-84dbf8c68928,IN,India,IN,TRUE,FALSE,system,,,"""2026-09-07 01:44:37.229""","""2026-09-07 01:44:37.229""",
+d6298c0d-80b3-43ea-a0e9-adbb0b436b89,6ceb3c30-8d62-41e4-8349-4e595c7c4447,0a99a2ad-1ed2-4b23-bfff-84dbf8c68928,IN,India,IN,TRUE,FALSE,system,,,"""2026-09-24 12:44:37.229""","""2026-09-24 12:44:37.229""",
+ddc2e68e-4135-458e-a2d0-b1ac7053f7c8,6ceb3c30-8d62-41e4-8349-4e595c7c4447,0a99a2ad-1ed2-4b23-bfff-84dbf8c68928,IN,India,IN,TRUE,TRUE,system,,,"""2026-02-26 12:44:37.229""","""2026-02-26 12:44:37.229""",
+38c6bc80-9be5-45a5-9299-5aae8a387c70,7e670f8b-bae3-4c17-8e37-b8ec535dad78,6d8e9dcb-515c-47ba-a8cc-1d816faf1659,1000000108,India,IN,TRUE,FALSE,,,,"""2025-12-19 07:07:18.382""","""2025-12-19 07:07:18.382""",
