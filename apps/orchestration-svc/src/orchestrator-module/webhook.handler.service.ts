@@ -201,6 +201,9 @@ export class WebhookHandlerService {
         payload.merchantTxnNo ||
         payload["quote/proposalId"] ||
         payload.referenceId ||
+        // Changes made for Liberty: support PayU/Liberty Txnid key as orderId/transactionId fallback
+        payload.Txnid ||
+        payload.txnid ||
         "UNKNOWN_ORDER";
 
       // Check if this payment or original workflow instance was a shared payment
@@ -333,13 +336,15 @@ export class WebhookHandlerService {
           eventType: normalizedEvent,
           webhookPayload: payload,
           triggeredAt: new Date().toISOString(),
-          orderId: payload.orderId || orderId,
+          orderId: payload.orderId || payload.Txnid || payload.txnid || orderId,
           isSharedPayment,
           transactionId:
             payload.transactionNumber ||
             payload.transactionNo ||
             payload.Transaction_ID ||
             payload.transactionId ||
+            payload.Txnid ||
+            payload.txnid ||
             payload.referenceNo ||
             payload.refNo ||
             orderId,

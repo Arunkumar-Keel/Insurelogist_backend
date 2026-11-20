@@ -2,6 +2,7 @@ export interface GeneralPincode {
   id: string;             
   cityId: string;          
   pincode: string;         
+  taluk?: string;
   isActive: boolean;      
   isDeleted?: boolean;    
   createdAt?: Date;        

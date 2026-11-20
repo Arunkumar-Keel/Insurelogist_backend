@@ -1052,26 +1052,67 @@ export class WorkflowCompletionService {
         }
       }
 
-      // Dates formatting
-      const formatDateStr = (d: any): string => {
+      // Changes made for Liberty: strip time component from all displayed date fields
+      const formatDateOnly = (d: any, targetFormat = "DD/MM/YYYY"): string => {
         if (!d) return "";
-        const date = new Date(d);
-        if (isNaN(date.getTime())) return String(d);
-        const dd = String(date.getDate()).padStart(2, "0");
-        const mm = String(date.getMonth() + 1).padStart(2, "0");
-        const yyyy = date.getFullYear();
-        return `${dd}/${mm}/${yyyy}`;
+        const str = String(d).trim();
+        if (!str) return "";
+
+        const slashMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        if (slashMatch) {
+          const dd = slashMatch[1].padStart(2, "0");
+          const mm = slashMatch[2].padStart(2, "0");
+          const yyyy = slashMatch[3];
+          return targetFormat === "YYYY-MM-DD" ? `${yyyy}-${mm}-${dd}` : `${dd}/${mm}/${yyyy}`;
+        }
+
+        const dashMatch = str.match(/^(\d{1,2})-(\d{1,2})-(\d{4})/);
+        if (dashMatch) {
+          const dd = dashMatch[1].padStart(2, "0");
+          const mm = dashMatch[2].padStart(2, "0");
+          const yyyy = dashMatch[3];
+          return targetFormat === "YYYY-MM-DD" ? `${yyyy}-${mm}-${dd}` : `${dd}/${mm}/${yyyy}`;
+        }
+
+        const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (isoMatch) {
+          const yyyy = isoMatch[1];
+          const mm = isoMatch[2];
+          const dd = isoMatch[3];
+          return targetFormat === "YYYY-MM-DD" ? `${yyyy}-${mm}-${dd}` : `${dd}/${mm}/${yyyy}`;
+        }
+
+        const date = new Date(str);
+        if (!isNaN(date.getTime())) {
+          const dd = String(date.getDate()).padStart(2, "0");
+          const mm = String(date.getMonth() + 1).padStart(2, "0");
+          const yyyy = date.getFullYear();
+          return targetFormat === "YYYY-MM-DD" ? `${yyyy}-${mm}-${dd}` : `${dd}/${mm}/${yyyy}`;
+        }
+
+        return str.split("T")[0].split(" ")[0].trim();
       };
 
-      let startDate = policyDetails.policyStartDate || wfInput.policyStartDate || wfInput.confirmedPolicyStartDate || "";
-      let endDate = policyDetails.policyEndDate || wfInput.policyEndDate || wfInput.confirmedPolicyEndDate || "";
+      const rawStartDate =
+        policyDetails.policyStartDate ||
+        wfInput.policyStartDate ||
+        wfInput.confirmedPolicyStartDate ||
+        "";
+      const rawEndDate =
+        policyDetails.policyEndDate ||
+        wfInput.policyEndDate ||
+        wfInput.confirmedPolicyEndDate ||
+        "";
+
+      let startDate = formatDateOnly(rawStartDate);
+      let endDate = formatDateOnly(rawEndDate);
       if (!startDate) {
         const today = new Date();
-        startDate = formatDateStr(today);
+        startDate = formatDateOnly(today);
         const oneYearLater = new Date(today);
         oneYearLater.setFullYear(oneYearLater.getFullYear() + 1);
         oneYearLater.setDate(oneYearLater.getDate() - 1);
-        endDate = formatDateStr(oneYearLater);
+        endDate = formatDateOnly(oneYearLater);
       }
 
       // 13. DYNAMIC Plan Type & Family Size & Policy Tenure Resolution via GeneralKeyValueStore
@@ -1201,10 +1242,11 @@ export class WorkflowCompletionService {
           wfInput.chassisNumber ||
           wfInput.chassis_no ||
           "",
-        registrationDate:
+        registrationDate: formatDateOnly(
           riskDetails.registrationDate ||
           wfInput.registrationDate ||
           "",
+        ),
         manufacturingYear: String(
           wfInput.YOM ||
           wfInput.manufacturingYear ||
@@ -1223,7 +1265,7 @@ export class WorkflowCompletionService {
         firstName: m.firstName || m.first_name || "",
         lastName: m.lastName || m.last_name || "",
         fullName: [m.title, m.firstName || m.first_name, m.lastName || m.last_name].filter(Boolean).join(" ").trim() || m.name || "",
-        dob: m.dob || m.dateOfBirth || "",
+        dob: formatDateOnly(m.dob || m.dateOfBirth || ""),
         age: m.age || null,
         gender: m.gender || "",
         sumInsured: Number(m.sumInsured || wfInput.confirmedSumInsured || wfInput.sumInsured || 0),
@@ -1252,7 +1294,7 @@ export class WorkflowCompletionService {
         firstName: wfInput.firstName || wfInput.first_name || "",
         lastName: wfInput.lastName || wfInput.last_name || "",
         fullName: fullName || wfInput.fullName || wfInput.name || wfInput.firstName || "",
-        dob: wfInput.dob || wfInput.dateOfBirth || wfInput.birthDate || "",
+        dob: formatDateOnly(wfInput.dob || wfInput.dateOfBirth || wfInput.birthDate || ""),
         age: wfInput.age || null,
         gender: wfInput.gender || (wfInput.Title === "Mr." ? "MALE" : "FEMALE"),
         email: wfInput.Email || wfInput.email || "",
@@ -1308,7 +1350,7 @@ export class WorkflowCompletionService {
         nomineeName: nomineeFullName || wfInput.nomineeName || wfInput.nomineeFirstName || "",
         nomineeFirstName: wfInput.nomineeFirstName || "",
         nomineeRelation: wfInput.nomineeRelation || wfInput.nomineeRelationship || "",
-        nomineeDob: wfInput.nomineeDob || wfInput.nomineeDateOfBirth || "",
+        nomineeDob: formatDateOnly(wfInput.nomineeDob || wfInput.nomineeDateOfBirth || ""),
         nomineeAge: wfInput.nomineeAge || null,
         nomineeGender: wfInput.nomineeGender || "",
       };

@@ -143,9 +143,9 @@ export abstract class BaseSeederService {
 
         // Clean the key - remove any non-word characters from the start
         const cleanedKey = firstKey.replace(/^[^\w]+/, "");
-        console.log(
-          `[DEBUG] Fixed BOM in key: "${firstKey}" -> "${cleanedKey}"`,
-        );
+        // console.log(
+        //   `[DEBUG] Fixed BOM in key: "${firstKey}" -> "${cleanedKey}"`,
+        // );
 
         // Rename the key
         newRow[cleanedKey] = newRow[firstKey];
@@ -218,6 +218,7 @@ export abstract class BaseSeederService {
         "stateCode",
         "rtoCode",
         "createdBy",
+        "taluk",
         "featureCrispValue",
         "featureText",
         "crispValue",
