@@ -311,11 +311,23 @@ export async function createGeneralPinCode(prisma: PrismaService, row: any) {
     verifiedCityCache.add(row.cityId);
   }
 
-  const pincode = String(row.pincode ?? row.code ?? "").trim();
+  const pincode = String(row.pincode ?? row.code ?? row.Pincode ?? "").trim();
 
   if (!pincode) {
     return ResponseFactory.notFound(`Invalid pincode value for row: ${JSON.stringify(row)}`);
   }
+
+  const rawTaluk =
+    row.taluk ??
+    row.Taluk ??
+    row.TALUK ??
+    row.taulk ??
+    row.Taulk ??
+    row.TAULK ??
+    row.talukName ??
+    row.taluk_name ??
+    row['Taluk Name'];
+  const taluk = rawTaluk ? String(rawTaluk).trim() : null;
 
   const rawId = row.id ?? row.ID ?? row.Id;
   const id = typeof rawId === 'string' ? rawId.trim() : rawId;
@@ -327,7 +339,31 @@ export async function createGeneralPinCode(prisma: PrismaService, row: any) {
     });
 
     if (existing) {
-      return ResponseFactory.conflict(`Pincode with ID ${id} already exists`);
+      return prisma.generalPincode.update({
+        where: { id },
+        data: {
+          taluk: taluk ?? existing.taluk,
+          cityId: row.cityId ?? existing.cityId,
+          pincode: pincode || existing.pincode,
+          isActive: row.isActive ?? existing.isActive,
+          updatedBy: row.updatedBy ?? null,
+        },
+      });
+    }
+  } else {
+    const existingByPincode = await prisma.generalPincode.findFirst({
+      where: { cityId: row.cityId, pincode, isDeleted: false },
+    });
+
+    if (existingByPincode) {
+      return prisma.generalPincode.update({
+        where: { id: existingByPincode.id },
+        data: {
+          taluk: taluk ?? existingByPincode.taluk,
+          isActive: row.isActive ?? existingByPincode.isActive,
+          updatedBy: row.updatedBy ?? null,
+        },
+      });
     }
   }
 
@@ -336,7 +372,7 @@ export async function createGeneralPinCode(prisma: PrismaService, row: any) {
       ...(hasId ? { id } : {}),
       cityId: row.cityId,
       pincode,
-      taluk: row.taluk ? String(row.taluk).trim() : null,
+      taluk,
       isActive: row.isActive ?? true,
       isDeleted: row.isDeleted ?? false,
       createdBy: row.createdBy ?? null,
