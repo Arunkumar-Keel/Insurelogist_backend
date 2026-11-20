@@ -88,7 +88,7 @@ app.enableCors({
 
   const server = await app.listen(port);
   if (server && typeof server.setTimeout === 'function') {
-    server.setTimeout(900000); // 15 minutes for large bulk uploads
+    server.setTimeout(1800000); // 15 minutes for large bulk uploads
   }
   console.log(`API Gateway running at http://localhost:${port}`);
   console.log(`Swagger url: http://localhost:${port}/docs`);
