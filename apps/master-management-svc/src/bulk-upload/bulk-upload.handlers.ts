@@ -336,6 +336,7 @@ export async function createGeneralPinCode(prisma: PrismaService, row: any) {
       ...(hasId ? { id } : {}),
       cityId: row.cityId,
       pincode,
+      taluk,
       isActive: row.isActive ?? true,
       isDeleted: row.isDeleted ?? false,
       createdBy: row.createdBy ?? null,
