@@ -817,7 +817,7 @@ export async function createmake(prisma: any, row: any) {
       isActive: row.isActive ?? true,
       isDeleted: false,
       createdBy: row.createdBy ?? "system",
-      createdAt: new Date(),
+      createdAt: row.createdAt ?? new Date(),
     },
   });
 
