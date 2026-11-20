@@ -159,7 +159,6 @@ export class ApiCallHandler implements IApiCallHandler {
         workflowInstanceId,
         skippedMapping: !hasRequestSchema,
       });
-
       this.logger.debug(
         `TransformeddddddddddddddddReqqqqqqqqqqqqqqqq`,
         transformedRequest,
@@ -197,10 +196,17 @@ export class ApiCallHandler implements IApiCallHandler {
           ? JSON.parse(instance.contextData)
           : instance?.contextData || {};
 
-      const stepConfig =
+      // Changes made for Liberty: handle double-stringified step config JSON safely
+      let stepConfig =
         typeof workflowStep.config === "string"
           ? JSON.parse(workflowStep.config || "{}")
           : workflowStep.config || {};
+      if (typeof stepConfig === "string") {
+        try {
+          stepConfig = JSON.parse(stepConfig);
+        } catch {
+        }
+      }
 
       // Generic URL variables resolver from workflowStep.config
       if (stepConfig?.urlVariables && typeof stepConfig.urlVariables === "object") {
@@ -266,8 +272,16 @@ export class ApiCallHandler implements IApiCallHandler {
 
         const lookup: Record<string, any> = {};
         for (const [k, v] of Object.entries(mergedForUrl)) {
-          lookup[k] = v;
-          lookup[toSnakeCase(k)] = v;
+          if (v !== undefined && v !== null && String(v).trim() !== "") {
+            lookup[k] = v;
+            lookup[toSnakeCase(k)] = v;
+          }
+        }
+        for (const [k, v] of Object.entries(contextData)) {
+          if (v !== undefined && v !== null && String(v).trim() !== "") {
+            lookup[k] = v;
+            lookup[toSnakeCase(k)] = v;
+          }
         }
 
         const resolvedEndpointUrl = apiEndpoint.endpointUrl
@@ -285,10 +299,18 @@ export class ApiCallHandler implements IApiCallHandler {
         };
       }
 
+      // Changes made for Liberty: avoid sending full context as GET query params when URL already has query string and no request schema
+      const requestPayloadForCall =
+        (apiEndpoint?.method === "GET" || apiOperation?.httpMethod?.code === "GET") &&
+        !hasRequestSchema &&
+        endpointToExecute?.endpointUrl?.includes("?")
+          ? undefined
+          : transformedRequest;
+
       const response = await this.httpClient.executeRequest(
         endpointToExecute,
         apiOperation,
-        transformedRequest,
+        requestPayloadForCall,
         apiEndpoint.retryPolicy,
         protocolName,
         authTypeName,
@@ -322,6 +344,10 @@ export class ApiCallHandler implements IApiCallHandler {
       // console.log('response.body response.body',  JSON.stringify(response.body, null, 2));
 
       const skipResponseMapping = stepConfig?.skipResponseMapping === true;
+      const mappingResponseBody = this.decodeConfiguredResponseBody(
+        response.body,
+        apiOperation.encryptionLayers,
+      );
       let transformedResponse;
 
       if (skipResponseMapping) {
@@ -360,7 +386,7 @@ export class ApiCallHandler implements IApiCallHandler {
       } else {
         // Step 9: Transform Response
         transformedResponse = await this.fieldMappingService.transformResponse(
-          response.body,
+          mappingResponseBody,
           insurerRegistryId,
           apiOperation.apiCategoryId,
           apiOperation.responseSchemaId ?? "",
@@ -644,6 +670,58 @@ export class ApiCallHandler implements IApiCallHandler {
           timestamp: new Date(),
         },
       };
+    }
+  }
+
+  // Changes made for Liberty: decode base64-json response wrapper when configured in apiOperation.encryptionLayers
+  private decodeConfiguredResponseBody(body: any, encryptionLayers?: string): any {
+    let responseConfig: any;
+    try {
+      const config = typeof encryptionLayers === "string"
+        ? JSON.parse(encryptionLayers)
+        : encryptionLayers;
+      responseConfig = config?.response;
+    } catch {
+      return body;
+    }
+    if (responseConfig?.encoding !== "base64-json" || !responseConfig.payloadKey) return body;
+
+    const parsedBody = typeof body === "string"
+      ? (() => {
+          try {
+            return JSON.parse(body);
+          } catch {
+            return body;
+          }
+        })()
+      : body;
+
+    if (
+      !parsedBody ||
+      typeof parsedBody !== "object" ||
+      typeof parsedBody[responseConfig.payloadKey] !== "string"
+    ) {
+      return parsedBody;
+    }
+
+    const encoded = parsedBody[responseConfig.payloadKey].trim();
+    if (!encoded || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded) || encoded.length % 4 === 1) {
+      return parsedBody;
+    }
+
+    try {
+      const decoded = Buffer.from(encoded, "base64").toString("utf8");
+      const decodedJson = JSON.parse(decoded);
+      if (!decodedJson || typeof decodedJson !== "object" || Array.isArray(decodedJson)) {
+        return parsedBody;
+      }
+      this.logger.debug("Decoded base64 JSON insurer response", {
+        wrapperField: responseConfig.payloadKey,
+        decodedKeys: Object.keys(decodedJson),
+      });
+      return decodedJson;
+    } catch {
+      return parsedBody;
     }
   }
 

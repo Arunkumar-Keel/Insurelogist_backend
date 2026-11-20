@@ -1,9 +1,11 @@
-import { Controller, Logger } from "@nestjs/common";
+import { Controller, Logger, UseInterceptors } from "@nestjs/common";
 import { GrpcMethod } from "@nestjs/microservices";
 import { WorkflowOrchestratorService } from "./orchestrator.service";
 import { WorkflowCompletionService } from "./workflow-completion.service";
 import { WebhookHandlerService } from "./webhook.handler.service";
+import { OrchestrationAuditInterceptor } from "../interceptor/orchestration-audit.interceptor";
 
+@UseInterceptors(OrchestrationAuditInterceptor)
 @Controller()
 export class WorkflowOrchestratorGrpcController {
   private readonly logger = new Logger(WorkflowOrchestratorGrpcController.name);

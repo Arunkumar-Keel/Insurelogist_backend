@@ -395,7 +395,10 @@ export class HttpClientService {
     if (["POST", "PUT", "PATCH"].includes(method)) {
       axiosConfig.data = xmlBody;
     } else if (method === "GET") {
-      axiosConfig.params = data;
+      // Changes made for Liberty: avoid attaching empty GET params object
+      if (data && typeof data === "object" && Object.keys(data).length > 0) {
+        axiosConfig.params = data;
+      }
     }
 
     // ── [7] RETRY LOOP ─────────────────────────────────────────────────────
@@ -995,6 +998,7 @@ export class HttpClientService {
     const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
     const tokenSource = authConfig?.tokenSource?.toUpperCase();
     const hasAuth = !!(tokenSource && tokenSource !== "NONE");
+    const hasStaticAuthorization = this.hasStaticAuthorization(operation);
 
     // ═══════════════════════════════════════════════════════════════
     // HYBRID AUTH HANDLING
@@ -1060,42 +1064,65 @@ export class HttpClientService {
       }
     } else if (operation.requiresEncryption === true) {
       try {
-        const crypto = require("crypto");
-        const secretKey =
-          process.env.COMMON_ENCRYPTION_KEY ||
-          "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
-        const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
-        const keyBuffer = Buffer.from(secretKey, "utf-8");
-        const ivBuffer = Buffer.from(iv, "utf-8");
-
         const plainText = JSON.stringify(data);
-        const cipher = crypto.createCipheriv(
-          "aes-256-gcm",
-          keyBuffer,
-          ivBuffer,
-        );
-        const encrypted = Buffer.concat([
-          cipher.update(plainText, "utf8"),
-          cipher.final(),
-        ]);
-        const authTag = cipher.getAuthTag();
-        const encoded = Buffer.concat([encrypted, authTag]).toString("base64");
+        const encryptionConfig = this.getEncryptionConfig(operation.encryptionLayers);
+        const requestConfig = encryptionConfig.request;
+        let encoded: string;
 
-        let payloadKey = "ciphertext";
-        if (
-          typeof operation.encryptionLayers === "string" &&
-          operation.encryptionLayers.trim() !== ""
-        ) {
-          payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
+        if (requestConfig.encoding === "base64" && !requestConfig.algorithm) {
+          encoded = Buffer.from(plainText, "utf8").toString("base64");
+        } else {
+          const crypto = require("crypto");
+          const algorithm = (
+            requestConfig.algorithm ||
+            requestConfig.encoding ||
+            "aes-256-gcm"
+          ).toLowerCase();
+
+          // Changes made for Liberty: support declarative encryption key/iv config while preserving default AES-GCM fallback
+          const secretKey =
+            (requestConfig.keyEnv ? process.env[requestConfig.keyEnv] : undefined) ||
+            requestConfig.key ||
+            process.env.COMMON_ENCRYPTION_KEY ||
+            "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
+
+          const iv =
+            (requestConfig.ivEnv ? process.env[requestConfig.ivEnv] : undefined) ||
+            requestConfig.iv ||
+            process.env.COMMON_ENCRYPTION_IV ||
+            "w6tmvKzUj6Rg";
+
+          if (algorithm.includes("cbc")) {
+            const { keyBuffer, ivBuffer } = this.getKeyAndIvBuffers(
+              secretKey,
+              iv,
+              algorithm,
+            );
+            const cipher = crypto.createCipheriv(algorithm, keyBuffer, ivBuffer);
+            let enc = cipher.update(plainText, "utf8", "base64");
+            enc += cipher.final("base64");
+            encoded = enc;
+          } else {
+            const keyBuffer = Buffer.from(secretKey, "utf-8");
+            const ivBuffer = Buffer.from(iv, "utf-8");
+            const cipher = crypto.createCipheriv(
+              algorithm.includes("gcm") ? algorithm : "aes-256-gcm",
+              keyBuffer,
+              ivBuffer,
+            );
+            const encrypted = Buffer.concat([
+              cipher.update(plainText, "utf8"),
+              cipher.final(),
+            ]);
+            const authTag = cipher.getAuthTag();
+            encoded = Buffer.concat([encrypted, authTag]).toString("base64");
+          }
         }
-        if (!payloadKey) payloadKey = "ciphertext";
 
         headers = await this.buildHeaders(endpoint, operation);
-        requestBody = { [payloadKey]: encoded };
+        requestBody = { [requestConfig.payloadKey]: encoded };
 
-        this.logger.debug(
-          `Request encrypted successfully using payload key: ${payloadKey}`,
-        );
+        this.logger.debug(`Request encoded using configured payload key: ${requestConfig.payloadKey}`);
       } catch (error) {
         this.logger.error("Failed to encrypt request using common config", {
           error: error.message,
@@ -1119,12 +1146,17 @@ export class HttpClientService {
         `[REST REQUEST] No timeoutMs on endpoint ${endpoint.id} — defaulting to ${perAttemptTimeoutMs}ms per attempt`,
       );
     }
+    // Changes made for Liberty: allow per-endpoint insecureHTTPParser via operationsConfig
+    const endpointOps = this.getEndpointOperationsConfig(endpoint);
     const config: any = {
       method,
       url,
       headers,
       timeout: perAttemptTimeoutMs,
       validateStatus: () => true,
+      ...(endpointOps.insecureHTTPParser === true
+        ? { insecureHTTPParser: true }
+        : {}),
     };
 
     if (["POST", "PUT", "PATCH"].includes(method)) {
@@ -1154,11 +1186,18 @@ export class HttpClientService {
         delete config.headers["Content-Type"];
         delete config.headers["content-type"];
         Object.assign(config.headers, formData.getHeaders());
+        // Changes made for Liberty: serialize x-www-form-urlencoded request payloads using qs
+      } else if (contentType.includes("application/x-www-form-urlencoded")) {
+        const qs = require("qs");
+        config.data = typeof requestBody === "object" ? qs.stringify(requestBody) : requestBody;
       } else {
         config.data = requestBody;
       }
     } else if (method === "GET") {
-      config.params = data;
+      // Changes made for Liberty: skip GET query params when endpoint operationsConfig disables them or data is empty
+      if (endpointOps.skipGetParams !== true && data && typeof data === "object" && Object.keys(data).length > 0) {
+        config.params = data;
+      }
     }
 
     let lastError: any;
@@ -1285,19 +1324,36 @@ export class HttpClientService {
           (typeof response.data === "string" && response.data.length > 30
             ? response.data
             : null);
-        console.log(`[REST Response] URL: ${url} Status: ${response.status}`);
-        console.log("[REST Response Body]:", response.data);
 
-        console.log("=======>>>>>>", response.data.results);
 
-        let payloadKey = "ciphertext";
+        const responseConfig = this.getEncryptionConfig(operation.encryptionLayers).response;
+
+        let responseDataObj = response.data;
+        if (typeof responseDataObj === "string") {
+          try {
+            responseDataObj = JSON.parse(responseDataObj);
+            response.data = responseDataObj;
+          } catch { }
+        }
+
+        let payloadKey = responseConfig?.payloadKey || "ciphertext";
         if (
+          !responseConfig?.payloadKey &&
           typeof operation.encryptionLayers === "string" &&
           operation.encryptionLayers.trim() !== ""
         ) {
           payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
         }
         if (!payloadKey) payloadKey = "ciphertext";
+
+        const cipherPayloadKey =
+          response.data && typeof response.data === "object"
+            ? (response.data[payloadKey] !== undefined
+              ? payloadKey
+              : Object.keys(response.data).find(
+                (k) => k.toLowerCase() === payloadKey.toLowerCase(),
+              ))
+            : undefined;
 
         let responsePayload = response.data;
         if (typeof responsePayload === "string") {
@@ -1316,43 +1372,116 @@ export class HttpClientService {
         const isEncryptedResponse =
           (operation.requiresEncryption === true ||
             authType === "aes_256_gcm") &&
-          responsePayload?.[payloadKey];
+          Boolean(
+            (cipherPayloadKey && typeof response.data?.[cipherPayloadKey] === "string" && response.data[cipherPayloadKey].length > 0) ||
+            (responsePayload?.[payloadKey] && typeof responsePayload[payloadKey] === "string" && responsePayload[payloadKey].length > 0)
+          );
+
         if (isEncryptedResponse) {
           try {
-            const crypto = require("crypto");
-            const secretKey =
-              process.env.COMMON_ENCRYPTION_KEY ||
-              "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
-            const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
-            const keyBuffer = Buffer.from(secretKey, "utf-8");
-            const ivBuffer = Buffer.from(iv, "utf-8");
-            const combined = Buffer.from(responsePayload[payloadKey], "base64");
-            const authTag = combined.slice(-16);
-            const encrypted = combined.slice(0, -16);
-            const decipher = crypto.createDecipheriv(
-              "aes-256-gcm",
-              keyBuffer,
-              ivBuffer,
-            );
-            decipher.setAuthTag(authTag);
-            const decrypted = Buffer.concat([
-              decipher.update(encrypted),
-              decipher.final(),
-            ]);
-            const decryptedStr = decrypted.toString("utf8");
-            try {
-              response.data = JSON.parse(decryptedStr);
-            } catch {
-              response.data = decryptedStr;
+            const rawCipher =
+              (cipherPayloadKey && response.data?.[cipherPayloadKey]) ||
+              responsePayload?.[payloadKey] ||
+              (cipherPayloadKey ? responsePayload?.[cipherPayloadKey] : undefined);
+            const effectivePayloadKey = cipherPayloadKey || payloadKey;
+
+            if (responseConfig.encoding === "base64-json" && !responseConfig.algorithm) {
+              const decoded = Buffer.from(rawCipher, "base64").toString("utf8");
+              const parsedDecrypted = JSON.parse(decoded);
+              if (typeof parsedDecrypted === "object" && parsedDecrypted !== null && !Array.isArray(parsedDecrypted)) {
+                response.data = {
+                  ...response.data,
+                  ...parsedDecrypted,
+                  [effectivePayloadKey]: parsedDecrypted,
+                };
+              } else {
+                response.data = parsedDecrypted;
+              }
+              this.logger.debug("Decoded configured base64 JSON API response", {
+                payloadKey: effectivePayloadKey,
+                operationCode: operation.operationCode,
+              });
+            } else {
+              const crypto = require("crypto");
+              const algorithm = (
+                responseConfig.algorithm ||
+                responseConfig.encoding ||
+                "aes-256-gcm"
+              ).toLowerCase();
+
+              const secretKey =
+                (responseConfig.keyEnv ? process.env[responseConfig.keyEnv] : undefined) ||
+                responseConfig.key ||
+                process.env.COMMON_ENCRYPTION_KEY ||
+                "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
+
+              const iv =
+                (responseConfig.ivEnv ? process.env[responseConfig.ivEnv] : undefined) ||
+                responseConfig.iv ||
+                process.env.COMMON_ENCRYPTION_IV ||
+                "w6tmvKzUj6Rg";
+
+              let decryptedJsonStr: string;
+
+              if (algorithm.includes("cbc")) {
+                const { keyBuffer, ivBuffer } = this.getKeyAndIvBuffers(
+                  secretKey,
+                  iv,
+                  algorithm,
+                );
+                const decipher = crypto.createDecipheriv(
+                  algorithm,
+                  keyBuffer,
+                  ivBuffer,
+                );
+                let dec = decipher.update(rawCipher, "base64", "utf8");
+                dec += decipher.final("utf8");
+                decryptedJsonStr = dec;
+              } else {
+                const keyBuffer = Buffer.from(secretKey, "utf-8");
+                const ivBuffer = Buffer.from(iv, "utf-8");
+                const combined = Buffer.from(rawCipher, "base64");
+                const authTag = combined.slice(-16);
+                const encrypted = combined.slice(0, -16);
+                const decipher = crypto.createDecipheriv(
+                  algorithm.includes("gcm") ? algorithm : "aes-256-gcm",
+                  keyBuffer,
+                  ivBuffer,
+                );
+                decipher.setAuthTag(authTag);
+                const decrypted = Buffer.concat([
+                  decipher.update(encrypted),
+                  decipher.final(),
+                ]);
+                decryptedJsonStr = decrypted.toString("utf8");
+              }
+
+              try {
+                const parsedDecrypted = JSON.parse(decryptedJsonStr);
+                if (typeof parsedDecrypted === "object" && parsedDecrypted !== null && !Array.isArray(parsedDecrypted)) {
+                  response.data = {
+                    ...response.data,
+                    ...parsedDecrypted,
+                    [effectivePayloadKey]: parsedDecrypted,
+                  };
+                } else {
+                  response.data = parsedDecrypted;
+                }
+              } catch {
+                response.data = typeof response.data === 'object' && response.data !== null
+                  ? { ...response.data, [effectivePayloadKey]: decryptedJsonStr }
+                  : decryptedJsonStr;
+              }
+
+              console.log(
+                "\n=======================================================",
+              );
+              console.log(`🔓 [DECRYPTED RESPONSE BODY RECEIVED]:`);
+              console.dir(response.data, { depth: null, colors: true });
+              console.log(
+                "=======================================================\n",
+              );
             }
-            console.log(
-              "\n=======================================================",
-            );
-            console.log(`🔓 [DECRYPTED RESPONSE BODY RECEIVED]:`);
-            console.dir(response.data, { depth: null, colors: true });
-            console.log(
-              "=======================================================\n",
-            );
           } catch (e) {
             this.logger.error("Failed to decrypt response", {
               error: e.message,
@@ -1421,9 +1550,16 @@ export class HttpClientService {
 
         // ✅ 2. Handle 401
         if (response.status === 401) {
+          // Changes made for Liberty: surface clear error when configured static Authorization header returns 401
+          if (!hasAuth && hasStaticAuthorization) {
+            throw new Error(
+              `API operation ${operation.operationCode} returned 401 Unauthorized. The configured static Authorization header was sent and rejected; verify the credential with the insurer.`,
+            );
+          }
+
           if (!hasAuth) {
             this.logger.warn(
-              "Received 401 but no auth configured — returning response as-is",
+              "Received 401 and no token-based or static Authorization is configured — returning response as-is",
               {
                 url,
                 operationCode: operation.operationCode,
@@ -2816,6 +2952,131 @@ export class HttpClientService {
 
     return headers;
   }
+
+  // Changes made for Liberty: declarative encryption config, CBC key/IV buffer, and static auth helpers
+  private getKeyAndIvBuffers(
+    secretKey: string,
+    iv: string,
+    algorithm: string,
+  ): { keyBuffer: Buffer; ivBuffer: Buffer } {
+    const keyLength = algorithm.includes("256")
+      ? 32
+      : algorithm.includes("192")
+        ? 24
+        : 16;
+    const ivLength = 16;
+
+    const keyBuffer = Buffer.alloc(keyLength, 0);
+    const srcKey = Buffer.from(secretKey, "utf-8");
+    srcKey.copy(keyBuffer, 0, 0, Math.min(srcKey.length, keyLength));
+
+    const ivBuffer = Buffer.alloc(ivLength, 0);
+    const srcIv = Buffer.from(iv, "utf-8");
+    srcIv.copy(ivBuffer, 0, 0, Math.min(srcIv.length, ivLength));
+
+    return { keyBuffer, ivBuffer };
+  }
+
+  private getEncryptionConfig(encryptionLayers?: string | Record<string, any> | string[]): {
+    request: {
+      payloadKey: string;
+      encoding: string;
+      algorithm?: string;
+      key?: string;
+      iv?: string;
+      keyEnv?: string;
+      ivEnv?: string;
+    };
+    response: {
+      payloadKey: string;
+      encoding: string;
+      algorithm?: string;
+      key?: string;
+      iv?: string;
+      keyEnv?: string;
+      ivEnv?: string;
+    };
+  } {
+    const defaults = {
+      request: { payloadKey: "ciphertext", encoding: "aes-256-gcm" },
+      response: { payloadKey: "ciphertext", encoding: "aes-256-gcm" },
+    };
+    if (!encryptionLayers) return defaults;
+    const configuredValue = typeof encryptionLayers === "string"
+      ? encryptionLayers.trim()
+      : "";
+    try {
+      const parsed = typeof encryptionLayers === "string"
+        ? JSON.parse(configuredValue)
+        : encryptionLayers;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && parsed.request) {
+        return {
+          request: { ...defaults.request, ...(parsed.request || {}) },
+          response: { ...defaults.response, ...(parsed.response || {}) },
+        };
+      }
+      if (Array.isArray(parsed) && typeof parsed[0] === "string") {
+        return {
+          request: { ...defaults.request, payloadKey: parsed[0] },
+          response: { ...defaults.response, payloadKey: parsed[0] },
+        };
+      }
+      if (parsed && typeof parsed === "object") {
+        const firstKey = Object.keys(parsed)[0];
+        if (firstKey) {
+          const legacy = { payloadKey: firstKey, encoding: "aes-256-gcm" };
+          return { request: legacy, response: legacy };
+        }
+      }
+      if (typeof parsed === "string" && parsed.trim()) {
+        const legacy = { payloadKey: parsed.trim(), encoding: "aes-256-gcm" };
+        return { request: legacy, response: legacy };
+      }
+    } catch {
+    }
+
+    const key = configuredValue.match(/[A-Za-z_][A-Za-z0-9_]*/)?.[0];
+    const legacy = { payloadKey: key || defaults.request.payloadKey, encoding: "aes-256-gcm" };
+    return { request: legacy, response: legacy };
+  }
+
+  private getEndpointOperationsConfig(
+    endpoint: ApiEndpointConfig,
+  ): Record<string, any> {
+    if (!endpoint.operationsConfig) return {};
+    if (typeof endpoint.operationsConfig === "object") {
+      return endpoint.operationsConfig;
+    }
+    try {
+      const parsed = JSON.parse(endpoint.operationsConfig);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? parsed
+        : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private hasStaticAuthorization(operation: ApiOperationConfig): boolean {
+    try {
+      let headers: any = operation.headersConfig;
+      if (typeof headers === "string") {
+        headers = JSON.parse(headers);
+        if (typeof headers === "string") headers = JSON.parse(headers);
+      }
+      if (!headers || typeof headers !== "object") return false;
+
+      return Object.entries(headers).some(
+        ([name, value]) =>
+          name.toLowerCase() === "authorization" &&
+          typeof value === "string" &&
+          value.trim().length > 0,
+      );
+    } catch {
+      return false;
+    }
+  }
+
   private tokenCache = new Map<
     string,
     { token: string; expiresAt: number; headerName: string }

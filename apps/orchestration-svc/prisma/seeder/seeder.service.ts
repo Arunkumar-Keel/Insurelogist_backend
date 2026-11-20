@@ -21,7 +21,7 @@ export class OrchestrationSeederService extends BaseSeederService {
         const success = await this.genericInsert(moduleName, row);
         success ? inserted++ : skipped++;
       } catch (err) {
-        this.logger.error(`Seeder error → ${moduleName}`, err);
+        // this.logger.error(`Seeder error → ${moduleName}`, err);
         skipped++;
       }
     }

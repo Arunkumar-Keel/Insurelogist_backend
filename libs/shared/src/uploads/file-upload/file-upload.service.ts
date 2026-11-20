@@ -109,14 +109,25 @@ export class FileUploadService {
   private getUploadPath(pathEnvKey: string): string {
     let path = this.configService.get<string>(pathEnvKey);
 
-    if (
-      !path &&
-      (pathEnvKey === "UPLOAD_INS_LEADS_POL_DOC" ||
-        pathEnvKey === "PATH_INS_LEADS_POL_DOC")
-    ) {
+    // Changes made for Liberty: resolve alternate UPLOAD_/PATH_ env keys and optional subFolder for insurer uploads
+    if (!path) {
+      if (pathEnvKey.startsWith("UPLOAD_")) {
+        path = this.configService.get<string>(
+          pathEnvKey.replace(/^UPLOAD_/, "PATH_"),
+        );
+      } else if (pathEnvKey.startsWith("PATH_")) {
+        path = this.configService.get<string>(
+          pathEnvKey.replace(/^PATH_/, "UPLOAD_"),
+        );
+      }
+    }
+
+    if (!path) {
       path =
+        this.configService.get<string>("UPLOAD_PATH_GENERAL_INSURER") ||
+        this.configService.get<string>("PATH_GENERAL_INSURER") ||
         this.configService.get<string>("UPLOAD_INS_LEADS_POL_DOC") ||
-        this.configService.get<string>("PATH_INS_LEADS_POL_DOC") 
+        this.configService.get<string>("PATH_INS_LEADS_POL_DOC");
     }
 
     if (!path) {
@@ -145,9 +156,13 @@ export class FileUploadService {
     pathEnvKey: string = "UPLOAD_INS_LEADS_POL_DOC",
     isPublic: boolean = true,
     exactFilename: boolean = true,
+    subFolder?: string,
   ): Promise<FileUploadResult> {
     try {
-      const uploadPath = this.getUploadPath(pathEnvKey);
+      let uploadPath = this.getUploadPath(pathEnvKey);
+      if (subFolder) {
+        uploadPath = `${uploadPath.replace(/\/+$/, "")}/${subFolder.replace(/^\/+/, "")}`;
+      }
       const finalFilename = exactFilename
         ? filename
         : this.validationService.sanitizeFilename(filename);
@@ -168,7 +183,7 @@ export class FileUploadService {
         options,
       );
 
-      const viewUrl = this.buildFileUrl(pathEnvKey, result.filename);
+      const viewUrl = this.buildFileUrl(uploadPath, result.filename);
       this.logger.log(`Buffer uploaded: ${result.storageKey}`);
 
       return {
@@ -226,7 +241,7 @@ export class FileUploadService {
         file.mimetype,
         options,
       );
-      const viewUrl = this.buildFileUrl(pathEnvKey, result.filename);
+      const viewUrl = this.buildFileUrl(uploadPath, result.filename);
 
       this.logger.log(`File uploaded: ${result.storageKey}`);
 
@@ -272,11 +287,18 @@ export class FileUploadService {
    * @param pathEnvKey - Environment variable key for upload path
    * @param filename - Just the filename
    */
-  buildFileUrl(pathEnvKey: string, filename: string): string | null {
+  buildFileUrl(pathEnvKeyOrPath: string, filename: string): string | null {
     if (!filename) return null;
 
     try {
-      const uploadPath = this.getUploadPath(pathEnvKey);
+      let uploadPath = pathEnvKeyOrPath;
+      if (
+        pathEnvKeyOrPath &&
+        (pathEnvKeyOrPath.startsWith("PATH_") || pathEnvKeyOrPath.startsWith("UPLOAD_")) &&
+        !pathEnvKeyOrPath.includes("/")
+      ) {
+        uploadPath = this.getUploadPath(pathEnvKeyOrPath);
+      }
       const storageType = this.configService.get<string>(
         "STORAGE_TYPE",
         "local",

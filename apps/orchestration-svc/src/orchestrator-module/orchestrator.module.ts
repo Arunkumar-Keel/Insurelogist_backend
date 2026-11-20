@@ -23,6 +23,8 @@ import { FormLoaderHandler } from "../handlers/form-loader-handler/form-loader-h
 import { QuoteComparisonHandler } from "../handlers/quote-comparison-handler/quote-comparison.handler";
 import { FileUploadModule } from "@app/shared/uploads/file-upload/file-upload.module";
 import { WorkflowJourneyModule } from "../workflow-journey/workflow-journey.module";
+import { OrchestrationAuditInterceptor } from "../interceptor/orchestration-audit.interceptor";
+import { AuditModule } from "@app/shared/audit-log/audit.module";
 
 import { HtmlFormGeneratorHandler } from "../handlers/html-form-handler/html-form-handler.service";
 import { PdfGeneratorHandler } from "../handlers/pdf-generator-handler/pdf-generator-handler.service";
@@ -63,9 +65,11 @@ import { PdfGeneratorHandler } from "../handlers/pdf-generator-handler/pdf-gener
         },
       },
     ]),
+    AuditModule
   ],
   controllers: [WorkflowOrchestratorGrpcController],
   providers: [
+    OrchestrationAuditInterceptor,
     WorkflowOrchestratorService,
     StepExecutorService,
     WorkflowExecutorService,

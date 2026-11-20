@@ -1,3 +1,4 @@
+import * as fs from 'fs';
 import { Injectable, Logger } from "@nestjs/common";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { resolveBySourceType } from "../transform/utils/generation-type.resolver";
@@ -47,6 +48,7 @@ export class PdfGeneratorHandler {
       // Clean separation: Health download uses HLTH_QUOTE_WF, Motor download uses MTOR_QUOTE_WF
       const currentCode = currentWfInstance?.workflowDefinition?.code || '';
       const targetQuoteCode = currentCode.includes('HLTH') ? 'HLTH_QUOTE_WF' : 'MTOR_QUOTE_WF';
+      const isHealth = targetQuoteCode === 'HLTH_QUOTE_WF';
 
       // Fetch context dynamically based on entityId and line of business
       if (resolvedEntityId) {
@@ -148,19 +150,57 @@ export class PdfGeneratorHandler {
         : combinedContext;
 
       // Smart un-nesting: if quote data is nested under a step code key in contextData, extract it
-      if (templateData && !templateData.premium && !templateData.riskDetails && !templateData.quoteResponse) {
+      const shouldUnnest = isHealth
+        ? (templateData && !templateData.premium && !templateData.riskDetails && !templateData.quoteResponse)
+        : (templateData && (!templateData.premium || !templateData.premium?.totalPremium));
+
+      if (shouldUnnest) {
+        const currentContext =
+          typeof currentWfInstance?.contextData === 'string'
+            ? JSON.parse(currentWfInstance.contextData)
+            : currentWfInstance?.contextData || {};
+
         const requestedInsurerId =
           workFlowInPut.insurerId ||
+          workFlowInPut.gInsurerId ||
           workFlowInPut.iRegistryId ||
+          currentContext.insurerId ||
+          currentContext.gInsurerId ||
           currentWfInstance?.iRegistryId;
+
+        let resolvedGInsurerId: string | null = null;
+        if (!isHealth && requestedInsurerId && this.grpc) {
+          try {
+            const regRes: any = await this.grpc.verify(
+              "api_engine",
+              "GetInsurerRegistry",
+              { id: requestedInsurerId },
+              "insurerRegistry",
+              { returnData: true },
+            );
+            const actualReg = regRes?.insurer_registry || regRes?.insurerRegistry || regRes;
+            if (actualReg?.gInsurerId) {
+              resolvedGInsurerId = actualReg.gInsurerId;
+            }
+          } catch {
+            // requestedInsurerId may already be gInsurerId
+          }
+        }
         
         const findQuoteForInsurer = (obj: any): any => {
           if (!obj || typeof obj !== 'object') return null;
           
-          // Motor quote support (existing logic preserved)
-          if (obj.premium && obj.riskDetails) {
+          // Motor quote support
+          if (obj.premium) {
             // If it's a quote object, make sure it matches the requested insurer
-            if (requestedInsurerId && obj.insurerId !== requestedInsurerId && obj.gInsurerId !== requestedInsurerId) {
+            if (
+              requestedInsurerId &&
+              obj.insurerId !== requestedInsurerId &&
+              obj.gInsurerId !== requestedInsurerId &&
+              obj.iRegistryId !== requestedInsurerId &&
+              obj.insuranceRegistryId !== requestedInsurerId &&
+              (!resolvedGInsurerId || (obj.insurerId !== resolvedGInsurerId && obj.gInsurerId !== resolvedGInsurerId))
+            ) {
               return null;
             }
             return obj;
@@ -206,7 +246,46 @@ export class PdfGeneratorHandler {
 
         const foundQuote = findQuoteForInsurer(templateData);
         if (foundQuote) {
-          templateData = { ...templateData, ...foundQuote };
+          if (!isHealth) {
+            templateData = {
+              ...templateData,
+              ...foundQuote,
+              riskDetails: {
+                ...(templateData.riskDetails || {}),
+                ...(foundQuote.riskDetails || {}),
+                make: {
+                  ...(templateData.riskDetails?.make || {}),
+                  ...(foundQuote.riskDetails?.make || {}),
+                },
+                model: {
+                  ...(templateData.riskDetails?.model || {}),
+                  ...(foundQuote.riskDetails?.model || {}),
+                },
+                variant: {
+                  ...(templateData.riskDetails?.variant || {}),
+                  ...(foundQuote.riskDetails?.variant || {}),
+                },
+                fuel: {
+                  ...(templateData.riskDetails?.fuel || {}),
+                  ...(foundQuote.riskDetails?.fuel || {}),
+                },
+              },
+              policyDetails: {
+                ...(templateData.policyDetails || {}),
+                ...(foundQuote.policyDetails || {}),
+              },
+            };
+            if (!templateData.riskDetails?.rtoCode) {
+              templateData.riskDetails = templateData.riskDetails || {};
+              templateData.riskDetails.rtoCode =
+                templateData.riskDetails?.registrationAuthority ||
+                (templateData.riskDetails?.registrationNo
+                  ? templateData.riskDetails.registrationNo.substring(0, 4)
+                  : '');
+            }
+          } else {
+            templateData = { ...templateData, ...foundQuote };
+          }
           this.logger.log("Successfully extracted quote data for insurer " + requestedInsurerId);
         } else {
           this.logger.warn("Could not find matching quote data for insurer " + requestedInsurerId);
@@ -257,6 +336,51 @@ export class PdfGeneratorHandler {
         templateData.planType = 'Family Floater';
       } else if (templateData.planType === 'cc33dd44-3333-4333-c333-cccccccc0003' || String(templateData.planType).toUpperCase() === 'INDIVIDUAL') {
         templateData.planType = 'Individual';
+      // Changes made for Liberty: overlay requested subplan details onto quote PDF templateData when subplans exist
+      const currentCtx =
+        typeof currentWfInstance?.contextData === "string"
+          ? JSON.parse(currentWfInstance.contextData)
+          : currentWfInstance?.contextData || {};
+
+      const targetPlan =
+        workFlowInPut?.planName ||
+        workFlowInPut?.subplanName ||
+        workFlowInPut?.planId ||
+        workFlowInPut?.planIndex ||
+        combinedContext?.planName ||
+        combinedContext?.subplanName ||
+        currentCtx?.planName ||
+        currentCtx?.subplanName ||
+        templateData?.planName ||
+        templateData?.subplanName;
+
+      if (targetPlan && Array.isArray(templateData?.subplans) && templateData.subplans.length > 0) {
+        let matchedSubplan: any = null;
+        if (typeof targetPlan === "number" || (!isNaN(Number(targetPlan)) && String(targetPlan).length < 3)) {
+          matchedSubplan = templateData.subplans[Number(targetPlan)];
+        }
+        if (!matchedSubplan) {
+          const targetLower = String(targetPlan).trim().toLowerCase();
+          matchedSubplan = templateData.subplans.find((sp) => {
+            if (!sp) return false;
+            const spName = String(sp.planName || sp.name || "").trim().toLowerCase();
+            const spId = String(sp.planId || sp.id || "").trim().toLowerCase();
+            return spName === targetLower || spId === targetLower || spName.includes(targetLower);
+          });
+        }
+
+        if (matchedSubplan) {
+          this.logger.log(`Matched subplan "${matchedSubplan.planName || targetPlan}" for quote PDF generation`);
+          templateData = {
+            ...templateData,
+            ...matchedSubplan,
+            planName: matchedSubplan.planName || targetPlan,
+            premium: matchedSubplan.premium || templateData.premium,
+            addons: matchedSubplan.addons || templateData.addons,
+            coverages: matchedSubplan.coverages || templateData.coverages,
+            discounts: matchedSubplan.discounts || templateData.discounts,
+          };
+        }
       }
 
       const htmlContent = template(templateData || {});
@@ -277,6 +401,19 @@ export class PdfGeneratorHandler {
 
       if (process.env.PUPPETEER_EXECUTABLE_PATH) {
         launchOptions.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
+      } else {
+        // Changes made for Liberty: fallback to local Chrome/Edge executable when PUPPETEER_EXECUTABLE_PATH is unset
+        const defaultChromePaths = [
+          'C:/Program Files/Google/Chrome/Application/chrome.exe',
+          'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+          'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+          '/usr/bin/google-chrome',
+          '/usr/bin/chromium-browser',
+        ];
+        const foundPath = defaultChromePaths.find((p) => fs.existsSync(p));
+        if (foundPath) {
+          launchOptions.executablePath = foundPath;
+        }
       }
 
       const browser = await puppeteer.launch(launchOptions);

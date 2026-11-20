@@ -48,10 +48,13 @@ WHERE is_deleted = false;
 -- InsurerVariant
 DROP INDEX IF EXISTS insurer_variant_ginsurerid_mvariantid_isdeleted_key;
 DROP INDEX IF EXISTS insurer_variant_ginsurerid_code_isdeleted_key;
-CREATE UNIQUE INDEX insurer_variant_variant_unique
+DROP INDEX IF EXISTS insurer_variant_variant_unique;
+DROP INDEX IF EXISTS insurer_variant_code_unique;
+DROP INDEX IF EXISTS insurer_variant_composite_unique;
+CREATE INDEX insurer_variant_variant_unique
 ON insurer_variant (g_insurer_id, m_variant_id)
 WHERE is_deleted = false;
-CREATE UNIQUE INDEX insurer_variant_code_unique
+CREATE INDEX insurer_variant_code_unique
 ON insurer_variant (g_insurer_id, code)
 WHERE is_deleted = false;
 
@@ -199,15 +202,14 @@ WHERE is_deleted = false;
 DROP INDEX IF EXISTS insurer_key_value_store_ginsurerid_categoryid_code_parentkeyid_isdeleted_key;
 DROP INDEX IF EXISTS insurer_key_value_store_ginsurerid_categoryid_keyname_isdeleted_key;
 DROP INDEX IF EXISTS insurer_key_value_store_ginsurerid_basekvsid_isdeleted_key;
-CREATE UNIQUE INDEX insurer_key_value_store_code_unique
-ON insurer_key_value_store (g_insurer_id, category_id, code, parent_key_id)
+DROP INDEX IF EXISTS insurer_key_value_store_code_unique;
+DROP INDEX IF EXISTS insurer_key_value_store_keyname_unique;
+DROP INDEX IF EXISTS insurer_key_value_store_basekvs_unique;
+DROP INDEX IF EXISTS insurer_key_value_store_composite_unique;
+CREATE INDEX insurer_key_value_store_composite_idx
+ON insurer_key_value_store (g_insurer_id, category_id, base_kvs_id, code, key_name)
 WHERE is_deleted = false;
-CREATE UNIQUE INDEX insurer_key_value_store_keyname_unique
-ON insurer_key_value_store (g_insurer_id, category_id, key_name)
-WHERE is_deleted = false;
-CREATE UNIQUE INDEX insurer_key_value_store_basekvs_unique
-ON insurer_key_value_store (g_insurer_id, base_kvs_id)
-WHERE is_deleted = false;
+
 
 -- InsurerCategoryRelation
 DROP INDEX IF EXISTS motor_category_relation_childcategoryid_parentcategoryid_isdeleted_key;

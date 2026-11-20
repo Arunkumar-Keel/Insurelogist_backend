@@ -1,3 +1,39 @@
+// Changes made for Liberty: strip time component from updated proposal date fields
+function formatDateOnly(d: any): string {
+  if (!d) return "";
+  const str = String(d).trim();
+  if (!str) return "";
+  const slashMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (slashMatch) {
+    const dd = slashMatch[1].padStart(2, "0");
+    const mm = slashMatch[2].padStart(2, "0");
+    const yyyy = slashMatch[3];
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  const dashMatch = str.match(/^(\d{1,2})-(\d{1,2})-(\d{4})/);
+  if (dashMatch) {
+    const dd = dashMatch[1].padStart(2, "0");
+    const mm = dashMatch[2].padStart(2, "0");
+    const yyyy = dashMatch[3];
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const yyyy = isoMatch[1];
+    const mm = isoMatch[2];
+    const dd = isoMatch[3];
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  const parsed = new Date(str);
+  if (!isNaN(parsed.getTime())) {
+    const dd = String(parsed.getDate()).padStart(2, "0");
+    const mm = String(parsed.getMonth() + 1).padStart(2, "0");
+    const yyyy = parsed.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  return str.split("T")[0].split(" ")[0].trim();
+}
+
 import { Inject, Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import * as microservices from "@nestjs/microservices";
 import { firstValueFrom } from "rxjs";
@@ -154,6 +190,9 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       webhookPayload.proposalNumber,
       webhookPayload.proposalId,
       webhookPayload.proposal_id,
+      webhookPayload.applicationId,
+      webhookPayload.application_id,
+      webhookPayload.enquiryId,
       webhookPayload.referenceNo,
       webhookPayload.refId,
       webhookPayload.policyNo,
@@ -162,6 +201,9 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       workFlowInput.proposalTransactionId,
       workFlowInput.proposalId,
       workFlowInput.proposal_id,
+      workFlowInput.applicationId,
+      workFlowInput.application_id,
+      workFlowInput.enquiryId,
       workFlowInput.quoteId,
       workFlowInput.quoteNumber,
       workFlowInput.instanceKey,
@@ -226,11 +268,26 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     let gProductId =
       workFlowInput.gProductId ||
       workFlowInput.g_product_id ||
+      workFlowInput.productId ||
+      workFlowInput.product_id ||
+      workFlowInput.workFlowInPut?.gProductId ||
+      workFlowInput.workFlowInPut?.g_product_id ||
+      workFlowInput.workFlowInPut?.productId ||
+      workFlowInput.workFlowInPut?.product_id ||
+      workFlowInput.workFlowInput?.gProductId ||
+      workFlowInput.workFlowInput?.productId ||
       existingTx?.gProductId;
     let gSubProductId =
       workFlowInput.gSubProductId ||
       workFlowInput.g_sub_product ||
       workFlowInput.subProductId ||
+      workFlowInput.sub_product_id ||
+      workFlowInput.workFlowInPut?.gSubProductId ||
+      workFlowInput.workFlowInPut?.g_sub_product ||
+      workFlowInput.workFlowInPut?.subProductId ||
+      workFlowInput.workFlowInPut?.sub_product_id ||
+      workFlowInput.workFlowInput?.gSubProductId ||
+      workFlowInput.workFlowInput?.subProductId ||
       existingTx?.gSubProductId;
 
     if (!gProductId || !gSubProductId) {
@@ -278,12 +335,18 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       webhookPayload.proposalNumber ||
       webhookPayload.proposalId ||
       webhookPayload.proposal_id ||
+      webhookPayload.enquiryId ||
+      webhookPayload.applicationId ||
+      webhookPayload.application_id ||
       existingTx?.proposalNumber ||
       workFlowInput.proposalNumber ||
       workFlowInput.proposalNo ||
       workFlowInput.proposalId ||
       workFlowInput.proposal_id ||
       workFlowInput.proposal_no ||
+      workFlowInput.enquiryId ||
+      workFlowInput.applicationId ||
+      workFlowInput.application_id ||
       (webhookPayload.referenceNo && !String(webhookPayload.referenceNo).startsWith('req-') ? webhookPayload.referenceNo : undefined);
 
     const proposalStatus =
@@ -299,6 +362,18 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       workFlowInput.policyDocumentUrl ||
       workFlowInput.PolicyUrl ||
       existingTx?.policyDocumentUrl;
+
+    const resolvedInsurerCode =
+      workFlowInput.insurerCode ||
+      config.insurerCode ||
+      workFlowInput.companyCode ||
+      undefined;
+
+    const resolvedInsurerId =
+      workFlowInput.insurerId ||
+      workFlowInput.gInsurerId ||
+      config.insurerId ||
+      undefined;
 
     if (!existingTx || !existingTx.success || !existingTx.id) {
       this.logger.warn(`No proposal transaction found for ${searchId}. Creating a new record from webhook callback.`);
@@ -318,7 +393,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
           policyNumber,
           proposalStatus,
           policyDocumentUrl: policyDocUrl,
-          insurerCode: workFlowInput.insurerCode || 'CM',
+          insurerCode: resolvedInsurerCode,
+          insurerId: resolvedInsurerId,
           gProductId,
           gSubProductId,
           variantId: workFlowInput.variantId || webhookPayload.variantId,
@@ -369,6 +445,8 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
         proposalNumber,
         orderId: webhookPayload.orderId || existingTx.orderId,
         transactionId: existingTx.transactionId || webhookPayload.referenceNo || webhookPayload.refId,
+        ...(resolvedInsurerCode ? { insurerCode: resolvedInsurerCode } : {}),
+        ...(resolvedInsurerId ? { insurerId: resolvedInsurerId } : {}),
         uwDecision: webhookPayload.uwDecision || existingTx.uwDecision || (policyNumber ? 'APPROVED' : undefined),
         uwRemarks: webhookPayload.uwRemarks || webhookPayload.statusDescription || existingTx.uwRemarks,
         metadata: this.resolveMetadataFromConfig(
@@ -886,7 +964,7 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       Title: workFlowInput.Title || workFlowInput.title,
       customerType: workFlowInput.customerType || workFlowInput.Customertype,
       firstName: workFlowInput.firstName || workFlowInput.first_name,
-      dob: workFlowInput.dob || workFlowInput.customer_dob_input,
+      dob: formatDateOnly(workFlowInput.dob || workFlowInput.customer_dob_input),
       Email: workFlowInput.Email || workFlowInput.email || workFlowInput.email_id,
       mobileNo: workFlowInput.mobileNo || workFlowInput.mobile_no || workFlowInput.phone_no,
       age: workFlowInput.age,
@@ -895,7 +973,7 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       pincode: workFlowInput.pincode,
       gender: workFlowInput.gender,
       nomineeRelation: workFlowInput.nomineeRelation || workFlowInput.nominee_relationship,
-      nomineeDob: workFlowInput.nomineeDob,
+      nomineeDob: formatDateOnly(workFlowInput.nomineeDob),
       nomineeAge: workFlowInput.nomineeAge,
       nomineeFirstName: workFlowInput.nomineeFirstName || workFlowInput.nominee_name,
       isFinancierDetails: workFlowInput.isFinancierDetails ?? false,
