@@ -280,6 +280,7 @@ model InsurerState {
   @@index([gStateId])
   @@index([isActive])
   @@index([isDeleted])
+  @@index([code])
   @@map("insurer_state")
 }
 
@@ -310,6 +311,7 @@ model InsurerDistrict {
   @@index([gDistrictId])
   @@index([isActive])
   @@index([isDeleted])
+  @@index([code])
   @@map("insurer_district")
 }
 
@@ -341,6 +343,7 @@ model InsurerCity {
   @@index([isActive])
   @@index([isDeleted])
   @@index([gCityId])
+  @@index([code])
   @@map("insurer_city")
 }
 
