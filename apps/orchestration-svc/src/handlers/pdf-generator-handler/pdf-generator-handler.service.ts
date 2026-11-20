@@ -224,6 +224,7 @@ export class PdfGeneratorHandler {
               ...prem,
               insurerName: qr.insurerName || obj.insurerName || 'Galaxy Health Insurance',
               planName: qr.planName || obj.planName || 'Galaxy Health Insurance Policy',
+              planType: qr.planType || obj.planType || obj.basicDetails?.planType || combinedContext?.basicDetails?.planType || '',
               quoteId: qr.quoteId || obj.quoteId || obj.applicationNumber || '',
               applicationNumber: qr.quoteId || obj.applicationNumber || obj.quoteId || '',
               sumInsured: qr.sumInsured || obj.sumInsured || obj.confirmedSumInsured || '',
@@ -303,6 +304,7 @@ export class PdfGeneratorHandler {
           ...prem,
           insurerName: qr.insurerName || templateData.insurerName || 'Galaxy Health Insurance',
           planName: qr.planName || templateData.planName || 'Galaxy Health Insurance Policy',
+          planType: qr.planType || templateData.planType || templateData.basicDetails?.planType || combinedContext?.basicDetails?.planType || '',
           quoteId: qr.quoteId || templateData.quoteId || templateData.applicationNumber || '',
           sumInsured: qr.sumInsured || templateData.sumInsured || templateData.confirmedSumInsured || '',
           totalPremium: premBreakdown.totalPremium ?? qr.totalPremium ?? templateData.totalPremium ?? prem.totalPremium ?? '',
@@ -313,6 +315,27 @@ export class PdfGeneratorHandler {
         };
       }
 
+      templateData.planType = templateData.planType || templateData.basicDetails?.planType || combinedContext?.basicDetails?.planType || '';
+
+      if (templateData.planType && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(templateData.planType)) {
+        try {
+          const res: any = await this.grpc.verify(
+            "masters",
+            "GetGeneralKeyValueStore",
+            { id: templateData.planType },
+            "keyName",
+            { returnData: true },
+          );
+          if (res?.keyName) {
+            templateData.planType = res.keyName;
+          }
+        } catch (_) {}
+      }
+
+      if (templateData.planType === 'dd44ee55-4444-4444-d444-dddddddd0004' || String(templateData.planType).toUpperCase() === 'FLOATER') {
+        templateData.planType = 'Family Floater';
+      } else if (templateData.planType === 'cc33dd44-3333-4333-c333-cccccccc0003' || String(templateData.planType).toUpperCase() === 'INDIVIDUAL') {
+        templateData.planType = 'Individual';
       // Changes made for Liberty: overlay requested subplan details onto quote PDF templateData when subplans exist
       const currentCtx =
         typeof currentWfInstance?.contextData === "string"

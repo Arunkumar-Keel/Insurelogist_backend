@@ -812,6 +812,7 @@ export async function createmake(prisma: any, row: any) {
 
   const newMake = await prisma.motorMake.create({
     data: {
+      id : row.id,
       name: row.name,
       logo: row.logo ?? null,
       isActive: row.isActive ?? true,
@@ -845,6 +846,7 @@ export async function createmodel(prisma: any, row: any) {
 
   const existing = await prisma.motorModel.findFirst({
     where: {
+      id : row.id,
       name: row.name,
       motorMakeId: row.motorMakeId,
       isDeleted: false,
@@ -898,6 +900,7 @@ export async function createVariant(prisma: any, row: any) {
 
     const existing = await prisma.motorVariant.findFirst({
       where: {
+        id : row.id,
         name: row.name,
         motorModelId: row.motorModelId,
         isDeleted: false,
