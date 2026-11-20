@@ -13,6 +13,7 @@ export class MotorInsuranceSeederService extends BaseSeederService {
   async seedModule(moduleName: string, rows: any[]) {
     let inserted = 0;
     let skipped = 0;
+    let firstErrorLogged = false;
 
     for (const rawRow of rows) {
       const row = this.normalizeRow(rawRow);
@@ -20,9 +21,11 @@ export class MotorInsuranceSeederService extends BaseSeederService {
       try {
         const success = await this.genericInsert(moduleName, row);
         success ? inserted++ : skipped++;
-      } catch (err) {
-        // console.error(`Seeder error for ${moduleName}:`, err.message || err);
-        // this.logger.error(`Seeder error → ${moduleName}`, err);
+      } catch (err: any) {
+        if (!firstErrorLogged) {
+          console.error(`Seeder error for ${moduleName}:`, err?.message || err);
+          firstErrorLogged = true;
+        }
         skipped++;
       }
     }

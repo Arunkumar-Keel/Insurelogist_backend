@@ -6,6 +6,7 @@ export class CreateGeneralPincodeDto {
   stateId: string;
   countryId: string;
   pincode: string;
+  taluk?: string;
   isActive?: boolean;
 }
 
@@ -24,6 +25,7 @@ export class ListGeneralPincodeDto {
   stateId?: string;
   districtId?: string;
   cityId?: string;
+  taluk?: string;
   code?: string;
   isActive?: boolean;
   createdBy?: string;
