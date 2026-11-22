@@ -268,15 +268,11 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     let gProductId =
       workFlowInput.gProductId ||
       workFlowInput.g_product_id ||
-      workFlowInput.productId ||
-      workFlowInput.product_id ||
       workFlowInput.workFlowInPut?.gProductId ||
       workFlowInput.workFlowInPut?.g_product_id ||
-      workFlowInput.workFlowInPut?.productId ||
-      workFlowInput.workFlowInPut?.product_id ||
       workFlowInput.workFlowInput?.gProductId ||
-      workFlowInput.workFlowInput?.productId ||
       existingTx?.gProductId;
+
     let gSubProductId =
       workFlowInput.gSubProductId ||
       workFlowInput.g_sub_product ||
@@ -305,7 +301,7 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
           }
         }
 
-        if (!gProductId && workflowStep?.workflowDictionaryId) {
+        if ((!gProductId || !gSubProductId) && workflowStep?.workflowDictionaryId) {
           const wfDict = await this.prisma.workflowDictionary.findUnique({
             where: { id: workflowStep.workflowDictionaryId },
             select: { gProductId: true, gSubProductId: true },
