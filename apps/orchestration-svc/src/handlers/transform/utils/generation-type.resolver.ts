@@ -3865,7 +3865,13 @@ if (formula === "buildGroupedCoverages") {
           getNestedValue(contextData, sourcePath);
 
         if (val === undefined || val === null || val === "") {
-          if (key.toLowerCase().includes("policy")) {
+          if (key === "CALLBACK_BASE_URL" || sourcePath === "CALLBACK_BASE_URL") {
+            val = (process.env.CALLBACK_BASE_URL || process.env.API_GATEWAY_URL || "http://192.168.10.155:3001").replace(/\/$/, "");
+          } else if (process.env[sourcePath] !== undefined && process.env[sourcePath] !== "") {
+            val = process.env[sourcePath];
+          } else if (process.env[key] !== undefined && process.env[key] !== "") {
+            val = process.env[key];
+          } else if (key.toLowerCase().includes("policy")) {
             val =
               resolvePath(contextData, "policyNo") ??
               getNestedValue(contextData, "policyNo") ??
