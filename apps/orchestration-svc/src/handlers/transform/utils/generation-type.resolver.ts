@@ -3848,13 +3848,9 @@ if (formula === "buildGroupedCoverages") {
         }
       }
 
-      let baseUrl = effectiveEnvKey
+      const baseUrl = effectiveEnvKey
         ? ((process.env[effectiveEnvKey] || (envKey ? process.env[envKey] : "")) ?? "").replace(/\/$/, "") // strip trailing slash
         : "";
-
-      if (!baseUrl && (effectiveEnvKey === "CALLBACK_BASE_URL" || envKey === "CALLBACK_BASE_URL")) {
-        baseUrl = (process.env.CALLBACK_BASE_URL || process.env.API_GATEWAY_URL || "http://192.168.10.155:3001").replace(/\/$/, "");
-      }
 
       const resolvedTemplate = baseUrl ? `${baseUrl}${template}` : template;
 
@@ -3865,9 +3861,7 @@ if (formula === "buildGroupedCoverages") {
           getNestedValue(contextData, sourcePath);
 
         if (val === undefined || val === null || val === "") {
-          if (key === "CALLBACK_BASE_URL" || sourcePath === "CALLBACK_BASE_URL") {
-            val = (process.env.CALLBACK_BASE_URL || process.env.API_GATEWAY_URL || "http://192.168.10.155:3001").replace(/\/$/, "");
-          } else if (process.env[sourcePath] !== undefined && process.env[sourcePath] !== "") {
+          if (process.env[sourcePath] !== undefined && process.env[sourcePath] !== "") {
             val = process.env[sourcePath];
           } else if (process.env[key] !== undefined && process.env[key] !== "") {
             val = process.env[key];
