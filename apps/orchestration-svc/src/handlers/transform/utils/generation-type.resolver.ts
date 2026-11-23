@@ -678,7 +678,9 @@ export async function resolveBySourceType(
         break;
       }
 
-      let amount = Number(config.amount) || 1;
+      let amount = Number.isFinite(Number(config.amount))
+        ? Number(config.amount)
+        : 1;
 
       // Dynamically adjust tenure years for policy duration calculations (e.g., 2Y, 3Y, 4Y)
       if (
