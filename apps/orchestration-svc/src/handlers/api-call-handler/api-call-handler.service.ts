@@ -432,14 +432,20 @@ export class ApiCallHandler implements IApiCallHandler {
 
       if (transformedResponse && typeof transformedResponse === "object") {
         const stepCodeUpper = String(workflowStep?.stepCode || "").toUpperCase();
+        const isGenOrIssueStep = stepCodeUpper.includes("GEN") || stepCodeUpper.includes("ISSUE");
+        const isUuid = (val: any) =>
+          typeof val === "string" &&
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim());
+
         if (
-          stepCodeUpper.includes("POLICY") ||
-          stepCodeUpper.includes("DOCUMENT") ||
-          stepCodeUpper.includes("DOWNLOAD") ||
-          stepCodeUpper.includes("VERIFY")
+          !isGenOrIssueStep &&
+          (stepCodeUpper.includes("POLICY") ||
+            stepCodeUpper.includes("DOCUMENT") ||
+            stepCodeUpper.includes("DOWNLOAD") ||
+            stepCodeUpper.includes("VERIFY"))
         ) {
           const ctxData = (workflowStepInstance as any)?.workflowInstance?.contextData || workFlowInPut?.contextData || workFlowInPut;
-          const fallbackPolicyNo =
+          const rawFallbackPolicyNo =
             (workFlowInPut?.policyNo && String(workFlowInPut.policyNo).trim()) ||
             (workFlowInPut?.policyNumber && String(workFlowInPut.policyNumber).trim()) ||
             (ctxData?.policyNo && String(ctxData.policyNo).trim()) ||
@@ -450,6 +456,8 @@ export class ApiCallHandler implements IApiCallHandler {
               !String(instanceKey).startsWith("PR")
               ? String(instanceKey)
               : undefined);
+
+          const fallbackPolicyNo = isUuid(rawFallbackPolicyNo) ? undefined : rawFallbackPolicyNo;
 
           if (
             (!transformedResponse.policyNo || String(transformedResponse.policyNo).trim() === "") &&
@@ -468,6 +476,12 @@ export class ApiCallHandler implements IApiCallHandler {
           ) {
             transformedResponse.policyId = fallbackPolicyId;
           }
+        }
+
+        const errorText = transformedResponse?.ErrorText || transformedResponse?.ErrorMessage || transformedResponse?.errorMessage;
+        if (errorText && typeof errorText === "string" && errorText.trim()) {
+          transformedResponse.ErrorMessage = errorText.trim();
+          transformedResponse.errorMessage = errorText.trim();
         }
       }
 
