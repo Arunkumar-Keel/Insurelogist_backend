@@ -6,6 +6,7 @@ import { resolveBySourceType } from "../transform/utils/generation-type.resolver
 import { ValidationHandler } from "../validation-handler/validation.handler";
 import { FileUploadService } from "@app/shared/uploads/file-upload/file-upload.service";
 import { PrismaService } from "../../prisma/prisma.service";
+import { HealthPdfService } from "./health-pdf.service";
 // @ts-ignore
 import * as handlebars from "handlebars";
 
@@ -17,6 +18,7 @@ export class PdfGeneratorHandler {
     private readonly grpc: DynamicGrpcValidationService,
     private readonly fileUploadService: FileUploadService,
     private readonly prisma: PrismaService,
+    private readonly healthPdfService: HealthPdfService,
   ) { }
 
   async execute(
@@ -45,6 +47,7 @@ export class PdfGeneratorHandler {
       });
 
       const resolvedEntityId = workFlowInPut.entityId || currentWfInstance?.entityId;
+      const resolvedInstanceKey = workFlowInPut.instanceKey || currentWfInstance?.instanceKey;
 
       // Clean separation: Health download uses HLTH_QUOTE_WF, Motor download uses MTOR_QUOTE_WF
       const currentCode = currentWfInstance?.workflowDefinition?.code || '';
@@ -52,12 +55,16 @@ export class PdfGeneratorHandler {
       const isHealth = targetQuoteCode === 'HLTH_QUOTE_WF';
 
       // Fetch context dynamically based on entityId and line of business
-      if (resolvedEntityId) {
-        const quoteWfInstance = await this.prisma.workflowInstance.findFirst({
+      let quoteWfInstance: any = null;
+      if (resolvedEntityId || resolvedInstanceKey) {
+        quoteWfInstance = await this.prisma.workflowInstance.findFirst({
           where: {
-            entityId: resolvedEntityId,
+            OR: [
+              ...(resolvedEntityId ? [{ entityId: resolvedEntityId }] : []),
+              ...(resolvedInstanceKey ? [{ instanceKey: resolvedInstanceKey }] : []),
+            ],
             workflowDefinition: {
-              code: targetQuoteCode,
+              code: { contains: isHealth ? 'HLTH' : 'MTOR' },
             },
             isDeleted: false,
           },
@@ -74,6 +81,8 @@ export class PdfGeneratorHandler {
             typeof quoteWfInstance.contextData === "string"
               ? JSON.parse(quoteWfInstance.contextData)
               : quoteWfInstance.contextData || {};
+          const quoteWfInput = quoteContext.workFlowInPut || quoteContext.input || {};
+          quoteContext = { ...quoteWfInput, ...quoteContext };
 
           // Fetch all step instances to get their outputData
           const stepInstances = await this.prisma.workflowStepInstance.findMany({
@@ -154,24 +163,24 @@ export class PdfGeneratorHandler {
         ? inputData
         : combinedContext;
 
+      const currentContext =
+        typeof currentWfInstance?.contextData === 'string'
+          ? JSON.parse(currentWfInstance.contextData)
+          : currentWfInstance?.contextData || {};
+
+      const requestedInsurerId =
+        workFlowInPut.insurerId ||
+        workFlowInPut.gInsurerId ||
+        workFlowInPut.iRegistryId ||
+        currentContext.insurerId ||
+        currentContext.gInsurerId;
+
       // Smart un-nesting: if quote data is nested under a step code key in contextData, extract it
       const shouldUnnest = isHealth
         ? (templateData && !templateData.premium && !templateData.riskDetails && !templateData.quoteResponse)
         : (templateData && (!templateData.premium || !templateData.riskDetails || !templateData.premium?.totalPremium));
 
       if (shouldUnnest) {
-        const currentContext =
-          typeof currentWfInstance?.contextData === 'string'
-            ? JSON.parse(currentWfInstance.contextData)
-            : currentWfInstance?.contextData || {};
-
-        const requestedInsurerId =
-          workFlowInPut.insurerId ||
-          workFlowInPut.gInsurerId ||
-          workFlowInPut.iRegistryId ||
-          currentContext.insurerId ||
-          currentContext.gInsurerId;
-
         let resolvedGInsurerId: string | null = null;
         const regLookupId = requestedInsurerId || currentWfInstance?.iRegistryId;
         if (!isHealth && regLookupId && this.grpc) {
@@ -196,35 +205,7 @@ export class PdfGeneratorHandler {
           if (!obj || typeof obj !== 'object') return null;
 
           if (isHealth) {
-            // Health quote support - 100% preserved
-            if (obj.quoteResponse && typeof obj.quoteResponse === 'object') {
-              const qr = obj.quoteResponse;
-              if (requestedInsurerId && qr.insurerId && qr.insurerId !== requestedInsurerId && qr.gInsurerId !== requestedInsurerId) {
-                return null;
-              }
-              const premBreakdown = typeof qr.premiumBreakdown === 'object' ? qr.premiumBreakdown : {};
-              const prem = typeof qr.premium === 'object' ? qr.premium : {};
-              const rawDiscount = premBreakdown.discount ?? qr.discount ?? obj.discount;
-              const numDiscount = Number(rawDiscount);
-              const validDiscount = !isNaN(numDiscount) && numDiscount > 0 ? numDiscount : null;
-              return {
-                ...obj,
-                ...qr,
-                ...premBreakdown,
-                ...prem,
-                insurerName: qr.insurerName || obj.insurerName || 'Galaxy Health Insurance',
-                planName: qr.planName || obj.planName || 'Galaxy Health Insurance Policy',
-                quoteId: qr.quoteId || obj.quoteId || obj.applicationNumber || '',
-                applicationNumber: qr.quoteId || obj.applicationNumber || obj.quoteId || '',
-                sumInsured: qr.sumInsured || obj.sumInsured || obj.confirmedSumInsured || '',
-                totalPremium: premBreakdown.totalPremium ?? qr.totalPremium ?? obj.totalPremium ?? prem.totalPremium ?? '',
-                basePremium: premBreakdown.basePremium ?? qr.basePremium ?? obj.basePremium ?? prem.basePremium ?? '',
-                discount: validDiscount,
-                tax: premBreakdown.tax ?? qr.tax ?? obj.tax ?? prem.tax ?? prem.gst ?? '',
-                gst: premBreakdown.tax ?? qr.tax ?? obj.tax ?? prem.tax ?? prem.gst ?? '',
-                members: qr.members || obj.members || obj.quoteMembers || [],
-              };
-            }
+            return this.healthPdfService.extractHealthQuote(obj, requestedInsurerId);
           } else {
             // Motor quote support: check for quote object with premium & vehicle/riskDetails
             if (obj.premium && (obj.riskDetails || obj.vehicleDetails)) {
@@ -329,28 +310,6 @@ export class PdfGeneratorHandler {
         } else {
           this.logger.warn("Could not find matching quote data for insurer " + requestedInsurerId);
         }
-      } else if (templateData?.quoteResponse) {
-        const qr = templateData.quoteResponse;
-        const premBreakdown = typeof qr.premiumBreakdown === 'object' ? qr.premiumBreakdown : {};
-        const prem = typeof qr.premium === 'object' ? qr.premium : {};
-        const rawDiscount = premBreakdown.discount ?? qr.discount ?? templateData.discount;
-        const numDiscount = Number(rawDiscount);
-        const validDiscount = !isNaN(numDiscount) && numDiscount > 0 ? numDiscount : null;
-        templateData = {
-          ...templateData,
-          ...qr,
-          ...premBreakdown,
-          ...prem,
-          insurerName: qr.insurerName || templateData.insurerName || 'Galaxy Health Insurance',
-          planName: qr.planName || templateData.planName || 'Galaxy Health Insurance Policy',
-          quoteId: qr.quoteId || templateData.quoteId || templateData.applicationNumber || '',
-          sumInsured: qr.sumInsured || templateData.sumInsured || templateData.confirmedSumInsured || '',
-          totalPremium: premBreakdown.totalPremium ?? qr.totalPremium ?? templateData.totalPremium ?? prem.totalPremium ?? '',
-          basePremium: premBreakdown.basePremium ?? qr.basePremium ?? templateData.basePremium ?? prem.basePremium ?? '',
-          discount: validDiscount,
-          tax: premBreakdown.tax ?? qr.tax ?? templateData.tax ?? prem.tax ?? prem.gst ?? '',
-          members: qr.members || templateData.members || templateData.quoteMembers || [],
-        };
       }
 
       // Changes made for Liberty: overlay requested subplan details onto quote PDF templateData when subplans exist
@@ -398,6 +357,18 @@ export class PdfGeneratorHandler {
             discounts: matchedSubplan.discounts || templateData.discounts,
           };
         }
+      }
+
+      // Delegate all Health-specific PDF data normalization to HealthPdfService
+      if (isHealth) {
+        templateData = await this.healthPdfService.prepareTemplateData({
+          templateData,
+          combinedContext,
+          currentCtx,
+          workFlowInPut,
+          quoteWfInstance,
+          requestedInsurerId,
+        });
       }
 
       let htmlContent = template(templateData || {});
