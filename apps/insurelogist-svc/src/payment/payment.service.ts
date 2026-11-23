@@ -43,7 +43,13 @@ export class PaymentService {
       let pStatus: any = dto.paymentStatus ? String(dto.paymentStatus).toUpperCase() : undefined;
       if (pStatus === 'FAILED' || pStatus === 'FAILURE' || pStatus?.includes('FAIL') || pStatus?.includes('DECLINE')) {
         pStatus = PaymentStatus.FAILURE;
-      } else if (pStatus === 'SUCCESS' || pStatus === 'COMPLETED' || pStatus === 'CHARGED') {
+      } else if (
+        pStatus === 'SUCCESS' ||
+        pStatus === 'COMPLETED' ||
+        pStatus === 'CHARGED' ||
+        pStatus === '0300' ||
+        pStatus === '300'
+      ) {
         pStatus = PaymentStatus.SUCCESS;
       } else if (pStatus === 'CANCELLED' || pStatus === 'CANCELED') {
         pStatus = PaymentStatus.CANCELLED;
@@ -194,7 +200,13 @@ export class PaymentService {
         targetStatus?.includes('DECLINE')
       ) {
         targetStatus = PaymentStatus.FAILURE;
-      } else if (targetStatus === 'SUCCESS' || targetStatus === 'COMPLETED' || targetStatus === 'CHARGED') {
+      } else if (
+        targetStatus === 'SUCCESS' ||
+        targetStatus === 'COMPLETED' ||
+        targetStatus === 'CHARGED' ||
+        targetStatus === '0300' ||
+        targetStatus === '300'
+      ) {
         targetStatus = PaymentStatus.SUCCESS;
       } else if (targetStatus === 'CANCELLED' || targetStatus === 'CANCELED') {
         targetStatus = PaymentStatus.CANCELLED;

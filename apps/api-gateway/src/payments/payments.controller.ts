@@ -517,7 +517,11 @@ export class PaymentsController {
     // Map insurer status to standard status (CHARGED -> SUCCESS, PENDING_VBV -> PENDING, etc.)
     let pgStatus = rawStatus;
     const upperRawStatus = (rawStatus || "").toUpperCase();
-    if (upperRawStatus === "CHARGED") {
+    if (
+      upperRawStatus === "CHARGED" ||
+      upperRawStatus === "0300" ||
+      upperRawStatus === "300"
+    ) {
       pgStatus = "SUCCESS";
     } else if (upperRawStatus === "PENDING_VBV") {
       pgStatus = "PENDING";
@@ -672,7 +676,10 @@ export class PaymentsController {
     let frontendPath: string;
     const upperVerified = (verifiedStatus || "").toUpperCase();
     const isSuccess =
-      upperVerified === "SUCCESS" || upperVerified === "COMPLETED";
+      upperVerified === "SUCCESS" ||
+      upperVerified === "COMPLETED" ||
+      upperVerified === "0300" ||
+      upperVerified === "300";
     const isFailed =
       upperVerified === "FAILED" ||
       upperVerified === "FAILURE" ||
