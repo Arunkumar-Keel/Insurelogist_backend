@@ -159,7 +159,10 @@ export class GenericWebhookController {
           const errorStatus = parts[23] || "";
           const errorDescription = parts[24] || "";
 
-          parsedStatus = authStatus === "0300" ? "SUCCESS" : "FAILED";
+          parsedStatus =
+            authStatus === "0300" || authStatus === "300"
+              ? "SUCCESS"
+              : "FAILED";
           callbackPayload = {
             orderId: transactionId,
             status: parsedStatus,
@@ -189,7 +192,11 @@ export class GenericWebhookController {
           );
           const rawStatusParam = rawPayload.status || query.status || rawPayload.Status;
           if (rawStatusParam) {
-            parsedStatus = String(rawStatusParam).toUpperCase();
+            const s = String(rawStatusParam).toUpperCase();
+            parsedStatus =
+              s === "0300" || s === "300" || s === "SUCCESS"
+                ? "SUCCESS"
+                : s;
           } else if (rawPayload.transactionNumber || rawPayload.target || rawPayload.transactionId || rawPayload.Txnid || rawPayload.txnid) {
             // When callback is received at successReturnUrl / callback with a transactionNumber without failure indication
             parsedStatus = "SUCCESS";

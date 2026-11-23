@@ -684,7 +684,13 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     const rawStatus = webhookPayload.status || workFlowInput.paymentStatus;
     if (rawStatus) {
       const statusStr = String(rawStatus).toUpperCase();
-      if (statusStr === "SUCCESS" || statusStr === "COMPLETED" || statusStr === "CHARGED") newStatus = "SUCCESS";
+      if (
+        statusStr === "SUCCESS" ||
+        statusStr === "COMPLETED" ||
+        statusStr === "CHARGED" ||
+        statusStr === "0300" ||
+        statusStr === "300"
+      ) newStatus = "SUCCESS";
       else if (
         statusStr === "FAILED" ||
         statusStr === "FAILURE" ||
