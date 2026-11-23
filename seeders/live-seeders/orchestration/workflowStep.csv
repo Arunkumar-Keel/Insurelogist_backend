@@ -720,3 +720,588 @@ c22c22c2-c33c-c44c-c55c-c666c777c888,9f5e1e4b-34ea-4c7f-9e6d-0d8b3c1f7a42,UPDATE
 7a1b2c3d-4e5f-4a6b-8c7d-step00000003,7b1c3d4e-8f9a-4c2b-b1e3-5a7d9c1f2e34,UPDATE_PROPOSAL_DOCUMENT_RECORD,Update Proposal Document Record,e4b1cc22-7a22-44e2-8f33-0a9b7c301042,3,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",
 9b3a5d7f-2e4c-4f6b-8a1d-3c5e7a9b1d32,8a2f4c6e-1d3b-4e5a-9f7c-2b4d6e8a0c21,GHI_DOCUMENT_UPLOAD,GHI Document Upload,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-09-29 12:00:00.000""","""2026-09-29 12:00:00.000""",
 d8850350-21d7-493d-8346-656f908ec14e,c9950350-21d7-493d-8346-656f908ec14d,GHI_QUOTE_DOWNLOAD,Galaxy Health Quote Download,8b4c2b68-38ce-5ce3-9e2c-357446f9ebbd,1,FALSE,FALSE,"{""templateHtml"":""<!DOCTYPE html><html lang=\""en\""><head><meta charset=\""UTF-8\""><style>body{font-family:'Inter',Arial,sans-serif;margin:0;padding:0;color:#333;background-color:#fff}.container{width:100%;max-width:800px;margin:0 auto;padding:24px;box-sizing:border-box}.header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0056b3;padding-bottom:15px;margin-bottom:20px}.header h2{margin:0;color:#0056b3;font-size:22px}.header p{font-size:12px;color:#666;margin:4px 0 0 0}.badge{background-color:#e8f4fd;color:#0056b3;font-weight:bold;font-size:13px;padding:6px 14px;border-radius:4px;display:inline-block}.section-title{background-color:#f0f7ff;color:#0056b3;padding:8px 15px;font-weight:bold;font-size:14px;margin-top:20px;margin-bottom:10px;border-left:4px solid #0056b3;border-radius:2px}.grid-2{display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px}.grid-col{width:48%}.flex-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #e5e5e5;font-size:13px}.flex-row span:first-child{color:#555}.flex-row span:last-child{font-weight:600;color:#222}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}th{background-color:#f5f8fc;color:#333;font-weight:600;text-align:left;padding:8px 12px;border-bottom:2px solid #ddd}td{padding:8px 12px;border-bottom:1px solid #f0f0f0}.right-align{text-align:right}.total-row{background-color:#f0f7ff;color:#0056b3;font-weight:bold;font-size:15px}.buy-btn{background-color:#0056b3;color:#fff;text-align:center;padding:14px;font-size:16px;font-weight:bold;border-radius:4px;margin-top:24px;box-sizing:border-box}.footer-note{font-size:11px;color:#777;margin-top:20px;line-height:1.5;border-top:1px solid #eee;padding-top:10px}</style></head><body><div class=\""container\""><div class=\""header\""><div><h2>Galaxy Health Insurance</h2><p>Health Insurance Quote Summary</p></div><div class=\""badge\"">Quote ID: {{quoteId}}</div></div><div class=\""section-title\"">Policy & Plan Details</div><div class=\""grid-2\""><div class=\""grid-col\""><div class=\""flex-row\""><span>Insurer</span><span>Galaxy Health Insurance</span></div><div class=\""flex-row\""><span>Plan Name</span><span>{{planName}}</span></div><div class=\""flex-row\""><span>Plan Type</span><span>{{planType}}</span></div></div><div class=\""grid-col\""><div class=\""flex-row\""><span>Sum Insured</span><span>₹{{sumInsured}}</span></div><div class=\""flex-row\""><span>Policy Tenure</span><span>{{policyTenure}}</span></div><div class=\""flex-row\""><span>Policy Start Date</span><span>{{policyStartDate}}</span></div><div class=\""flex-row\""><span>Quote Expiry Date</span><span>{{policyExpiryDate}}</span></div></div></div>{{#if members}}<div class=\""section-title\"">Insured Members</div><table><thead><tr><th>Member / Relation</th><th>Gender</th><th>Date of Birth</th><th class=\""right-align\"">Sum Insured</th></tr></thead><tbody>{{#each members}}<tr><td>{{#if this.relationship}}{{this.relationship}}{{else}}{{#if this.relation}}{{this.relation}}{{else}}Insured Member{{/if}}{{/if}}</td><td>{{#if this.gender}}{{this.gender}}{{else}}-{{/if}}</td><td>{{#if this.dateOfBirth}}{{this.dateOfBirth}}{{else}}{{#if this.dob}}{{this.dob}}{{else}}-{{/if}}{{/if}}</td><td class=\""right-align\"">₹{{#if this.applicableSumInsured}}{{this.applicableSumInsured}}{{else}}{{#if this.sumInsured}}{{this.sumInsured}}{{else}}10,00,000{{/if}}{{/if}}</td></tr>{{/each}}</tbody></table>{{/if}}{{#if covers}}<div class=\""section-title\"">Coverages & Add-ons</div><table><thead><tr><th>Cover Name</th><th class=\""right-align\"">Status / Option</th></tr></thead><tbody>{{#each covers}}<tr><td>{{#if this.coverName}}{{this.coverName}}{{else}}{{this.coverCode}}{{/if}}</td><td class=\""right-align\"">{{#if this.coverAttribute.[0].value}}{{this.coverAttribute.[0].value}}{{else}}Included{{/if}}</td></tr>{{/each}}</tbody></table>{{/if}}<div class=\""section-title\"">Premium Summary</div><table><tbody><tr><td>Base / Net Premium</td><td class=\""right-align\"">₹{{basePremium}}</td></tr>{{#if discount}}<tr><td>Discount</td><td class=\""right-align\"">- ₹{{discount}}</td></tr>{{/if}}<tr class=\""total-row\""><td>Total Premium Payable</td><td class=\""right-align\"">₹{{totalPremium}}</td></tr></tbody></table><div class=\""buy-btn\"">Total Payable: ₹{{totalPremium}}</div><div class=\""footer-note\""><p>* This quote is an indicative calculation generated on behalf of Galaxy Health Insurance Company Limited.</p><p>* Final premium and policy issuance are subject to underwriting approval and verification of medical declarations.</p><p>* Quote is valid till the quote expiry date.</p></div></div></body></html>""}",,TRUE,FALSE,,,,"""2026-11-13 12:00:00.000""","""2026-11-13 12:00:00.000""",
+5e9aaab8-b0f6-46ed-8368-205f6977c97c,5c9fadd1-5ab3-465e-85c5-6613b781e970,GODIGIT_KYC,Godigit kyc,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-11-13 12:00:00.000""","""2026-11-13 12:00:00.000""",
+ee121ab2-75e7-4d5f-984d-c41973d9e5f8,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,GODIGIT_PROPOSAL,Godigit PROPOSAL,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-11-13 12:00:00.000""","""2026-11-13 12:00:00.000""",
+c27989af-6764-4eef-8266-7c61a78b49a0,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,PREP_GODIGIT_PROPOSAL_CTX,Prepare Godigit Proposal Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
+  ""sources"": [
+    {
+      ""stepCode"": ""GoDIGIT_QUOTE"",
+      ""mandatory"": true,
+      ""sourceType"": ""input"",
+      ""workflowCode"": ""MTOR_QUOTE_WF""
+    },
+    {
+      ""stepCode"": ""GoDIGIT_QUOTE"",
+      ""mandatory"": true,
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""MTOR_QUOTE_WF""
+    },
+    {
+      ""stepCode"": ""GODIGIT_KYC"",
+      ""mandatory"": true,
+      ""sourceType"": ""input"",
+      ""workflowCode"": ""MTOR_KYC_WF""
+    },
+    {
+      ""stepCode"": ""GODIGIT_KYC"",
+      ""mandatory"": true,
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""MTOR_KYC_WF""
+    }
+  ],
+  ""mappings"": [
+    {
+      ""to"": ""subProductId"",
+      ""from"": ""subProductId""
+    },
+    {
+      ""to"": ""gSubProductId"",
+      ""from"": ""subProductId""
+    },
+    {
+      ""to"": ""productId"",
+      ""from"": ""productId""
+    },
+    {
+      ""to"": ""gProductId"",
+      ""from"": ""productId""
+    },
+    {
+      ""to"": ""enquiryId"",
+      ""from"": ""enquiryId""
+    },
+    {
+      ""to"": ""contract.insuranceProductCode"",
+      ""from"": ""contract.insuranceProductCode""
+    },
+    {
+      ""to"": ""contract.subInsuranceProductCode"",
+      ""from"": ""contract.subInsuranceProductCode""
+    },
+    {
+      ""to"": ""contract.startDate"",
+      ""from"": ""contract.startDate""
+    },
+    {
+      ""to"": ""contract.endDate"",
+      ""from"": ""contract.endDate""
+    },
+    {
+      ""to"": ""contract.policyHolderType"",
+      ""from"": ""contract.policyHolderType""
+    },
+    {
+      ""to"": ""contract.externalPolicyNumber"",
+      ""from"": ""contract.externalPolicyNumber""
+    },
+    {
+      ""to"": ""contract.isNCBTransfer"",
+      ""from"": ""contract.isNCBTransfer""
+    },
+    {
+      ""to"": ""netPremium"",
+      ""from"": ""netPremium""
+    },
+    {
+      ""to"": ""grossPremium"",
+      ""from"": ""grossPremium""
+    },
+    {
+      ""to"": ""contract.coverages.voluntaryDeductible"",
+      ""from"": ""contract.coverages.voluntaryDeductible""
+    },
+    {
+      ""to"": ""contract.coverages.thirdPartyLiability.isTPPD"",
+      ""from"": ""contract.coverages.thirdPartyLiability.isTPPD""
+    },
+    {
+      ""to"": ""contract.coverages.ownDamage.discount.userSpecialDiscountPercent"",
+      ""from"": ""contract.coverages.ownDamage.discount.userSpecialDiscountPercent""
+    },
+    {
+      ""to"": ""contract.coverages.ownDamage.discount.discounts"",
+      ""from"": ""contract.coverages.ownDamage.discount.discounts""
+    },
+    {
+      ""to"": ""contract.coverages.ownDamage.surcharge.loadings"",
+      ""from"": ""contract.coverages.ownDamage.surcharge.loadings""
+    },
+    {
+      ""to"": ""contract.coverages.ownDamage.netPremium"",
+      ""from"": ""contract.coverages.ownDamage.netPremium""
+    },
+    {
+      ""to"": ""contract.coverages.thirdPartyLiability.netPremium"",
+      ""from"": ""contract.coverages.thirdPartyLiability.netPremium""
+    },
+    {
+      ""to"": ""contract.coverages.personalAccident.selection"",
+      ""from"": ""contract.coverages.personalAccident.selection""
+    },
+    {
+      ""to"": ""contract.coverages.personalAccident.insuredAmount"",
+      ""from"": ""contract.coverages.personalAccident.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.personalAccident.coverTerm"",
+      ""from"": ""contract.coverages.personalAccident.coverTerm""
+    },
+    {
+      ""to"": ""contract.coverages.personalAccident.netPremium"",
+      ""from"": ""contract.coverages.personalAccident.netPremium""
+    },
+    {
+      ""to"": ""contract.coverages.accessories.cng.selection"",
+      ""from"": ""contract.coverages.accessories.cng.selection""
+    },
+    {
+      ""to"": ""contract.coverages.accessories.cng.insuredAmount"",
+      ""from"": ""contract.coverages.accessories.cng.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.accessories.electrical.selection"",
+      ""from"": ""contract.coverages.accessories.electrical.selection""
+    },
+    {
+      ""to"": ""contract.coverages.accessories.electrical.insuredAmount"",
+      ""from"": ""contract.coverages.accessories.electrical.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.accessories.nonElectrical.selection"",
+      ""from"": ""contract.coverages.accessories.nonElectrical.selection""
+    },
+    {
+      ""to"": ""contract.coverages.accessories.nonElectrical.insuredAmount"",
+      ""from"": ""contract.coverages.accessories.nonElectrical.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.addons.partsDepreciation.claimsCovered"",
+      ""from"": ""contract.coverages.addons.partsDepreciation.claimsCovered""
+    },
+    {
+      ""to"": ""contract.coverages.addons.partsDepreciation.selection"",
+      ""from"": ""contract.coverages.addons.partsDepreciation.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.roadSideAssistance.selection"",
+      ""from"": ""contract.coverages.addons.roadSideAssistance.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.personalBelonging.selection"",
+      ""from"": ""contract.coverages.addons.personalBelonging.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.keyAndLockProtect.selection"",
+      ""from"": ""contract.coverages.addons.keyAndLockProtect.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.engineProtection.selection"",
+      ""from"": ""contract.coverages.addons.engineProtection.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.tyreProtection.selection"",
+      ""from"": ""contract.coverages.addons.tyreProtection.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.rimProtection.selection"",
+      ""from"": ""contract.coverages.addons.rimProtection.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.returnToInvoice.selection"",
+      ""from"": ""contract.coverages.addons.returnToInvoice.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.consumables.selection"",
+      ""from"": ""contract.coverages.addons.consumables.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.evShield.selection"",
+      ""from"": ""contract.coverages.addons.evShield.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.evShield.planC.selection"",
+      ""from"": ""contract.coverages.addons.evShield.planC.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.evShield.noCopayEV.selection"",
+      ""from"": ""contract.coverages.addons.evShield.noCopayEV.selection""
+    },
+    {
+      ""to"": ""contract.coverages.addons.evShield.evClaims2.selection"",
+      ""from"": ""contract.coverages.addons.evShield.evClaims2.selection""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.paidDriverLL.selection"",
+      ""from"": ""contract.coverages.legalLiability.paidDriverLL.selection""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.paidDriverLL.insuredCount"",
+      ""from"": ""contract.coverages.legalLiability.paidDriverLL.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.employeesLL.selection"",
+      ""from"": ""contract.coverages.legalLiability.employeesLL.selection""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.employeesLL.insuredCount"",
+      ""from"": ""contract.coverages.legalLiability.employeesLL.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.unnamedPaxLL.selection"",
+      ""from"": ""contract.coverages.legalLiability.unnamedPaxLL.selection""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.unnamedPaxLL.insuredCount"",
+      ""from"": ""contract.coverages.legalLiability.unnamedPaxLL.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.cleanersLL.selection"",
+      ""from"": ""contract.coverages.legalLiability.cleanersLL.selection""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.cleanersLL.insuredCount"",
+      ""from"": ""contract.coverages.legalLiability.cleanersLL.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.nonFarePaxLL.selection"",
+      ""from"": ""contract.coverages.legalLiability.nonFarePaxLL.selection""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.nonFarePaxLL.insuredCount"",
+      ""from"": ""contract.coverages.legalLiability.nonFarePaxLL.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.workersCompensationLL.selection"",
+      ""from"": ""contract.coverages.legalLiability.workersCompensationLL.selection""
+    },
+    {
+      ""to"": ""contract.coverages.legalLiability.workersCompensationLL.insuredCount"",
+      ""from"": ""contract.coverages.legalLiability.workersCompensationLL.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPax.selection"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPax.selection""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPax.insuredAmount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPax.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPax.insuredCount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPax.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPaidDriver.selection"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPaidDriver.selection""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPaidDriver.insuredAmount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPaidDriver.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPaidDriver.insuredCount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPaidDriver.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedHirer.selection"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedHirer.selection""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedHirer.insuredAmount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedHirer.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedHirer.insuredCount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedHirer.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPillionRider.selection"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPillionRider.selection""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPillionRider.insuredAmount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPillionRider.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedPillionRider.insuredCount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedPillionRider.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedCleaner.selection"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedCleaner.selection""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedCleaner.insuredAmount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedCleaner.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedCleaner.insuredCount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedCleaner.insuredCount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedConductor.selection"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedConductor.selection""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedConductor.insuredAmount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedConductor.insuredAmount""
+    },
+    {
+      ""to"": ""contract.coverages.unnamedPA.unnamedConductor.insuredCount"",
+      ""from"": ""contract.coverages.unnamedPA.unnamedConductor.insuredCount""
+    },
+    {
+      ""to"": ""vehicle.isVehicleNew"",
+      ""from"": ""vehicle.isVehicleNew""
+    },
+    {
+      ""to"": ""vehicle.vehicleMaincode"",
+      ""from"": ""vehicle.vehicleMaincode""
+    },
+    {
+      ""to"": ""vehicle.licensePlateNumber"",
+      ""from"": ""vehicle.licensePlateNumber""
+    },
+    {
+      ""to"": ""vehicle.vehicleIdentificationNumber"",
+      ""from"": ""vehicle.vehicleIdentificationNumber""
+    },
+    {
+      ""to"": ""vehicle.registrationAuthority"",
+      ""from"": ""vehicle.registrationAuthority""
+    },
+    {
+      ""to"": ""vehicle.engineNumber"",
+      ""from"": ""vehicle.engineNumber""
+    },
+    {
+      ""to"": ""vehicle.manufactureDate"",
+      ""from"": ""vehicle.manufactureDate""
+    },
+    {
+      ""to"": ""vehicle.registrationDate"",
+      ""from"": ""vehicle.registrationDate""
+    },
+    {
+      ""to"": ""vehicle.vehicleIDV.idv"",
+      ""from"": ""vehicle.vehicleIDV.idv""
+    },
+    {
+      ""to"": ""vehicle.permitType"",
+      ""from"": ""vehicle.permitType""
+    },
+    {
+      ""to"": ""vehicle.motorType"",
+      ""from"": ""vehicle.motorType""
+    },
+    {
+      ""to"": ""vehicle.make"",
+      ""from"": ""vehicle.make""
+    },
+    {
+      ""to"": ""vehicle.model"",
+      ""from"": ""vehicle.model""
+    },
+    {
+      ""to"": ""previousInsurer.isPreviousInsurerKnown"",
+      ""from"": ""previousInsurer.isPreviousInsurerKnown""
+    },
+    {
+      ""to"": ""previousInsurer.previousInsurerCode"",
+      ""from"": ""previousInsurer.previousInsurerCode""
+    },
+    {
+      ""to"": ""previousInsurer.previousPolicyNumber"",
+      ""from"": ""previousInsurer.previousPolicyNumber""
+    },
+    {
+      ""to"": ""previousInsurer.previousPolicyExpiryDate"",
+      ""from"": ""previousInsurer.previousPolicyExpiryDate""
+    },
+    {
+      ""to"": ""previousInsurer.isClaimInLastYear"",
+      ""from"": ""previousInsurer.isClaimInLastYear""
+    },
+    {
+      ""to"": ""previousInsurer.originalPreviousPolicyType"",
+      ""from"": ""previousInsurer.originalPreviousPolicyType""
+    },
+    {
+      ""to"": ""previousInsurer.previousPolicyType"",
+      ""from"": ""previousInsurer.previousPolicyType""
+    },
+    {
+      ""to"": ""previousInsurer.previousNoClaimBonus"",
+      ""from"": ""previousInsurer.previousNoClaimBonus""
+    },
+    {
+      ""to"": ""previousInsurer.currentThirdPartyPolicy"",
+      ""from"": ""previousInsurer.currentThirdPartyPolicy""
+    },
+    {
+      ""to"": ""pospInfo.isPOSP"",
+      ""from"": ""pospInfo.isPOSP""
+    },
+    {
+      ""to"": ""pospInfo.pospName"",
+      ""from"": ""pospInfo.pospName""
+    },
+    {
+      ""to"": ""pospInfo.pospUniqueNumber"",
+      ""from"": ""pospInfo.pospUniqueNumber""
+    },
+    {
+      ""to"": ""pospInfo.pospLocation"",
+      ""from"": ""pospInfo.pospLocation""
+    },
+    {
+      ""to"": ""pospInfo.pospPanNumber"",
+      ""from"": ""pospInfo.pospPanNumber""
+    },
+    {
+      ""to"": ""pospInfo.pospAadhaarNumber"",
+      ""from"": ""pospInfo.pospAadhaarNumber""
+    },
+    {
+      ""to"": ""pospInfo.pospContactNumber"",
+      ""from"": ""pospInfo.pospContactNumber""
+    },
+    {
+      ""to"": ""dealer.dealerName"",
+      ""from"": ""dealer.dealerName""
+    },
+    {
+      ""to"": ""dealer.city"",
+      ""from"": ""dealer.city""
+    },
+    {
+      ""to"": ""dealer.deliveryDate"",
+      ""from"": ""dealer.deliveryDate""
+    },
+    {
+      ""to"": ""motorQuestions.furtherAgreement"",
+      ""from"": ""motorQuestions.furtherAgreement""
+    },
+    {
+      ""to"": ""motorQuestions.selfInspection"",
+      ""from"": ""motorQuestions.selfInspection""
+    },
+    {
+      ""to"": ""motorQuestions.financer"",
+      ""from"": ""motorQuestions.financer""
+    },
+    {
+      ""to"": ""motorBreakIn.isBreakin"",
+      ""from"": ""motorBreakIn.isBreakin""
+    },
+    {
+      ""to"": ""motorBreakIn.breakinExcess"",
+      ""from"": ""motorBreakIn.breakinExcess""
+    },
+    {
+      ""to"": ""motorBreakIn.breakinComments"",
+      ""from"": ""motorBreakIn.breakinComments""
+    },
+    {
+      ""to"": ""motorBreakIn.isPreInspectionWaived"",
+      ""from"": ""motorBreakIn.isPreInspectionWaived""
+    },
+    {
+      ""to"": ""motorBreakIn.isPreInspectionCompleted"",
+      ""from"": ""motorBreakIn.isPreInspectionCompleted""
+    },
+    {
+      ""to"": ""motorBreakIn.isDocumentUploaded"",
+      ""from"": ""motorBreakIn.isDocumentUploaded""
+    },
+    {
+      ""to"": ""kyc.isKYCDone"",
+      ""from"": ""kyc.isKYCDone""
+    },
+    {
+      ""to"": ""kyc.isPartnerKYCVerified"",
+      ""from"": ""kyc.isPartnerKYCVerified""
+    },
+    {
+      ""to"": ""kyc.ckycReferenceDocId"",
+      ""from"": ""kyc.ckycReferenceDocId""
+    },
+    {
+      ""to"": ""kyc.ckycReferenceNumber"",
+      ""from"": ""kyc.ckycReferenceNumber""
+    },
+    {
+      ""to"": ""kyc.dateOfBirth"",
+      ""from"": ""kyc.dateOfBirth""
+    },
+    {
+      ""to"": ""kyc.photo"",
+      ""from"": ""kyc.photo""
+    },
+    {
+      ""to"": ""dateOfBirth"",
+      ""from"": ""dateOfBirth""
+    },
+    {
+      ""to"": ""addonss"",
+      ""from"": ""addons""
+    },
+    {
+      ""to"": ""dateOfBirth"",
+      ""from"": ""dateOfBirth""
+    },
+    {
+      ""to"": ""riskDetails"",
+      ""from"": ""riskDetails""
+    },
+    {
+      ""to"": ""kycId"",
+      ""from"": ""kycId""
+    }
+  ],
+  ""mandatory"": true
+}",,TRUE,FALSE,,,,"""2026-11-13 12:00:00.000""","""2026-11-13 12:00:00.000""",
+9fd3d783-09f6-4187-a18f-e2d02fb3be3b,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,PREP_GODIGIT_PAYMENT_CTX,Prepare Godigit Payment Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
+  ""sources"": [
+    {
+      ""stepCode"": ""GODIGIT_PROPOSAL"",
+      ""mandatory"": true,
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""MTOR_PROPOSAL_WF""
+    }
+  ],
+  ""mappings"": [
+    {
+      ""to"": ""applicationId"",
+      ""from"": ""applicationId""
+    },
+    {
+      ""to"": ""enquiryId"",
+      ""from"": ""enquiryId""
+    }
+  ],
+  ""mandatory"": true
+}",,TRUE,FALSE,,,,"""2026-11-13 12:00:00.000""","""2026-11-13 12:00:00.000""",
+f703d18c-9a25-4e1d-8e83-8e11f4e81585,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,GODIGIT_PAYMENT,Godigit Payment,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-11-13 12:00:00.000""","""2026-11-13 12:00:00.000""",
+a698c12d-ee33-4e57-9879-187f13062418,59638b80-d35d-4a3e-beea-82981aacff0a,GODIGIT_POLICY_DOWNLOAD,Godigit Policy Download,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-11-13 12:00:00.000""","""2026-11-13 12:00:00.000""",
+7499ce7f-610e-4db6-a7c3-c0c066162bef,59638b80-d35d-4a3e-beea-82981aacff0a,PREP_GODIGIT_POLICY_DOWNLOAD_CTX,Prepare Godigit Policy Download context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
+  ""sources"": [
+    {
+      ""stepCode"": ""GODIGIT_PROPOSAL"",
+      ""mandatory"": true,
+      ""sourceType"": ""output"",
+      ""workflowCode"": ""MTOR_PROPOSAL_WF""
+    }
+  ],
+  ""mappings"": [
+    {
+      ""to"": ""policyId"",
+      ""from"": ""applicationId""
+    }
+  ],
+  ""mandatory"": true
+}",,TRUE,FALSE,,,,"""2026-11-13 12:00:00.000""","""2026-11-13 12:00:00.000""",
+66692dd2-1c47-405a-b57a-6ada771bad0b,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,GoDIGIT_QUOTE,Go digit Quote,9a1b2c44-4d11-4b0b-a111-3eab90102021,9,TRUE,FALSE,,,TRUE,FALSE,,,,"""2026-11-13 12:00:00.000""","""2026-11-13 12:00:00.000""",
+26fd4eaa-0164-4a69-b4c7-02a3ec95c781,b8950350-21d7-493d-8346-656f908ec14d,GODIGIT_QUOTE_DOWNLOAD,Godigit Quote Download,8b4c2b68-38ce-5ce3-9e2c-357446f9ebbd,1,FALSE,FALSE,"{
+  ""templateHtml"": ""<!DOCTYPE html><html lang=\""en\""><head><meta charset=\""UTF-8\""><style>  body { font-family: 'Inter', Arial, sans-serif; margin: 0; padding: 0; color: #333; background-color: #fff; }  .container { width: 100%; max-width: 800px; margin: 0 auto; padding: 20px; box-sizing: border-box; }  .header { text-align: center; margin-bottom: 20px; }  .header p { font-size: 12px; color: #666; margin: 5px 0 0 0; }  .section-title { background-color: #e6f0ff; color: #4a90e2; padding: 8px 15px; font-weight: bold; font-size: 14px; text-align: center; margin-top: 20px; border-radius: 4px; }  .sub-title { background-color: #f2f7ff; color: #4a90e2; padding: 6px 15px; font-weight: bold; font-size: 13px; display: flex; justify-content: space-between; }  .flex-row { display: flex; justify-content: space-between; padding: 10px 15px; font-size: 13px; }  .flex-col { display: flex; flex-direction: column; align-items: center; }  .flex-col span:first-child { font-size: 12px; color: #666; margin-bottom: 5px; }  .flex-col span:last-child { font-weight: bold; }  table { width: 100%; border-collapse: collapse; font-size: 13px; }  td { padding: 8px 15px; border-bottom: 1px solid #f0f0f0; }  .right-align { text-align: right; }  .bg-light-blue { background-color: #e6f0ff; font-weight: bold; }  .total-row { background-color: #e6f0ff; color: #4a90e2; font-weight: bold; }  .buy-btn { background-color: #ff9800; color: #fff; text-align: center; padding: 15px; font-size: 16px; font-weight: bold; border-radius: 4px; margin-top: 20px; width: 100%; border: none; box-sizing: border-box; }  .footer-note { font-size: 11px; color: #666; margin-top: 20px; }  .row-flex { display: flex; width: 100%; }  .col-half { width: 50%; padding: 0 15px; box-sizing: border-box; }  .col-half td { padding: 8px 0; }</style></head><body><div class=\""container\"">  <div class=\""header\"">    <img src=\""http://localhost:3001/uploads/logo.svg\"" alt=\""Logo\"" style=\""height: 50px; margin-bottom: 10px;\"">  </div>  <div class=\""section-title\"">Vehicle Details</div>  <div class=\""flex-row\"">    <div class=\""flex-col\"" style=\""align-items: flex-start;\"">      <span>Vehicle Variant, Fuel & RTO/City</span>      <span>{{riskDetails.make.name}} {{riskDetails.model.name}} {{riskDetails.variant.name}} {{riskDetails.fuel.name}} {{riskDetails.rtoCode}}</span>    </div>    <div class=\""flex-col\"" style=\""align-items: flex-end;\"">      <span>Registration Date</span>      <span>{{riskDetails.registrationDate}}</span>    </div>  </div>  <div class=\""section-title\"">Premium New Policy</div>  <div class=\""flex-row\"">    <div class=\""flex-col\"">      <span>Insurer Name</span>      <span>{{insurerName}}</span>    </div>    <div class=\""flex-col\"">      <span>Total IDV</span>      <span>{{policyDetails.selectedIdv}}</span>    </div>    <div class=\""flex-col\"">      <span>Start Date</span>      <span>{{policyDetails.policyStartDate}}</span>    </div>    <div class=\""flex-col\"">      <span>Owner Type</span>      <span>{{policyDetails.businessType}}</span>    </div>  </div>  <div class=\""section-title\"">Premium Breakup</div>  <div class=\""sub-title\"">    <div style=\""width: 50%; text-align: center;\"">Basic Own Damage</div>    <div style=\""width: 50%; text-align: center;\"">Liability</div>  </div>    <div class=\""row-flex\"">    <div class=\""col-half\"" style=\""border-right: 1px solid #f0f0f0;\"">      <table style=\""border: none;\"">        <tr>          <td style=\""border: none;\"">Basic Own Damage(OD)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.basicODPremium}}</td>        </tr>        <tr>          <td style=\""border: none;\"">NCB Discount ({{policyDetails.ncbPercent}}%)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.ncbdiscount}}</td>        </tr>      </table>    </div>    <div class=\""col-half\"">      <table style=\""border: none;\"">        <tr>          <td style=\""border: none;\"">Third Party Liability(TP)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.basicTPPremium}}</td>        </tr>      </table>    </div>  </div>    <div class=\""row-flex bg-light-blue\"" style=\""padding: 10px 0; margin-top: 10px;\"">    <div class=\""col-half flex-row\"" style=\""padding: 0 15px;\"">      <span>Total OD Premium</span>      <span class=\""right-align\"">{{premium.basicODPremium}}</span>    </div>    <div class=\""col-half flex-row\"" style=\""padding: 0 15px;\"">      <span>Total Third Party Premium</span>      <span class=\""right-align\"">{{premium.basicTPPremium}}</span>    </div>  </div>  <div class=\""section-title\"">Own Damage Discount</div>  <table>    {{#if discounts}}      {{#each discounts}}      <tr>        <td>{{this.name}}</td>        <td class=\""right-align\"">{{this.amount}}</td>      </tr>      {{/each}}    {{else}}      <tr><td>No Discounts</td><td class=\""right-align\"">0</td></tr>    {{/if}}  </table>  <div class=\""section-title\"">Addons</div>  <table>    {{#if addons}}      {{#each addons}}      <tr>        <td>{{this.name}}</td>        <td class=\""right-align\"">{{this.premium}}</td>      </tr>      {{/each}}    {{else}}      <tr><td>No Addons</td><td class=\""right-align\"">0</td></tr>    {{/if}}  </table>  <table style=\""margin-top: 20px;\"">    <tr>      <td>Total OD Payable (A)</td>      <td class=\""right-align\"">{{premium.basicODPremium}}</td>    </tr>    <tr>      <td>Total TP Payable (B)</td>      <td class=\""right-align\"">{{premium.basicTPPremium}}</td>    </tr>    <tr>      <td>Total Addons (D)</td>      <td class=\""right-align\"">{{premium.addonPremium}}</td>    </tr>    <tr>      <td>GST (18%) (C)</td>      <td class=\""right-align\"">{{premium.gst}}</td>    </tr>    <tr>      <td>Net Premium</td>      <td class=\""right-align\"">{{premium.netPremium}}</td>    </tr>    <tr class=\""total-row\"">      <td>Gross Premium (incl. GST) (A+B+C)</td>      <td class=\""right-align\"">{{premium.totalPremium}}</td>    </tr>  </table>  <div class=\""buy-btn\"">    Buy Now {{premium.totalPremium}}  </div>  <div class=\""footer-note\"">    <p>*Premium is subject to change based on selected Addons combination, Previous Policy details or Vehicle Details</p>    <p>*Quote is valid till midnight (12:00 AM) only.</p>  </div></div></body></html>""
+}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",

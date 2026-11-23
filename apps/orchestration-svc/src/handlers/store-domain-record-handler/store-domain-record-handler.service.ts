@@ -196,18 +196,15 @@ export class StoreDomainRecordHandler implements OnModuleInit {
 
     // Automatically resolve entityId, gProductId, gSubProductId from workflowInstance / workflowDictionary if not in workFlowInput
     let entityId = workFlowInput.entityId;
+
     let gProductId =
       workFlowInput.gProductId ||
       workFlowInput.g_product_id ||
-      workFlowInput.productId ||
-      workFlowInput.product_id ||
       workFlowInput.workFlowInPut?.gProductId ||
       workFlowInput.workFlowInPut?.g_product_id ||
-      workFlowInput.workFlowInPut?.productId ||
-      workFlowInput.workFlowInPut?.product_id ||
       workFlowInput.workFlowInput?.gProductId ||
-      workFlowInput.workFlowInput?.productId ||
       config.gProductId;
+
     let gSubProductId =
       workFlowInput.gSubProductId ||
       workFlowInput.g_sub_product ||
@@ -221,7 +218,7 @@ export class StoreDomainRecordHandler implements OnModuleInit {
       workFlowInput.workFlowInput?.subProductId ||
       config.gSubProductId;
 
-    if (!entityId || !gProductId) {
+    if (!entityId || !gProductId || !gSubProductId) {
       try {
         const wfInstanceId = workflowStepInstance.workflowInstanceId;
         if (wfInstanceId) {
@@ -237,13 +234,13 @@ export class StoreDomainRecordHandler implements OnModuleInit {
           }
         }
 
-        if (!gProductId && workflowStep.workflowDictionaryId) {
+        if ((!gProductId || !gSubProductId) && workflowStep.workflowDictionaryId) {
           const wfDict = await this.prisma.workflowDictionary.findUnique({
             where: { id: workflowStep.workflowDictionaryId },
             select: { gProductId: true, gSubProductId: true },
           });
           if (wfDict) {
-            gProductId = wfDict.gProductId;
+            if (!gProductId) gProductId = wfDict.gProductId;
             if (!gSubProductId) gSubProductId = wfDict.gSubProductId;
           }
         }

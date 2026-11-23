@@ -64,3 +64,5 @@ my-recovered-changes.patch
 
 #documents
 *documents
+Dockerfile
+docker-compose.staging.yml

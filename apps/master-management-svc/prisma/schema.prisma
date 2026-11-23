@@ -116,6 +116,7 @@ model GeneralPincode {
   id        String    @id @default(uuid())
   cityId    String    @map("city_id")
   pincode   String    @map("pincode")
+  taluk     String?   @map("taluk")
   isActive  Boolean   @default(true) @map("is_active")
   isDeleted Boolean   @default(false) @map("is_deleted")
   createdBy String?   @map("created_by")

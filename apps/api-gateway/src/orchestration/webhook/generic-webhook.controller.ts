@@ -261,6 +261,7 @@ export class GenericWebhookController {
       }
 
       // ── Trigger Backend Webhook Orchestration Service ──
+      let parsedCallbackData: any = {};
       try {
         const callbackResult = await this.webhookService.handleCallback(
           normalizedInsurer,
@@ -271,7 +272,6 @@ export class GenericWebhookController {
           `Successfully executed handleCallback for ${normalizedEvent} transactionId=${transactionId} | callbackData=${JSON.stringify(callbackResult?.data || null)}`,
         );
 
-        let parsedCallbackData: any = {};
         if (callbackResult?.data) {
           try {
             parsedCallbackData =
@@ -309,19 +309,93 @@ export class GenericWebhookController {
 
       // ── Return Browser Redirect OR Server JSON Response ──
       if (targetUrl) {
-        const redirectUrl = new URL(targetUrl);
-        redirectUrl.searchParams.set("status", parsedStatus.toLowerCase());
-        if (transactionId)
-          redirectUrl.searchParams.set("transactionId", transactionId);
-        if (callbackPayload.TxnReferenceNo)
-          redirectUrl.searchParams.set("TxnReferenceNo", callbackPayload.TxnReferenceNo);
-        if (rawPayload.transno)
-          redirectUrl.searchParams.set("transno", rawPayload.transno);
+        let redirectUrl: URL;
+        try {
+          redirectUrl = new URL(targetUrl);
+        } catch {
+          redirectUrl = new URL(targetUrl, "http://localhost:3002");
+        }
+
+        const isSuccess = parsedStatus === "SUCCESS";
+        redirectUrl.searchParams.set("status", parsedStatus);
+        redirectUrl.searchParams.set("success", isSuccess ? "true" : "false");
+        redirectUrl.searchParams.set("paymentStatus", parsedStatus);
+
+        const orderIdVal =
+          callbackPayload.orderId ||
+          rawPayload.orderId ||
+          transactionId ||
+          "";
+        if (orderIdVal) {
+          redirectUrl.searchParams.set("orderId", String(orderIdVal));
+        }
+
+        const refNoVal =
+          rawPayload.refNo ||
+          rawPayload.referenceNo ||
+          transactionId ||
+          orderIdVal ||
+          "";
+        if (refNoVal) {
+          redirectUrl.searchParams.set("refNo", String(refNoVal));
+          redirectUrl.searchParams.set("referenceNo", String(refNoVal));
+        }
+
+        if (transactionId) {
+          redirectUrl.searchParams.set("transactionId", String(transactionId));
+        }
+        if (callbackPayload.TxnReferenceNo) {
+          redirectUrl.searchParams.set("TxnReferenceNo", String(callbackPayload.TxnReferenceNo));
+        }
+        if (rawPayload.transno) {
+          redirectUrl.searchParams.set("transno", String(rawPayload.transno));
+        }
+
+        const amountVal = rawPayload.amount || rawPayload.Amount || rawPayload.premium || callbackPayload.amount;
+        if (amountVal) {
+          redirectUrl.searchParams.set("amount", String(amountVal));
+        }
+
+        const currencyVal = rawPayload.currency || callbackPayload.currency || "INR";
+        if (currencyVal) {
+          redirectUrl.searchParams.set("currency", String(currencyVal));
+        }
+
+        if (normalizedInsurer) {
+          redirectUrl.searchParams.set("insurer", normalizedInsurer.toUpperCase());
+        }
+
+        const entityIdVal =
+          rawPayload.entityId ||
+          parsedCallbackData?.entityId ||
+          parsedCallbackData?.journeyId;
+        if (entityIdVal) {
+          redirectUrl.searchParams.set("entityId", String(entityIdVal));
+        }
+
+        const proposalNoVal =
+          rawPayload.proposalNo ||
+          rawPayload.policyNumber ||
+          parsedCallbackData?.proposalNo ||
+          parsedCallbackData?.policyNo;
+        if (proposalNoVal) {
+          redirectUrl.searchParams.set("proposalNo", String(proposalNoVal));
+        }
+
         if (isShareDetected) {
           redirectUrl.searchParams.set("isShare", "true");
         }
-        if (parsedStatus !== "SUCCESS" && rawPayload.errorDescription) {
-          redirectUrl.searchParams.set("reason", rawPayload.errorDescription);
+
+        if (!isSuccess) {
+          const failReason =
+            rawPayload.errorDescription ||
+            rawPayload.reason ||
+            rawPayload.message ||
+            rawPayload.error ||
+            rawPayload.errorMessage ||
+            callbackPayload.errorDescription ||
+            "Payment failed or was cancelled";
+          redirectUrl.searchParams.set("reason", String(failReason));
         }
 
         this.logger.log(
