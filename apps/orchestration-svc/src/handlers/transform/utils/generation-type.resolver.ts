@@ -2108,8 +2108,12 @@ export async function resolveBySourceType(
           const isShareFlow = Boolean(
             contextData?.isSharedPayment === true ||
             contextData?.isSharedPayment === "true" ||
+            contextData?.isShare === true ||
+            contextData?.isShare === "true" ||
+            contextData?.isCustomerShare === true ||
             contextData?.source === "share" ||
-            contextData?.channel === "share"
+            contextData?.channel === "share" ||
+            contextData?.channel === "customer_portal"
           );
 
           if (isShareFlow) {
@@ -3827,8 +3831,12 @@ if (formula === "buildGroupedCoverages") {
       const isShareFlow = Boolean(
         contextData?.isSharedPayment === true ||
         contextData?.isSharedPayment === "true" ||
+        contextData?.isShare === true ||
+        contextData?.isShare === "true" ||
+        contextData?.isCustomerShare === true ||
         contextData?.source === "share" ||
-        contextData?.channel === "share"
+        contextData?.channel === "share" ||
+        contextData?.channel === "customer_portal"
       );
 
       let effectiveEnvKey = envKey;
@@ -3840,9 +3848,13 @@ if (formula === "buildGroupedCoverages") {
         }
       }
 
-      const baseUrl = effectiveEnvKey
+      let baseUrl = effectiveEnvKey
         ? ((process.env[effectiveEnvKey] || (envKey ? process.env[envKey] : "")) ?? "").replace(/\/$/, "") // strip trailing slash
         : "";
+
+      if (!baseUrl && (effectiveEnvKey === "CALLBACK_BASE_URL" || envKey === "CALLBACK_BASE_URL")) {
+        baseUrl = (process.env.CALLBACK_BASE_URL || process.env.API_GATEWAY_URL || "http://192.168.10.155:3001").replace(/\/$/, "");
+      }
 
       const resolvedTemplate = baseUrl ? `${baseUrl}${template}` : template;
 

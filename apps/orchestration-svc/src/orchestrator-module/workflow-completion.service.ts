@@ -908,6 +908,8 @@ export class WorkflowCompletionService {
         paymentStepOutputs["SBI_HEALTH_PAYMENT_URL_API_CALL"] ||
         paymentStepOutputs["CHOLA_PAYMENT_URL"] ||
         paymentStepOutputs["GODIGIT_PAYMENT_URL"] ||
+        paymentStepOutputs["LIBERTY_PAYMENT_FORM_GEN"] ||
+        paymentStepOutputs["RS_PAYMENT_FORM_GEN"] ||
         paymentStepOutputs["PAYMENT_STEP"] ||
         paymentStepEntries.find(([k]) => (k.includes("PYMT") || k.includes("PAYMENT") || k.includes("ORDER")) && !k.startsWith("PREP_"))?.[1] ||
         paymentStepEntries.find(([k]) => !k.startsWith("PREP_"))?.[1] ||
@@ -1531,6 +1533,17 @@ export class WorkflowCompletionService {
         }
       }
 
+      const paymentFormHtml =
+        mainPaymentStep.paymentFormHtml ||
+        paymentStepOutputs["LIBERTY_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
+        paymentStepOutputs["RS_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
+        null;
+
+      const paymentFormData =
+        mainPaymentStep.formData ||
+        mainPaymentStep.data ||
+        (mainPaymentStep.actionUrl ? mainPaymentStep : null);
+
       // 15. Common Summary Structure (Health & Motor friendly)
       const commonSummary = {
         customerName: proposerCard.fullName || proposerCard.firstName || "",
@@ -1548,6 +1561,7 @@ export class WorkflowCompletionService {
         proposalNumber,
         quoteNumber,
         paymentLink,
+        paymentFormHtml,
         paymentStatus,
       };
 
@@ -1581,15 +1595,23 @@ export class WorkflowCompletionService {
             paymentId,
             amount: totalPayable,
             paymentLink,
+            paymentFormHtml,
+            paymentFormData,
             status: paymentStatus,
             isPaid: paymentStatus === "COMPLETED" || paymentStatus === "SUCCESS",
             isSharedPayment: Boolean(
               paymentInstance?.contextData?.isSharedPayment === true ||
               paymentInstance?.contextData?.isSharedPayment === "true" ||
+              paymentInstance?.contextData?.isShare === true ||
+              paymentInstance?.contextData?.source === "share" ||
+              paymentInstance?.contextData?.channel === "share" ||
               proposalInstance?.contextData?.isSharedPayment === true ||
               proposalInstance?.contextData?.isSharedPayment === "true" ||
               wfInput?.isSharedPayment === true ||
-              wfInput?.isSharedPayment === "true",
+              wfInput?.isSharedPayment === "true" ||
+              wfInput?.isShare === true ||
+              wfInput?.source === "share" ||
+              wfInput?.channel === "share",
             ),
           },
         },
