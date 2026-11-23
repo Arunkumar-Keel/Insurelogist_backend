@@ -452,10 +452,10 @@ export class WorkflowOrchestratorService {
         });
       }
 
-      // Fetch latest workflow instance to retrieve any newly generated instanceKey
+      // Fetch latest workflow instance to retrieve any newly generated instanceKey and entityId
       const latestInstance = await this.prisma.workflowInstance.findUnique({
         where: { id: workflowInstance.id },
-        select: { instanceKey: true },
+        select: { instanceKey: true, entityId: true },
       });
 
       this.logger.log("Workflow orchestration completed", {
@@ -466,7 +466,12 @@ export class WorkflowOrchestratorService {
       return ResponseFactory.success(
         {
           workflowInstanceId: workflowInstance.id,
-          entityId: workflowInstance.entityId,
+          entityId:
+            latestInstance?.entityId ||
+            workflowInstance.entityId ||
+            executionResult?.entityId ||
+            (request.workFlowInPut as any)?.entityId ||
+            null,
           entityTypeId: workflowInstance.entityTypeId,
           instanceKey:
             latestInstance?.instanceKey || workflowInstance.instanceKey,

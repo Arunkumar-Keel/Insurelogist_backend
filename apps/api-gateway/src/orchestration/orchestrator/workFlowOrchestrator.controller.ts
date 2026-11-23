@@ -179,6 +179,12 @@ export class OrchestratorController {
         : workflow?.outputData;
     const finalOutput = {
       workflowInstanceId: workflow?.workflowInstanceId,
+      entityId:
+        workflow?.entityId ||
+        dto.entityId ||
+        (parsedData as any)?.entityId ||
+        (parsedData as any)?.journeyId ||
+        null,
       success: workflow?.success,
       outputData: parsedData,
     };
