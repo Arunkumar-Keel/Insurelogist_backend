@@ -1,3 +1,4 @@
+
 process.on("unhandledRejection", (reason) => {
   console.error("[API_ENGINE] UNHANDLED REJECTION", reason);
 });
@@ -42,6 +43,9 @@ app.enableCors({
   origin: true,
   credentials: true,
 });
+
+  app.use(express.json({ limit: "50mb" }));
+  app.use(express.urlencoded({ extended: true, limit: "50mb" }));
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

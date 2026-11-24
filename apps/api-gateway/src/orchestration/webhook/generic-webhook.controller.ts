@@ -10,6 +10,7 @@ import {
   HttpCode,
   SetMetadata,
   Res,
+  Req,
 } from "@nestjs/common";
 import { ApiOperation, ApiTags, ApiParam, ApiResponse } from "@nestjs/swagger";
 import { WebhookService } from "./webhook.service";
@@ -61,6 +62,8 @@ export class GenericWebhookController {
    * Handles ALL eventTypes (payment, kyc, document, etc.) and ALL providers dynamically
    * Supports both GET and POST requests, form redirects, and JSON server-to-server callbacks
    */
+  @Get(":insurerCode/:eventType/callback")
+  @Post(":insurerCode/:eventType/callback")
   @All(":insurerCode/:eventType/callback")
   @SetMetadata("bypassResponseInterceptor", true)
   @HttpCode(200)
@@ -76,11 +79,12 @@ export class GenericWebhookController {
     name: "eventType",
     description: "The event type e.g. payment, kyc, document",
   })
- async handleUnifiedCallback(
+  async handleUnifiedCallback(
     @Param("insurerCode") insurerCode: string,
     @Param("eventType") eventType: string,
     @Query() query: any,
     @Body() body: any,
+    @Req() req: express.Request,
     @Res() res: express.Response,
   ) {
     try {
@@ -91,8 +95,15 @@ export class GenericWebhookController {
           ? "CM"
           : insurerCode.toUpperCase();
 
+      console.log(`\n================= [INCOMING WEBHOOK] =================`);
+      console.log(`Method: ${req.method} | URL: ${req.originalUrl}`);
+      console.log(`Headers:`, req.headers);
+      console.log(`Query:`, query);
+      console.log(`Body:`, body);
+      console.log(`======================================================\n`);
+
       this.logger.log(
-        `Received ${normalizedEvent} callback for provider: ${normalizedInsurer}`,
+        `Received [${req.method}] ${normalizedEvent} callback for provider: ${normalizedInsurer} | url: ${req.originalUrl}`,
       );
 
       const rawPayload = { ...query, ...body };
@@ -176,21 +187,44 @@ export class GenericWebhookController {
             );
           }
         } else {
-          // Case B: Direct JSON Payment callback
+          // Case B: Direct JSON / Form / Redirect Payment callback
           this.logger.log(
-            `Processing JSON Payment callback for ${normalizedInsurer}`,
+            `Processing Payment callback for ${normalizedInsurer}`,
           );
-          parsedStatus = rawPayload.status
-            ? String(rawPayload.status).toUpperCase()
-            : "FAILED";
+          const incomingStatus =
+            rawPayload.status ??
+            rawPayload.ReturnVal ??
+            rawPayload.returnVal ??
+            rawPayload.transStatus ??
+            rawPayload.paymentStatus ??
+            rawPayload.payment_status ??
+            rawPayload.StatusCode ??
+            rawPayload.statusCode ??
+            rawPayload.txnStatus ??
+            rawPayload.STATUS ??
+            rawPayload.Status;
+
+          if (incomingStatus !== undefined && incomingStatus !== null && incomingStatus !== "") {
+            const s = String(incomingStatus).toUpperCase();
+            if (["FAILED", "FAILURE", "FAIL", "CANCEL", "CANCELLED", "DECLINED", "0", "FALSE"].includes(s)) {
+              parsedStatus = "FAILED";
+            } else {
+              parsedStatus = "SUCCESS";
+            }
+          } else {
+            // Default to SUCCESS for payment callbacks (including RS callback)
+            this.logger.log(`No explicit failure status received for ${normalizedInsurer}. Passing status as SUCCESS.`);
+            parsedStatus = "SUCCESS";
+          }
+
           callbackPayload = {
             orderId: transactionId,
             status: parsedStatus,
             amount: rawPayload.amount || "",
-            bankRefNo: rawPayload.bankRefNo || "",
+            bankRefNo: rawPayload.bankRefNo || rawPayload.bankReferenceNo || "",
             errorStatus: parsedStatus === "SUCCESS" ? "" : "ERROR",
-            errorDescription: rawPayload.reason || rawPayload.message || "",
-            TxnReferenceNo: rawPayload.TxnReferenceNo || rawPayload.txnReferenceNo || rawPayload.billdeskTxnRef || "",
+            errorDescription: rawPayload.reason || rawPayload.message || rawPayload.errorDescription || "",
+            TxnReferenceNo: rawPayload.TxnReferenceNo || rawPayload.txnReferenceNo || rawPayload.billdeskTxnRef || rawPayload.transactionId || "",
             merchantId: rawPayload.merchantId || "",
           };
 

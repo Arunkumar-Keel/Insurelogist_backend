@@ -622,6 +622,8 @@ export class WorkflowCompletionService {
       const mainProposalStep =
         proposalStepOutputs["CHOLA_PROPOSAL"] ||
         proposalStepOutputs["GODIGIT_PROPOSAL"] ||
+        proposalStepOutputs["RS_UPDATE_VEHICLE_DETAILS"] ||
+        proposalStepOutputs["UPDATE_PROPOSAL_RECORD"] ||
         proposalStepOutputs["PROPOSAL_STEP"] ||
         Object.values(proposalStepOutputs)[0] ||
         {};
@@ -635,6 +637,7 @@ export class WorkflowCompletionService {
       const mainPaymentStep =
         paymentStepOutputs["CHOLA_PAYMENT_URL"] ||
         paymentStepOutputs["GODIGIT_PAYMENT_URL"] ||
+        paymentStepOutputs["RS_PAYMENT_FORM_GEN"] ||
         paymentStepOutputs["PAYMENT_STEP"] ||
         Object.values(paymentStepOutputs)[0] ||
         {};
@@ -659,8 +662,9 @@ export class WorkflowCompletionService {
 
       const totalPayable =
         Number(mainPaymentStep.premium) ||
-        Number(premiumObj.totalPremium) ||
+        Number(typeof premiumObj === "number" ? premiumObj : premiumObj.totalPremium) ||
         Number(mainProposalStep.totalPremium) ||
+        Number(mainProposalStep.premium) ||
         0;
 
       const formattedTotalPayable = new Intl.NumberFormat("en-IN", {
@@ -672,7 +676,11 @@ export class WorkflowCompletionService {
       // Insurer details
       const insurerName =
         mainProposalStep.insurerName ||
-        (mainPaymentStep.gInsurerId ? "Cholamandalam MS General Insurance" : "Insurance Provider");
+        (mainPaymentStep.gInsurerId === "afb2381a-e8bb-4e2d-9fb0-c46729fac01a" || wfInput.insurerCode === "RS"
+          ? "Royal Sundaram General Insurance"
+          : mainPaymentStep.gInsurerId
+            ? "Cholamandalam MS General Insurance"
+            : "Insurance Provider");
       const insurerLogo = mainProposalStep.insurerLogo || "";
 
       // Format dates helper
@@ -833,6 +841,7 @@ export class WorkflowCompletionService {
         mainPaymentStep.paymentLink ||
         mainPaymentStep.responsedetail?.url ||
         "";
+      const paymentFormHtml = mainPaymentStep.paymentFormHtml || null;
       const paymentId =
         mainPaymentStep.paymentId ||
         mainProposalStep.paymentId ||
@@ -889,6 +898,7 @@ export class WorkflowCompletionService {
             paymentId,
             amount: totalPayable,
             paymentLink,
+            paymentFormHtml,
             status: paymentStatus,
             isPaid: paymentStatus === "COMPLETED" || paymentStatus === "SUCCESS",
             isSharedPayment: Boolean(

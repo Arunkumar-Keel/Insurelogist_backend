@@ -188,6 +188,23 @@ export class PdfGeneratorHandler {
 
       if (process.env.PUPPETEER_EXECUTABLE_PATH) {
         launchOptions.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
+      } else {
+        const candidatePaths = [
+          "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+          "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+          "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+          "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+          "/usr/bin/google-chrome",
+          "/usr/bin/chromium-browser",
+          "/usr/bin/chromium",
+        ];
+        const fsModule = await import("fs");
+        for (const p of candidatePaths) {
+          if (fsModule.existsSync(p)) {
+            launchOptions.executablePath = p;
+            break;
+          }
+        }
       }
 
       const browser = await puppeteer.launch(launchOptions);
