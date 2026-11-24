@@ -1449,21 +1449,31 @@ a5dd4cca-4ff4-44df-a0f3-ff1f94cb3f76,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
 ff1310ad-ac8a-4133-8585-d5ed91564bb7,0463d9d0-f46e-4607-9c4c-82717a0fe46d,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.yearOfManufacture,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""conditions"": [
     {
+      ""when"": ""NOT_EMPTY"",
+      ""field"": ""manufactureDate"",
+      ""then"": {
+        ""extract"": ""year"",
+        ""sourcePath"": ""manufactureDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      }
+    },
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""businessKeyName"",
+      ""equals"": ""New Business"",
       ""then"": {
         ""extract"": ""year"",
         ""sourcePath"": ""registrationDate"",
         ""sourceType"": ""DATE_ARITHMETIC""
-      },
-      ""when"": ""EQUALS"",
-      ""field"": ""businessKeyName"",
-      ""equals"": ""New Business""
+      }
     },
     {
+      ""when"": ""DEFAULT"",
       ""then"": {
-        ""sourcePath"": ""vaahanData.manufactureYear"",
-        ""sourceType"": ""USER_INPUT""
-      },
-      ""when"": ""DEFAULT""
+        ""extract"": ""year"",
+        ""sourcePath"": ""registrationDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      }
     }
   ],
   ""sourceType"": ""CONDITIONAL_LOGIC""
@@ -2907,7 +2917,7 @@ d88f1616-71c8-44c1-91fe-3c58250a49fa,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba28
 d25b955e-297c-4134-999a-d0cb4771b073,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.virAddlDiscOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.virAddlDiscOpted""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 174b6824-c4db-4326-804f-bc56d495073d,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.voluntarydeductible,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.voluntarydeductible""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 f6da038e-0e40-4388-9f81-00496f756e99,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.windShieldGlass,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.windShieldGlass""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-54bdb5eb-0f3d-4f1f-b787-8b3d70462158,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.yearOfManufacture,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.yearOfManufacture""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+54bdb5eb-0f3d-4f1f-b787-8b3d70462158,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.yearOfManufacture,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""conditions"":[{""when"":""NOT_EMPTY"",""field"":""vehicleDetails.yearOfManufacture"",""then"":{""sourcePath"":""vehicleDetails.yearOfManufacture"",""sourceType"":""USER_INPUT""}},{""when"":""NOT_EMPTY"",""field"":""manufactureDate"",""then"":{""extract"":""year"",""sourcePath"":""manufactureDate"",""sourceType"":""DATE_ARITHMETIC""}},{""when"":""DEFAULT"",""then"":{""extract"":""year"",""sourcePath"":""registrationDate"",""sourceType"":""DATE_ARITHMETIC""}}],""sourceType"":""CONDITIONAL_LOGIC""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 88613764-a970-4b0e-ba8f-0b430f99c899,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,addons,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""COMPUTED_FIELD"",
   ""formula"": ""buildAddonsArray"",

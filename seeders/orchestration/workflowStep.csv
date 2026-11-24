@@ -550,6 +550,10 @@ e06988d2-ab8a-4b62-b54e-497981cef59e,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,UPDATE
       ""from"": ""registrationDate""
     },
     {
+      ""to"": ""manufactureDate"",
+      ""from"": ""manufactureDate""
+    },
+    {
       ""to"": ""PAAddon"",
       ""from"": ""PAAddon""
     },
@@ -1630,6 +1634,10 @@ d6f51c09-2c3d-40f0-b4f7-7aee51fa139e,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,RS_GET
     {
       ""to"": ""registrationDate"",
       ""from"": ""registrationDate""
+    },
+    {
+      ""to"": ""manufactureDate"",
+      ""from"": ""manufactureDate""
     },
     {
       ""to"": ""registrationNo"",
