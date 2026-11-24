@@ -150,6 +150,10 @@ export class ApiCallHandler implements IApiCallHandler {
           apiRegistryData?.gSubProductId,
           apiRegistryData?.gProductId,
           apiRegistryData?.variantId,
+          // WHY: Pass operationCode and stepCode to field mapping service so conditional mappings
+          // (such as CARE_PRODUCT_SOURCING_API_CALL vs CARE_CALCULATE_PREMIUM) can adapt field values based on active step/operation
+          apiOperation?.operationCode,
+          workflowStep?.stepCode,
         );
       }
 
@@ -191,10 +195,14 @@ export class ApiCallHandler implements IApiCallHandler {
         )
         : null;
 
-      const contextData =
-        typeof instance?.contextData === "string"
+      // WHY: Merge workFlowInPut into contextData so root request parameters (e.g., proposerPinCode,
+      // basicDetails, coverType) are accessible throughout headers building, url interpolation, and step execution
+      const contextData = {
+        ...(typeof instance?.contextData === "string"
           ? JSON.parse(instance.contextData)
-          : instance?.contextData || {};
+          : instance?.contextData || {}),
+        ...workFlowInPut,
+      };
 
       // Changes made for Liberty: handle double-stringified step config JSON safely
       let stepConfig =
@@ -358,6 +366,28 @@ export class ApiCallHandler implements IApiCallHandler {
               ? JSON.parse(response.body)
               : response.body;
 
+          // ─────────────────────────────────────────────────────────────────────────────
+          // WHY: Nested Path Resolution and Token Propagation in persistFields
+          // - Many insurer auth endpoints (e.g. Care Rule Engine Token) return tokens inside nested paths
+          //   like `response.token`. resolveDeep and setDeep support dot-notation in persistFields (e.g. from: "response.token").
+          // - Auto-populating `token` and `tokenResponse` ensures downstream workflow steps can access
+          //   the auth token seamlessly without requiring fragile custom script overrides in step configs.
+          // ─────────────────────────────────────────────────────────────────────────────
+          // Helper for deep path lookup (e.g. 'response.token')
+          const resolveDeep = (obj: any, path: string) =>
+            path.split(".").reduce((acc, part) => (acc != null ? acc[part] : undefined), obj);
+
+          // Helper for deep path setting (e.g. 'tokenResponse.response')
+          const setDeep = (obj: any, path: string, value: any) => {
+            const parts = path.split(".");
+            let curr = obj;
+            for (let i = 0; i < parts.length - 1; i++) {
+              if (!curr[parts[i]]) curr[parts[i]] = {};
+              curr = curr[parts[i]];
+            }
+            curr[parts[parts.length - 1]] = value;
+          };
+
           // Manually process persistFields when skipping response mapping
           if (
             stepConfig?.persistFields &&
@@ -365,19 +395,48 @@ export class ApiCallHandler implements IApiCallHandler {
           ) {
             for (const field of stepConfig.persistFields) {
               if (typeof field === "object" && field.from && field.to) {
-                let val = transformedResponse?.[field.from];
+                let val = field.from.includes(".")
+                  ? resolveDeep(transformedResponse, field.from)
+                  : transformedResponse?.[field.from];
+
                 if (field.regex && typeof val === "string") {
                   const match = val.match(new RegExp(field.regex, "i"));
                   if (match && match[1]) {
-                    transformedResponse[field.to] = match[1];
+                    if (field.to.includes(".")) {
+                      setDeep(transformedResponse, field.to, match[1]);
+                    } else {
+                      transformedResponse[field.to] = match[1];
+                    }
                   }
                 } else if (!field.regex && val !== undefined) {
-                  transformedResponse[field.to] = val;
+                  if (field.to.includes(".")) {
+                    setDeep(transformedResponse, field.to, val);
+                  } else {
+                    transformedResponse[field.to] = val;
+                  }
                 }
               } else if (typeof field === "string") {
-                // If it's just a string, we don't strictly need to do anything
-                // because it's already in transformedResponse at that key.
+                if (transformedResponse?.[field] === undefined && field === "tokenResponse") {
+                  transformedResponse[field] = {
+                    ...transformedResponse,
+                    response: transformedResponse?.response,
+                  };
+                }
               }
+            }
+          }
+
+          // If response has response.token, ensure both token and tokenResponse are readily available
+          if (transformedResponse?.response?.token) {
+            if (!transformedResponse.token) {
+              transformedResponse.token = transformedResponse.response.token;
+            }
+            if (!transformedResponse.tokenResponse) {
+              transformedResponse.tokenResponse = {
+                status: transformedResponse.status,
+                token: transformedResponse.response.token,
+                response: transformedResponse.response,
+              };
             }
           }
         } catch (e) {
@@ -385,6 +444,13 @@ export class ApiCallHandler implements IApiCallHandler {
         }
       } else {
         // Step 9: Transform Response
+        const stepInputContext = {
+          ...contextData,
+          ...transformedRequest,
+          ...(contextData?.confirmedSumInsured ? { confirmedSumInsured: contextData.confirmedSumInsured } : {}),
+          ...(contextData?.covers ? { covers: contextData.covers } : {}),
+        };
+
         transformedResponse = await this.fieldMappingService.transformResponse(
           mappingResponseBody,
           insurerRegistryId,
@@ -395,7 +461,7 @@ export class ApiCallHandler implements IApiCallHandler {
           apiRegistryData?.gProductId,
           apiRegistryData?.variantId,
           stepConfig?.persistFields ?? [],
-          transformedRequest,
+          stepInputContext,
         );
       }
 
@@ -499,6 +565,21 @@ export class ApiCallHandler implements IApiCallHandler {
       if (responseInstanceKey && transformedResponse && typeof transformedResponse === "object") {
         responseInstanceKey = String(responseInstanceKey);
         transformedResponse.instanceKey = responseInstanceKey;
+      }
+
+      if (
+        String(apiOperation?.operationCode || "").toUpperCase().includes("PRODUCT_SOURCING") ||
+        String(workflowStep?.stepCode || "").toUpperCase().includes("PRODUCT_SOURCING")
+      ) {
+        if (!transformedResponse || typeof transformedResponse !== "object") {
+          transformedResponse = {};
+        }
+        if (!transformedResponse.productSourcingResponse) {
+          transformedResponse.productSourcingResponse = mappingResponseBody?.response ?? mappingResponseBody;
+        }
+        if (!transformedResponse.plans) {
+          transformedResponse.plans = mappingResponseBody?.response?.plans ?? mappingResponseBody?.plans;
+        }
       }
 
       const actualEndpointUrl =
@@ -1146,6 +1227,10 @@ export class ApiCallHandler implements IApiCallHandler {
         apiOperation.requestSchemaId as string,
         workflowInstanceId as string,
         apiRegistryData?.gSubProductId,
+        apiRegistryData?.gProductId,
+        apiRegistryData?.variantId,
+        apiOperation?.operationCode,
+        workflowStep?.stepCode,
       );
     }
 
@@ -1168,7 +1253,16 @@ export class ApiCallHandler implements IApiCallHandler {
         stepCode.toUpperCase().includes("ULTIMATE") ||
         String(apiOperation?.operationCode || "").toUpperCase().includes("ULTIMATE");
 
-      const dumpData = {
+      const rawBody = isError
+        ? responseOrError?.response?.data || responseOrError?.body || responseOrError?.message || responseOrError
+        : responseOrError?.body ?? responseOrError;
+
+      const decryptedBody =
+        rawBody?.decryptedResponse ||
+        responseOrError?.decryptedResponse ||
+        (typeof rawBody?.response === "object" && rawBody?.response !== null ? rawBody.response : undefined);
+
+      const dumpData: any = {
         timestamp: new Date().toISOString(),
         stepCode,
         operationCode: apiOperation?.operationCode,
@@ -1177,10 +1271,12 @@ export class ApiCallHandler implements IApiCallHandler {
           ? responseOrError?.response?.status || responseOrError?.statusCode || 500
           : responseOrError?.statusCode,
         requestPayload: transformedRequest,
-        rawResponseBody: isError
-          ? responseOrError?.response?.data || responseOrError?.body || responseOrError?.message || responseOrError
-          : responseOrError?.body ?? responseOrError,
+        rawResponseBody: rawBody,
       };
+
+      if (decryptedBody) {
+        dumpData.decryptedResponseBody = decryptedBody;
+      }
 
       const jsonStr = JSON.stringify(dumpData, null, 2);
 
@@ -1198,9 +1294,24 @@ export class ApiCallHandler implements IApiCallHandler {
       try {
         // fs.writeFileSync(`c:/Users/SachinHS/Documents/Insurologist_Backend/${safeStepCode}_raw_response.json`, jsonStr); // Disabled raw response file write
       } catch (_) { }
+      const safeStepCode = stepCode.replace(/[^a-zA-Z0-9_-]/g, "_").toLowerCase();
+
+      // Save step-specific raw response file
+      fs.writeFileSync(path.resolve(process.cwd(), `${safeStepCode}_raw_response.json`), jsonStr);
+
+      if (decryptedBody) {
+        fs.writeFileSync(
+          path.resolve(process.cwd(), `${safeStepCode}_decrypted_response.json`),
+          JSON.stringify(decryptedBody, null, 2)
+        );
+      }
+
+      if (stepCode.toUpperCase().includes("SBI")) {
+        fs.writeFileSync(path.resolve(process.cwd(), "sbi_ultimate_raw_response.json"), jsonStr);
+      }
 
       this.logger.log(
-        `[RAW RESPONSE SAVED] ${stepCode} -> ${isUltimate ? "sbi_ultimate_raw_response.json" : `${safeStepCode}_raw_response.json`}`,
+        `[RAW RESPONSE SAVED] ${stepCode} -> ${safeStepCode}_raw_response.json`,
       );
     } catch (dumpErr) {
       this.logger.error("Failed to dump raw response to file", dumpErr);
