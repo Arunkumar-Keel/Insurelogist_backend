@@ -40,11 +40,28 @@ export class PaymentService {
   async createTransaction(payload: { meta?: any } & CreatePaymentTransactionDto) {
     const { meta, ...dto } = payload;
     try {
+      let pStatus: any = dto.paymentStatus ? String(dto.paymentStatus).toUpperCase() : undefined;
+      if (pStatus === 'FAILED' || pStatus === 'FAILURE' || pStatus?.includes('FAIL') || pStatus?.includes('DECLINE')) {
+        pStatus = PaymentStatus.FAILURE;
+      } else if (
+        pStatus === 'SUCCESS' ||
+        pStatus === 'COMPLETED' ||
+        pStatus === 'CHARGED' ||
+        pStatus === '0300' ||
+        pStatus === '300'
+      ) {
+        pStatus = PaymentStatus.SUCCESS;
+      } else if (pStatus === 'CANCELLED' || pStatus === 'CANCELED') {
+        pStatus = PaymentStatus.CANCELLED;
+      } else if (pStatus === 'PENDING' || pStatus === 'PENDING_VBV') {
+        pStatus = PaymentStatus.PENDING;
+      }
 
       const transaction = await this.repo.create<any, any>(
         'paymentTransaction',
         {
           ...dto,
+          ...(pStatus ? { paymentStatus: pStatus } : {}),
           paymentDate: dto.paymentDate ? new Date(dto.paymentDate) : undefined,
           createdBy: meta?.createdBy
         }
@@ -175,9 +192,26 @@ export class PaymentService {
         return { success: false, message: 'Transaction not found' };
       }
 
-      let targetStatus = dto.paymentStatus;
-      if ((targetStatus as any) === 'FAILED') {
+      let targetStatus: any = dto.paymentStatus ? String(dto.paymentStatus).toUpperCase() : undefined;
+      if (
+        targetStatus === 'FAILED' ||
+        targetStatus === 'FAILURE' ||
+        targetStatus?.includes('FAIL') ||
+        targetStatus?.includes('DECLINE')
+      ) {
         targetStatus = PaymentStatus.FAILURE;
+      } else if (
+        targetStatus === 'SUCCESS' ||
+        targetStatus === 'COMPLETED' ||
+        targetStatus === 'CHARGED' ||
+        targetStatus === '0300' ||
+        targetStatus === '300'
+      ) {
+        targetStatus = PaymentStatus.SUCCESS;
+      } else if (targetStatus === 'CANCELLED' || targetStatus === 'CANCELED') {
+        targetStatus = PaymentStatus.CANCELLED;
+      } else if (targetStatus === 'PENDING' || targetStatus === 'PENDING_VBV') {
+        targetStatus = PaymentStatus.PENDING;
       }
 
       const updated = await this.repo.update<any, any>(

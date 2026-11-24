@@ -268,15 +268,11 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     let gProductId =
       workFlowInput.gProductId ||
       workFlowInput.g_product_id ||
-      workFlowInput.productId ||
-      workFlowInput.product_id ||
       workFlowInput.workFlowInPut?.gProductId ||
       workFlowInput.workFlowInPut?.g_product_id ||
-      workFlowInput.workFlowInPut?.productId ||
-      workFlowInput.workFlowInPut?.product_id ||
       workFlowInput.workFlowInput?.gProductId ||
-      workFlowInput.workFlowInput?.productId ||
       existingTx?.gProductId;
+
     let gSubProductId =
       workFlowInput.gSubProductId ||
       workFlowInput.g_sub_product ||
@@ -305,7 +301,7 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
           }
         }
 
-        if (!gProductId && workflowStep?.workflowDictionaryId) {
+        if ((!gProductId || !gSubProductId) && workflowStep?.workflowDictionaryId) {
           const wfDict = await this.prisma.workflowDictionary.findUnique({
             where: { id: workflowStep.workflowDictionaryId },
             select: { gProductId: true, gSubProductId: true },
@@ -688,7 +684,13 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
     const rawStatus = webhookPayload.status || workFlowInput.paymentStatus;
     if (rawStatus) {
       const statusStr = String(rawStatus).toUpperCase();
-      if (statusStr === "SUCCESS" || statusStr === "COMPLETED" || statusStr === "CHARGED") newStatus = "SUCCESS";
+      if (
+        statusStr === "SUCCESS" ||
+        statusStr === "COMPLETED" ||
+        statusStr === "CHARGED" ||
+        statusStr === "0300" ||
+        statusStr === "300"
+      ) newStatus = "SUCCESS";
       else if (
         statusStr === "FAILED" ||
         statusStr === "FAILURE" ||

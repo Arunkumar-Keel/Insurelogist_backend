@@ -49,6 +49,7 @@ export class MasterSeederService extends BaseSeederService {
       id:row.id,
       cityId: row.cityId,
       pincode: pincodeValue,
+      taluk: row.taluk ? String(row.taluk).trim() : null,
       isActive: true,
       createdBy: 'system',
     });

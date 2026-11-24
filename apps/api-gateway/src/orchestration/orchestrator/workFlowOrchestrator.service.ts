@@ -87,6 +87,7 @@ export class OrchestratorService {
     // Parse step details from response
     return {
       workflowInstanceId: response.workflowInstanceId,
+      entityId: (response as any).entityId || null,
       status: response.status,
       isComplete: response.isComplete,
       progress: {
@@ -139,6 +140,7 @@ export class OrchestratorService {
 
     return {
       workflowInstanceId: response.workflowInstanceId,
+      entityId: (response as any).entityId || null,
       status: response.status,
       isComplete: response.isComplete,
       completionPercentage: response.completionPercentage,

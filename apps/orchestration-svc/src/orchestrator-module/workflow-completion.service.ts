@@ -300,6 +300,7 @@ export class WorkflowCompletionService {
    */
   async getWorkflowCompletionStatus(workflowInstanceId: string): Promise<{
     workflowInstanceId: string;
+    entityId?: string | null;
     status: string;
     isComplete: boolean;
     progress: {
@@ -454,8 +455,48 @@ export class WorkflowCompletionService {
         status: workflowInstance.workflowStatus,
       });
 
+      let resolvedEntityId = workflowInstance.entityId || null;
+      if (!resolvedEntityId) {
+        const ctx =
+          typeof workflowInstance?.contextData === "string"
+            ? (() => {
+                try {
+                  return JSON.parse(workflowInstance.contextData);
+                } catch {
+                  return {};
+                }
+              })()
+            : workflowInstance?.contextData || {};
+        resolvedEntityId =
+          ctx?.entityId ||
+          ctx?.workFlowInPut?.entityId ||
+          ctx?.journeyId ||
+          null;
+      }
+      if (!resolvedEntityId && Array.isArray(workflowInstance.stepInstances)) {
+        for (const si of workflowInstance.stepInstances) {
+          if (si?.outputData) {
+            const out =
+              typeof si.outputData === "string"
+                ? (() => {
+                    try {
+                      return JSON.parse(si.outputData);
+                    } catch {
+                      return null;
+                    }
+                  })()
+                : si.outputData;
+            if (out?.entityId || out?.journeyId) {
+              resolvedEntityId = out.entityId || out.journeyId;
+              break;
+            }
+          }
+        }
+      }
+
       return {
         workflowInstanceId,
+        entityId: resolvedEntityId,
         status: workflowInstance.workflowStatus,
         isComplete,
         progress: {
