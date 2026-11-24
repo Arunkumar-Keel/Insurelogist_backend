@@ -1,16 +1,16 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ApiCallHandler } from '../handlers/api-call-handler/api-call-handler.service';
-import { VaahanFetchHandler } from '../handlers/vaahan-fetch-handler/vaahan.handler';
-import { PrismaService } from '../prisma/prisma.service';
-import { PrepareContextHandler } from '../handlers/prepare-context-handler/prepare-context-handler.service';
-import { StoreDomainRecordHandler } from '../handlers/store-domain-record-handler/store-domain-record-handler.service';
-import { UpdateDomainRecordHandler } from '../handlers/update-domain-record-handler/update-domain-record-handler.service';
-import { ProposalValidationHandler } from '../handlers/proposal-validation-handler/proposal-validation-handler.service';
-import { FormLoaderHandler } from '../handlers/form-loader-handler/form-loader-handler.service';
-import { FieldMappingService } from '../handlers/api-call-handler/field-mapping.service';
-import { QuoteComparisonHandler } from '../handlers/quote-comparison-handler/quote-comparison.handler';
-import { HtmlFormGeneratorHandler } from '../handlers/html-form-handler/html-form-handler.service';
-import { PdfGeneratorHandler } from '../handlers/pdf-generator-handler/pdf-generator-handler.service';
+import { Injectable, Logger } from "@nestjs/common";
+import { ApiCallHandler } from "../handlers/api-call-handler/api-call-handler.service";
+import { VaahanFetchHandler } from "../handlers/vaahan-fetch-handler/vaahan.handler";
+import { PrismaService } from "../prisma/prisma.service";
+import { PrepareContextHandler } from "../handlers/prepare-context-handler/prepare-context-handler.service";
+import { StoreDomainRecordHandler } from "../handlers/store-domain-record-handler/store-domain-record-handler.service";
+import { UpdateDomainRecordHandler } from "../handlers/update-domain-record-handler/update-domain-record-handler.service";
+import { ProposalValidationHandler } from "../handlers/proposal-validation-handler/proposal-validation-handler.service";
+import { FormLoaderHandler } from "../handlers/form-loader-handler/form-loader-handler.service";
+import { FieldMappingService } from "../handlers/api-call-handler/field-mapping.service";
+import { QuoteComparisonHandler } from "../handlers/quote-comparison-handler/quote-comparison.handler";
+import { HtmlFormGeneratorHandler } from "../handlers/html-form-handler/html-form-handler.service";
+import { PdfGeneratorHandler } from "../handlers/pdf-generator-handler/pdf-generator-handler.service";
 
 @Injectable()
 export class StepExecutorService {
@@ -29,7 +29,7 @@ export class StepExecutorService {
     private readonly quoteComparisonHandler: QuoteComparisonHandler,
     private readonly htmlFormGeneratorHandler: HtmlFormGeneratorHandler,
     private readonly pdfGeneratorHandler: PdfGeneratorHandler,
-  ) { }
+  ) {}
 
   private async markStepInstanceSkipped(stepInstanceId: string) {
     // Replace this with your ORM/Sequelize/TypeORM update
@@ -44,33 +44,32 @@ export class StepExecutorService {
     stepInstance: any,
     step: any,
     workFlowInPut: Record<string, any>,
-    executionContext: Record<string, any>
+    executionContext: Record<string, any>,
   ) {
-
     try {
       this.logger.log(`Executing step: ${step.stepCode}`, {
         stepInstanceId: stepInstance.id,
-        stepType: step.stepType?.code
+        stepType: step.stepType?.code,
       });
       // console.log('stepstep in stepstep', step);
 
       // Parse step config (stored as JSON in database)
-      const config = typeof step.config === 'string'
-        ? JSON.parse(step.config)
-        : step.config || {};
-
-
+      const config =
+        typeof step.config === "string"
+          ? JSON.parse(step.config)
+          : step.config || {};
 
       // Route to appropriate handler based on step type
       const stepType = step.stepType?.code;
       // console.log('stepTypestepTypestepType', stepType);
-      if (stepType === 'RC_VAAHAN_FETCH') {
-        const vehicleNo = workFlowInPut.registrationNo || workFlowInPut.vehicleNo;
+      if (stepType === "RC_VAAHAN_FETCH") {
+        const vehicleNo =
+          workFlowInPut.registrationNo || workFlowInPut.vehicleNo;
 
         if (!vehicleNo) {
           this.logger.log(
             `Skipping RC_VAAHAN_FETCH step because no vehicle number provided`,
-            { stepInstanceId: stepInstance.id }
+            { stepInstanceId: stepInstance.id },
           );
 
           // Mark the step instance as skipped in DB
@@ -88,128 +87,135 @@ export class StepExecutorService {
           stepInstance,
           step,
           workFlowInPut,
-          executionContext
+          executionContext,
         );
       }
 
-      if (stepType === 'IDV_CALC') {
-        return await this.executeIdvCalcStep(stepInstance, step, executionContext);
+      if (stepType === "IDV_CALC") {
+        return await this.executeIdvCalcStep(
+          stepInstance,
+          step,
+          executionContext,
+        );
       }
       switch (stepType) {
-        case 'API_CALL':
+        case "API_CALL":
           return await this.executeApiCallStep(
             stepInstance,
             step,
             workFlowInPut,
             config,
-            executionContext
+            executionContext,
           );
 
-        case 'PREPARE_CONTEXT':
+        case "PREPARE_CONTEXT":
           return await this.prepareContextHandler.execute(
             stepInstance,
             step,
-            workFlowInPut
+            workFlowInPut,
           );
 
-        case 'STORE_DOMAIN_RECORD':
+        case "STORE_DOMAIN_RECORD":
           return await this.storeDomainRecordHandler.execute(
             stepInstance,
             step,
-            workFlowInPut
+            workFlowInPut,
           );
 
-        case 'UPDATE_DOMAIN_RECORD':
+        case "UPDATE_DOMAIN_RECORD":
           return await this.updateDomainRecordHandler.execute(
             stepInstance,
             step,
-            workFlowInPut
+            workFlowInPut,
           );
 
-        case 'FORM':
+        case "FORM":
           return await this.formLoaderHandler.execute(
             stepInstance,
             step,
-            workFlowInPut
+            workFlowInPut,
           );
 
-        case 'PROPOSAL_VALIDATION':
+        case "PROPOSAL_VALIDATION":
           return await this.proposalValidationHandler.execute(
             stepInstance,
             step,
-            workFlowInPut
+            workFlowInPut,
           );
 
-        case 'TRANS_REQ':
-        case 'TRANS_RES':
-        case 'MAPPING':
+        case "TRANS_REQ":
+        case "TRANS_RES":
+        case "MAPPING":
           return await this.executeMappingStep(
             stepInstance,
             step,
             workFlowInPut,
             config,
-            executionContext
+            executionContext,
           );
 
-        case 'DECISION':
-          return await this.executeDecisionStep(workFlowInPut, config, executionContext);
+        case "DECISION":
+          return await this.executeDecisionStep(
+            workFlowInPut,
+            config,
+            executionContext,
+          );
 
-        case 'approval':
+        case "approval":
           return await this.executeApprovalStep(workFlowInPut, config);
 
-        case 'HEALTH_QUOTE_COMPARISON':
-        case 'LOAD_QUOTE_COMPARISON':
-        case 'QUOTE_COMPARISON':
-        case 'COMPARISON':
+        case "HEALTH_QUOTE_COMPARISON":
+        case "LOAD_QUOTE_COMPARISON":
+        case "QUOTE_COMPARISON":
+        case "COMPARISON":
           return await this.executeQuoteComparisonStep(
             stepInstance,
             step,
             workFlowInPut,
-            executionContext
+            executionContext,
           );
 
-        case 'HTML_FORM_GENERATION':
+        case "HTML_FORM_GENERATION":
           return await this.htmlFormGeneratorHandler.execute(
             stepInstance,
             step,
-            workFlowInPut
+            workFlowInPut,
           );
 
-        case 'PDF_GENERATION':
+        case "PDF_GENERATION":
           return await this.pdfGeneratorHandler.execute(
             stepInstance,
             step,
-            workFlowInPut
+            workFlowInPut,
           );
 
         default:
           throw new Error(`Unsupported step type: ${stepType}`);
       }
-
     } catch (error) {
       this.logger.error(`Step execution failed: ${step.stepCode}`, {
         stepInstanceId: stepInstance.id,
         error: error.message,
-        stack: error.stack
+        stack: error.stack,
       });
 
       return {
         success: false,
         outputData: null,
         error: {
-          code: 'STEP_EXECUTION_ERROR',
-          message: error.message
-        }
+          code: "STEP_EXECUTION_ERROR",
+          message: error.message,
+        },
       };
     }
   }
 
   private isStepFinished(status: string): boolean {
-    return ['completed', 'failed', 'skipped'].includes(status);
+    return ["completed", "failed", "skipped"].includes(status);
   }
 
   private async areAllInsurerStepsFinished(
-    workflowInstanceId: string
+    workflowInstanceId: string,
   ): Promise<boolean> {
     const allSteps = await this.prisma.workflowStepInstance.findMany({
       where: {
@@ -227,18 +233,18 @@ export class StepExecutorService {
     });
 
     const insurerSteps = allSteps.filter(
-      s => s.step?.stepType?.code === 'API_CALL'
+      (s) => s.step?.stepType?.code === "API_CALL",
     );
 
     if (insurerSteps.length === 0) return true;
 
-    return insurerSteps.every(s => this.isStepFinished(s.stepStatus));
+    return insurerSteps.every((s) => this.isStepFinished(s.stepStatus));
   }
 
   private async executeIdvCalcStep(
     stepInstance: any,
     step: any,
-    executionContext: Record<string, any>
+    executionContext: Record<string, any>,
   ): Promise<{
     success: boolean;
     outputData: any;
@@ -248,10 +254,10 @@ export class StepExecutorService {
       const workflowInstanceId = executionContext.workflowInstanceId;
 
       if (!workflowInstanceId) {
-        throw new Error('Missing workflowInstanceId in executionContext');
+        throw new Error("Missing workflowInstanceId in executionContext");
       }
 
-      this.logger.log('Executing IDV_CALC step', {
+      this.logger.log("Executing IDV_CALC step", {
         stepInstanceId: stepInstance.id,
         workflowInstanceId,
       });
@@ -272,10 +278,15 @@ export class StepExecutorService {
               },
             },
           },
-        }); const insurerSteps = allSteps.filter(s => s.step?.stepType?.code === 'API_CALL');
-        const hasActiveSteps = insurerSteps.some(s => ['pending', 'running'].includes(s.stepStatus));
+        });
+        const insurerSteps = allSteps.filter(
+          (s) => s.step?.stepType?.code === "API_CALL",
+        );
+        const hasActiveSteps = insurerSteps.some((s) =>
+          ["pending", "running"].includes(s.stepStatus),
+        );
         if (!hasActiveSteps) break;
-        await new Promise(res => setTimeout(res, 1000));
+        await new Promise((res) => setTimeout(res, 1000));
         retries--;
       }
 
@@ -283,7 +294,7 @@ export class StepExecutorService {
       const completedSteps = await this.prisma.workflowStepInstance.findMany({
         where: {
           workflowInstanceId,
-          stepStatus: 'completed',
+          stepStatus: "completed",
           isDeleted: false,
         },
         select: {
@@ -307,12 +318,12 @@ export class StepExecutorService {
       }> = [];
 
       for (const si of completedSteps) {
-        if (si.step?.stepType?.code !== 'API_CALL') continue;
+        if (si.step?.stepType?.code !== "API_CALL") continue;
 
         const output = si.outputData as Record<string, any>;
         if (!output) continue;
 
-        if (output?.Status === 'Fail') continue;
+        if (output?.Status === "Fail") continue;
 
         const policyDetails = output?.policyDetails;
         if (!policyDetails) continue;
@@ -321,7 +332,7 @@ export class StepExecutorService {
         const higherIdv = parseFloat(policyDetails.higherIdv);
 
         if (!lowerIdv || !higherIdv || isNaN(lowerIdv) || isNaN(higherIdv)) {
-          this.logger.warn('Invalid IDV → skipping', {
+          this.logger.warn("Invalid IDV → skipping", {
             stepCode: si.step?.stepCode,
           });
           continue;
@@ -338,7 +349,7 @@ export class StepExecutorService {
       }
 
       if (idvEntries.length === 0) {
-        this.logger.warn('No valid IDV values found', {
+        this.logger.warn("No valid IDV values found", {
           workflowInstanceId,
         });
 
@@ -351,29 +362,29 @@ export class StepExecutorService {
             avgRecommendedIdv: null,
             totalInsurerCount: 0,
             idvBreakdown: [],
-            message: 'No valid IDV data available',
+            message: "No valid IDV data available",
           },
         };
       }
 
-      const overallLowerIdv = Math.min(...idvEntries.map(e => e.lowerIdv));
-      const overallHigherIdv = Math.max(...idvEntries.map(e => e.higherIdv));
+      const overallLowerIdv = Math.min(...idvEntries.map((e) => e.lowerIdv));
+      const overallHigherIdv = Math.max(...idvEntries.map((e) => e.higherIdv));
 
       const avgRecommendedIdv = Math.round(
         idvEntries.reduce((sum, e) => sum + (e.recommendedIdv || 0), 0) /
-        idvEntries.length
+          idvEntries.length,
       );
       const workflowInstance = await this.prisma.workflowInstance.findUnique({
         where: { id: workflowInstanceId },
         select: { contextData: true },
       });
 
-
-     const wfContext = (workflowInstance?.contextData &&
-        typeof workflowInstance.contextData === 'object' &&
-        !Array.isArray(workflowInstance.contextData))
-        ? workflowInstance.contextData as Record<string, any>
-        : {};
+      const wfContext =
+        workflowInstance?.contextData &&
+        typeof workflowInstance.contextData === "object" &&
+        !Array.isArray(workflowInstance.contextData)
+          ? (workflowInstance.contextData as Record<string, any>)
+          : {};
 
       const selectedIdv = wfContext?.IDV ?? null;
       const outputData = {
@@ -386,7 +397,7 @@ export class StepExecutorService {
         idvBreakdown: idvEntries,
       };
 
-      this.logger.log('IDV_CALC step completed', {
+      this.logger.log("IDV_CALC step completed", {
         stepInstanceId: stepInstance.id,
         overallLowerIdv,
         overallHigherIdv,
@@ -398,7 +409,7 @@ export class StepExecutorService {
         outputData,
       };
     } catch (error) {
-      this.logger.error('IDV_CALC step failed', {
+      this.logger.error("IDV_CALC step failed", {
         stepInstanceId: stepInstance.id,
         error: error.message,
         stack: error.stack,
@@ -408,7 +419,7 @@ export class StepExecutorService {
         success: false,
         outputData: null,
         error: {
-          code: 'IDV_CALC_ERROR',
+          code: "IDV_CALC_ERROR",
           message: error.message,
         },
       };
@@ -418,15 +429,12 @@ export class StepExecutorService {
     stepInstance: any,
     step: any,
     workFlowInput: Record<string, any>,
-    executionContext: Record<string, any>
+    executionContext: Record<string, any>,
   ) {
-
     try {
-      const workflowInstanceId =
-        executionContext.workflowInstanceId
+      const workflowInstanceId = executionContext.workflowInstanceId;
       const workflowDictionaryId =
-        step.workflowDictionaryId ||
-        step.workflow_dictionary_id;
+        step.workflowDictionaryId || step.workflow_dictionary_id;
 
       const vehicleNo =
         workFlowInput.registrationNo ||
@@ -435,7 +443,7 @@ export class StepExecutorService {
         workFlowInput.vehicleNo;
       if (!workflowInstanceId || !workflowDictionaryId || !vehicleNo) {
         throw new Error(
-          'Missing workflowInstanceId, workflowDictionaryId or vehicleNo'
+          "Missing workflowInstanceId, workflowDictionaryId or vehicleNo",
         );
       }
 
@@ -444,7 +452,6 @@ export class StepExecutorService {
         workflowDictionaryId,
         vehicleNo,
       });
-
 
       return {
         success: true,
@@ -455,7 +462,7 @@ export class StepExecutorService {
         success: false,
         outputData: null,
         error: {
-          code: 'RC_VAAHAN_FETCH_ERROR',
+          code: "RC_VAAHAN_FETCH_ERROR",
           message: error.message,
         },
       };
@@ -469,13 +476,13 @@ export class StepExecutorService {
     step: any,
     workFlowInPut: Record<string, any>,
     config: any,
-    executionContext: Record<string, any>
+    executionContext: Record<string, any>,
   ) {
     // console.log(executionContext, "executionContext")
     try {
-      this.logger.debug('Executing API call step', {
+      this.logger.debug("Executing API call step", {
         stepCode: step.stepCode,
-        operationCode: config.operationCode
+        operationCode: config.operationCode,
       });
 
       // Call API handler with complete context
@@ -485,21 +492,20 @@ export class StepExecutorService {
           ...step,
           config: {
             ...config,
-            executionContext // Pass execution context for advanced use cases
-          }
+            executionContext, // Pass execution context for advanced use cases
+          },
         },
-        workFlowInPut
+        workFlowInPut,
       );
       return result;
-
     } catch (error) {
       return {
         success: false,
         outputData: null,
         error: {
-          code: 'API_CALL_ERROR',
-          message: error.message
-        }
+          code: "API_CALL_ERROR",
+          message: error.message,
+        },
       };
     }
   }
@@ -516,9 +522,9 @@ export class StepExecutorService {
     step: any,
     workFlowInPut: Record<string, any>,
     config: any,
-    executionContext: Record<string, any>
+    executionContext: Record<string, any>,
   ) {
-    this.logger.debug('Executing Mapping/Transform step');
+    this.logger.debug("Executing Mapping/Transform step");
 
     try {
       const insurerRegistryId =
@@ -551,7 +557,7 @@ export class StepExecutorService {
       const dataDirection: "request" | "response" =
         config.dataDirection === "request" ? "request" : "response";
 
-      this.logger.debug('MAPPING step resolved params', {
+      this.logger.debug("MAPPING step resolved params", {
         stepCode: step.stepCode,
         insurerRegistryId,
         apiCategoryId,
@@ -564,14 +570,14 @@ export class StepExecutorService {
       if (!insurerRegistryId) {
         throw new Error(
           `MAPPING step "${step.stepCode}" is missing insurerRegistryId. ` +
-          `Add "insurerRegistryId": "<id>" to this step's config JSON in the seeder/DB.`
+            `Add "insurerRegistryId": "<id>" to this step's config JSON in the seeder/DB.`,
         );
       }
 
       if (!apiCategoryId) {
         throw new Error(
           `MAPPING step "${step.stepCode}" is missing apiCategoryId. ` +
-          `Add "apiCategoryId": "<id>" to this step's config JSON in the seeder/DB.`
+            `Add "apiCategoryId": "<id>" to this step's config JSON in the seeder/DB.`,
         );
       }
 
@@ -584,7 +590,7 @@ export class StepExecutorService {
           apiCategoryId,
           schemaId,
           workflowInstanceId,
-          gSubProductId
+          gSubProductId,
         );
       } else {
         // default: response direction
@@ -594,17 +600,17 @@ export class StepExecutorService {
           apiCategoryId,
           schemaId,
           workflowInstanceId,
-          gSubProductId
+          gSubProductId,
         );
       }
 
       return {
         success: true,
         outputData: transformedData,
-        error: null
+        error: null,
       };
     } catch (error) {
-      this.logger.error('MAPPING step failed', {
+      this.logger.error("MAPPING step failed", {
         stepCode: step.stepCode,
         error: error.message,
       });
@@ -612,9 +618,9 @@ export class StepExecutorService {
         success: false,
         outputData: null,
         error: {
-          code: 'MAPPING_STEP_ERROR',
-          message: error.message
-        }
+          code: "MAPPING_STEP_ERROR",
+          message: error.message,
+        },
       };
     }
   }
@@ -624,9 +630,9 @@ export class StepExecutorService {
    */
   private async executeFormStep(
     workFlowInPut: Record<string, any>,
-    config: any
+    config: any,
   ) {
-    this.logger.debug('Executing form validation step');
+    this.logger.debug("Executing form validation step");
 
     const requiredFields = config.requiredFields || [];
     const missingFields: string[] = [];
@@ -642,16 +648,16 @@ export class StepExecutorService {
         success: false,
         outputData: null,
         error: {
-          code: 'VALIDATION_ERROR',
-          message: `Required fields missing: ${missingFields.join(', ')}`
-        }
+          code: "VALIDATION_ERROR",
+          message: `Required fields missing: ${missingFields.join(", ")}`,
+        },
       };
     }
 
     return {
       success: true,
       outputData: workFlowInPut,
-      error: null
+      error: null,
     };
   }
 
@@ -661,36 +667,36 @@ export class StepExecutorService {
   private async executeDecisionStep(
     workFlowInPut: Record<string, any>,
     config: any,
-    executionContext: Record<string, any>
+    executionContext: Record<string, any>,
   ) {
-    this.logger.debug('Executing decision step');
+    this.logger.debug("Executing decision step");
 
     // Simple decision logic based on config
-    const condition = config.condition || 'true';
+    const condition = config.condition || "true";
 
     try {
       // Evaluate condition (you can use a safer evaluation library in production)
       const result = this.evaluateCondition(condition, {
         ...workFlowInPut,
-        ...executionContext
+        ...executionContext,
       });
 
       return {
         success: true,
         outputData: {
           ...workFlowInPut,
-          decisionResult: result
+          decisionResult: result,
         },
-        error: null
+        error: null,
       };
     } catch (error) {
       return {
         success: false,
         outputData: null,
         error: {
-          code: 'DECISION_ERROR',
-          message: error.message
-        }
+          code: "DECISION_ERROR",
+          message: error.message,
+        },
       };
     }
   }
@@ -700,9 +706,9 @@ export class StepExecutorService {
    */
   private async executeApprovalStep(
     workFlowInPut: Record<string, any>,
-    config: any
+    config: any,
   ) {
-    this.logger.debug('Executing approval step');
+    this.logger.debug("Executing approval step");
 
     // In a real system, this would trigger an approval workflow
     // For now, auto-approve based on config
@@ -713,9 +719,9 @@ export class StepExecutorService {
         success: true,
         outputData: {
           ...workFlowInPut,
-          approvalStatus: 'approved'
+          approvalStatus: "approved",
         },
-        error: null
+        error: null,
       };
     }
 
@@ -724,9 +730,9 @@ export class StepExecutorService {
       success: false,
       outputData: null,
       error: {
-        code: 'APPROVAL_PENDING',
-        message: 'Manual approval required'
-      }
+        code: "APPROVAL_PENDING",
+        message: "Manual approval required",
+      },
     };
   }
 
@@ -735,9 +741,9 @@ export class StepExecutorService {
    */
   private async executeWebhookStep(
     workFlowInPut: Record<string, any>,
-    config: any
+    config: any,
   ) {
-    this.logger.debug('Executing webhook step');
+    this.logger.debug("Executing webhook step");
 
     // In a real system, this would send a webhook and wait for response
     // For now, just return success
@@ -745,9 +751,9 @@ export class StepExecutorService {
       success: true,
       outputData: {
         ...workFlowInPut,
-        webhookSent: true
+        webhookSent: true,
       },
-      error: null
+      error: null,
     };
   }
 
@@ -757,26 +763,31 @@ export class StepExecutorService {
    */
   public evaluateCondition(
     condition: string,
-    context: Record<string, any>
+    context: Record<string, any>,
   ): boolean {
-    if (!condition || condition === 'true') {
+    if (!condition || condition === "true") {
       return true;
     }
 
     try {
       // Filter context to only valid JS identifiers to avoid SyntaxError in new Function
       const validIdentifierRegex = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/;
-      const validContextKeys = Object.keys(context).filter(key => validIdentifierRegex.test(key));
-      const validContextValues = validContextKeys.map(key => context[key]);
+      const validContextKeys = Object.keys(context).filter((key) =>
+        validIdentifierRegex.test(key),
+      );
+      const validContextValues = validContextKeys.map((key) => context[key]);
 
       // Create a function with the valid context keys as arguments
-      const evaluator = new Function(...validContextKeys, `return ${condition};`);
-      
+      const evaluator = new Function(
+        ...validContextKeys,
+        `return ${condition};`,
+      );
+
       return Boolean(evaluator(...validContextValues));
     } catch (error) {
-      this.logger.error('Failed to evaluate condition', {
+      this.logger.error("Failed to evaluate condition", {
         condition,
-        error: error.message
+        error: error.message,
       });
       return false;
     }

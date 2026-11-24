@@ -131,6 +131,7 @@ message WorkFlowOrchestratorResponse{
   string pollUrl = 9; 
    repeated string stepCodes = 10;
     string detailsMessage = 11;
+    optional string entityId = 12;
 
 }
  
@@ -1349,6 +1350,7 @@ message GetWorkflowCompletionResponse {
   CompletionTimingInfo timing = 5;
   repeated CompletionStepInfo steps = 6;
   NextActionInfo nextAction = 7;
+  optional string entityId = 8;
 }
 
 message GetProposalPaymentDetailsRequest {

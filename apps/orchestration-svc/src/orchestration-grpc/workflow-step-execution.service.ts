@@ -739,24 +739,31 @@ export class WorkflowStepExecutionService {
         where: { id: workflowInstanceId },
         include: { workflowDefinition: { select: { code: true } } },
       });
-      const wfCode = String(wfInstance?.workflowDefinition?.code || "").toUpperCase();
-      const isPolicyWf = wfCode.includes("POLICY") || wfCode.includes("DOCUMENT");
+      const wfCode = String(
+        wfInstance?.workflowDefinition?.code || "",
+      ).toUpperCase();
+      const isPolicyWf =
+        wfCode.includes("POLICY") || wfCode.includes("DOCUMENT");
       const isProposalWf = wfCode.includes("PROPOSAL");
 
-      const stepInstancesWithKeys = await this.prisma.workflowStepInstance.findMany({
-        where: {
-          workflowInstanceId,
-          instanceKey: { not: null },
-          isDeleted: false,
-        },
-        orderBy: { completedAt: "desc" },
-        select: { instanceKey: true },
-      });
+      const stepInstancesWithKeys =
+        await this.prisma.workflowStepInstance.findMany({
+          where: {
+            workflowInstanceId,
+            instanceKey: { not: null },
+            isDeleted: false,
+          },
+          orderBy: { completedAt: "desc" },
+          select: { instanceKey: true },
+        });
 
       let stepWithKey = stepInstancesWithKeys.find((s) => {
         if (!s.instanceKey) return false;
         const k = String(s.instanceKey);
-        if (isPolicyWf && (k.startsWith("PY") || k.startsWith("Q") || k.startsWith("PR"))) {
+        if (
+          isPolicyWf &&
+          (k.startsWith("PY") || k.startsWith("Q") || k.startsWith("PR"))
+        ) {
           return false;
         }
         if (isProposalWf && (k.startsWith("Q") || k.startsWith("PY"))) {
@@ -849,9 +856,12 @@ export class WorkflowStepExecutionService {
         (outputData?.policyNo && String(outputData.policyNo).trim()) ||
         (outputData?.policyNumber && String(outputData.policyNumber).trim()) ||
         (outputData?.policyId && String(outputData.policyId).trim()) ||
-        (outputData?.policyResponse?.policyNo && String(outputData.policyResponse.policyNo).trim()) ||
-        (outputData?.policyResponse?.policyNumber && String(outputData.policyResponse.policyNumber).trim()) ||
-        (outputData?.policyResponse?.policyId && String(outputData.policyResponse.policyId).trim()) ||
+        (outputData?.policyResponse?.policyNo &&
+          String(outputData.policyResponse.policyNo).trim()) ||
+        (outputData?.policyResponse?.policyNumber &&
+          String(outputData.policyResponse.policyNumber).trim()) ||
+        (outputData?.policyResponse?.policyId &&
+          String(outputData.policyResponse.policyId).trim()) ||
         (outputData?.documentId && String(outputData.documentId).trim());
       if (policyKey) return String(policyKey);
 
@@ -921,30 +931,42 @@ export class WorkflowStepExecutionService {
       (outputData?.policyNo && String(outputData.policyNo).trim()) ||
       (outputData?.policyNumber && String(outputData.policyNumber).trim()) ||
       (outputData?.policyId && String(outputData.policyId).trim()) ||
-      (outputData?.policyResponse?.policyNo && String(outputData.policyResponse.policyNo).trim()) ||
-      (outputData?.policyResponse?.policyNumber && String(outputData.policyResponse.policyNumber).trim()) ||
+      (outputData?.policyResponse?.policyNo &&
+        String(outputData.policyResponse.policyNo).trim()) ||
+      (outputData?.policyResponse?.policyNumber &&
+        String(outputData.policyResponse.policyNumber).trim()) ||
       // Payment
       (outputData?.paymentId && String(outputData.paymentId).trim()) ||
       (outputData?.payment_id && String(outputData.payment_id).trim()) ||
       (outputData?.orderId && String(outputData.orderId).trim()) ||
       (outputData?.transactionId && String(outputData.transactionId).trim()) ||
-      (outputData?.paymentResponse?.paymentId && String(outputData.paymentResponse.paymentId).trim()) ||
-      (outputData?.paymentResponse?.orderId && String(outputData.paymentResponse.orderId).trim()) ||
+      (outputData?.paymentResponse?.paymentId &&
+        String(outputData.paymentResponse.paymentId).trim()) ||
+      (outputData?.paymentResponse?.orderId &&
+        String(outputData.paymentResponse.orderId).trim()) ||
       // Proposal
       (outputData?.proposalId && String(outputData.proposalId).trim()) ||
-      (outputData?.proposalNumber && String(outputData.proposalNumber).trim()) ||
+      (outputData?.proposalNumber &&
+        String(outputData.proposalNumber).trim()) ||
       (outputData?.proposalNo && String(outputData.proposalNo).trim()) ||
-      (outputData?.insurerProposalId && String(outputData.insurerProposalId).trim()) ||
-      (outputData?.proposalResponse?.proposalNumber && String(outputData.proposalResponse.proposalNumber).trim()) ||
-      (outputData?.proposalResponse?.proposalNo && String(outputData.proposalResponse.proposalNo).trim()) ||
-      (outputData?.proposalResponse?.proposalId && String(outputData.proposalResponse.proposalId).trim()) ||
-      (outputData?.collResponse?.proposalNumber && String(outputData.collResponse.proposalNumber).trim()) ||
+      (outputData?.insurerProposalId &&
+        String(outputData.insurerProposalId).trim()) ||
+      (outputData?.proposalResponse?.proposalNumber &&
+        String(outputData.proposalResponse.proposalNumber).trim()) ||
+      (outputData?.proposalResponse?.proposalNo &&
+        String(outputData.proposalResponse.proposalNo).trim()) ||
+      (outputData?.proposalResponse?.proposalId &&
+        String(outputData.proposalResponse.proposalId).trim()) ||
+      (outputData?.collResponse?.proposalNumber &&
+        String(outputData.collResponse.proposalNumber).trim()) ||
       // Quote (LAST!)
       (outputData?.quoteNumber && String(outputData.quoteNumber).trim()) ||
       (outputData?.quoteId && String(outputData.quoteId).trim()) ||
       (outputData?.quote_Id && String(outputData.quote_Id).trim()) ||
-      (outputData?.insurerQuoteId && String(outputData.insurerQuoteId).trim()) ||
-      (outputData?.quoteResponse?.quoteId && String(outputData.quoteResponse.quoteId).trim()) ||
+      (outputData?.insurerQuoteId &&
+        String(outputData.insurerQuoteId).trim()) ||
+      (outputData?.quoteResponse?.quoteId &&
+        String(outputData.quoteResponse.quoteId).trim()) ||
       (outputData?.documentId && String(outputData.documentId).trim()) ||
       null;
 
@@ -963,7 +985,11 @@ export class WorkflowStepExecutionService {
     const configObj = typeof config === "string" ? JSON.parse(config) : config;
     const customPath = configObj?.instanceKeyPath;
 
-    if (customPath && typeof customPath === "string" && customPath.includes(".")) {
+    if (
+      customPath &&
+      typeof customPath === "string" &&
+      customPath.includes(".")
+    ) {
       const parts = customPath.split(".");
       parts.pop();
       let current = outputData;

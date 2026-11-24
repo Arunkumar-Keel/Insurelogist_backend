@@ -3,26 +3,7 @@
 /node_modules
 /build
 /exports
-# Docker
-Dockerfile
-Dockerfile.*
-**/Dockerfile
-**/Dockerfile.*
-.dockerignore
-**/.dockerignore
-
-# Docker Compose
-docker-compose.yml
-docker-compose.yaml
-docker-compose.*.yml
-docker-compose.*.yaml
-docker-compose.yaml.bak
-docker-compose.yml.bak
-
-# Docker generated files
-*.dump
-*.tar
-
+/docker-compose.example.yml
 
 # Logs
 logs
@@ -79,13 +60,14 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 # Local Docker configs
 docker-compose.yaml
-
+my-recovered-changes.patch
 
 #documents
 *documents
-
 # Local backups
 backup/
 master-prod/
 Updated master_management/
 Updated motorInsurance/
+Dockerfile
+docker-compose.staging.yml

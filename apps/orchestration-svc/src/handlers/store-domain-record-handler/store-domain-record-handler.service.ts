@@ -1,3 +1,39 @@
+// Changes made for Liberty: strip time component from stored proposal date fields
+function formatDateOnly(d: any): string {
+  if (!d) return "";
+  const str = String(d).trim();
+  if (!str) return "";
+  const slashMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (slashMatch) {
+    const dd = slashMatch[1].padStart(2, "0");
+    const mm = slashMatch[2].padStart(2, "0");
+    const yyyy = slashMatch[3];
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  const dashMatch = str.match(/^(\d{1,2})-(\d{1,2})-(\d{4})/);
+  if (dashMatch) {
+    const dd = dashMatch[1].padStart(2, "0");
+    const mm = dashMatch[2].padStart(2, "0");
+    const yyyy = dashMatch[3];
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const yyyy = isoMatch[1];
+    const mm = isoMatch[2];
+    const dd = isoMatch[3];
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  const parsed = new Date(str);
+  if (!isNaN(parsed.getTime())) {
+    const dd = String(parsed.getDate()).padStart(2, "0");
+    const mm = String(parsed.getMonth() + 1).padStart(2, "0");
+    const yyyy = parsed.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  return str.split("T")[0].split(" ")[0].trim();
+}
+
 import { Inject, Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import * as microservices from "@nestjs/microservices";
 import { firstValueFrom } from "rxjs";
@@ -141,30 +177,48 @@ export class StoreDomainRecordHandler implements OnModuleInit {
       workFlowInput.response?.proposalNo ||
       workFlowInput.response?.proposalId ||
       workFlowInput.response?.proposal_id ||
+      workFlowInput.response?.enquiryId ||
+      workFlowInput.response?.applicationId ||
       workFlowInput.data?.proposalNumber ||
       workFlowInput.data?.proposalNo ||
       workFlowInput.data?.proposalId ||
       workFlowInput.data?.proposal_id ||
+      workFlowInput.data?.enquiryId ||
+      workFlowInput.data?.applicationId ||
       workFlowInput.proposalNumber ||
       workFlowInput.proposalNo ||
       workFlowInput.proposalId ||
       workFlowInput.proposal_id ||
       workFlowInput.proposal_no ||
+      workFlowInput.enquiryId ||
+      workFlowInput.applicationId ||
       null;
 
     // Automatically resolve entityId, gProductId, gSubProductId from workflowInstance / workflowDictionary if not in workFlowInput
     let entityId = workFlowInput.entityId;
+
     let gProductId =
       workFlowInput.gProductId ||
       workFlowInput.g_product_id ||
+      workFlowInput.workFlowInPut?.gProductId ||
+      workFlowInput.workFlowInPut?.g_product_id ||
+      workFlowInput.workFlowInput?.gProductId ||
       config.gProductId;
+
     let gSubProductId =
       workFlowInput.gSubProductId ||
       workFlowInput.g_sub_product ||
       workFlowInput.subProductId ||
+      workFlowInput.sub_product_id ||
+      workFlowInput.workFlowInPut?.gSubProductId ||
+      workFlowInput.workFlowInPut?.g_sub_product ||
+      workFlowInput.workFlowInPut?.subProductId ||
+      workFlowInput.workFlowInPut?.sub_product_id ||
+      workFlowInput.workFlowInput?.gSubProductId ||
+      workFlowInput.workFlowInput?.subProductId ||
       config.gSubProductId;
 
-    if (!entityId || !gProductId) {
+    if (!entityId || !gProductId || !gSubProductId) {
       try {
         const wfInstanceId = workflowStepInstance.workflowInstanceId;
         if (wfInstanceId) {
@@ -180,13 +234,13 @@ export class StoreDomainRecordHandler implements OnModuleInit {
           }
         }
 
-        if (!gProductId && workflowStep.workflowDictionaryId) {
+        if ((!gProductId || !gSubProductId) && workflowStep.workflowDictionaryId) {
           const wfDict = await this.prisma.workflowDictionary.findUnique({
             where: { id: workflowStep.workflowDictionaryId },
             select: { gProductId: true, gSubProductId: true },
           });
           if (wfDict) {
-            gProductId = wfDict.gProductId;
+            if (!gProductId) gProductId = wfDict.gProductId;
             if (!gSubProductId) gSubProductId = wfDict.gSubProductId;
           }
         }
@@ -219,6 +273,11 @@ export class StoreDomainRecordHandler implements OnModuleInit {
       insurerCode:
         workFlowInput.insurerCode ||
         config.insurerCode,
+      insurerId:
+        workFlowInput.insurerId ||
+        workFlowInput.gInsurerId ||
+        config.insurerId ||
+        undefined,
       gProductId: gProductId || null,
       gSubProductId: gSubProductId || null,
       variantId:
@@ -500,7 +559,7 @@ export class StoreDomainRecordHandler implements OnModuleInit {
       Title: workFlowInput.Title || workFlowInput.title,
       customerType: workFlowInput.customerType || workFlowInput.Customertype,
       firstName: workFlowInput.firstName || workFlowInput.first_name,
-      dob: workFlowInput.dob || workFlowInput.customer_dob_input,
+      dob: formatDateOnly(workFlowInput.dob || workFlowInput.customer_dob_input),
       Email: workFlowInput.Email || workFlowInput.email || workFlowInput.email_id,
       mobileNo: workFlowInput.mobileNo || workFlowInput.mobile_no || workFlowInput.phone_no,
       age: workFlowInput.age,
@@ -509,7 +568,7 @@ export class StoreDomainRecordHandler implements OnModuleInit {
       pincode: workFlowInput.pincode,
       gender: workFlowInput.gender,
       nomineeRelation: workFlowInput.nomineeRelation || workFlowInput.nominee_relationship,
-      nomineeDob: workFlowInput.nomineeDob,
+      nomineeDob: formatDateOnly(workFlowInput.nomineeDob),
       nomineeAge: workFlowInput.nomineeAge,
       nomineeFirstName: workFlowInput.nomineeFirstName || workFlowInput.nominee_name,
       isFinancierDetails: workFlowInput.isFinancierDetails ?? false,

@@ -58,11 +58,19 @@ export class OrchestratorController {
     FileFieldsInterceptor([
       { name: "file", maxCount: 1 },
       { name: "form97", maxCount: 1 },
+      { name: "documents", maxCount: 10 },
+      { name: "files", maxCount: 10 },
     ]),
   )
   async createWorkFlow(
     @Body(new ValidationPipe({ transform: true })) dto: CreateWorkflowDto,
-    @UploadedFiles() files?: { file?: Express.Multer.File[]; form97?: Express.Multer.File[] },
+    @UploadedFiles()
+    files?: {
+      file?: Express.Multer.File[];
+      form97?: Express.Multer.File[];
+      documents?: Express.Multer.File[];
+      files?: Express.Multer.File[];
+    },
     @Req() req?: any,
   ): Promise<BaseResponse<any>> {
     const meta = req ? extractMeta(req) : undefined;
@@ -86,6 +94,7 @@ export class OrchestratorController {
     if (dto.workFlowInPut) {
       dto.workFlowInPut.metadata = dto.metadata;
     }
+
     if (files?.file?.[0] || files?.form97?.[0]) {
       if (!dto.workFlowInPut) {
         dto.workFlowInPut = {};
@@ -107,6 +116,40 @@ export class OrchestratorController {
         dto.workFlowInPut.form97MimeType = form97File.mimetype;
       }
     }
+
+    // Handle multiple binary documents → documents[*].fileContent (in-memory Base64 conversion)
+    const uploadedDocs = files?.documents || files?.files || [];
+    if (uploadedDocs.length > 0) {
+      if (!dto.workFlowInPut) {
+        dto.workFlowInPut = {};
+      }
+      if (!Array.isArray(dto.workFlowInPut.documents)) {
+        dto.workFlowInPut.documents = [];
+      }
+
+      uploadedDocs.forEach((docFile, index) => {
+        // Try matching by fileName first, otherwise match by array index
+        let targetDoc = dto.workFlowInPut.documents.find(
+          (d: any) =>
+            d &&
+            d.fileName &&
+            d.fileName.toLowerCase() === docFile.originalname.toLowerCase(),
+        );
+
+        if (!targetDoc) {
+          if (dto.workFlowInPut.documents[index]) {
+            targetDoc = dto.workFlowInPut.documents[index];
+          } else {
+            targetDoc = {};
+            dto.workFlowInPut.documents.push(targetDoc);
+          }
+        }
+
+        targetDoc.fileContent = docFile.buffer.toString("base64");
+        targetDoc.fileName = targetDoc.fileName || docFile.originalname;
+        targetDoc.mimeType = targetDoc.mimeType || docFile.mimetype;
+      });
+    }
     if (dto.entityTypeId && !dto.entityId) {
       return ResponseFactory.validationError(
         [
@@ -121,6 +164,14 @@ export class OrchestratorController {
 
     const response =
       await this.workFlowOrchestratorSvc.createWorkFlowOrchestration(dto);
+    // Changes made for Liberty: throw explicit error when orchestration returns no workflow object
+    if (!response?.workflow) {
+      const message =
+        response?.error?.message ||
+        response?.message ||
+        "Workflow execution failed";
+      throw ResponseFactory.internalError(message);
+    }
     const workflow = response?.workflow;
     const parsedData =
       workflow?.outputData && typeof workflow.outputData === "string"
@@ -128,6 +179,12 @@ export class OrchestratorController {
         : workflow?.outputData;
     const finalOutput = {
       workflowInstanceId: workflow?.workflowInstanceId,
+      entityId:
+        workflow?.entityId ||
+        dto.entityId ||
+        (parsedData as any)?.entityId ||
+        (parsedData as any)?.journeyId ||
+        null,
       success: workflow?.success,
       outputData: parsedData,
     };

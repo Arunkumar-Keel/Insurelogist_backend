@@ -1,9 +1,11 @@
-import { Controller, Logger } from "@nestjs/common";
+import { Controller, Logger, UseInterceptors } from "@nestjs/common";
 import { GrpcMethod } from "@nestjs/microservices";
 import { WorkflowOrchestratorService } from "./orchestrator.service";
 import { WorkflowCompletionService } from "./workflow-completion.service";
 import { WebhookHandlerService } from "./webhook.handler.service";
+import { OrchestrationAuditInterceptor } from "../interceptor/orchestration-audit.interceptor";
 
+@UseInterceptors(OrchestrationAuditInterceptor)
 @Controller()
 export class WorkflowOrchestratorGrpcController {
   private readonly logger = new Logger(WorkflowOrchestratorGrpcController.name);
@@ -47,6 +49,7 @@ export class WorkflowOrchestratorGrpcController {
       return {
         workflow: {
           workflowInstanceId: result.data?.workflowInstanceId || "",
+          entityId: result.data?.entityId || data.entityId || "",
           success: result.success,
           outputData: JSON.stringify(result.data?.outputData || {}),
           error: result.data?.error
@@ -102,6 +105,7 @@ export class WorkflowOrchestratorGrpcController {
 
       return {
         workflowInstanceId: result.workflowInstanceId,
+        entityId: (result as any).entityId || null,
         status: result.status,
         isComplete: result.isComplete,
         progress: {
@@ -199,6 +203,7 @@ export class WorkflowOrchestratorGrpcController {
 
       return {
         workflowInstanceId: result.workflowInstanceId,
+        entityId: (result as any).entityId || null,
         status: result.status,
         isComplete: result.isComplete,
         completionPercentage: result.completionPercentage,

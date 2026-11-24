@@ -220,7 +220,7 @@ export interface GetWorkflowResultResponse {
   resultData?: {
     businessData: any;
     entityType:   string | undefined;
-    // entityId:     string;
+    entityId?:    string | null;
     ncbPercent: number | null; 
     policyDetails: Record<string, any> | null;
     riskDetails: Record<string, any> | null; 

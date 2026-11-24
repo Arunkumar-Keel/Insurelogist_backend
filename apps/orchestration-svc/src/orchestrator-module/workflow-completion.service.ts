@@ -1,5 +1,6 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, Optional } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
+import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 
 export interface WorkflowCompletionEvent {
   workflowInstanceId: string;
@@ -27,7 +28,84 @@ export interface StepCompletionEvent {
 export class WorkflowCompletionService {
   private readonly logger = new Logger(WorkflowCompletionService.name);
 
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly grpcValidator?: DynamicGrpcValidationService,
+  ) { }
+
+  /**
+   * Dynamically resolve any UUID key from GeneralKeyValueStore via gRPC masters microservice
+   */
+  private async resolveGeneralKeyValue(id?: string): Promise<string | null> {
+    if (!id || typeof id !== "string") {
+      return null;
+    }
+    const trimmed = id.trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}/i.test(trimmed)) {
+      return trimmed;
+    }
+    if (!this.grpcValidator) return null;
+    try {
+      const res = await this.grpcValidator.verify(
+        "masters",
+        "GetGeneralKeyValueStore",
+        { id: trimmed },
+        "generalKeyValueStore",
+        { returnData: true },
+      );
+      return res?.keyName || res?.name || res?.code || res?.generalKeyValueStore?.keyName || null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Dynamically resolve Insurer name and logo from masters / apiEngine microservice via gRPC
+   */
+  private async resolveInsurerFromMaster(id?: string): Promise<{ name: string; logo: string } | null> {
+    if (!id || typeof id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}/i.test(id)) {
+      return null;
+    }
+    if (!this.grpcValidator) return null;
+
+    try {
+      let gInsurerId: string = id;
+      try {
+        const regRes = await this.grpcValidator.verify(
+          "api_engine",
+          "GetInsurerRegistry",
+          { id },
+          "insurerRegistry",
+          { returnData: true },
+        );
+        const actualRegistry = regRes?.insurer_registry || regRes?.insurerRegistry || regRes;
+        if (actualRegistry?.gInsurerId) {
+          gInsurerId = actualRegistry.gInsurerId;
+        }
+      } catch {
+        // id was already gInsurerId
+      }
+
+      const insRes = await this.grpcValidator.verify(
+        "masters",
+        "GetInsurer",
+        { id: gInsurerId },
+        "insurer",
+        { returnData: true },
+      );
+
+      const actualInsurer = insRes?.insurer || insRes;
+      if (actualInsurer?.companyName) {
+        return {
+          name: actualInsurer.companyName,
+          logo: actualInsurer.logo || "",
+        };
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
 
   /**
    * Check and update workflow completion status
@@ -153,6 +231,7 @@ export class WorkflowCompletionService {
           : 0,
         contextData: workflowInstance.contextData as Record<string, any>,
       };
+      this.logger.debug("Workflow completion event", completionEvent);
 
       return {
         isComplete: true,
@@ -213,6 +292,7 @@ export class WorkflowCompletionService {
       outputData: stepInstance.outputData,
       errorMessage: stepInstance.errorMessage || "",
     };
+    this.logger.debug("Step completion event", event);
   }
 
   /**
@@ -220,6 +300,7 @@ export class WorkflowCompletionService {
    */
   async getWorkflowCompletionStatus(workflowInstanceId: string): Promise<{
     workflowInstanceId: string;
+    entityId?: string | null;
     status: string;
     isComplete: boolean;
     progress: {
@@ -374,8 +455,48 @@ export class WorkflowCompletionService {
         status: workflowInstance.workflowStatus,
       });
 
+      let resolvedEntityId = workflowInstance.entityId || null;
+      if (!resolvedEntityId) {
+        const ctx =
+          typeof workflowInstance?.contextData === "string"
+            ? (() => {
+                try {
+                  return JSON.parse(workflowInstance.contextData);
+                } catch {
+                  return {};
+                }
+              })()
+            : workflowInstance?.contextData || {};
+        resolvedEntityId =
+          ctx?.entityId ||
+          ctx?.workFlowInPut?.entityId ||
+          ctx?.journeyId ||
+          null;
+      }
+      if (!resolvedEntityId && Array.isArray(workflowInstance.stepInstances)) {
+        for (const si of workflowInstance.stepInstances) {
+          if (si?.outputData) {
+            const out =
+              typeof si.outputData === "string"
+                ? (() => {
+                    try {
+                      return JSON.parse(si.outputData);
+                    } catch {
+                      return null;
+                    }
+                  })()
+                : si.outputData;
+            if (out?.entityId || out?.journeyId) {
+              resolvedEntityId = out.entityId || out.journeyId;
+              break;
+            }
+          }
+        }
+      }
+
       return {
         workflowInstanceId,
+        entityId: resolvedEntityId,
         status: workflowInstance.workflowStatus,
         isComplete,
         progress: {
@@ -512,12 +633,23 @@ export class WorkflowCompletionService {
       let paymentInstance: any = null;
       let resolvedEntityId = params.entityId || null;
 
+      const wfDefSelect = {
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          iRegistryId: true,
+          gProductId: true,
+          gSubProductId: true,
+        },
+      };
+
       // 1. Direct fetch if explicit IDs provided
       if (params.proposalInstanceId) {
         proposalInstance = await this.prisma.workflowInstance.findUnique({
           where: { id: params.proposalInstanceId },
           include: {
-            workflowDefinition: { select: { code: true } },
+            workflowDefinition: wfDefSelect,
             stepInstances: { where: { isDeleted: false }, include: { step: true } },
           },
         });
@@ -528,7 +660,7 @@ export class WorkflowCompletionService {
         paymentInstance = await this.prisma.workflowInstance.findUnique({
           where: { id: params.paymentInstanceId },
           include: {
-            workflowDefinition: { select: { code: true } },
+            workflowDefinition: wfDefSelect,
             stepInstances: { where: { isDeleted: false }, include: { step: true } },
           },
         });
@@ -540,7 +672,7 @@ export class WorkflowCompletionService {
         const directInstance = await this.prisma.workflowInstance.findUnique({
           where: { id: params.instanceId },
           include: {
-            workflowDefinition: { select: { code: true } },
+            workflowDefinition: wfDefSelect,
             stepInstances: { where: { isDeleted: false }, include: { step: true } },
           },
         });
@@ -548,7 +680,7 @@ export class WorkflowCompletionService {
         if (directInstance) {
           if (directInstance.entityId) resolvedEntityId = directInstance.entityId;
           const code = directInstance.workflowDefinition?.code || "";
-          if (code.includes("PROPOSAL")) {
+          if (code.includes("PROP")) {
             proposalInstance = directInstance;
           } else if (code.includes("PYMT") || code.includes("PAYMENT")) {
             paymentInstance = directInstance;
@@ -558,73 +690,209 @@ export class WorkflowCompletionService {
         }
       }
 
-      // 3. Find missing counterpart workflows via resolvedEntityId
-      if (resolvedEntityId) {
-        if (!proposalInstance) {
-          proposalInstance = await this.prisma.workflowInstance.findFirst({
-            where: {
-              entityId: resolvedEntityId,
-              workflowDefinition: { code: { contains: "PROPOSAL" } },
-              isDeleted: false,
-            },
-            orderBy: { createdAt: "desc" },
-            include: {
-              workflowDefinition: { select: { code: true } },
-              stepInstances: { where: { isDeleted: false }, include: { step: true } },
-            },
-          });
-        }
+      // 3. Extract candidate entity IDs and keys across instances & parsed contexts
+      const candidateEntityIds = [
+        resolvedEntityId,
+        paymentInstance?.entityId,
+        proposalInstance?.entityId,
+      ].filter(Boolean) as string[];
 
-        if (!paymentInstance) {
-          paymentInstance = await this.prisma.workflowInstance.findFirst({
-            where: {
-              entityId: resolvedEntityId,
-              workflowDefinition: { code: { contains: "PYMT" } },
-              isDeleted: false,
-            },
-            orderBy: { createdAt: "desc" },
-            include: {
-              workflowDefinition: { select: { code: true } },
-              stepInstances: { where: { isDeleted: false }, include: { step: true } },
-            },
-          });
+      const candidateKeys = [
+        paymentInstance?.instanceKey,
+        proposalInstance?.instanceKey,
+      ].filter(Boolean) as string[];
+
+      const initialCtx = paymentInstance?.contextData || proposalInstance?.contextData;
+      if (initialCtx) {
+        try {
+          const parsed = typeof initialCtx === "string" ? JSON.parse(initialCtx) : initialCtx;
+          const inp = parsed.workFlowInPut || parsed.input || parsed || {};
+          if (inp.entityId) candidateEntityIds.push(inp.entityId);
+          if (inp.quoteId) candidateKeys.push(inp.quoteId);
+          if (inp.proposalId) candidateKeys.push(inp.proposalId);
+          if (inp.applicationNumber) candidateKeys.push(inp.applicationNumber);
+        } catch {
+          // ignore
         }
       }
 
-      if (!proposalInstance && !paymentInstance) {
+      const uniqueEntityIds = [...new Set(candidateEntityIds)];
+      const uniqueKeys = [...new Set(candidateKeys)];
+
+      // 4. Find missing proposal instance
+      if (!proposalInstance && (uniqueEntityIds.length > 0 || uniqueKeys.length > 0)) {
+        proposalInstance = await this.prisma.workflowInstance.findFirst({
+          where: {
+            OR: [
+              ...uniqueEntityIds.map((eid) => ({ entityId: eid })),
+              ...uniqueKeys.map((k) => ({ instanceKey: k })),
+            ],
+            workflowDefinition: { code: { contains: "PROP" } },
+            isDeleted: false,
+          },
+          orderBy: { createdAt: "desc" },
+          include: {
+            workflowDefinition: wfDefSelect,
+            stepInstances: { where: { isDeleted: false }, include: { step: true } },
+          },
+        });
+      }
+
+      // Fallback: If still no proposal instance, check any non-payment workflow for entity
+      if (!proposalInstance && uniqueEntityIds.length > 0) {
+        proposalInstance = await this.prisma.workflowInstance.findFirst({
+          where: {
+            entityId: { in: uniqueEntityIds },
+            id: { not: paymentInstance?.id },
+            isDeleted: false,
+          },
+          orderBy: { createdAt: "desc" },
+          include: {
+            workflowDefinition: wfDefSelect,
+            stepInstances: { where: { isDeleted: false }, include: { step: true } },
+          },
+        });
+      }
+
+      // 5. Find missing payment instance
+      if (!paymentInstance && (uniqueEntityIds.length > 0 || uniqueKeys.length > 0)) {
+        paymentInstance = await this.prisma.workflowInstance.findFirst({
+          where: {
+            OR: [
+              ...uniqueEntityIds.map((eid) => ({ entityId: eid })),
+              ...uniqueKeys.map((k) => ({ instanceKey: k })),
+            ],
+            workflowDefinition: { code: { contains: "PYMT" } },
+            isDeleted: false,
+          },
+          orderBy: { createdAt: "desc" },
+          include: {
+            workflowDefinition: wfDefSelect,
+            stepInstances: { where: { isDeleted: false }, include: { step: true } },
+          },
+        });
+      }
+
+      // 6. Find linked KYC instance (contains rich proposer data for health & motor)
+      let kycInstance: any = null;
+      if (uniqueEntityIds.length > 0 || uniqueKeys.length > 0) {
+        kycInstance = await this.prisma.workflowInstance.findFirst({
+          where: {
+            OR: [
+              ...uniqueEntityIds.map((eid) => ({ entityId: eid })),
+              ...uniqueKeys.map((k) => ({ instanceKey: k })),
+            ],
+            workflowDefinition: { code: { contains: "KYC" } },
+            isDeleted: false,
+          },
+          orderBy: { createdAt: "desc" },
+          include: {
+            workflowDefinition: wfDefSelect,
+            stepInstances: { where: { isDeleted: false }, include: { step: true } },
+          },
+        });
+      }
+
+      // 7. Find linked Quote instance (contains members array, quotes, plan details)
+      let quoteInstance: any = null;
+      if (uniqueEntityIds.length > 0 || uniqueKeys.length > 0) {
+        quoteInstance = await this.prisma.workflowInstance.findFirst({
+          where: {
+            OR: [
+              ...uniqueEntityIds.map((eid) => ({ entityId: eid })),
+              ...uniqueKeys.map((k) => ({ instanceKey: k })),
+            ],
+            workflowDefinition: { code: { contains: "QUOTE" } },
+            isDeleted: false,
+          },
+          orderBy: { createdAt: "desc" },
+          include: {
+            workflowDefinition: wfDefSelect,
+            stepInstances: { where: { isDeleted: false }, include: { step: true } },
+          },
+        });
+      }
+
+      if (!proposalInstance && !paymentInstance && !quoteInstance && !kycInstance) {
         return {
           success: false,
           message: "No workflow instance found for the provided identifier",
         };
       }
 
-      // 4. Parse contextData from proposal workflow
-      let context: any = {};
-      if (proposalInstance?.contextData) {
-        try {
-          context =
-            typeof proposalInstance.contextData === "string"
-              ? JSON.parse(proposalInstance.contextData)
-              : proposalInstance.contextData;
-        } catch {
-          context = {};
-        }
+      if (!resolvedEntityId) {
+        resolvedEntityId =
+          proposalInstance?.entityId ||
+          paymentInstance?.entityId ||
+          kycInstance?.entityId ||
+          quoteInstance?.entityId ||
+          params.instanceId ||
+          null;
       }
-      const wfInput = context.workFlowInPut || context.input || context || {};
 
-      // 5. Extract step outputs
+      // 8. Cascaded parse of contextData: quote -> kyc -> proposal -> payment
+      const parseCtx = (raw: any): any => {
+        if (!raw) return {};
+        try {
+          const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+          return parsed.workFlowInPut || parsed.input || parsed || {};
+        } catch {
+          return {};
+        }
+      };
+
+      const quoteInput = parseCtx(quoteInstance?.contextData);
+      const kycInput = parseCtx(kycInstance?.contextData);
+      const proposalInput = parseCtx(proposalInstance?.contextData);
+      const paymentInput = parseCtx(paymentInstance?.contextData);
+
+      const mergeNonEmpty = (target: any, source: any) => {
+        for (const [k, v] of Object.entries(source || {})) {
+          if (v !== undefined && v !== null && v !== "") {
+            target[k] = v;
+          }
+        }
+      };
+
+      const wfInput: any = {};
+      mergeNonEmpty(wfInput, quoteInput);
+      mergeNonEmpty(wfInput, kycInput);
+      mergeNonEmpty(wfInput, proposalInput);
+      mergeNonEmpty(wfInput, paymentInput);
+
+      // Extract members array: try payment -> proposal -> kyc -> quote
+      let rawMembers: any[] = [];
+      if (Array.isArray(wfInput.members) && wfInput.members.length > 0) {
+        rawMembers = wfInput.members;
+      } else if (Array.isArray(wfInput.quoteMembers) && wfInput.quoteMembers.length > 0) {
+        rawMembers = wfInput.quoteMembers;
+      } else if (Array.isArray(quoteInput.members) && quoteInput.members.length > 0) {
+        rawMembers = quoteInput.members;
+      } else if (Array.isArray(quoteInput.quoteMembers) && quoteInput.quoteMembers.length > 0) {
+        rawMembers = quoteInput.quoteMembers;
+      }
+
+      // 9. Extract Step Outputs FIRST
       const proposalStepOutputs: Record<string, any> = {};
       for (const s of proposalInstance?.stepInstances || []) {
         if (s.step?.stepCode) {
           proposalStepOutputs[s.step.stepCode] = s.outputData;
         }
       }
+
+      const proposalStepEntries = Object.entries(proposalStepOutputs);
       const mainProposalStep =
+        proposalStepOutputs["SBI_ALPHA_SELECT_PROPOSAL_API_CALL"] ||
+        proposalStepOutputs["SBI_HEALTH_PROPOSAL_API_CALL"] ||
+        proposalStepOutputs["GALAXY_HEALTH_INSURANCE_PROPOSAL_API_CALL"] ||
+        proposalStepOutputs["NIVABUPA_PROPOSAL_RECORD"] ||
         proposalStepOutputs["CHOLA_PROPOSAL"] ||
         proposalStepOutputs["GODIGIT_PROPOSAL"] ||
         proposalStepOutputs["RS_UPDATE_VEHICLE_DETAILS"] ||
         proposalStepOutputs["UPDATE_PROPOSAL_RECORD"] ||
         proposalStepOutputs["PROPOSAL_STEP"] ||
+        proposalStepEntries.find(([k]) => k.includes("PROPOSAL") && !k.startsWith("PREP_"))?.[1] ||
+        proposalStepEntries.find(([k]) => !k.startsWith("PREP_"))?.[1] ||
         Object.values(proposalStepOutputs)[0] ||
         {};
 
@@ -634,11 +902,18 @@ export class WorkflowCompletionService {
           paymentStepOutputs[s.step.stepCode] = s.outputData;
         }
       }
+
+      const paymentStepEntries = Object.entries(paymentStepOutputs);
       const mainPaymentStep =
+        paymentStepOutputs["GHI_CREATE_ORDER"] ||
+        paymentStepOutputs["NIVABUPA_PAYMENT_API_CALL"] ||
+        paymentStepOutputs["SBI_HEALTH_PAYMENT_URL_API_CALL"] ||
         paymentStepOutputs["CHOLA_PAYMENT_URL"] ||
         paymentStepOutputs["GODIGIT_PAYMENT_URL"] ||
         paymentStepOutputs["RS_PAYMENT_FORM_GEN"] ||
         paymentStepOutputs["PAYMENT_STEP"] ||
+        paymentStepEntries.find(([k]) => (k.includes("PYMT") || k.includes("PAYMENT") || k.includes("ORDER")) && !k.startsWith("PREP_"))?.[1] ||
+        paymentStepEntries.find(([k]) => !k.startsWith("PREP_"))?.[1] ||
         Object.values(paymentStepOutputs)[0] ||
         {};
 
@@ -646,25 +921,72 @@ export class WorkflowCompletionService {
       const policyDetails = mainProposalStep.policyDetails || {};
       const premiumObj = mainProposalStep.premium || {};
 
-      // 6. Proposal identifiers and pricing
+      // 10. Detect Line of Business (Health vs Motor) with Motor safety guarantees
+      const wfCode =
+        proposalInstance?.workflowDefinition?.code ||
+        paymentInstance?.workflowDefinition?.code ||
+        quoteInstance?.workflowDefinition?.code ||
+        kycInstance?.workflowDefinition?.code ||
+        "";
+
+      const hasVehicleInfo = Boolean(
+        riskDetails.registrationNo ||
+        wfInput.registrationNo ||
+        wfInput.reg_no ||
+        wfInput.registrationNumber ||
+        wfInput.vehicleMake ||
+        wfInput.vehicleModel ||
+        wfInput.chassisNo ||
+        wfInput.chassisNumber
+      );
+
+      const isMotor =
+        wfCode.includes("MOTOR") ||
+        wfInput?.lob === "MOTOR" ||
+        wfInput?.lineOfBusiness === "MOTOR" ||
+        hasVehicleInfo;
+
+      const isHealth =
+        !isMotor &&
+        (wfCode.includes("HLTH") ||
+          wfCode.includes("HEALTH") ||
+          wfInput?.lob === "HEALTH" ||
+          wfInput?.lineOfBusiness === "HEALTH" ||
+          rawMembers.length > 0 ||
+          Boolean(wfInput.sumInsured || wfInput.confirmedSumInsured || wfInput.planType));
+
+      // 11. Proposal identifiers and pricing
       const proposalNumber =
         wfInput.proposalId ||
+        wfInput.proposalNo ||
+        wfInput.applicationNumber ||
+        wfInput.applicationNo ||
         mainProposalStep.proposalNo ||
         mainProposalStep.proposalNumber ||
+        mainProposalStep.applicationNo ||
         mainProposalStep.instanceKey ||
+        paymentInstance?.instanceKey ||
         "";
+
       const quoteNumber =
         wfInput.quoteId ||
         wfInput.quoteNumber ||
         mainProposalStep.quoteNo ||
         mainProposalStep.quoteId ||
+        mainProposalStep.quoteResponse?.quoteId ||
+        proposalNumber ||
         "";
 
       const totalPayable =
         Number(mainPaymentStep.premium) ||
-        Number(typeof premiumObj === "number" ? premiumObj : premiumObj.totalPremium) ||
+        Number(mainPaymentStep.totalPremium) ||
+        Number(mainPaymentStep.amount) ||
+        Number(typeof premiumObj === "number" ? premiumObj : premiumObj?.totalPremium) ||
         Number(mainProposalStep.totalPremium) ||
+        Number(mainProposalStep.grossPremium) ||
         Number(mainProposalStep.premium) ||
+        Number(wfInput.totalPremium) ||
+        Number(wfInput.grossPremium) ||
         0;
 
       const formattedTotalPayable = new Intl.NumberFormat("en-IN", {
@@ -673,48 +995,259 @@ export class WorkflowCompletionService {
         maximumFractionDigits: 2,
       }).format(totalPayable);
 
-      // Insurer details
-      const insurerName =
-        mainProposalStep.insurerName ||
-        (mainPaymentStep.gInsurerId === "afb2381a-e8bb-4e2d-9fb0-c46729fac01a" || wfInput.insurerCode === "RS"
-          ? "Royal Sundaram General Insurance"
-          : mainPaymentStep.gInsurerId
-            ? "Cholamandalam MS General Insurance"
-            : "Insurance Provider");
-      const insurerLogo = mainProposalStep.insurerLogo || "";
+      // 12. DYNAMIC Insurer Name & Logo Resolution via Master Tables
+      let insurerName = "";
+      let insurerLogo = "";
 
-      // Format dates helper
-      const formatDateStr = (d: any): string => {
+      const candidateInsurerIds = [
+        proposalInstance?.iRegistryId,
+        paymentInstance?.iRegistryId,
+        quoteInstance?.iRegistryId,
+        kycInstance?.iRegistryId,
+        proposalInstance?.workflowDefinition?.iRegistryId,
+        paymentInstance?.workflowDefinition?.iRegistryId,
+        quoteInstance?.workflowDefinition?.iRegistryId,
+        kycInstance?.workflowDefinition?.iRegistryId,
+        wfInput.iRegistryId,
+        wfInput.gInsurerId,
+        wfInput.insurerId,
+        mainProposalStep.gInsurerId,
+        mainProposalStep.iRegistryId,
+        mainPaymentStep.gInsurerId,
+        mainPaymentStep.iRegistryId,
+      ].filter(Boolean) as string[];
+
+      for (const cand of candidateInsurerIds) {
+        const resolved = await this.resolveInsurerFromMaster(cand);
+        if (resolved?.name) {
+          insurerName = resolved.name;
+          insurerLogo = resolved.logo || "";
+          break;
+        }
+      }
+
+      // Direct text fallback if not a raw UUID or generic placeholder
+      if (!insurerName) {
+        const textInsurer =
+          mainProposalStep.insurerName ||
+          mainPaymentStep.insurerName ||
+          wfInput.insurerName ||
+          wfInput.selectedInsurer?.companyName ||
+          wfInput.selectedInsurer?.insurerName ||
+          wfInput.selectedInsurer?.name ||
+          wfInput.insurer?.companyName ||
+          wfInput.insurer?.insurerName ||
+          wfInput.insurer?.name ||
+          "";
+
+        if (
+          textInsurer &&
+          !/^[0-9a-f]{8}-[0-9a-f]{4}/i.test(textInsurer) &&
+          textInsurer !== "Health Insurance Provider" &&
+          textInsurer !== "Insurance Provider"
+        ) {
+          insurerName = textInsurer;
+        }
+      }
+
+      // Step code / Workflow code recognition fallback
+      if (!insurerName) {
+        const allSteps = [
+          ...(proposalInstance?.stepInstances || []),
+          ...(paymentInstance?.stepInstances || []),
+          ...(quoteInstance?.stepInstances || []),
+          ...(kycInstance?.stepInstances || []),
+        ];
+        for (const s of allSteps) {
+          const code = (s.step?.stepCode || "").toUpperCase();
+          if (code.includes("SBI") || code.includes("SBIG")) {
+            insurerName = "SBI General Insurance Company Limited";
+            break;
+          } else if (code.includes("GHI") || code.includes("GALAXY")) {
+            insurerName = "Galaxy Health Insurance";
+            break;
+          } else if (code.includes("NIVA")) {
+            insurerName = "Niva Bupa Health Insurance Company Limited";
+            break;
+          } else if (code.includes("CHOLA")) {
+            insurerName = isHealth ? "Cholamandalam Health Insurance" : "Cholamandalam MS General Insurance Company Limited";
+            if (!insurerLogo) insurerLogo = "chola_logo_1777372391620.png";
+            break;
+          } else if (code.includes("DIGIT")) {
+            insurerName = "Go Digit General Insurance Company Limited";
+            if (!insurerLogo) insurerLogo = "digit_1777372351203.png";
+            break;
+          } else if (code.includes("STAR")) {
+            insurerName = "Star Health and Allied Insurance Company Ltd.";
+            break;
+          } else if (code.includes("CARE")) {
+            insurerName = "Care Health Insurance Company";
+            break;
+          } else if (code.includes("RS") || code.includes("ROYAL") || code.includes("SUNDARAM")) {
+            insurerName = "Royal Sundaram General Insurance";
+            break;
+          }
+        }
+      }
+
+      if (!insurerName) {
+        if (proposalNumber && String(proposalNumber).startsWith("17942")) {
+          insurerName = "SBI General Insurance Company Limited";
+        } else if (mainPaymentStep.gInsurerId === "afb2381a-e8bb-4e2d-9fb0-c46729fac01a" || wfInput.insurerCode === "RS") {
+          insurerName = "Royal Sundaram General Insurance";
+        } else if (isHealth) {
+          insurerName = "Health Insurance Provider";
+        } else {
+          insurerName = mainPaymentStep.gInsurerId ? "Cholamandalam MS General Insurance" : "Insurance Provider";
+        }
+      }
+
+      // Changes made for Liberty: strip time component from all displayed date fields
+      const formatDateOnly = (d: any, targetFormat = "DD/MM/YYYY"): string => {
         if (!d) return "";
-        const date = new Date(d);
-        if (isNaN(date.getTime())) return String(d);
-        const dd = String(date.getDate()).padStart(2, "0");
-        const mm = String(date.getMonth() + 1).padStart(2, "0");
-        const yyyy = date.getFullYear();
-        return `${dd}/${mm}/${yyyy}`;
+        const str = String(d).trim();
+        if (!str) return "";
+
+        const slashMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        if (slashMatch) {
+          const dd = slashMatch[1].padStart(2, "0");
+          const mm = slashMatch[2].padStart(2, "0");
+          const yyyy = slashMatch[3];
+          return targetFormat === "YYYY-MM-DD" ? `${yyyy}-${mm}-${dd}` : `${dd}/${mm}/${yyyy}`;
+        }
+
+        const dashMatch = str.match(/^(\d{1,2})-(\d{1,2})-(\d{4})/);
+        if (dashMatch) {
+          const dd = dashMatch[1].padStart(2, "0");
+          const mm = dashMatch[2].padStart(2, "0");
+          const yyyy = dashMatch[3];
+          return targetFormat === "YYYY-MM-DD" ? `${yyyy}-${mm}-${dd}` : `${dd}/${mm}/${yyyy}`;
+        }
+
+        const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (isoMatch) {
+          const yyyy = isoMatch[1];
+          const mm = isoMatch[2];
+          const dd = isoMatch[3];
+          return targetFormat === "YYYY-MM-DD" ? `${yyyy}-${mm}-${dd}` : `${dd}/${mm}/${yyyy}`;
+        }
+
+        const date = new Date(str);
+        if (!isNaN(date.getTime())) {
+          const dd = String(date.getDate()).padStart(2, "0");
+          const mm = String(date.getMonth() + 1).padStart(2, "0");
+          const yyyy = date.getFullYear();
+          return targetFormat === "YYYY-MM-DD" ? `${yyyy}-${mm}-${dd}` : `${dd}/${mm}/${yyyy}`;
+        }
+
+        return str.split("T")[0].split(" ")[0].trim();
       };
 
-      let startDate = policyDetails.policyStartDate || wfInput.policyStartDate || "";
-      let endDate = policyDetails.policyEndDate || wfInput.policyEndDate || "";
+      const rawStartDate =
+        policyDetails.policyStartDate ||
+        wfInput.policyStartDate ||
+        wfInput.confirmedPolicyStartDate ||
+        "";
+      const rawEndDate =
+        policyDetails.policyEndDate ||
+        wfInput.policyEndDate ||
+        wfInput.confirmedPolicyEndDate ||
+        "";
+
+      let startDate = formatDateOnly(rawStartDate);
+      let endDate = formatDateOnly(rawEndDate);
       if (!startDate) {
         const today = new Date();
-        startDate = formatDateStr(today);
+        startDate = formatDateOnly(today);
         const oneYearLater = new Date(today);
         oneYearLater.setFullYear(oneYearLater.getFullYear() + 1);
         oneYearLater.setDate(oneYearLater.getDate() - 1);
-        endDate = formatDateStr(oneYearLater);
+        endDate = formatDateOnly(oneYearLater);
       }
 
-      // 7. Build Frontend Card Objects
+      // 13. DYNAMIC Plan Type & Family Size & Policy Tenure Resolution via GeneralKeyValueStore
+      const rawPlanType = String(wfInput.planType || wfInput.basicDetails?.planType || "").trim();
+      let resolvedPlanType = "";
+      if (rawPlanType) {
+        const lookedUp = await this.resolveGeneralKeyValue(rawPlanType);
+        resolvedPlanType = lookedUp || rawPlanType;
+      }
+      if (!resolvedPlanType || /^[0-9a-f]{8}-[0-9a-f]{4}/i.test(resolvedPlanType)) {
+        resolvedPlanType = rawMembers.length > 1 ? "Family Floater" : "Individual";
+      }
+
+      const rawFamilySize = String(wfInput.familySize || wfInput.basicDetails?.familySize || "").trim();
+      let resolvedFamilySize = "";
+      if (rawFamilySize) {
+        const lookedUp = await this.resolveGeneralKeyValue(rawFamilySize);
+        resolvedFamilySize = lookedUp || rawFamilySize;
+      }
+      if (!resolvedFamilySize || /^[0-9a-f]{8}-[0-9a-f]{4}/i.test(resolvedFamilySize)) {
+        resolvedFamilySize = rawMembers.length > 0 ? `${rawMembers.length} Member(s)` : "2 Adults";
+      }
+
+      let tenureRaw = String(
+        wfInput.confirmedPolicyTenure ||
+        wfInput.policyTenure ||
+        wfInput.basicDetails?.policyTenure ||
+        policyDetails.policyPeriod ||
+        "1"
+      ).trim();
+
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}/i.test(tenureRaw)) {
+        const lookedUpTenure = await this.resolveGeneralKeyValue(tenureRaw);
+        if (lookedUpTenure) tenureRaw = lookedUpTenure;
+      }
+      const tenureMatch = tenureRaw.match(/\d+/);
+      const tenureYears = tenureMatch ? parseInt(tenureMatch[0], 10) : 1;
+      const policyPeriod = isHealth
+        ? (tenureYears > 1 ? `${tenureYears} Years` : "1 Year")
+        : (policyDetails.policyPeriod || "1 Year");
+
+      // Dynamic Product / Plan Name resolution
+      let rawProductName = wfInput.productName || wfInput.product || "";
+      const productCandidateId =
+        wfInput.gProductId ||
+        proposalInstance?.workflowDefinition?.gProductId ||
+        paymentInstance?.workflowDefinition?.gProductId ||
+        quoteInstance?.workflowDefinition?.gProductId;
+
+      if (productCandidateId && /^[0-9a-f]{8}-[0-9a-f]{4}/i.test(productCandidateId)) {
+        const lookedUpProd = await this.resolveGeneralKeyValue(productCandidateId);
+        if (lookedUpProd) {
+          rawProductName = lookedUpProd;
+        }
+      }
+
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}/i.test(rawProductName)) {
+        rawProductName = "";
+      }
+
+      if (!rawProductName) {
+        if (insurerName.includes("SBI")) {
+          rawProductName = "SBI Arogya Sanjeevani Policy";
+        } else if (insurerName.includes("Galaxy")) {
+          rawProductName = "Galaxy Health Insurance";
+        } else if (insurerName.includes("Niva")) {
+          rawProductName = "Niva Bupa Health Insurance";
+        } else {
+          rawProductName = policyDetails.planName || "Health Insurance Policy";
+        }
+      }
+
+      const planName = isHealth
+        ? (resolvedPlanType && !rawProductName.includes(resolvedPlanType) ? `${rawProductName} (${resolvedPlanType})` : rawProductName)
+        : (wfInput.sel_policy_type
+          ? `${wfInput.sel_policy_type} Motor Insurance`
+          : policyDetails.planName || "Comprehensive Motor Insurance");
+
       const insurerCard = {
         insurerName,
         insurerLogo,
-        planName: wfInput.sel_policy_type
-          ? `${wfInput.sel_policy_type} Motor Insurance`
-          : policyDetails.planName || "Comprehensive Motor Insurance",
+        planName,
         policyStartDate: startDate,
         policyEndDate: endDate,
-        policyPeriod: policyDetails.policyPeriod || "1 Year",
+        policyPeriod,
         totalPayable,
         formattedTotalPayable,
       };
@@ -759,10 +1292,11 @@ export class WorkflowCompletionService {
           wfInput.chassisNumber ||
           wfInput.chassis_no ||
           "",
-        registrationDate:
+        registrationDate: formatDateOnly(
           riskDetails.registrationDate ||
           wfInput.registrationDate ||
           "",
+        ),
         manufacturingYear: String(
           wfInput.YOM ||
           wfInput.manufacturingYear ||
@@ -774,18 +1308,48 @@ export class WorkflowCompletionService {
         financierName: wfInput.financierName || null,
       };
 
-      const fullName = [wfInput.Title, wfInput.firstName, wfInput.lastName].filter(Boolean).join(" ").trim();
+      // Build Health Members & Coverage Card
+      const insuredMembers = rawMembers.map((m: any) => ({
+        relation: m.relation || m.relationship || "Self",
+        title: m.title || "Mr.",
+        firstName: m.firstName || m.first_name || "",
+        lastName: m.lastName || m.last_name || "",
+        fullName: [m.title, m.firstName || m.first_name, m.lastName || m.last_name].filter(Boolean).join(" ").trim() || m.name || "",
+        dob: formatDateOnly(m.dob || m.dateOfBirth || ""),
+        age: m.age || null,
+        gender: m.gender || "",
+        sumInsured: Number(m.sumInsured || wfInput.confirmedSumInsured || wfInput.sumInsured || 0),
+        preExistingDiseases: m.ped || m.preExistingDiseases || [],
+        medicalQuestions: m.medicalQuestions || [],
+      }));
+
+      const healthCard = isHealth
+        ? {
+          planType: resolvedPlanType,
+          sumInsured: Number(wfInput.confirmedSumInsured || wfInput.sumInsured || (insuredMembers[0]?.sumInsured ?? 0)),
+          policyTenure: policyPeriod,
+          familySize: resolvedFamilySize,
+          members: insuredMembers,
+        }
+        : null;
+
+      const fullName = [
+        wfInput.Title || wfInput.title,
+        wfInput.firstName || wfInput.first_name,
+        wfInput.lastName || wfInput.last_name,
+      ].filter(Boolean).join(" ").trim();
+
       const proposerCard = {
-        title: wfInput.Title || "Mr.",
-        firstName: wfInput.firstName || "",
-        lastName: wfInput.lastName || "",
-        fullName: fullName || wfInput.firstName || "",
-        dob: wfInput.dob || "",
+        title: wfInput.Title || wfInput.title || "Mr.",
+        firstName: wfInput.firstName || wfInput.first_name || "",
+        lastName: wfInput.lastName || wfInput.last_name || "",
+        fullName: fullName || wfInput.fullName || wfInput.name || wfInput.firstName || "",
+        dob: formatDateOnly(wfInput.dob || wfInput.dateOfBirth || wfInput.birthDate || ""),
         age: wfInput.age || null,
         gender: wfInput.gender || (wfInput.Title === "Mr." ? "MALE" : "FEMALE"),
         email: wfInput.Email || wfInput.email || "",
-        mobileNo: wfInput.mobileNo || wfInput.mobileNumber || wfInput.phone_no || "",
-        panNumber: wfInput.CKYC_PAN_No || wfInput.panNumber || wfInput.pan || "",
+        mobileNo: wfInput.mobileNo || wfInput.mobileNumber || wfInput.phone_no || wfInput.contactNo || "",
+        panNumber: wfInput.CKYC_PAN_No || wfInput.panNumber || wfInput.pan || wfInput.panNo || "",
         customerType: wfInput.customerType || "Individual",
       };
 
@@ -826,34 +1390,139 @@ export class WorkflowCompletionService {
         isSameAsCommunication: true,
       };
 
-      const nomineeFullName = [wfInput.nomineeTitle, wfInput.nomineeFirstName, wfInput.nomineeLastName].filter(Boolean).join(" ").trim();
+      const nomineeFullName = [
+        wfInput.nomineeTitle,
+        wfInput.nomineeFirstName || wfInput.nomineeName,
+        wfInput.nomineeLastName,
+      ].filter(Boolean).join(" ").trim();
+
       const nomineeCard = {
-        nomineeName: nomineeFullName || wfInput.nomineeFirstName || "",
+        nomineeName: nomineeFullName || wfInput.nomineeName || wfInput.nomineeFirstName || "",
         nomineeFirstName: wfInput.nomineeFirstName || "",
-        nomineeRelation: wfInput.nomineeRelation || "",
-        nomineeDob: wfInput.nomineeDob || "",
+        nomineeRelation: wfInput.nomineeRelation || wfInput.nomineeRelationship || "",
+        nomineeDob: formatDateOnly(wfInput.nomineeDob || wfInput.nomineeDateOfBirth || ""),
         nomineeAge: wfInput.nomineeAge || null,
         nomineeGender: wfInput.nomineeGender || "",
       };
 
-      // Payment details
-      const paymentLink =
-        mainPaymentStep.paymentLink ||
-        mainPaymentStep.responsedetail?.url ||
+      // 14. Payment Link Extraction (Deep exhaustive search across context & steps)
+      const findPaymentUrlDeep = (target: any, depth = 0): string => {
+        if (!target || depth > 6) return "";
+        if (typeof target === "string") {
+          const trimmed = target.trim();
+          if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+            return trimmed;
+          }
+          return "";
+        }
+        if (Array.isArray(target)) {
+          for (const item of target) {
+            const found = findPaymentUrlDeep(item, depth + 1);
+            if (found) return found;
+          }
+          return "";
+        }
+        if (typeof target === "object") {
+          const urlKeys = [
+            "paymentLink",
+            "paymentUrl",
+            "payment_link",
+            "payment_url",
+            "returnUrl",
+            "returnURL",
+            "redirectionURL",
+            "redirectionUrl",
+            "redirectUrl",
+            "redirectURL",
+            "paymentGatewayUrl",
+            "paymentRedirectUrl",
+            "shortUrl",
+            "short_url",
+            "payUrl",
+            "checkoutUrl",
+            "billdeskUrl",
+            "url",
+          ];
+          for (const k of urlKeys) {
+            if (target[k]) {
+              const val = findPaymentUrlDeep(target[k], depth + 1);
+              if (val) return val;
+            }
+          }
+          const nestedContainers = [
+            "rawResponseBody",
+            "responsedetail",
+            "response",
+            "data",
+            "output",
+            "outputData",
+            "paymentResponse",
+            "payment",
+            "result",
+          ];
+          for (const ck of nestedContainers) {
+            if (target[ck]) {
+              const val = findPaymentUrlDeep(target[ck], depth + 1);
+              if (val) return val;
+            }
+          }
+        }
+        return "";
+      };
+
+      let paymentLink =
+        findPaymentUrlDeep(wfInput) ||
+        findPaymentUrlDeep(mainPaymentStep) ||
+        findPaymentUrlDeep(paymentStepOutputs) ||
+        findPaymentUrlDeep(proposalStepOutputs) ||
         "";
       const paymentFormHtml = mainPaymentStep.paymentFormHtml || null;
+
+      if (!paymentLink && paymentInstance?.stepInstances) {
+        for (const s of paymentInstance.stepInstances) {
+          const found = findPaymentUrlDeep(s.outputData) || findPaymentUrlDeep(s.inputData);
+          if (found) {
+            paymentLink = found;
+            break;
+          }
+        }
+      }
+
+      if (!paymentLink && proposalInstance?.stepInstances) {
+        for (const s of proposalInstance.stepInstances) {
+          const found = findPaymentUrlDeep(s.outputData) || findPaymentUrlDeep(s.inputData);
+          if (found) {
+            paymentLink = found;
+            break;
+          }
+        }
+      }
       const paymentId =
         mainPaymentStep.paymentId ||
+        mainPaymentStep.orderId ||
         mainProposalStep.paymentId ||
         paymentInstance?.instanceKey ||
         "";
-      let paymentStatus = "INITIATED";
 
-      if (paymentId || resolvedEntityId) {
+      const candidatePaymentKeys = [
+        paymentId,
+        mainPaymentStep.orderId,
+        mainPaymentStep.order_id,
+        mainPaymentStep.orderid,
+        mainPaymentStep.transactionId,
+        mainPaymentStep.paymentId,
+        paymentInstance?.id,
+        paymentInstance?.instanceKey,
+        proposalNumber,
+      ].filter(Boolean) as string[];
+
+      let paymentStatus = "INITIATED";
+      if (candidatePaymentKeys.length > 0 || resolvedEntityId) {
         const callbackWf = await this.prisma.workflowInstance.findFirst({
           where: {
             OR: [
-              ...(paymentId ? [{ instanceKey: paymentId }, { entityId: paymentId }] : []),
+              ...candidatePaymentKeys.map((k) => ({ instanceKey: k })),
+              ...candidatePaymentKeys.map((k) => ({ entityId: k })),
               ...(resolvedEntityId ? [{ entityId: resolvedEntityId }] : []),
             ],
             workflowDefinition: { code: { contains: "PAYMENT_CALLBACK" } },
@@ -871,15 +1540,38 @@ export class WorkflowCompletionService {
         }
       }
 
+      // 15. Common Summary Structure (Health & Motor friendly)
+      const commonSummary = {
+        customerName: proposerCard.fullName || proposerCard.firstName || "",
+        mobileNumber: proposerCard.mobileNo || "",
+        email: proposerCard.email || "",
+        planType: resolvedPlanType,
+        policyTenure: policyPeriod,
+        sumInsured: Number(healthCard?.sumInsured || wfInput.confirmedSumInsured || wfInput.sumInsured || 0),
+        amountPayable: totalPayable,
+        formattedAmountPayable: formattedTotalPayable,
+        policyStartDate: startDate,
+        policyEndDate: endDate,
+        insurerName: insurerCard.insurerName,
+        insurerLogo: insurerCard.insurerLogo,
+        proposalNumber,
+        quoteNumber,
+        paymentLink,
+        paymentStatus,
+      };
+
       return {
         success: true,
         message: "Proposal and payment details retrieved successfully",
         data: {
+          lob: isHealth ? "HEALTH" : "MOTOR",
           entityId: resolvedEntityId,
           proposalInstanceId: proposalInstance?.id || null,
           paymentInstanceId: paymentInstance?.id || null,
+          summary: commonSummary,
           insurer: insurerCard,
-          vehicleDetails: vehicleCard,
+          healthDetails: healthCard,
+          vehicleDetails: isHealth && !vehicleCard.registrationNumber ? null : vehicleCard,
           proposerDetails: proposerCard,
           communicationAddress: commAddressCard,
           registrationAddress: regAddressCard,
@@ -889,8 +1581,8 @@ export class WorkflowCompletionService {
             quoteNumber,
             status: proposalInstance?.workflowStatus || "COMPLETED",
             premium: {
-              netPremium: Number(premiumObj.netPremium || 0),
-              gst: Number(premiumObj.gst || 0),
+              netPremium: Number(premiumObj.netPremium || wfInput.basePremium || wfInput.netPremium || 0),
+              gst: Number(premiumObj.gst || wfInput.tax || 0),
               totalPremium: totalPayable,
             },
           },

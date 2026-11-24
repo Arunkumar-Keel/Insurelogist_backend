@@ -1,10 +1,11 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, Optional } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { WorkflowExecutorService } from "./WorkflowExecutor.service";
 import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { HttpClientService } from "../handlers/api-call-handler/http-client.service";
 import { WorkflowJourneyService } from "../workflow-journey/workflow-journey.service";
+import { UpdateDomainRecordHandler } from "../handlers/update-domain-record-handler/update-domain-record-handler.service";
 import { v4 as uuidv4 } from "uuid";
 
 @Injectable()
@@ -17,6 +18,7 @@ export class WorkflowOrchestratorService {
     private readonly workflowExecutor: WorkflowExecutorService,
     private readonly httpClient: HttpClientService,
     private readonly workflowJourneyService: WorkflowJourneyService,
+    @Optional() private readonly updateDomainRecordHandler?: UpdateDomainRecordHandler,
   ) { }
 
   /**
@@ -303,6 +305,16 @@ export class WorkflowOrchestratorService {
                     : "failed",
                 executionResult,
               );
+
+              if (this.updateDomainRecordHandler && executionResult?.success) {
+                await this.updateDomainRecordHandler.savePaymentFromWorkflow(
+                  workflowInstance,
+                  request,
+                  executionResult.outputData,
+                ).catch((err) => {
+                  this.logger.warn(`Failed to auto-save payment transaction from background workflow: ${err.message}`);
+                });
+              }
             }
           })
           .catch((err) => {
@@ -428,10 +440,22 @@ export class WorkflowOrchestratorService {
         "completed",
         executionResult,
       );
-      // Fetch latest workflow instance to retrieve any newly generated instanceKey
+
+      // Auto-save payment transaction if payment info is present in execution output
+      if (this.updateDomainRecordHandler && executionResult?.success) {
+        await this.updateDomainRecordHandler.savePaymentFromWorkflow(
+          workflowInstance,
+          request,
+          executionResult.outputData,
+        ).catch((err) => {
+          this.logger.warn(`Failed to auto-save payment transaction: ${err.message}`);
+        });
+      }
+
+      // Fetch latest workflow instance to retrieve any newly generated instanceKey and entityId
       const latestInstance = await this.prisma.workflowInstance.findUnique({
         where: { id: workflowInstance.id },
-        select: { instanceKey: true },
+        select: { instanceKey: true, entityId: true },
       });
 
       this.logger.log("Workflow orchestration completed", {
@@ -442,7 +466,12 @@ export class WorkflowOrchestratorService {
       return ResponseFactory.success(
         {
           workflowInstanceId: workflowInstance.id,
-          entityId: workflowInstance.entityId,
+          entityId:
+            latestInstance?.entityId ||
+            workflowInstance.entityId ||
+            executionResult?.entityId ||
+            (request.workFlowInPut as any)?.entityId ||
+            null,
           entityTypeId: workflowInstance.entityTypeId,
           instanceKey:
             latestInstance?.instanceKey || workflowInstance.instanceKey,

@@ -1,0 +1,7 @@
+id,categoryName,code,description,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+80873e6f-3172-4aec-a99b-23862ccd7b41,Address Type,AD_TY_01,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+ad0f2046-5895-4bf4-bc97-be0fbba2fe61,Lead Source Type,LE_SO_TY_02,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+797c3598-3c9c-41ff-b0b0-b771b779d5c5,Lead Disposition,LE_DI_03,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+c9837030-9074-4f11-99ca-0dcaa90e4ad4,Lead Status,LE_ST_04,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+eb62ae63-a1b9-486e-b0ea-89157d8576c2,Callback Reason,CLBK_RSN,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+da28c6be-33ca-493e-b8d0-ae54b40b3c74,Not Interested Reason,NOT_IN_RSN,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",

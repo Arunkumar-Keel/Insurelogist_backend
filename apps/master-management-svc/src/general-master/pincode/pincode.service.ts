@@ -23,6 +23,7 @@ export class PincodeService {
       id: item.id,
       cityId: item.cityId,
       pincode: item.pincode,
+      taluk: item.taluk ?? null,
       isActive: item.isActive,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
@@ -100,6 +101,7 @@ export class PincodeService {
       const data: Partial<GeneralPincode> = {
         cityId: dto.cityId,
         pincode: dto.pincode,
+        taluk: dto.taluk,
         isActive: dto.isActive ?? true,
         createdBy: meta?.createdBy,
       };
@@ -274,10 +276,14 @@ export class PincodeService {
       };
 
       if (filters.pincode) where.pincode = filters.pincode;
+      if (filters.taluk) where.taluk = filters.taluk;
       if (filters.isActive !== undefined) where.isActive = filters.isActive;
 
       if (searchTerm) {
-        where.pincode = { contains: searchTerm, mode: "insensitive" };
+        where.OR = [
+          { pincode: { contains: searchTerm, mode: "insensitive" } },
+          { taluk: { contains: searchTerm, mode: "insensitive" } },
+        ];
       }
 
       // ---------- RELATION FILTER ----------
@@ -387,6 +393,7 @@ export class PincodeService {
         {
           pincode: finalPincode,
           cityId: finalCityId,
+          taluk: dto.taluk !== undefined ? dto.taluk : existing.taluk,
           isActive: dto.isActive ?? existing.isActive,
           updatedAt: new Date(),
           updatedBy: meta?.updatedBy

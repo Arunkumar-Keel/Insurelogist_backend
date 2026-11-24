@@ -103,25 +103,40 @@ export class WorkflowExecutorService {
 
     // Evaluate dynamic configuration-based conditions
     try {
-      if (stepType === 'API_CALL') {
-        const config = typeof step.config === 'string' ? JSON.parse(step.config) : (step.config || {});
+      if (stepType === "API_CALL") {
+        const config =
+          typeof step.config === "string"
+            ? JSON.parse(step.config)
+            : step.config || {};
         if (config.condition) {
-          const evaluationContext = { ...currentStepInput, ...executionContext };
-          const conditionResult = this.stepExecutor.evaluateCondition(config.condition, evaluationContext);
-          
+          const evaluationContext = {
+            ...currentStepInput,
+            ...executionContext,
+          };
+          const conditionResult = this.stepExecutor.evaluateCondition(
+            config.condition,
+            evaluationContext,
+          );
+
           if (!conditionResult) {
-            this.logger.log(`Skipping step ${stepCode} due to dynamic condition`, {
-              stepCode,
-              condition: config.condition
-            });
-            return { skip: true, reason: `Condition not met: ${config.condition}` };
+            this.logger.log(
+              `Skipping step ${stepCode} due to dynamic condition`,
+              {
+                stepCode,
+                condition: config.condition,
+              },
+            );
+            return {
+              skip: true,
+              reason: `Condition not met: ${config.condition}`,
+            };
           }
         }
       }
     } catch (err) {
       this.logger.warn(`Failed to parse or evaluate step config condition`, {
         stepCode,
-        error: err.message
+        error: err.message,
       });
     }
 
@@ -187,7 +202,7 @@ export class WorkflowExecutorService {
               },
             });
           }
-        })
+        }),
       );
 
       const executionBatches =
@@ -214,14 +229,23 @@ export class WorkflowExecutorService {
               `Step ${step.stepCode} skipped - ${depCheck.reason}`,
             );
             failedSteps.add(step.stepCode);
-            
-            const existingInstance = await this.prisma.workflowStepInstance.findFirst({
-              where: { workflowInstanceId: workflowInstance.id, workflowStepId: step.id, isDeleted: false }
-            });
+
+            const existingInstance =
+              await this.prisma.workflowStepInstance.findFirst({
+                where: {
+                  workflowInstanceId: workflowInstance.id,
+                  workflowStepId: step.id,
+                  isDeleted: false,
+                },
+              });
             if (existingInstance) {
               await this.prisma.workflowStepInstance.update({
                 where: { id: existingInstance.id },
-                data: { stepStatus: step.isOptional ? "skipped" : "failed", completedAt: new Date(), errorMessage: depCheck.reason }
+                data: {
+                  stepStatus: step.isOptional ? "skipped" : "failed",
+                  completedAt: new Date(),
+                  errorMessage: depCheck.reason,
+                },
               });
             }
 
@@ -268,6 +292,21 @@ export class WorkflowExecutorService {
             if (cleanOutput?.instanceKey) {
               latestInstanceKey = String(cleanOutput.instanceKey);
             }
+            if (
+              (cleanOutput?.entityId || cleanOutput?.journeyId) &&
+              !workflowInstance.entityId
+            ) {
+              const detectedEntityId = String(
+                cleanOutput.entityId || cleanOutput.journeyId,
+              );
+              workflowInstance.entityId = detectedEntityId;
+              await this.prisma.workflowInstance
+                .update({
+                  where: { id: workflowInstance.id },
+                  data: { entityId: detectedEntityId },
+                })
+                .catch(() => {});
+            }
           } else {
             completedSteps.set(step.stepCode, null);
           }
@@ -280,6 +319,9 @@ export class WorkflowExecutorService {
             return {
               success: true,
               instanceKey: latestInstanceKey,
+              entityId:
+                workflowInstance.entityId ||
+                (currentStepInput as any)?.entityId,
               outputData: aggregatedOutput,
               metadata: {
                 mode: "sync",
@@ -329,6 +371,10 @@ export class WorkflowExecutorService {
       return {
         success: !hasRequiredFailures,
         instanceKey: latestInstanceKey,
+        entityId:
+          workflowInstance.entityId ||
+          (currentStepInput as any)?.entityId ||
+          null,
         outputData: aggregatedOutput,
         error: lastError ?? null,
         metadata: hasAsyncSteps
@@ -500,19 +546,32 @@ export class WorkflowExecutorService {
       const validSteps = (
         await Promise.all(
           steps.map(async (step) => {
-            const skipCheck = await this.shouldSkipStep(step, currentStepInput, executionContext);
+            const skipCheck = await this.shouldSkipStep(
+              step,
+              currentStepInput,
+              executionContext,
+            );
             if (skipCheck.skip) {
               this.logger.warn(
                 `Skipping ${step.stepCode} - ${skipCheck.reason}`,
               );
 
-              const existingInstance = await this.prisma.workflowStepInstance.findFirst({
-                where: { workflowInstanceId: workflowInstanceId, workflowStepId: step.id, isDeleted: false }
-              });
+              const existingInstance =
+                await this.prisma.workflowStepInstance.findFirst({
+                  where: {
+                    workflowInstanceId: workflowInstanceId,
+                    workflowStepId: step.id,
+                    isDeleted: false,
+                  },
+                });
               if (existingInstance) {
                 await this.prisma.workflowStepInstance.update({
                   where: { id: existingInstance.id },
-                  data: { stepStatus: "skipped", completedAt: new Date(), errorMessage: skipCheck.reason }
+                  data: {
+                    stepStatus: "skipped",
+                    completedAt: new Date(),
+                    errorMessage: skipCheck.reason,
+                  },
                 });
               }
 
@@ -643,20 +702,34 @@ export class WorkflowExecutorService {
       stepCode: step.stepCode,
       stepOrder: step.stepOrder,
     });
-    const skipCheck = await this.shouldSkipStep(step, currentStepInput, executionContext);
+    const skipCheck = await this.shouldSkipStep(
+      step,
+      currentStepInput,
+      executionContext,
+    );
     if (skipCheck.skip) {
       this.logger.log(`Skipping step ${step.stepCode} - ${skipCheck.reason}`, {
         stepCode: step.stepCode,
         stepType: step.stepType?.code,
       });
 
-      const existingInstance = await this.prisma.workflowStepInstance.findFirst({
-        where: { workflowInstanceId: workflowInstanceId, workflowStepId: step.id, isDeleted: false }
-      });
+      const existingInstance = await this.prisma.workflowStepInstance.findFirst(
+        {
+          where: {
+            workflowInstanceId: workflowInstanceId,
+            workflowStepId: step.id,
+            isDeleted: false,
+          },
+        },
+      );
       if (existingInstance) {
         await this.prisma.workflowStepInstance.update({
           where: { id: existingInstance.id },
-          data: { stepStatus: "skipped", completedAt: new Date(), errorMessage: skipCheck.reason }
+          data: {
+            stepStatus: "skipped",
+            completedAt: new Date(),
+            errorMessage: skipCheck.reason,
+          },
         });
       }
 
@@ -678,13 +751,23 @@ export class WorkflowExecutorService {
         failedDependencies: dependencyResult.failedDependencies,
       });
 
-      const existingInstance = await this.prisma.workflowStepInstance.findFirst({
-        where: { workflowInstanceId: workflowInstanceId, workflowStepId: step.id, isDeleted: false }
-      });
+      const existingInstance = await this.prisma.workflowStepInstance.findFirst(
+        {
+          where: {
+            workflowInstanceId: workflowInstanceId,
+            workflowStepId: step.id,
+            isDeleted: false,
+          },
+        },
+      );
       if (existingInstance) {
         await this.prisma.workflowStepInstance.update({
           where: { id: existingInstance.id },
-          data: { stepStatus: step.isOptional ? "skipped" : "failed", completedAt: new Date(), errorMessage: dependencyResult.reason }
+          data: {
+            stepStatus: step.isOptional ? "skipped" : "failed",
+            completedAt: new Date(),
+            errorMessage: dependencyResult.reason,
+          },
         });
       }
 
@@ -749,7 +832,12 @@ export class WorkflowExecutorService {
     );
 
     // Update with result
-    await this.updateStepInstance(stepInstance.id, stepResult, step.config, step.stepCode);
+    await this.updateStepInstance(
+      stepInstance.id,
+      stepResult,
+      step.config,
+      step.stepCode,
+    );
 
     this.logger.debug("Step completed", {
       stepCode: step.stepCode,
@@ -1111,9 +1199,12 @@ export class WorkflowExecutorService {
         (outputData?.policyNo && String(outputData.policyNo).trim()) ||
         (outputData?.policyNumber && String(outputData.policyNumber).trim()) ||
         (outputData?.policyId && String(outputData.policyId).trim()) ||
-        (outputData?.policyResponse?.policyNo && String(outputData.policyResponse.policyNo).trim()) ||
-        (outputData?.policyResponse?.policyNumber && String(outputData.policyResponse.policyNumber).trim()) ||
-        (outputData?.policyResponse?.policyId && String(outputData.policyResponse.policyId).trim()) ||
+        (outputData?.policyResponse?.policyNo &&
+          String(outputData.policyResponse.policyNo).trim()) ||
+        (outputData?.policyResponse?.policyNumber &&
+          String(outputData.policyResponse.policyNumber).trim()) ||
+        (outputData?.policyResponse?.policyId &&
+          String(outputData.policyResponse.policyId).trim()) ||
         (outputData?.documentId && String(outputData.documentId).trim());
       if (policyKey) return String(policyKey);
 
@@ -1183,30 +1274,42 @@ export class WorkflowExecutorService {
       (outputData?.policyNo && String(outputData.policyNo).trim()) ||
       (outputData?.policyNumber && String(outputData.policyNumber).trim()) ||
       (outputData?.policyId && String(outputData.policyId).trim()) ||
-      (outputData?.policyResponse?.policyNo && String(outputData.policyResponse.policyNo).trim()) ||
-      (outputData?.policyResponse?.policyNumber && String(outputData.policyResponse.policyNumber).trim()) ||
+      (outputData?.policyResponse?.policyNo &&
+        String(outputData.policyResponse.policyNo).trim()) ||
+      (outputData?.policyResponse?.policyNumber &&
+        String(outputData.policyResponse.policyNumber).trim()) ||
       // Payment
       (outputData?.paymentId && String(outputData.paymentId).trim()) ||
       (outputData?.payment_id && String(outputData.payment_id).trim()) ||
       (outputData?.orderId && String(outputData.orderId).trim()) ||
       (outputData?.transactionId && String(outputData.transactionId).trim()) ||
-      (outputData?.paymentResponse?.paymentId && String(outputData.paymentResponse.paymentId).trim()) ||
-      (outputData?.paymentResponse?.orderId && String(outputData.paymentResponse.orderId).trim()) ||
+      (outputData?.paymentResponse?.paymentId &&
+        String(outputData.paymentResponse.paymentId).trim()) ||
+      (outputData?.paymentResponse?.orderId &&
+        String(outputData.paymentResponse.orderId).trim()) ||
       // Proposal
       (outputData?.proposalId && String(outputData.proposalId).trim()) ||
-      (outputData?.proposalNumber && String(outputData.proposalNumber).trim()) ||
+      (outputData?.proposalNumber &&
+        String(outputData.proposalNumber).trim()) ||
       (outputData?.proposalNo && String(outputData.proposalNo).trim()) ||
-      (outputData?.insurerProposalId && String(outputData.insurerProposalId).trim()) ||
-      (outputData?.proposalResponse?.proposalNumber && String(outputData.proposalResponse.proposalNumber).trim()) ||
-      (outputData?.proposalResponse?.proposalNo && String(outputData.proposalResponse.proposalNo).trim()) ||
-      (outputData?.proposalResponse?.proposalId && String(outputData.proposalResponse.proposalId).trim()) ||
-      (outputData?.collResponse?.proposalNumber && String(outputData.collResponse.proposalNumber).trim()) ||
+      (outputData?.insurerProposalId &&
+        String(outputData.insurerProposalId).trim()) ||
+      (outputData?.proposalResponse?.proposalNumber &&
+        String(outputData.proposalResponse.proposalNumber).trim()) ||
+      (outputData?.proposalResponse?.proposalNo &&
+        String(outputData.proposalResponse.proposalNo).trim()) ||
+      (outputData?.proposalResponse?.proposalId &&
+        String(outputData.proposalResponse.proposalId).trim()) ||
+      (outputData?.collResponse?.proposalNumber &&
+        String(outputData.collResponse.proposalNumber).trim()) ||
       // Quote (LAST!)
       (outputData?.quoteNumber && String(outputData.quoteNumber).trim()) ||
       (outputData?.quoteId && String(outputData.quoteId).trim()) ||
       (outputData?.quote_Id && String(outputData.quote_Id).trim()) ||
-      (outputData?.insurerQuoteId && String(outputData.insurerQuoteId).trim()) ||
-      (outputData?.quoteResponse?.quoteId && String(outputData.quoteResponse.quoteId).trim()) ||
+      (outputData?.insurerQuoteId &&
+        String(outputData.insurerQuoteId).trim()) ||
+      (outputData?.quoteResponse?.quoteId &&
+        String(outputData.quoteResponse.quoteId).trim()) ||
       (outputData?.documentId && String(outputData.documentId).trim()) ||
       null;
 

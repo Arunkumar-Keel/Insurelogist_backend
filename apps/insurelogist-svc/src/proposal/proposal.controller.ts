@@ -24,11 +24,16 @@ export class ProposalController {
       proposalNumber: resolvedProposalNumber,
       gProductId: data.gProductId || data.g_product_id,
       gSubProductId: data.gSubProductId || data.g_sub_product,
+      insurerCode: data.insurerCode,
       premiumAmount: data.premiumAmount ? Number(data.premiumAmount) : undefined,
       loadingAmount: data.loadingAmount ? Number(data.loadingAmount) : undefined,
       metadata: data.metadata ? (typeof data.metadata === 'string' ? JSON.parse(data.metadata) : data.metadata) : undefined,
     };
-    return this.proposalService.createTransaction({ ...createDto, meta });
+    return this.proposalService.createTransaction({
+      ...createDto,
+      ...(data.insurerId || data.gInsurerId ? { insurerId: data.insurerId || data.gInsurerId } : {}),
+      meta,
+    });
   }
 
   @GrpcMethod('InsurelogistService', 'GetProposalTransaction')
@@ -49,6 +54,7 @@ export class ProposalController {
       undefined;
 
     const updateDto: UpdateProposalTransactionStatusDto = {
+      entityId: data.entityId || data.entity_id,
       proposalStatus: data.proposalStatus,
       policyNumber: data.policyNumber || data.policyNo || data.policy_number,
       proposalNumber: resolvedProposalNumber,
@@ -67,8 +73,17 @@ export class ProposalController {
       metadata: data.metadata ? (typeof data.metadata === 'string' ? JSON.parse(data.metadata) : data.metadata) : undefined,
       gProductId: data.gProductId || data.g_product_id,
       gSubProductId: data.gSubProductId || data.g_sub_product,
+      insurerCode: data.insurerCode,
     };
-    return this.proposalService.updateStatus(data.id, updateDto, meta);
+    const lookupId = data.id || data.entityId || data.entity_id;
+    return this.proposalService.updateStatus(
+      lookupId,
+      {
+        ...updateDto,
+        ...(data.insurerId || data.gInsurerId ? { insurerId: data.insurerId || data.gInsurerId } : {}),
+      } as any,
+      meta,
+    );
   }
 
   @GrpcMethod('InsurelogistService', 'GetJourneyDomainDetails')
@@ -102,6 +117,3 @@ export class ProposalController {
     });
   }
 }
-
-
-
