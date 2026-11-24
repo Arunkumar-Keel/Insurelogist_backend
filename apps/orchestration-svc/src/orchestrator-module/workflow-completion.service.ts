@@ -1470,13 +1470,25 @@ export class WorkflowCompletionService {
         return "";
       };
 
-      let paymentLink =
+      let paymentLink: string | null =
         findPaymentUrlDeep(wfInput) ||
         findPaymentUrlDeep(mainPaymentStep) ||
         findPaymentUrlDeep(paymentStepOutputs) ||
         findPaymentUrlDeep(proposalStepOutputs) ||
-        "";
-      const paymentFormHtml = mainPaymentStep.paymentFormHtml || null;
+        null;
+      let paymentFormHtml =
+        mainPaymentStep.paymentFormHtml ||
+        paymentStepOutputs["RS_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
+        null;
+
+      if (!paymentFormHtml && paymentInstance?.stepInstances) {
+        for (const s of paymentInstance.stepInstances) {
+          if (s.outputData?.paymentFormHtml) {
+            paymentFormHtml = s.outputData.paymentFormHtml;
+            break;
+          }
+        }
+      }
 
       if (!paymentLink && paymentInstance?.stepInstances) {
         for (const s of paymentInstance.stepInstances) {
@@ -1496,6 +1508,11 @@ export class WorkflowCompletionService {
             break;
           }
         }
+      }
+
+      // If paymentFormHtml exists, send paymentLink as null
+      if (paymentFormHtml) {
+        paymentLink = null;
       }
       const paymentId =
         mainPaymentStep.paymentId ||
@@ -1556,7 +1573,7 @@ export class WorkflowCompletionService {
         insurerLogo: insurerCard.insurerLogo,
         proposalNumber,
         quoteNumber,
-        paymentLink,
+        paymentLink: paymentFormHtml ? null : (paymentLink || null),
         paymentStatus,
       };
 
@@ -1589,7 +1606,7 @@ export class WorkflowCompletionService {
           payment: {
             paymentId,
             amount: totalPayable,
-            paymentLink,
+            paymentLink: paymentFormHtml ? null : (paymentLink || null),
             paymentFormHtml,
             status: paymentStatus,
             isPaid: paymentStatus === "COMPLETED" || paymentStatus === "SUCCESS",

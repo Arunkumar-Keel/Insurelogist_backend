@@ -656,6 +656,9 @@ export async function resolveBySourceType(
             "YYYY-MM-DD",
             "YYYY-MM-DDTHH:mm:ss",
             "DD-MM-YYYY",
+            "YYYY-MM",
+            "MM/YYYY",
+            "YYYY",
           ]);
       if (!m.isValid()) {
         resolvedValue = null;
