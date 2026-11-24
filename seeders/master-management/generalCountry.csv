@@ -1,4 +1,4 @@
-id,name,code,displayName,logo,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+﻿id,name,code,displayName,logo,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
 750278c5-e71f-415f-90c7-e306aacff8d6,Barbados,BB,Barbados,,TRUE,FALSE,,,,"""2025-12-19 07:07:18.382""","""2025-12-19 07:07:18.382""",
 00c6f2d1-4a63-46e0-8fd7-179e74ef8e3e,Belarus,BY,Belarus,,TRUE,FALSE,,,,"""2025-12-19 07:07:18.382""","""2025-12-19 07:07:18.382""",
 c0a144c7-2b93-4fe1-a116-97a7f3386fbd,Belgium,BE,Belgium,,TRUE,FALSE,,,,"""2025-12-19 07:07:18.382""","""2025-12-19 07:07:18.382""",

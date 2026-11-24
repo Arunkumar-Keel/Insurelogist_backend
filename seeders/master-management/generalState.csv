@@ -1,4 +1,4 @@
-id,countryId,name,code,displayName,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
+﻿id,countryId,name,code,displayName,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt
 b0961d6e-5051-47ae-8833-6fc0813c2fdd,0601ea57-93d5-4bc2-96de-32e53cba600e,Andaman & Nicobar Islands,AN,Andaman & Nicobar Islands,TRUE,FALSE,,,,"""2025-12-19 07:07:18.382""","""2025-12-19 07:07:18.382""",
 ee3dd5d0-d877-4f88-9a88-d4ff49203e16,0601ea57-93d5-4bc2-96de-32e53cba600e,Andhra Pradesh,AP,Andhra Pradesh,TRUE,FALSE,,,,"""2025-12-19 07:07:18.382""","""2025-12-19 07:07:18.382""",
 69b72d4d-7a5c-455b-a97c-88a822ac4244,0601ea57-93d5-4bc2-96de-32e53cba600e,Arunachal Pradesh,AR,Arunachal Pradesh,TRUE,FALSE,,,,"""2025-12-19 07:07:18.382""","""2025-12-19 07:07:18.382""",
