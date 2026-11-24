@@ -1751,22 +1751,13 @@ export class StatusService {
           return false;
         }
 
-        const rawStepErr = output?.ErrorMessage || output?.ErrorText || output?.errorMessage;
-        const hasBusinessErr =
-          typeof rawStepErr === "string" &&
-          rawStepErr.trim() !== "" &&
-          rawStepErr.trim().toLowerCase() !== "null" &&
-          rawStepErr.trim().toLowerCase() !== "undefined" &&
-          rawStepErr.trim().toLowerCase() !== "success" &&
-          rawStepErr.trim().toLowerCase() !== "false";
-
-        if (hasBusinessErr) {
-          return false;
-        }
-
-        if (output?.success === false) {
-          return false;
-        }
+        // if (output.success === false) {
+        //   return false;
+        // }
+        // if (
+        //   typeof output.ErrorMessage === "string" &&
+        //   output.ErrorMessage.trim() !== ""
+        // ) return false;
 
         if (stepStatus === "failed") {
           return false;
@@ -2259,8 +2250,8 @@ export class StatusService {
         .filter(
           (si) =>
             terminalStepCodes.has(si.step?.stepCode) &&
-            si.stepStatus === "completed" &&
-            si.outputData != null,
+            (si.stepStatus === "completed" || si.stepStatus === "failed") &&
+            (si.outputData != null || si.stepStatus === "failed"),
         )
         .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
         .map((si) => ({
