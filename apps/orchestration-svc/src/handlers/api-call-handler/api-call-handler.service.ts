@@ -478,21 +478,10 @@ export class ApiCallHandler implements IApiCallHandler {
           }
         }
 
-        const rawError =
-          transformedResponse?.ErrorText ||
-          transformedResponse?.ErrorMessage ||
-          transformedResponse?.errorMessage;
-        const errorText = typeof rawError === "string" ? rawError.trim() : "";
-        const isRealError =
-          errorText !== "" &&
-          errorText.toLowerCase() !== "null" &&
-          errorText.toLowerCase() !== "undefined" &&
-          errorText.toLowerCase() !== "success" &&
-          errorText.toLowerCase() !== "false";
-
-        if (isRealError) {
-          transformedResponse.ErrorMessage = errorText;
-          transformedResponse.errorMessage = errorText;
+        const errorText = transformedResponse?.ErrorText || transformedResponse?.ErrorMessage || transformedResponse?.errorMessage;
+        if (errorText && typeof errorText === "string" && errorText.trim()) {
+          transformedResponse.ErrorMessage = errorText.trim();
+          transformedResponse.errorMessage = errorText.trim();
         }
       }
 
@@ -537,41 +526,6 @@ export class ApiCallHandler implements IApiCallHandler {
         .catch((err) =>
           this.logger.error({ action: "THIRDPARTY_AUDIT_LOG_FAILED", error: err.message }),
         );
-
-      const rawErrorOut =
-        transformedResponse?.ErrorText ||
-        transformedResponse?.ErrorMessage ||
-        transformedResponse?.errorMessage;
-      const errorTextOut = typeof rawErrorOut === "string" ? rawErrorOut.trim() : "";
-      const isRealErrorOut =
-        errorTextOut !== "" &&
-        errorTextOut.toLowerCase() !== "null" &&
-        errorTextOut.toLowerCase() !== "undefined" &&
-        errorTextOut.toLowerCase() !== "success" &&
-        errorTextOut.toLowerCase() !== "false";
-
-      if (isRealErrorOut) {
-        this.logger.error(
-          `Insurer returned business error in step ${workflowStep.stepCode}: ${errorTextOut}`,
-        );
-        return {
-          success: false,
-          outputData: transformedResponse,
-          error: {
-            code: "INSURER_BUSINESS_ERROR",
-            message: errorTextOut,
-            userMessage: errorTextOut,
-            retryable: false,
-          },
-          metadata: {
-            transformedRequest,
-            duration: Date.now() - startTime,
-            retryCount,
-            statusCode: response.statusCode,
-            timestamp: new Date(),
-          },
-        };
-      }
 
       return {
         success: true,
