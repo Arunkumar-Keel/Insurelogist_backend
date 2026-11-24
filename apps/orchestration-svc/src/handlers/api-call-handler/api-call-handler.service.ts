@@ -302,8 +302,8 @@ export class ApiCallHandler implements IApiCallHandler {
       // Changes made for Liberty: avoid sending full context as GET query params when URL already has query string and no request schema
       const requestPayloadForCall =
         (apiEndpoint?.method === "GET" || apiOperation?.httpMethod?.code === "GET") &&
-        !hasRequestSchema &&
-        endpointToExecute?.endpointUrl?.includes("?")
+          !hasRequestSchema &&
+          endpointToExecute?.endpointUrl?.includes("?")
           ? undefined
           : transformedRequest;
 
@@ -748,12 +748,12 @@ export class ApiCallHandler implements IApiCallHandler {
 
     const parsedBody = typeof body === "string"
       ? (() => {
-          try {
-            return JSON.parse(body);
-          } catch {
-            return body;
-          }
-        })()
+        try {
+          return JSON.parse(body);
+        } catch {
+          return body;
+        }
+      })()
       : body;
 
     if (
@@ -1235,7 +1235,7 @@ export class ApiCallHandler implements IApiCallHandler {
         fs.writeFileSync(path.resolve(process.cwd(), "sbi_ultimate_raw_response.json"), jsonStr); // Disabled raw response file write
         try {
           fs.writeFileSync("c:/Users/SachinHS/Documents/Insurologist_Backend/sbi_ultimate_raw_response.json", jsonStr); // Disabled raw response file write
-        } catch (_) {}
+        } catch (_) { }
       }
 
       // Always save step-specific raw response file
@@ -1243,7 +1243,7 @@ export class ApiCallHandler implements IApiCallHandler {
       // fs.writeFileSync(path.resolve(process.cwd(), `${safeStepCode}_raw_response.json`), jsonStr); // Disabled raw response file write
       try {
         // fs.writeFileSync(`c:/Users/SachinHS/Documents/Insurologist_Backend/${safeStepCode}_raw_response.json`, jsonStr); // Disabled raw response file write
-      } catch (_) {}
+      } catch (_) { }
 
       this.logger.log(
         `[RAW RESPONSE SAVED] ${stepCode} -> ${isUltimate ? "sbi_ultimate_raw_response.json" : `${safeStepCode}_raw_response.json`}`,

@@ -441,10 +441,10 @@ export class WorkflowOrchestratorService {
 
       const nextWorkflowCode = executionResult.success
         ? await this.resolveNextWorkflowCode(
-            request.workflowCode,
-            request.workFlowInPut,
-            request.insurerId,
-          )
+          request.workflowCode,
+          request.workFlowInPut,
+          request.insurerId,
+        )
         : null;
 
       const hasAsyncSteps = executionResult.metadata?.mode === "async";
