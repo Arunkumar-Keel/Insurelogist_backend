@@ -89,7 +89,6 @@ b5a3d54a-da97-4232-93f7-9d8e516b3b0f,Durable Medical Equipment,Durable Medical E
 7666d13f-4149-4ea6-8eef-c05660d10d08,Parent Accommodation,Parent Accommodation,FALSE,FALSE,,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,,FALSE,,FALSE,21
 11481851-2fc8-475b-8e7a-e815019904a8,Sublimit,Sublimit,FALSE,FALSE,,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,,FALSE,,FALSE,22
 5e277f16-1ee3-4757-b368-936ba3561558,PremiumFreeze,PremiumFreeze,FALSE,FALSE,,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,,FALSE,,FALSE,23
-id,name,description,autoApply,mandatory,config,isActive,isDeleted,createdBy,updatedBy,deletedBy,createdAt,updatedAt,deletedAt,motorCategoryId,isPreviousPolicy,categoryId,isGeneral
 fbbb186b-60d5-4348-a744-1abb5af3e076,Zero Depreciation,Zero Depreciation,FALSE,FALSE,,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE,,FALSE
 9da02772-55cd-4ca9-8dd2-c0cb63db8b00,Key Replacement,Key Replacement,FALSE,FALSE,,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE,,FALSE
 d3c324cc-909a-40cc-b41c-c9b1d25c31f6,Return To Invoice,Return To Invoice,FALSE,FALSE,,TRUE,FALSE,,,,"""2026-30-03 01:15:45.26""","""2026-30-03 01:15:45.26""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE,,FALSE
