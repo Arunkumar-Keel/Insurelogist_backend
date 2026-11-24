@@ -285,7 +285,8 @@ export class InsurerVariantService {
       let variant: any;
 
       if (fuelTypeId) {
-        variant = candidates.find((r) => r.fuelType?.baseKvsId === fuelTypeId);
+        // Changes made for Liberty: match variant fuelTypeId against baseKvsId, iFuelTypeId, or fuelType.id
+        variant = candidates.find((r) => r.fuelType?.baseKvsId === fuelTypeId || r.iFuelTypeId === fuelTypeId || r.fuelType?.id === fuelTypeId);
         if (!variant) {
           throw ResponseFactory.notFound(
             `Variant with ID ${variantId} not found for fuel type ${fuelTypeId}`

@@ -1,3 +1,5 @@
+// D:\KEEL\Insurologist_Backend\apps\orchestration-svc\src\handlers\api-call-handler\http-client.service.ts
+
 import { Injectable, Logger } from "@nestjs/common";
 import {
   ApiEndpointConfig,
@@ -10,7 +12,16 @@ import { CircuitBreaker } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { XMLParser, XMLBuilder } from "fast-xml-parser";
 import { HybridAuthService } from "../../auth/hybrid-encryption/services/hybrid-auth.service";
+import {
+  KotakCkycConfig,
+  buildKotakRequest,
+  decryptKotakResponse,
+  isKotakCkycAuth,
+  isKotakInvalidToken,
+  resolveKotakCkycConfig,
+} from "./kotak-ckyc-crypto";
 import { CryptoTransformService } from "@app/shared/data-transformers/crypto-transform.service";
+
 
 @Injectable()
 export class HttpClientService {
@@ -19,11 +30,11 @@ export class HttpClientService {
   private xmlParser: XMLParser;
   private xmlBuilder: XMLBuilder;
 
-  constructor(
-    private readonly grpcValidation: DynamicGrpcValidationService,
-    private readonly hybridAuthService: HybridAuthService,
-    private readonly cryptoTransformService: CryptoTransformService,
-  ) {
+constructor(
+  private readonly grpcValidation: DynamicGrpcValidationService,
+  private readonly hybridAuthService: HybridAuthService,
+  private readonly cryptoTransformService: CryptoTransformService,
+) {
     // Initialize XML parser with optimized settings
     this.xmlParser = new XMLParser({
       ignoreAttributes: false,
@@ -395,7 +406,10 @@ export class HttpClientService {
     if (["POST", "PUT", "PATCH"].includes(method)) {
       axiosConfig.data = xmlBody;
     } else if (method === "GET") {
-      axiosConfig.params = data;
+      // Changes made for Liberty: avoid attaching empty GET params object
+      if (data && typeof data === "object" && Object.keys(data).length > 0) {
+        axiosConfig.params = data;
+      }
     }
 
     // ── [7] RETRY LOOP ─────────────────────────────────────────────────────
@@ -961,8 +975,6 @@ export class HttpClientService {
 
   //   this.handleRequestError(lastError, retryCount);
   // }
-
-
   private async executeRestRequest(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
@@ -995,17 +1007,45 @@ export class HttpClientService {
     const authConfig = this.normalizeAuthConfig(endpoint.authConfig);
     const tokenSource = authConfig?.tokenSource?.toUpperCase();
     const hasAuth = !!(tokenSource && tokenSource !== "NONE");
+    const hasStaticAuthorization = this.hasStaticAuthorization(operation);
 
     // ═══════════════════════════════════════════════════════════════
     // HYBRID AUTH HANDLING
     // ═══════════════════════════════════════════════════════════════
     const authType = (authTypeName || "").toLowerCase();
     const isHybridAuth = authType === "rsa_aes_hybrid";
+    // Zurich Kotak CKYC (isolated): only true when endpoint auth type = KOTAK_CKYC_AES
+    const isKotakCkyc = isKotakCkycAuth(authTypeName);
+    let kotakCfg: KotakCkycConfig | undefined;
 
     let headers: Record<string, string>;
     let requestBody: any;
 
-    if (isHybridAuth) {
+    if (isKotakCkyc) {
+      try {
+        kotakCfg = resolveKotakCkycConfig(
+          this.normalizeAuthConfig(endpoint.authConfig),
+        );
+        const built = await buildKotakRequest(data, kotakCfg);
+        headers = {
+          ...(await this.buildHeaders(endpoint, operation)),
+          "Content-Type": "application/json",
+          Authorization: built.authorization,
+        };
+        requestBody = built.body;
+        this.logger.debug("Kotak CKYC request prepared", {
+          url,
+          encryptedBody: kotakCfg.encryptBody,
+        });
+      } catch (error) {
+        this.logger.error("Failed to prepare Kotak CKYC request", {
+          error: error.message,
+        });
+        throw ResponseFactory.internalError(
+          `Failed to prepare Kotak CKYC request: ${error.message}`,
+        );
+      }
+    } else if (isHybridAuth) {
       this.logger.debug("Using RSA/AES hybrid authentication", {
         url,
         method,
@@ -1060,42 +1100,65 @@ export class HttpClientService {
       }
     } else if (operation.requiresEncryption === true) {
       try {
-        const crypto = require("crypto");
-        const secretKey =
-          process.env.COMMON_ENCRYPTION_KEY ||
-          "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
-        const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
-        const keyBuffer = Buffer.from(secretKey, "utf-8");
-        const ivBuffer = Buffer.from(iv, "utf-8");
-
         const plainText = JSON.stringify(data);
-        const cipher = crypto.createCipheriv(
-          "aes-256-gcm",
-          keyBuffer,
-          ivBuffer,
-        );
-        const encrypted = Buffer.concat([
-          cipher.update(plainText, "utf8"),
-          cipher.final(),
-        ]);
-        const authTag = cipher.getAuthTag();
-        const encoded = Buffer.concat([encrypted, authTag]).toString("base64");
+        const encryptionConfig = this.getEncryptionConfig(operation.encryptionLayers);
+        const requestConfig = encryptionConfig.request;
+        let encoded: string;
 
-        let payloadKey = "ciphertext";
-        if (
-          typeof operation.encryptionLayers === "string" &&
-          operation.encryptionLayers.trim() !== ""
-        ) {
-          payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
+        if (requestConfig.encoding === "base64" && !requestConfig.algorithm) {
+          encoded = Buffer.from(plainText, "utf8").toString("base64");
+        } else {
+          const crypto = require("crypto");
+          const algorithm = (
+            requestConfig.algorithm ||
+            requestConfig.encoding ||
+            "aes-256-gcm"
+          ).toLowerCase();
+
+          // Changes made for Liberty: support declarative encryption key/iv config while preserving default AES-GCM fallback
+          const secretKey =
+            (requestConfig.keyEnv ? process.env[requestConfig.keyEnv] : undefined) ||
+            requestConfig.key ||
+            process.env.COMMON_ENCRYPTION_KEY ||
+            "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
+
+          const iv =
+            (requestConfig.ivEnv ? process.env[requestConfig.ivEnv] : undefined) ||
+            requestConfig.iv ||
+            process.env.COMMON_ENCRYPTION_IV ||
+            "w6tmvKzUj6Rg";
+
+          if (algorithm.includes("cbc")) {
+            const { keyBuffer, ivBuffer } = this.getKeyAndIvBuffers(
+              secretKey,
+              iv,
+              algorithm,
+            );
+            const cipher = crypto.createCipheriv(algorithm, keyBuffer, ivBuffer);
+            let enc = cipher.update(plainText, "utf8", "base64");
+            enc += cipher.final("base64");
+            encoded = enc;
+          } else {
+            const keyBuffer = Buffer.from(secretKey, "utf-8");
+            const ivBuffer = Buffer.from(iv, "utf-8");
+            const cipher = crypto.createCipheriv(
+              algorithm.includes("gcm") ? algorithm : "aes-256-gcm",
+              keyBuffer,
+              ivBuffer,
+            );
+            const encrypted = Buffer.concat([
+              cipher.update(plainText, "utf8"),
+              cipher.final(),
+            ]);
+            const authTag = cipher.getAuthTag();
+            encoded = Buffer.concat([encrypted, authTag]).toString("base64");
+          }
         }
-        if (!payloadKey) payloadKey = "ciphertext";
 
         headers = await this.buildHeaders(endpoint, operation);
-        requestBody = { [payloadKey]: encoded };
+        requestBody = { [requestConfig.payloadKey]: encoded };
 
-        this.logger.debug(
-          `Request encrypted successfully using payload key: ${payloadKey}`,
-        );
+        this.logger.debug(`Request encoded using configured payload key: ${requestConfig.payloadKey}`);
       } catch (error) {
         this.logger.error("Failed to encrypt request using common config", {
           error: error.message,
@@ -1119,12 +1182,17 @@ export class HttpClientService {
         `[REST REQUEST] No timeoutMs on endpoint ${endpoint.id} — defaulting to ${perAttemptTimeoutMs}ms per attempt`,
       );
     }
+    // Changes made for Liberty: allow per-endpoint insecureHTTPParser via operationsConfig
+    const endpointOps = this.getEndpointOperationsConfig(endpoint);
     const config: any = {
       method,
       url,
       headers,
       timeout: perAttemptTimeoutMs,
       validateStatus: () => true,
+      ...(endpointOps.insecureHTTPParser === true
+        ? { insecureHTTPParser: true }
+        : {}),
     };
 
     if (["POST", "PUT", "PATCH"].includes(method)) {
@@ -1154,11 +1222,18 @@ export class HttpClientService {
         delete config.headers["Content-Type"];
         delete config.headers["content-type"];
         Object.assign(config.headers, formData.getHeaders());
+        // Changes made for Liberty: serialize x-www-form-urlencoded request payloads using qs
+      } else if (contentType.includes("application/x-www-form-urlencoded")) {
+        const qs = require("qs");
+        config.data = typeof requestBody === "object" ? qs.stringify(requestBody) : requestBody;
       } else {
         config.data = requestBody;
       }
     } else if (method === "GET") {
-      config.params = data;
+      // Changes made for Liberty: skip GET query params when endpoint operationsConfig disables them or data is empty
+      if (endpointOps.skipGetParams !== true && data && typeof data === "object" && Object.keys(data).length > 0) {
+        config.params = data;
+      }
     }
 
     let lastError: any;
@@ -1257,8 +1332,6 @@ export class HttpClientService {
           );
         }
 
-        this.logger.log(`[REST REQUEST] Outbound ${method} ${url}`);
-
         this.logger.debug(
           `Making REST request (attempt ${attempt + 1}/${maxRetries + 1})`,
           {
@@ -1277,6 +1350,24 @@ export class HttpClientService {
           throw axiosErr;
         }
 
+        // Zurich Kotak CKYC: decrypt the response; if the service token expired,
+        // fetch a fresh token and retry ONCE. Skipped completely for every other insurer.
+        if (isKotakCkyc && kotakCfg) {
+          let dec = decryptKotakResponse(response.data, kotakCfg.clientSecret);
+          if (dec.decrypted && isKotakInvalidToken(dec.data)) {
+            this.logger.warn("Kotak CKYC token expired - refreshing and retrying once");
+            const rebuilt = await buildKotakRequest(data, kotakCfg, true);
+            config.headers = {
+              ...config.headers,
+              Authorization: rebuilt.authorization,
+            };
+            config.data = rebuilt.body;
+            response = await axios(config);
+            dec = decryptKotakResponse(response.data, kotakCfg.clientSecret);
+          }
+          response.data = dec.data;
+        }
+
         const encryptedPayload =
           response.data?.results?.[0]?.encryptedData ??
           response.data?.responseData?.encryptedData ??
@@ -1285,19 +1376,36 @@ export class HttpClientService {
           (typeof response.data === "string" && response.data.length > 30
             ? response.data
             : null);
-        console.log(`[REST Response] URL: ${url} Status: ${response.status}`);
-        console.log("[REST Response Body]:", response.data);
 
-        console.log("=======>>>>>>", response.data.results);
 
-        let payloadKey = "ciphertext";
+        const responseConfig = this.getEncryptionConfig(operation.encryptionLayers).response;
+
+        let responseDataObj = response.data;
+        if (typeof responseDataObj === "string") {
+          try {
+            responseDataObj = JSON.parse(responseDataObj);
+            response.data = responseDataObj;
+          } catch { }
+        }
+
+        let payloadKey = responseConfig?.payloadKey || "ciphertext";
         if (
+          !responseConfig?.payloadKey &&
           typeof operation.encryptionLayers === "string" &&
           operation.encryptionLayers.trim() !== ""
         ) {
           payloadKey = operation.encryptionLayers.replace(/[{}"'\s:]/g, "");
         }
         if (!payloadKey) payloadKey = "ciphertext";
+
+        const cipherPayloadKey =
+          response.data && typeof response.data === "object"
+            ? (response.data[payloadKey] !== undefined
+              ? payloadKey
+              : Object.keys(response.data).find(
+                (k) => k.toLowerCase() === payloadKey.toLowerCase(),
+              ))
+            : undefined;
 
         let responsePayload = response.data;
         if (typeof responsePayload === "string") {
@@ -1316,43 +1424,116 @@ export class HttpClientService {
         const isEncryptedResponse =
           (operation.requiresEncryption === true ||
             authType === "aes_256_gcm") &&
-          responsePayload?.[payloadKey];
+          Boolean(
+            (cipherPayloadKey && typeof response.data?.[cipherPayloadKey] === "string" && response.data[cipherPayloadKey].length > 0) ||
+            (responsePayload?.[payloadKey] && typeof responsePayload[payloadKey] === "string" && responsePayload[payloadKey].length > 0)
+          );
+
         if (isEncryptedResponse) {
           try {
-            const crypto = require("crypto");
-            const secretKey =
-              process.env.COMMON_ENCRYPTION_KEY ||
-              "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
-            const iv = process.env.COMMON_ENCRYPTION_IV || "w6tmvKzUj6Rg";
-            const keyBuffer = Buffer.from(secretKey, "utf-8");
-            const ivBuffer = Buffer.from(iv, "utf-8");
-            const combined = Buffer.from(responsePayload[payloadKey], "base64");
-            const authTag = combined.slice(-16);
-            const encrypted = combined.slice(0, -16);
-            const decipher = crypto.createDecipheriv(
-              "aes-256-gcm",
-              keyBuffer,
-              ivBuffer,
-            );
-            decipher.setAuthTag(authTag);
-            const decrypted = Buffer.concat([
-              decipher.update(encrypted),
-              decipher.final(),
-            ]);
-            const decryptedStr = decrypted.toString("utf8");
-            try {
-              response.data = JSON.parse(decryptedStr);
-            } catch {
-              response.data = decryptedStr;
+            const rawCipher =
+              (cipherPayloadKey && response.data?.[cipherPayloadKey]) ||
+              responsePayload?.[payloadKey] ||
+              (cipherPayloadKey ? responsePayload?.[cipherPayloadKey] : undefined);
+            const effectivePayloadKey = cipherPayloadKey || payloadKey;
+
+            if (responseConfig.encoding === "base64-json" && !responseConfig.algorithm) {
+              const decoded = Buffer.from(rawCipher, "base64").toString("utf8");
+              const parsedDecrypted = JSON.parse(decoded);
+              if (typeof parsedDecrypted === "object" && parsedDecrypted !== null && !Array.isArray(parsedDecrypted)) {
+                response.data = {
+                  ...response.data,
+                  ...parsedDecrypted,
+                  [effectivePayloadKey]: parsedDecrypted,
+                };
+              } else {
+                response.data = parsedDecrypted;
+              }
+              this.logger.debug("Decoded configured base64 JSON API response", {
+                payloadKey: effectivePayloadKey,
+                operationCode: operation.operationCode,
+              });
+            } else {
+              const crypto = require("crypto");
+              const algorithm = (
+                responseConfig.algorithm ||
+                responseConfig.encoding ||
+                "aes-256-gcm"
+              ).toLowerCase();
+
+              const secretKey =
+                (responseConfig.keyEnv ? process.env[responseConfig.keyEnv] : undefined) ||
+                responseConfig.key ||
+                process.env.COMMON_ENCRYPTION_KEY ||
+                "CQuYCxIVNyTOt487084UPBMxhS0XxRE4";
+
+              const iv =
+                (responseConfig.ivEnv ? process.env[responseConfig.ivEnv] : undefined) ||
+                responseConfig.iv ||
+                process.env.COMMON_ENCRYPTION_IV ||
+                "w6tmvKzUj6Rg";
+
+              let decryptedJsonStr: string;
+
+              if (algorithm.includes("cbc")) {
+                const { keyBuffer, ivBuffer } = this.getKeyAndIvBuffers(
+                  secretKey,
+                  iv,
+                  algorithm,
+                );
+                const decipher = crypto.createDecipheriv(
+                  algorithm,
+                  keyBuffer,
+                  ivBuffer,
+                );
+                let dec = decipher.update(rawCipher, "base64", "utf8");
+                dec += decipher.final("utf8");
+                decryptedJsonStr = dec;
+              } else {
+                const keyBuffer = Buffer.from(secretKey, "utf-8");
+                const ivBuffer = Buffer.from(iv, "utf-8");
+                const combined = Buffer.from(rawCipher, "base64");
+                const authTag = combined.slice(-16);
+                const encrypted = combined.slice(0, -16);
+                const decipher = crypto.createDecipheriv(
+                  algorithm.includes("gcm") ? algorithm : "aes-256-gcm",
+                  keyBuffer,
+                  ivBuffer,
+                );
+                decipher.setAuthTag(authTag);
+                const decrypted = Buffer.concat([
+                  decipher.update(encrypted),
+                  decipher.final(),
+                ]);
+                decryptedJsonStr = decrypted.toString("utf8");
+              }
+
+              try {
+                const parsedDecrypted = JSON.parse(decryptedJsonStr);
+                if (typeof parsedDecrypted === "object" && parsedDecrypted !== null && !Array.isArray(parsedDecrypted)) {
+                  response.data = {
+                    ...response.data,
+                    ...parsedDecrypted,
+                    [effectivePayloadKey]: parsedDecrypted,
+                  };
+                } else {
+                  response.data = parsedDecrypted;
+                }
+              } catch {
+                response.data = typeof response.data === 'object' && response.data !== null
+                  ? { ...response.data, [effectivePayloadKey]: decryptedJsonStr }
+                  : decryptedJsonStr;
+              }
+
+              console.log(
+                "\n=======================================================",
+              );
+              console.log(`🔓 [DECRYPTED RESPONSE BODY RECEIVED]:`);
+              console.dir(response.data, { depth: null, colors: true });
+              console.log(
+                "=======================================================\n",
+              );
             }
-            console.log(
-              "\n=======================================================",
-            );
-            console.log(`🔓 [DECRYPTED RESPONSE BODY RECEIVED]:`);
-            console.dir(response.data, { depth: null, colors: true });
-            console.log(
-              "=======================================================\n",
-            );
           } catch (e) {
             this.logger.error("Failed to decrypt response", {
               error: e.message,
@@ -1421,9 +1602,16 @@ export class HttpClientService {
 
         // ✅ 2. Handle 401
         if (response.status === 401) {
+          // Changes made for Liberty: surface clear error when configured static Authorization header returns 401
+          if (!hasAuth && hasStaticAuthorization) {
+            throw new Error(
+              `API operation ${operation.operationCode} returned 401 Unauthorized. The configured static Authorization header was sent and rejected; verify the credential with the insurer.`,
+            );
+          }
+
           if (!hasAuth) {
             this.logger.warn(
-              "Received 401 but no auth configured — returning response as-is",
+              "Received 401 and no token-based or static Authorization is configured — returning response as-is",
               {
                 url,
                 operationCode: operation.operationCode,
@@ -1448,7 +1636,6 @@ export class HttpClientService {
               duration: Date.now() - startTime,
               retryCount,
               metadata: {
-                url,
                 inputDataKeys: Object.keys(data),
               },
             };
@@ -1474,8 +1661,8 @@ export class HttpClientService {
           if (retryResponse.status === 401) {
             throw new Error(
               retryResponse.data?.description ??
-              retryResponse.data?.message ??
-              "Authentication failed after token refresh",
+                retryResponse.data?.message ??
+                "Authentication failed after token refresh",
             );
           }
 
@@ -1495,8 +1682,8 @@ export class HttpClientService {
         if (response.data?.code === "900901") {
           throw new Error(
             response.data?.description ??
-            response.data?.message ??
-            "Invalid credentials",
+              response.data?.message ??
+              "Invalid credentials",
           );
         }
 
@@ -1541,7 +1728,6 @@ export class HttpClientService {
           duration: Date.now() - startTime,
           retryCount,
           metadata: {
-            url,
             inputDataKeys: Object.keys(data),
           },
         };
@@ -1582,12 +1768,12 @@ export class HttpClientService {
     const axios = require("axios");
     const startTime = Date.now();
 
-    if (!operation.soapAction && !operation.reqTemplate) {
+    if (!operation.soapAction) {
       ResponseFactory.validationError(
         [
           {
             code: "SOAP_ACTION_MISSING",
-            message: "SOAP action is required for SOAP requests without template",
+            message: "SOAP action is required for SOAP requests",
           },
         ],
         "Invalid SOAP configuration",
@@ -1665,21 +1851,18 @@ export class HttpClientService {
 
     // Build SOAP envelope from template (which now contains actual values)
     // or fallback to generic envelope
-    const soapEnvelope = templateToUse
-      ? this.buildSoapEnvelopeFromTemplate(templateToUse, requestData)
-      : this.buildGenericSoapEnvelope(operation.soapAction || "Request", requestData);
+    const soapEnvelope = operation.reqTemplate
+      ? this.buildSoapEnvelopeFromTemplate(operation.reqTemplate, data)
+      : this.buildGenericSoapEnvelope(operation.soapAction, data);
 
     this.logger.debug(`Making SOAP request`, {
       url: endpoint.endpointUrl,
       soapAction: operation.soapAction,
-      hasTemplate: !!templateToUse,
+      hasTemplate: !!operation.reqTemplate,
       envelopeLength: soapEnvelope.length,
     });
 
-    console.log("\n=======================================================");
-    console.log("📨 [SOAP OUTBOUND REQUEST ENVELOPE]:");
-    console.log(soapEnvelope);
-    console.log("=======================================================\n");
+    // console.log("SOAP Request Envelope:", soapEnvelope);
 
     const baseHeaders = await this.buildHeaders(endpoint, operation);
     delete baseHeaders["Content-Type"];
@@ -1699,23 +1882,19 @@ export class HttpClientService {
         const response = await axios.post(endpoint.endpointUrl, soapEnvelope, {
           headers: {
             "Content-Type": "text/xml;charset=UTF-8",
-            SOAPAction: operation.soapAction
-              ? `"${operation.soapAction.trim()}"`
-              : '""',
+            SOAPAction: `"${operation.soapAction.trim()}"`,
             ...baseHeaders,
           },
           timeout: endpoint.timeoutMs || 30000,
           validateStatus: () => true,
         });
 
-        console.log("\n=======================================================");
-        console.log(`📥 [SOAP INBOUND RAW RESPONSE STATUS: ${response.status}]:`);
-        console.log(
-          typeof response.data === "string"
-            ? response.data.substring(0, 1000)
-            : response.data,
-        );
-        console.log("=======================================================\n");
+        // console.log("SOAP Raw Response:", {
+        //   statusCode: response.status,
+        //   statusText: response.statusText,
+        //   headers: response.headers,
+        //   dataPreview: response.data?.substring(0, 500),
+        // });
 
         this.logger.log(`SOAP request completed`, {
           statusCode: response.status,
@@ -1727,38 +1906,10 @@ export class HttpClientService {
         let jsonBody: any;
         try {
           jsonBody = this.parseSoapResponseToJson(response.data);
-          console.log("\n=======================================================");
-          console.log("✅ [SOAP PARSED JSON RESPONSE]:");
-          console.log(JSON.stringify(jsonBody, null, 2));
-
-          const returnedCipher =
-            jsonBody?.encRespResponse?.encRespResult ||
-            jsonBody?.encRespResult;
-
-          if (returnedCipher && isNivaBupa) {
-            try {
-              const secretKey =
-                process.env.NIVABUPA_PAYMENT_SECRET_KEY || "nivabupauat@(!!*()@";
-              const decrypted =
-                this.cryptoTransformService.decryptAES_CBC_PBKDF2(
-                  returnedCipher,
-                  { key: secretKey },
-                );
-              console.log(
-                "🔓 [PRACTICAL VERIFICATION: DECRYPTED NIVA BUPA RESPONSE]:",
-              );
-              console.log(decrypted);
-              console.log(
-                "MATCHES ORIGINAL INPUT PIPE STRING? ->",
-                decrypted.trim() === (requestData.text || "").trim()
-                  ? "✅ YES (100% MATCH)"
-                  : "❌ NO",
-              );
-            } catch (decErr) {
-              console.warn("Could not decrypt response cipher:", decErr.message);
-            }
-          }
-          console.log("=======================================================\n");
+          // console.log(
+          //   "✅ SOAP Parsed JSON Response:",
+          //   JSON.stringify(jsonBody, null, 2),
+          // );
         } catch (parseError) {
           console.error(" Failed to parse SOAP response to JSON:", {
             error: parseError.message,
@@ -2024,16 +2175,7 @@ export class HttpClientService {
     template: any,
     data: Record<string, any>,
   ): string {
-    let trimmed = this.cleanTemplate(template);
-
-    // Replace any simple {{key}} placeholders in the raw template
-    if (data && typeof data === "object") {
-      for (const [k, v] of Object.entries(data)) {
-        if (typeof v === "string" || typeof v === "number") {
-          trimmed = trimmed.replace(new RegExp(`{{${k}}}`, "g"), String(v));
-        }
-      }
-    }
+    const trimmed = this.cleanTemplate(template);
 
     if (!trimmed.includes("{{XmlContent}}")) {
       return trimmed;
@@ -2262,17 +2404,16 @@ export class HttpClientService {
    * Build generic SOAP envelope (fallback when no template exists)
    */
   private buildGenericSoapEnvelope(
-    soapAction: string = "Request",
+    soapAction: string,
     data: Record<string, any>,
   ): string {
-    const rootTag = soapAction && soapAction.trim() !== "" ? soapAction : "Request";
     const envelope = {
       "soap:Envelope": {
         "@_xmlns:soap": "http://schemas.xmlsoap.org/soap/envelope/",
         "@_xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
         "@_xmlns:xsd": "http://www.w3.org/2001/XMLSchema",
         "soap:Body": {
-          [rootTag]: this.jsonToXmlObject(data),
+          [soapAction]: this.jsonToXmlObject(data),
         },
       },
     };
@@ -2755,8 +2896,10 @@ export class HttpClientService {
     data?: Record<string, any>,
     contextData?: Record<string, any>,
   ): string {
-    let url = (pathTemplate ? `${baseUrl}${pathTemplate}` : baseUrl).trim();
-    const mergedData: Record<string, any> = { ...contextData, ...data };
+    if (!pathTemplate) return baseUrl;
+
+    let url = `${baseUrl}${pathTemplate}`;
+    const mergedData = { ...contextData, ...data };
 
     if (mergedData && Object.keys(mergedData).length > 0) {
       const toSnakeCase = (str: string) =>
@@ -2816,6 +2959,131 @@ export class HttpClientService {
 
     return headers;
   }
+
+  // Changes made for Liberty: declarative encryption config, CBC key/IV buffer, and static auth helpers
+  private getKeyAndIvBuffers(
+    secretKey: string,
+    iv: string,
+    algorithm: string,
+  ): { keyBuffer: Buffer; ivBuffer: Buffer } {
+    const keyLength = algorithm.includes("256")
+      ? 32
+      : algorithm.includes("192")
+        ? 24
+        : 16;
+    const ivLength = 16;
+
+    const keyBuffer = Buffer.alloc(keyLength, 0);
+    const srcKey = Buffer.from(secretKey, "utf-8");
+    srcKey.copy(keyBuffer, 0, 0, Math.min(srcKey.length, keyLength));
+
+    const ivBuffer = Buffer.alloc(ivLength, 0);
+    const srcIv = Buffer.from(iv, "utf-8");
+    srcIv.copy(ivBuffer, 0, 0, Math.min(srcIv.length, ivLength));
+
+    return { keyBuffer, ivBuffer };
+  }
+
+  private getEncryptionConfig(encryptionLayers?: string | Record<string, any> | string[]): {
+    request: {
+      payloadKey: string;
+      encoding: string;
+      algorithm?: string;
+      key?: string;
+      iv?: string;
+      keyEnv?: string;
+      ivEnv?: string;
+    };
+    response: {
+      payloadKey: string;
+      encoding: string;
+      algorithm?: string;
+      key?: string;
+      iv?: string;
+      keyEnv?: string;
+      ivEnv?: string;
+    };
+  } {
+    const defaults = {
+      request: { payloadKey: "ciphertext", encoding: "aes-256-gcm" },
+      response: { payloadKey: "ciphertext", encoding: "aes-256-gcm" },
+    };
+    if (!encryptionLayers) return defaults;
+    const configuredValue = typeof encryptionLayers === "string"
+      ? encryptionLayers.trim()
+      : "";
+    try {
+      const parsed = typeof encryptionLayers === "string"
+        ? JSON.parse(configuredValue)
+        : encryptionLayers;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && parsed.request) {
+        return {
+          request: { ...defaults.request, ...(parsed.request || {}) },
+          response: { ...defaults.response, ...(parsed.response || {}) },
+        };
+      }
+      if (Array.isArray(parsed) && typeof parsed[0] === "string") {
+        return {
+          request: { ...defaults.request, payloadKey: parsed[0] },
+          response: { ...defaults.response, payloadKey: parsed[0] },
+        };
+      }
+      if (parsed && typeof parsed === "object") {
+        const firstKey = Object.keys(parsed)[0];
+        if (firstKey) {
+          const legacy = { payloadKey: firstKey, encoding: "aes-256-gcm" };
+          return { request: legacy, response: legacy };
+        }
+      }
+      if (typeof parsed === "string" && parsed.trim()) {
+        const legacy = { payloadKey: parsed.trim(), encoding: "aes-256-gcm" };
+        return { request: legacy, response: legacy };
+      }
+    } catch {
+    }
+
+    const key = configuredValue.match(/[A-Za-z_][A-Za-z0-9_]*/)?.[0];
+    const legacy = { payloadKey: key || defaults.request.payloadKey, encoding: "aes-256-gcm" };
+    return { request: legacy, response: legacy };
+  }
+
+  private getEndpointOperationsConfig(
+    endpoint: ApiEndpointConfig,
+  ): Record<string, any> {
+    if (!endpoint.operationsConfig) return {};
+    if (typeof endpoint.operationsConfig === "object") {
+      return endpoint.operationsConfig;
+    }
+    try {
+      const parsed = JSON.parse(endpoint.operationsConfig);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? parsed
+        : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private hasStaticAuthorization(operation: ApiOperationConfig): boolean {
+    try {
+      let headers: any = operation.headersConfig;
+      if (typeof headers === "string") {
+        headers = JSON.parse(headers);
+        if (typeof headers === "string") headers = JSON.parse(headers);
+      }
+      if (!headers || typeof headers !== "object") return false;
+
+      return Object.entries(headers).some(
+        ([name, value]) =>
+          name.toLowerCase() === "authorization" &&
+          typeof value === "string" &&
+          value.trim().length > 0,
+      );
+    } catch {
+      return false;
+    }
+  }
+
   private tokenCache = new Map<
     string,
     { token: string; expiresAt: number; headerName: string }

@@ -1,9 +1,10 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, Optional } from "@nestjs/common";
 import { CryptoTransformService } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { ResponseFactory } from "@app/shared";
 import { WorkflowOrchestratorService } from "./orchestrator.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { UpdateDomainRecordHandler } from "../handlers/update-domain-record-handler/update-domain-record-handler.service";
 
 @Injectable()
 export class WebhookHandlerService {
@@ -14,6 +15,7 @@ export class WebhookHandlerService {
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly orchestratorService: WorkflowOrchestratorService,
     private readonly prisma: PrismaService,
+    @Optional() private readonly updateDomainRecordHandler?: UpdateDomainRecordHandler,
   ) {}
 
   /**
@@ -185,6 +187,9 @@ export class WebhookHandlerService {
       const orderId =
         payload.orderId ||
         payload.orderid ||
+        payload.transactionNumber ||
+        payload.transactionNo ||
+        payload.Transaction_ID ||
         payload.proposalNo ||
         payload.proposalNumber ||
         payload.referenceNo ||
@@ -192,7 +197,13 @@ export class WebhookHandlerService {
         payload.policyNumber ||
         payload.refNo ||
         payload.transactionId ||
+        payload.target ||
+        payload.merchantTxnNo ||
+        payload["quote/proposalId"] ||
         payload.referenceId ||
+        // Changes made for Liberty: support PayU/Liberty Txnid key as orderId/transactionId fallback
+        payload.Txnid ||
+        payload.txnid ||
         "UNKNOWN_ORDER";
 
       // Check if this payment or original workflow instance was a shared payment
@@ -205,6 +216,9 @@ export class WebhookHandlerService {
             payload.orderId,
             payload.orderid,
             payload.OrderId,
+            payload.transactionNumber,
+            payload.transactionNo,
+            payload.Transaction_ID,
             payload.refNo,
             payload.RefNo,
             payload.referenceNo,
@@ -214,6 +228,8 @@ export class WebhookHandlerService {
             payload.transactionId,
             payload.collectionRefNo,
             payload.merchantTxnNo,
+            payload.target,
+            payload["quote/proposalId"],
             payload.entityId,
             payload.instanceId,
           ]
@@ -320,13 +336,23 @@ export class WebhookHandlerService {
           eventType: normalizedEvent,
           webhookPayload: payload,
           triggeredAt: new Date().toISOString(),
-          orderId: payload.orderId || orderId,
+          orderId: payload.orderId || payload.Txnid || payload.txnid || orderId,
           isSharedPayment,
           transactionId:
+            payload.transactionNumber ||
+            payload.transactionNo ||
+            payload.Transaction_ID ||
             payload.transactionId ||
+            payload.Txnid ||
+            payload.txnid ||
             payload.referenceNo ||
             payload.refNo ||
             orderId,
+          transactionNumber:
+            payload.transactionNumber ||
+            payload.transactionNo ||
+            payload.Transaction_ID ||
+            undefined,
           TxnReferenceNo: txnRefNo || undefined,
           proposalNumber:
             payload.proposalNo ||
@@ -339,6 +365,35 @@ export class WebhookHandlerService {
         `Webhook callback workflow response: ${JSON.stringify(response)}`,
       );
 
+      const isMotor =
+        (normalizedInsurer !== "GHI" && normalizedInsurer !== "CARE") ||
+        normalizedEvent.includes("MOTOR") ||
+        normalizedEvent.includes("MTOR") ||
+        Boolean(payload.vehicleNo || payload.registrationNo);
+      const lob = isMotor ? "MOTOR" : "HEALTH";
+
+      const isPaymentOrKycCallback =
+        normalizedEvent === "PAYMENT" ||
+        normalizedEvent === "KYC" ||
+        Boolean(payload.transactionNumber || payload.transactionNo || payload.Transaction_ID || payload.target);
+
+      if (isPaymentOrKycCallback && this.updateDomainRecordHandler) {
+        try {
+          await this.updateDomainRecordHandler.recordPaymentCallback(
+            normalizedInsurer,
+            {
+              ...payload,
+              orderId,
+              entityId: orderId,
+            },
+            normalizedEvent,
+          );
+          this.logger.log(`Directly recorded payment domain record for ${normalizedInsurer}`);
+        } catch (recordErr: any) {
+          this.logger.warn(`Failed direct payment domain recording: ${recordErr.message}`);
+        }
+      }
+
       return {
         success: true,
         message: "Webhook callback processed",
@@ -347,6 +402,8 @@ export class WebhookHandlerService {
           status: "SUCCESS",
           workflowInstanceId: response?.workflowInstanceId || null,
           isSharedPayment,
+          isShare: isSharedPayment,
+          lob,
         }),
       };
     } catch (error) {
@@ -354,7 +411,7 @@ export class WebhookHandlerService {
       return {
         success: false,
         message: "Failed to process webhook callback",
-        data: JSON.stringify({ isSharedPayment }),
+        data: JSON.stringify({ isSharedPayment, isShare: isSharedPayment }),
         error: { code: "CALLBACK_ERROR", message: error.message },
       };
     }

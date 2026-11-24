@@ -1,3 +1,6 @@
+// D:\KEEL\Insurologist_Backend\apps\api-gateway\src\orchestration\webhook\generic-webhook.controller.ts
+
+
 import {
   Controller,
   Post,
@@ -99,6 +102,13 @@ export class GenericWebhookController {
       let parsedStatus = "SUCCESS";
       let transactionId =
         rawPayload.transactionId ||
+        rawPayload.transactionNumber ||
+        rawPayload.transactionNo ||
+        rawPayload.Transaction_ID ||
+        rawPayload.target ||
+        // Changes made for Liberty: extract PayU/Liberty webhook Txnid, Status, Amount, and bank reference keys
+        rawPayload.Txnid ||
+        rawPayload.txnid ||
         rawPayload.orderId ||
         rawPayload.transno ||
         rawPayload.referenceNo ||
@@ -109,7 +119,13 @@ export class GenericWebhookController {
         "";
       let callbackPayload: Record<string, any> = { ...rawPayload };
       let targetUrl: string | undefined;
+      this.logger.debug(`Webhook raw payload: ${JSON.stringify(rawPayload)}`);
       console.log(rawPayload, "rawPayloadrawPayload");
+
+      // ── Kotak (PayU) payment return: own handler, other insurers are untouched ──
+      if (normalizedEvent === "PAYMENT" && normalizedInsurer === "KOTAK") {
+        return await this.handleKotakPayuReturn(rawPayload, res);
+      }
       // ── Event-Specific Business Logic & Redirection Target Determination ──
       if (normalizedEvent === "PAYMENT") {
         const msg = rawPayload.msg;
@@ -152,7 +168,10 @@ export class GenericWebhookController {
           const errorStatus = parts[23] || "";
           const errorDescription = parts[24] || "";
 
-          parsedStatus = authStatus === "0300" ? "SUCCESS" : "FAILED";
+          parsedStatus =
+            authStatus === "0300" || authStatus === "300"
+              ? "SUCCESS"
+              : "FAILED";
           callbackPayload = {
             orderId: transactionId,
             status: parsedStatus,
@@ -176,21 +195,40 @@ export class GenericWebhookController {
             );
           }
         } else {
-          // Case B: Direct JSON Payment callback
+          // Case B: Direct JSON / URL params Payment callback
           this.logger.log(
             `Processing JSON Payment callback for ${normalizedInsurer}`,
           );
-          parsedStatus = rawPayload.status
-            ? String(rawPayload.status).toUpperCase()
-            : "FAILED";
+          const rawStatusParam = rawPayload.status || query.status || rawPayload.Status;
+          if (rawStatusParam) {
+            const s = String(rawStatusParam).toUpperCase();
+            parsedStatus =
+              s === "0300" || s === "300" || s === "SUCCESS"
+                ? "SUCCESS"
+                : s;
+          } else if (rawPayload.transactionNumber || rawPayload.target || rawPayload.transactionId || rawPayload.Txnid || rawPayload.txnid) {
+            // When callback is received at successReturnUrl / callback with a transactionNumber without failure indication
+            parsedStatus = "SUCCESS";
+          } else {
+            parsedStatus = "FAILED";
+          }
+
           callbackPayload = {
-            orderId: transactionId,
+            ...rawPayload,
+            orderId: rawPayload.orderId || transactionId,
+            transactionId: transactionId || rawPayload.transactionId,
+            transactionNumber: rawPayload.transactionNumber || rawPayload.transactionNo,
             status: parsedStatus,
-            amount: rawPayload.amount || "",
-            bankRefNo: rawPayload.bankRefNo || "",
+            amount: rawPayload.amount || rawPayload.Amount || rawPayload.premium || "",
+            bankRefNo: rawPayload.bankRefNo || rawPayload.bank_ref_num || rawPayload.Mihpayid || "",
             errorStatus: parsedStatus === "SUCCESS" ? "" : "ERROR",
             errorDescription: rawPayload.reason || rawPayload.message || "",
-            TxnReferenceNo: rawPayload.TxnReferenceNo || rawPayload.txnReferenceNo || rawPayload.billdeskTxnRef || "",
+            TxnReferenceNo:
+              rawPayload.TxnReferenceNo ||
+              rawPayload.txnReferenceNo ||
+              rawPayload.billdeskTxnRef ||
+              rawPayload.transactionNumber ||
+              "",
             merchantId: rawPayload.merchantId || "",
           };
 
@@ -239,6 +277,7 @@ export class GenericWebhookController {
       }
 
       // ── Trigger Backend Webhook Orchestration Service ──
+      let parsedCallbackData: any = {};
       try {
         const callbackResult = await this.webhookService.handleCallback(
           normalizedInsurer,
@@ -249,11 +288,29 @@ export class GenericWebhookController {
           `Successfully executed handleCallback for ${normalizedEvent} transactionId=${transactionId} | callbackData=${JSON.stringify(callbackResult?.data || null)}`,
         );
 
-        if (
-          normalizedEvent === "PAYMENT" &&
-          (callbackResult?.data?.isSharedPayment || callbackResult?.data?.isCustomerShare)
-        ) {
-          targetUrl = this.resolvePaymentTargetUrl(parsedStatus, query, rawPayload, true);
+        if (callbackResult?.data) {
+          try {
+            parsedCallbackData =
+              typeof callbackResult.data === "string"
+                ? JSON.parse(callbackResult.data)
+                : callbackResult.data;
+          } catch {}
+        }
+        const detectedLob = parsedCallbackData?.lob;
+        const isSharedFromCallback = Boolean(
+          parsedCallbackData?.isSharedPayment ||
+          parsedCallbackData?.isCustomerShare ||
+          parsedCallbackData?.isShare,
+        );
+
+        if (normalizedEvent === "PAYMENT") {
+          targetUrl = this.resolvePaymentTargetUrl(
+            parsedStatus,
+            query,
+            rawPayload,
+            isSharedFromCallback,
+            detectedLob,
+          );
         }
       } catch (err: any) {
         this.logger.error(
@@ -261,18 +318,100 @@ export class GenericWebhookController {
         );
       }
 
+      const isShareDetected = Boolean(
+        this.hasShareFlag(query) ||
+        this.hasShareFlag(rawPayload),
+      );
+
       // ── Return Browser Redirect OR Server JSON Response ──
       if (targetUrl) {
-        const redirectUrl = new URL(targetUrl);
-        redirectUrl.searchParams.set("status", parsedStatus.toLowerCase());
-        if (transactionId)
-          redirectUrl.searchParams.set("transactionId", transactionId);
-        if (callbackPayload.TxnReferenceNo)
-          redirectUrl.searchParams.set("TxnReferenceNo", callbackPayload.TxnReferenceNo);
-        if (rawPayload.transno)
-          redirectUrl.searchParams.set("transno", rawPayload.transno);
-        if (parsedStatus !== "SUCCESS" && rawPayload.errorDescription) {
-          redirectUrl.searchParams.set("reason", rawPayload.errorDescription);
+        let redirectUrl: URL;
+        try {
+          redirectUrl = new URL(targetUrl);
+        } catch {
+          redirectUrl = new URL(targetUrl, "http://localhost:3002");
+        }
+
+        const isSuccess = parsedStatus === "SUCCESS";
+        redirectUrl.searchParams.set("status", parsedStatus);
+        redirectUrl.searchParams.set("success", isSuccess ? "true" : "false");
+        redirectUrl.searchParams.set("paymentStatus", parsedStatus);
+
+        const orderIdVal =
+          callbackPayload.orderId ||
+          rawPayload.orderId ||
+          transactionId ||
+          "";
+        if (orderIdVal) {
+          redirectUrl.searchParams.set("orderId", String(orderIdVal));
+        }
+
+        const refNoVal =
+          rawPayload.refNo ||
+          rawPayload.referenceNo ||
+          transactionId ||
+          orderIdVal ||
+          "";
+        if (refNoVal) {
+          redirectUrl.searchParams.set("refNo", String(refNoVal));
+          redirectUrl.searchParams.set("referenceNo", String(refNoVal));
+        }
+
+        if (transactionId) {
+          redirectUrl.searchParams.set("transactionId", String(transactionId));
+        }
+        if (callbackPayload.TxnReferenceNo) {
+          redirectUrl.searchParams.set("TxnReferenceNo", String(callbackPayload.TxnReferenceNo));
+        }
+        if (rawPayload.transno) {
+          redirectUrl.searchParams.set("transno", String(rawPayload.transno));
+        }
+
+        const amountVal = rawPayload.amount || rawPayload.Amount || rawPayload.premium || callbackPayload.amount;
+        if (amountVal) {
+          redirectUrl.searchParams.set("amount", String(amountVal));
+        }
+
+        const currencyVal = rawPayload.currency || callbackPayload.currency || "INR";
+        if (currencyVal) {
+          redirectUrl.searchParams.set("currency", String(currencyVal));
+        }
+
+        if (normalizedInsurer) {
+          redirectUrl.searchParams.set("insurer", normalizedInsurer.toUpperCase());
+        }
+
+        const entityIdVal =
+          rawPayload.entityId ||
+          parsedCallbackData?.entityId ||
+          parsedCallbackData?.journeyId;
+        if (entityIdVal) {
+          redirectUrl.searchParams.set("entityId", String(entityIdVal));
+        }
+
+        const proposalNoVal =
+          rawPayload.proposalNo ||
+          rawPayload.policyNumber ||
+          parsedCallbackData?.proposalNo ||
+          parsedCallbackData?.policyNo;
+        if (proposalNoVal) {
+          redirectUrl.searchParams.set("proposalNo", String(proposalNoVal));
+        }
+
+        if (isShareDetected) {
+          redirectUrl.searchParams.set("isShare", "true");
+        }
+
+        if (!isSuccess) {
+          const failReason =
+            rawPayload.errorDescription ||
+            rawPayload.reason ||
+            rawPayload.message ||
+            rawPayload.error ||
+            rawPayload.errorMessage ||
+            callbackPayload.errorDescription ||
+            "Payment failed or was cancelled";
+          redirectUrl.searchParams.set("reason", String(failReason));
         }
 
         this.logger.log(
@@ -288,6 +427,10 @@ export class GenericWebhookController {
         }
         if (callbackPayload.TxnReferenceNo) {
           responseData.TxnReferenceNo = callbackPayload.TxnReferenceNo;
+        }
+        if (isShareDetected) {
+          responseData.isShare = true;
+          responseData.isSharedPayment = true;
         }
 
         return res.json({
@@ -310,18 +453,25 @@ export class GenericWebhookController {
   /**
    * Determine whether to redirect to Agent Portal or Customer Public Page
    */
+  /**
+   * Determine whether to redirect to Agent Portal or Customer Public Page
+   */
   private resolvePaymentTargetUrl(
     parsedStatus: string,
     query: any,
     rawPayload: any,
     isShared?: boolean,
+    detectedLob?: string,
   ): string {
     const isCustomerShare = Boolean(
       isShared || this.hasShareFlag(query) || this.hasShareFlag(rawPayload),
     );
 
-    const defaultSuccessUrl = this.configService.get<string>("PAYMENT_RETURN_URL");
-    const defaultFailedUrl = this.configService.get<string>("PAYMENT_RETURN_FAILED_URL");
+    const defaultSuccessUrl =
+      this.configService.get<string>("PAYMENT_RETURN_URL");
+
+    const defaultFailedUrl =
+      this.configService.get<string>("PAYMENT_RETURN_FAILED_URL");
 
     if (isCustomerShare) {
       // Customer Share Flow: Redirect to customer-facing success/failure page
@@ -330,6 +480,7 @@ export class GenericWebhookController {
         defaultSuccessUrl
           ?.replace("/en/health", "/front-pages")
           ?.replace("/en/insurelogist", "/front-pages");
+
       const customerFailedUrl =
         this.configService.get<string>("CUSTOMER_PAYMENT_RETURN_FAILED_URL") ||
         defaultFailedUrl
@@ -373,4 +524,143 @@ export class GenericWebhookController {
         isTrue(obj.isCustomerShare),
     );
   }
+
+  // ============================================================================================
+  // KOTAK / PAYU PAYMENT RETURN
+  // PayU posts the result from the customer's browser to surl/furl. This handler:
+  //   1. checks PayU's reverse hash (sha512) so a forged "success" post is rejected,
+  //   2. cross-checks the txnid with PayU's Verify Payment API (status + amount),
+  //   3. runs the normal handleCallback (payment record update) with the same payload shape as BillDesk,
+  //   4. redirects to udf1 (success page) / udf2 (failure page): the URLs set in kotak.payment.js, signed by the hash.
+  // Needs the PayU merchant salt in the gateway env: KOTAK_PAYU_SALT (optional: KOTAK_PAYU_VERIFY_URL,
+  // default https://test.payu.in/merchant/postservice.php?form=2).
+  // ============================================================================================
+  private payuResponseHash(p: any, salt: string): string {
+    const crypto = require("crypto");
+    let str = [
+      salt, p.status ?? "", "", "", "", "", "",
+      p.udf5 ?? "", p.udf4 ?? "", p.udf3 ?? "", p.udf2 ?? "", p.udf1 ?? "",
+      p.email ?? "", p.firstname ?? "", p.productinfo ?? "", p.amount ?? "", p.txnid ?? "", p.key ?? "",
+    ].join("|");
+    if (p.additionalCharges) str = `${p.additionalCharges}|${str}`;
+    return crypto.createHash("sha512").update(str, "utf8").digest("hex");
+  }
+
+  private async payuVerifyPayment(
+    txnid: string,
+    key: string,
+    salt: string,
+  ): Promise<{ reachable: boolean; status?: string; amount?: string }> {
+    try {
+      const crypto = require("crypto");
+      const url =
+        this.configService.get<string>("KOTAK_PAYU_VERIFY_URL") ||
+        "https://test.payu.in/merchant/postservice.php?form=2";
+      const command = "verify_payment";
+      const hash = crypto
+        .createHash("sha512")
+        .update([key, command, txnid, salt].join("|"), "utf8")
+        .digest("hex");
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ key, command, var1: txnid, hash }).toString(),
+      });
+      const json: any = await resp.json();
+      const t = json?.transaction_details?.[txnid];
+      if (!t) return { reachable: true };
+      return { reachable: true, status: String(t.status ?? "").toLowerCase(), amount: String(t.amt ?? t.amount ?? "") };
+    } catch (e: any) {
+      this.logger.warn(`PayU verify call failed for txnid=${txnid}: ${e.message}`);
+      return { reachable: false };
+    }
+  }
+
+  private async handleKotakPayuReturn(p: any, res: express.Response) {
+    const crypto = require("crypto");
+    const txnid = String(p.txnid ?? "");
+    const salt = this.configService.get<string>("KOTAK_PAYU_SALT") ?? "";
+    const key = String(p.key ?? "");
+    const payuStatus = String(p.status ?? "").toLowerCase();
+
+    // 1) hash check (fail closed: no salt / no hash / mismatch = not verified)
+    let verified = false;
+    if (!salt) {
+      this.logger.error("KOTAK_PAYU_SALT is not set in the gateway env: PayU payments cannot be verified");
+    } else if (p.hash && txnid) {
+      const expected = this.payuResponseHash(p, salt);
+      const got = String(p.hash).toLowerCase();
+      verified = expected.length === got.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(got));
+      if (!verified) this.logger.warn(`PayU hash mismatch for txnid=${txnid}`);
+    }
+
+    // 2) cross-check with PayU Verify Payment API (only for a verified "success")
+    let success = verified && payuStatus === "success";
+    let reason = String(p.error_Message || p.error || "");
+    if (success) {
+      const v = await this.payuVerifyPayment(txnid, key, salt);
+      if (v.reachable) {
+        const sameAmount = Number(v.amount) === Number(p.amount);
+        if (v.status !== "success" || !sameAmount) {
+          success = false;
+          reason = `PayU verification failed (status=${v.status ?? "n/a"}, amount=${v.amount ?? "n/a"})`;
+          this.logger.warn(`${reason} txnid=${txnid}`);
+        }
+      } else {
+        this.logger.warn(`PayU verify API unreachable, relying on the verified hash for txnid=${txnid}`);
+      }
+    }
+    if (!verified) reason = reason || "PayU response could not be verified";
+    const parsedStatus = success ? "SUCCESS" : "FAILED";
+
+    // 3) normal callback processing (same payload shape as the BillDesk branch)
+    try {
+      await this.webhookService.handleCallback(
+        "KOTAK",
+        {
+          orderId: txnid,
+          status: parsedStatus,
+          amount: p.amount || "",
+          bankRefNo: p.bank_ref_num || "",
+          errorStatus: success ? "" : String(p.error || "ERROR"),
+          errorDescription: success ? "" : reason,
+          billdeskTxnRef: p.mihpayid || "",
+          merchantId: key,
+        },
+        "PAYMENT",
+      );
+      this.logger.log(`Kotak PayU handleCallback done txnid=${txnid} status=${parsedStatus}`);
+    } catch (err: any) {
+      this.logger.error(`Kotak PayU handleCallback failed txnid=${txnid}: ${err.message}`);
+    }
+
+    // 4) redirect: udf1 / udf2 are only trusted when the hash was verified; otherwise the env fallback
+    const pick = (v: any) => {
+      try {
+        const u = new URL(String(v));
+        return u.protocol === "http:" || u.protocol === "https:" ? String(v) : undefined;
+      } catch {
+        return undefined;
+      }
+    };
+    const fromPayu = verified ? pick(success ? p.udf1 : p.udf2) : undefined;
+    const target =
+      fromPayu ||
+      this.configService.get<string>(success ? "PAYMENT_RETURN_URL" : "PAYMENT_RETURN_FAILED_URL");
+
+    if (!target) {
+      return res.status(success ? 200 : 400).json({
+        success,
+        message: `Kotak payment ${parsedStatus.toLowerCase()}`,
+        data: { status: parsedStatus, transactionId: txnid },
+      });
+    }
+    const redirectUrl = new URL(target);
+    redirectUrl.searchParams.set("status", parsedStatus.toLowerCase());
+    if (txnid) redirectUrl.searchParams.set("transactionId", txnid);
+    if (!success && reason) redirectUrl.searchParams.set("reason", reason);
+    this.logger.log(`Redirecting browser back to: ${redirectUrl.toString()}`);
+    return res.redirect(302, redirectUrl.toString());
+  }
+
 }

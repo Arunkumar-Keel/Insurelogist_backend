@@ -300,6 +300,7 @@ export class WorkflowCompletionService {
    */
   async getWorkflowCompletionStatus(workflowInstanceId: string): Promise<{
     workflowInstanceId: string;
+    entityId?: string | null;
     status: string;
     isComplete: boolean;
     progress: {
@@ -454,8 +455,48 @@ export class WorkflowCompletionService {
         status: workflowInstance.workflowStatus,
       });
 
+      let resolvedEntityId = workflowInstance.entityId || null;
+      if (!resolvedEntityId) {
+        const ctx =
+          typeof workflowInstance?.contextData === "string"
+            ? (() => {
+                try {
+                  return JSON.parse(workflowInstance.contextData);
+                } catch {
+                  return {};
+                }
+              })()
+            : workflowInstance?.contextData || {};
+        resolvedEntityId =
+          ctx?.entityId ||
+          ctx?.workFlowInPut?.entityId ||
+          ctx?.journeyId ||
+          null;
+      }
+      if (!resolvedEntityId && Array.isArray(workflowInstance.stepInstances)) {
+        for (const si of workflowInstance.stepInstances) {
+          if (si?.outputData) {
+            const out =
+              typeof si.outputData === "string"
+                ? (() => {
+                    try {
+                      return JSON.parse(si.outputData);
+                    } catch {
+                      return null;
+                    }
+                  })()
+                : si.outputData;
+            if (out?.entityId || out?.journeyId) {
+              resolvedEntityId = out.entityId || out.journeyId;
+              break;
+            }
+          }
+        }
+      }
+
       return {
         workflowInstanceId,
+        entityId: resolvedEntityId,
         status: workflowInstance.workflowStatus,
         isComplete,
         progress: {
@@ -867,6 +908,8 @@ export class WorkflowCompletionService {
         paymentStepOutputs["SBI_HEALTH_PAYMENT_URL_API_CALL"] ||
         paymentStepOutputs["CHOLA_PAYMENT_URL"] ||
         paymentStepOutputs["GODIGIT_PAYMENT_URL"] ||
+        paymentStepOutputs["LIBERTY_PAYMENT_FORM_GEN"] ||
+        paymentStepOutputs["RS_PAYMENT_FORM_GEN"] ||
         paymentStepOutputs["PAYMENT_STEP"] ||
         paymentStepEntries.find(([k]) => (k.includes("PYMT") || k.includes("PAYMENT") || k.includes("ORDER")) && !k.startsWith("PREP_"))?.[1] ||
         paymentStepEntries.find(([k]) => !k.startsWith("PREP_"))?.[1] ||
@@ -1052,26 +1095,67 @@ export class WorkflowCompletionService {
         }
       }
 
-      // Dates formatting
-      const formatDateStr = (d: any): string => {
+      // Changes made for Liberty: strip time component from all displayed date fields
+      const formatDateOnly = (d: any, targetFormat = "DD/MM/YYYY"): string => {
         if (!d) return "";
-        const date = new Date(d);
-        if (isNaN(date.getTime())) return String(d);
-        const dd = String(date.getDate()).padStart(2, "0");
-        const mm = String(date.getMonth() + 1).padStart(2, "0");
-        const yyyy = date.getFullYear();
-        return `${dd}/${mm}/${yyyy}`;
+        const str = String(d).trim();
+        if (!str) return "";
+
+        const slashMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        if (slashMatch) {
+          const dd = slashMatch[1].padStart(2, "0");
+          const mm = slashMatch[2].padStart(2, "0");
+          const yyyy = slashMatch[3];
+          return targetFormat === "YYYY-MM-DD" ? `${yyyy}-${mm}-${dd}` : `${dd}/${mm}/${yyyy}`;
+        }
+
+        const dashMatch = str.match(/^(\d{1,2})-(\d{1,2})-(\d{4})/);
+        if (dashMatch) {
+          const dd = dashMatch[1].padStart(2, "0");
+          const mm = dashMatch[2].padStart(2, "0");
+          const yyyy = dashMatch[3];
+          return targetFormat === "YYYY-MM-DD" ? `${yyyy}-${mm}-${dd}` : `${dd}/${mm}/${yyyy}`;
+        }
+
+        const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (isoMatch) {
+          const yyyy = isoMatch[1];
+          const mm = isoMatch[2];
+          const dd = isoMatch[3];
+          return targetFormat === "YYYY-MM-DD" ? `${yyyy}-${mm}-${dd}` : `${dd}/${mm}/${yyyy}`;
+        }
+
+        const date = new Date(str);
+        if (!isNaN(date.getTime())) {
+          const dd = String(date.getDate()).padStart(2, "0");
+          const mm = String(date.getMonth() + 1).padStart(2, "0");
+          const yyyy = date.getFullYear();
+          return targetFormat === "YYYY-MM-DD" ? `${yyyy}-${mm}-${dd}` : `${dd}/${mm}/${yyyy}`;
+        }
+
+        return str.split("T")[0].split(" ")[0].trim();
       };
 
-      let startDate = policyDetails.policyStartDate || wfInput.policyStartDate || wfInput.confirmedPolicyStartDate || "";
-      let endDate = policyDetails.policyEndDate || wfInput.policyEndDate || wfInput.confirmedPolicyEndDate || "";
+      const rawStartDate =
+        policyDetails.policyStartDate ||
+        wfInput.policyStartDate ||
+        wfInput.confirmedPolicyStartDate ||
+        "";
+      const rawEndDate =
+        policyDetails.policyEndDate ||
+        wfInput.policyEndDate ||
+        wfInput.confirmedPolicyEndDate ||
+        "";
+
+      let startDate = formatDateOnly(rawStartDate);
+      let endDate = formatDateOnly(rawEndDate);
       if (!startDate) {
         const today = new Date();
-        startDate = formatDateStr(today);
+        startDate = formatDateOnly(today);
         const oneYearLater = new Date(today);
         oneYearLater.setFullYear(oneYearLater.getFullYear() + 1);
         oneYearLater.setDate(oneYearLater.getDate() - 1);
-        endDate = formatDateStr(oneYearLater);
+        endDate = formatDateOnly(oneYearLater);
       }
 
       // 13. DYNAMIC Plan Type & Family Size & Policy Tenure Resolution via GeneralKeyValueStore
@@ -1107,9 +1191,10 @@ export class WorkflowCompletionService {
         const lookedUpTenure = await this.resolveGeneralKeyValue(tenureRaw);
         if (lookedUpTenure) tenureRaw = lookedUpTenure;
       }
-      tenureRaw = tenureRaw.replace(/Year\(s\)/gi, "").replace(/Year/gi, "").trim();
+      const tenureMatch = tenureRaw.match(/\d+/);
+      const tenureYears = tenureMatch ? parseInt(tenureMatch[0], 10) : 1;
       const policyPeriod = isHealth
-        ? (tenureRaw ? `${tenureRaw} Year` : "1 Year")
+        ? (tenureYears > 1 ? `${tenureYears} Years` : "1 Year")
         : (policyDetails.policyPeriod || "1 Year");
 
       // Dynamic Product / Plan Name resolution
@@ -1200,10 +1285,11 @@ export class WorkflowCompletionService {
           wfInput.chassisNumber ||
           wfInput.chassis_no ||
           "",
-        registrationDate:
+        registrationDate: formatDateOnly(
           riskDetails.registrationDate ||
           wfInput.registrationDate ||
           "",
+        ),
         manufacturingYear: String(
           wfInput.YOM ||
           wfInput.manufacturingYear ||
@@ -1222,7 +1308,7 @@ export class WorkflowCompletionService {
         firstName: m.firstName || m.first_name || "",
         lastName: m.lastName || m.last_name || "",
         fullName: [m.title, m.firstName || m.first_name, m.lastName || m.last_name].filter(Boolean).join(" ").trim() || m.name || "",
-        dob: m.dob || m.dateOfBirth || "",
+        dob: formatDateOnly(m.dob || m.dateOfBirth || ""),
         age: m.age || null,
         gender: m.gender || "",
         sumInsured: Number(m.sumInsured || wfInput.confirmedSumInsured || wfInput.sumInsured || 0),
@@ -1251,7 +1337,7 @@ export class WorkflowCompletionService {
         firstName: wfInput.firstName || wfInput.first_name || "",
         lastName: wfInput.lastName || wfInput.last_name || "",
         fullName: fullName || wfInput.fullName || wfInput.name || wfInput.firstName || "",
-        dob: wfInput.dob || wfInput.dateOfBirth || wfInput.birthDate || "",
+        dob: formatDateOnly(wfInput.dob || wfInput.dateOfBirth || wfInput.birthDate || ""),
         age: wfInput.age || null,
         gender: wfInput.gender || (wfInput.Title === "Mr." ? "MALE" : "FEMALE"),
         email: wfInput.Email || wfInput.email || "",
@@ -1307,7 +1393,7 @@ export class WorkflowCompletionService {
         nomineeName: nomineeFullName || wfInput.nomineeName || wfInput.nomineeFirstName || "",
         nomineeFirstName: wfInput.nomineeFirstName || "",
         nomineeRelation: wfInput.nomineeRelation || wfInput.nomineeRelationship || "",
-        nomineeDob: wfInput.nomineeDob || wfInput.nomineeDateOfBirth || "",
+        nomineeDob: formatDateOnly(wfInput.nomineeDob || wfInput.nomineeDateOfBirth || ""),
         nomineeAge: wfInput.nomineeAge || null,
         nomineeGender: wfInput.nomineeGender || "",
       };
@@ -1411,12 +1497,25 @@ export class WorkflowCompletionService {
         paymentInstance?.instanceKey ||
         "";
 
+      const candidatePaymentKeys = [
+        paymentId,
+        mainPaymentStep.orderId,
+        mainPaymentStep.order_id,
+        mainPaymentStep.orderid,
+        mainPaymentStep.transactionId,
+        mainPaymentStep.paymentId,
+        paymentInstance?.id,
+        paymentInstance?.instanceKey,
+        proposalNumber,
+      ].filter(Boolean) as string[];
+
       let paymentStatus = "INITIATED";
-      if (paymentId || resolvedEntityId) {
+      if (candidatePaymentKeys.length > 0 || resolvedEntityId) {
         const callbackWf = await this.prisma.workflowInstance.findFirst({
           where: {
             OR: [
-              ...(paymentId ? [{ instanceKey: paymentId }, { entityId: paymentId }] : []),
+              ...candidatePaymentKeys.map((k) => ({ instanceKey: k })),
+              ...candidatePaymentKeys.map((k) => ({ entityId: k })),
               ...(resolvedEntityId ? [{ entityId: resolvedEntityId }] : []),
             ],
             workflowDefinition: { code: { contains: "PAYMENT_CALLBACK" } },
@@ -1433,6 +1532,17 @@ export class WorkflowCompletionService {
           }
         }
       }
+
+      const paymentFormHtml =
+        mainPaymentStep.paymentFormHtml ||
+        paymentStepOutputs["LIBERTY_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
+        paymentStepOutputs["RS_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
+        null;
+
+      const paymentFormData =
+        mainPaymentStep.formData ||
+        mainPaymentStep.data ||
+        (mainPaymentStep.actionUrl ? mainPaymentStep : null);
 
       // 15. Common Summary Structure (Health & Motor friendly)
       const commonSummary = {
@@ -1451,6 +1561,7 @@ export class WorkflowCompletionService {
         proposalNumber,
         quoteNumber,
         paymentLink,
+        paymentFormHtml,
         paymentStatus,
       };
 
@@ -1484,15 +1595,23 @@ export class WorkflowCompletionService {
             paymentId,
             amount: totalPayable,
             paymentLink,
+            paymentFormHtml,
+            paymentFormData,
             status: paymentStatus,
             isPaid: paymentStatus === "COMPLETED" || paymentStatus === "SUCCESS",
             isSharedPayment: Boolean(
               paymentInstance?.contextData?.isSharedPayment === true ||
               paymentInstance?.contextData?.isSharedPayment === "true" ||
+              paymentInstance?.contextData?.isShare === true ||
+              paymentInstance?.contextData?.source === "share" ||
+              paymentInstance?.contextData?.channel === "share" ||
               proposalInstance?.contextData?.isSharedPayment === true ||
               proposalInstance?.contextData?.isSharedPayment === "true" ||
               wfInput?.isSharedPayment === true ||
-              wfInput?.isSharedPayment === "true",
+              wfInput?.isSharedPayment === "true" ||
+              wfInput?.isShare === true ||
+              wfInput?.source === "share" ||
+              wfInput?.channel === "share",
             ),
           },
         },

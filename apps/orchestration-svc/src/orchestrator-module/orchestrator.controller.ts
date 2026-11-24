@@ -47,6 +47,7 @@ export class WorkflowOrchestratorGrpcController {
       return {
         workflow: {
           workflowInstanceId: result.data?.workflowInstanceId || "",
+          entityId: result.data?.entityId || data.entityId || "",
           success: result.success,
           outputData: JSON.stringify(result.data?.outputData || {}),
           error: result.data?.error
@@ -102,6 +103,7 @@ export class WorkflowOrchestratorGrpcController {
 
       return {
         workflowInstanceId: result.workflowInstanceId,
+        entityId: (result as any).entityId || null,
         status: result.status,
         isComplete: result.isComplete,
         progress: {
@@ -199,6 +201,7 @@ export class WorkflowOrchestratorGrpcController {
 
       return {
         workflowInstanceId: result.workflowInstanceId,
+        entityId: (result as any).entityId || null,
         status: result.status,
         isComplete: result.isComplete,
         completionPercentage: result.completionPercentage,

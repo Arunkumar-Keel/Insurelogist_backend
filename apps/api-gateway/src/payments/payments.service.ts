@@ -159,6 +159,83 @@ export class PaymentsService implements OnModuleInit {
     }
 
     const parsedData = response.dataJson ? JSON.parse(response.dataJson) : null;
+
+    if (parsedData) {
+      try {
+        const candidateKeys = [
+          params.instanceId,
+          params.paymentInstanceId,
+          params.proposalInstanceId,
+          params.entityId,
+          parsedData.entityId,
+          parsedData.paymentInstanceId,
+          parsedData.proposalInstanceId,
+          parsedData.payment?.paymentId,
+          parsedData.payment?.orderId,
+          parsedData.payment?.transactionId,
+          parsedData.proposal?.proposalNumber,
+          parsedData.summary?.proposalNumber,
+        ].filter(Boolean) as string[];
+
+        let dbRecord: any = null;
+        for (const candidate of candidateKeys) {
+          dbRecord = await this.getPaymentByRef(candidate);
+          if (dbRecord) break;
+        }
+
+        if (dbRecord) {
+          const rawStatus = String(dbRecord.paymentStatus || '').toUpperCase();
+          const isSuccess =
+            rawStatus === 'SUCCESS' ||
+            rawStatus === 'COMPLETED' ||
+            rawStatus === 'CHARGED';
+          const isFailed =
+            rawStatus === 'FAILED' ||
+            rawStatus === 'FAILURE' ||
+            rawStatus === 'DECLINED' ||
+            rawStatus === 'JUSPAY_DECLINED' ||
+            rawStatus.includes('DECLINED') ||
+            rawStatus === 'AUTHENTICATION_FAILED' ||
+            rawStatus === 'CANCELLED';
+
+          if (!parsedData.payment) parsedData.payment = {};
+          if (!parsedData.summary) parsedData.summary = {};
+
+          if (isSuccess) {
+            parsedData.payment.status = 'SUCCESS';
+            parsedData.payment.isPaid = true;
+            parsedData.summary.paymentStatus = 'SUCCESS';
+          } else if (isFailed) {
+            parsedData.payment.status = 'FAILED';
+            parsedData.payment.isPaid = false;
+            parsedData.summary.paymentStatus = 'FAILED';
+          }
+
+          if (dbRecord.orderId && !parsedData.payment.orderId) {
+            parsedData.payment.orderId = dbRecord.orderId;
+          }
+          if (dbRecord.transactionId && !parsedData.payment.transactionId) {
+            parsedData.payment.transactionId = dbRecord.transactionId;
+          }
+          if (dbRecord.bankRefNo && !parsedData.payment.bankRefNo) {
+            parsedData.payment.bankRefNo = dbRecord.bankRefNo;
+          }
+          if (dbRecord.paymentDate && !parsedData.payment.paymentDate) {
+            parsedData.payment.paymentDate = dbRecord.paymentDate;
+          }
+          if (dbRecord.policyNumber) {
+            if (!parsedData.proposal) parsedData.proposal = {};
+            parsedData.proposal.policyNumber = dbRecord.policyNumber;
+            parsedData.summary.policyNumber = dbRecord.policyNumber;
+          }
+        }
+      } catch (err: any) {
+        this.logger.warn(
+          `Failed to enrich proposal-payment details from PaymentTransaction: ${err.message}`,
+        );
+      }
+    }
+
     return parsedData;
   }
 
@@ -243,6 +320,9 @@ export class PaymentsService implements OnModuleInit {
     const isFailed =
       rawStatus === 'FAILED' ||
       rawStatus === 'FAILURE' ||
+      rawStatus === 'DECLINED' ||
+      rawStatus === 'JUSPAY_DECLINED' ||
+      rawStatus.includes('DECLINED') ||
       rawStatus === 'AUTHENTICATION_FAILED' ||
       rawStatus === 'CANCELLED';
     const isPending = !isSuccess && !isFailed;
@@ -458,8 +538,11 @@ export class PaymentsService implements OnModuleInit {
         // ignore
       }
     }
-    const prodName = p.gProductName || '';
-    const subProdName = p.gSubProductName || '';
+    const prodId = p.gProductId || p.gProduct?.id || '';
+    const prodName = p.gProductName || p.gProduct?.name || '';
+    const subProdId = p.gSubProductId || p.gSubProduct?.id || '';
+    const subProdName = p.gSubProductName || p.gSubProduct?.name || '';
+
     const isDownloaded = Boolean(
       p.policyDocumentUrl &&
       String(p.policyDocumentUrl).trim().length > 0 &&
@@ -483,6 +566,10 @@ export class PaymentsService implements OnModuleInit {
 
     return {
       ...p,
+      gProductId: prodId,
+      gProductName: prodName,
+      gSubProductId: subProdId,
+      gSubProductName: subProdName,
       metadata,
       policyUploadStatus: p.policyUploadStatus || (isDownloaded ? 'PENDING' : null),
       policyUploadResponse: uploadResponse || null,
@@ -496,11 +583,11 @@ export class PaymentsService implements OnModuleInit {
         p.downloadWorkflowCode ||
         (prodName.toUpperCase().includes('HEALTH') ? 'HLTH_POLICY_DOWNLOAD_WF' : 'MTOR_POLICY_DOWNLOAD_WF'),
       gProduct: {
-        id: p.gProductId || '',
+        id: prodId,
         name: prodName,
       },
       gSubProduct: {
-        id: p.gSubProductId || '',
+        id: subProdId,
         name: subProdName,
       },
     };

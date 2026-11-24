@@ -480,6 +480,10 @@ export class PaymentsController {
       incomingData.referenceNo ||
       incomingData.ReferenceNo ||
       incomingData.transactionId ||
+      incomingData.transactionNumber ||
+      incomingData.transactionNo ||
+      incomingData.Transaction_ID ||
+      incomingData.target ||
       incomingData.proposalNo ||
       incomingData.merchantTxnNo ||
       "";
@@ -512,13 +516,25 @@ export class PaymentsController {
 
     // Map insurer status to standard status (CHARGED -> SUCCESS, PENDING_VBV -> PENDING, etc.)
     let pgStatus = rawStatus;
-    if (rawStatus.toUpperCase() === "CHARGED") {
+    const upperRawStatus = (rawStatus || "").toUpperCase();
+    if (
+      upperRawStatus === "CHARGED" ||
+      upperRawStatus === "0300" ||
+      upperRawStatus === "300"
+    ) {
       pgStatus = "SUCCESS";
-    } else if (rawStatus.toUpperCase() === "PENDING_VBV") {
+    } else if (upperRawStatus === "PENDING_VBV") {
       pgStatus = "PENDING";
     } else if (
-      rawStatus.toUpperCase() === "AUTHENTICATION_FAILED" ||
-      rawStatus.toUpperCase() === "AUTHORIZATION_FAILED"
+      upperRawStatus === "AUTHENTICATION_FAILED" ||
+      upperRawStatus === "AUTHORIZATION_FAILED" ||
+      upperRawStatus === "DECLINED" ||
+      upperRawStatus === "JUSPAY_DECLINED" ||
+      upperRawStatus.includes("DECLINED") ||
+      upperRawStatus.includes("FAIL") ||
+      upperRawStatus === "CANCELLED" ||
+      upperRawStatus === "ABORTED" ||
+      upperRawStatus === "USER_DROPPED"
     ) {
       pgStatus = "FAILED";
     }
@@ -539,6 +555,10 @@ export class PaymentsController {
       incomingData.orderId,
       incomingData.collectionRefNo,
       incomingData.transactionId,
+      incomingData.transactionNumber,
+      incomingData.transactionNo,
+      incomingData.Transaction_ID,
+      incomingData.target,
     ].filter(Boolean) as string[];
 
     this.logger.log(
@@ -583,9 +603,17 @@ export class PaymentsController {
         this.logger.log(
           `DB payment record matched for key=${key} | dbStatus=${dbStatus} | PG status=${verifiedStatus} | entityId=${dbRecord.entityId} | orderId=${dbRecord.orderId} | transactionId=${dbRecord.transactionId}`,
         );
-        if (dbStatus === "SUCCESS") {
+        if (dbStatus === "SUCCESS" || dbStatus === "COMPLETED") {
           verifiedStatus = "SUCCESS";
-        } else if (dbStatus === "FAILED" && verifiedStatus !== "SUCCESS") {
+        } else if (
+          (dbStatus === "FAILED" ||
+            dbStatus === "FAILURE" ||
+            dbStatus === "DECLINED" ||
+            dbStatus === "JUSPAY_DECLINED" ||
+            dbStatus.includes("DECLINED") ||
+            dbStatus.includes("FAIL")) &&
+          verifiedStatus !== "SUCCESS"
+        ) {
           verifiedStatus = "FAILED";
         }
         break;
@@ -646,7 +674,25 @@ export class PaymentsController {
     );
 
     let frontendPath: string;
-    const isSuccess = verifiedStatus === "SUCCESS" || verifiedStatus === "COMPLETED";
+    const upperVerified = (verifiedStatus || "").toUpperCase();
+    const isSuccess =
+      upperVerified === "SUCCESS" ||
+      upperVerified === "COMPLETED" ||
+      upperVerified === "0300" ||
+      upperVerified === "300";
+    const isFailed =
+      upperVerified === "FAILED" ||
+      upperVerified === "FAILURE" ||
+      upperVerified === "DECLINED" ||
+      upperVerified === "JUSPAY_DECLINED" ||
+      upperVerified === "AUTHENTICATION_FAILED" ||
+      upperVerified === "AUTHORIZATION_FAILED" ||
+      upperVerified.includes("DECLINED") ||
+      upperVerified.includes("FAIL") ||
+      upperVerified.includes("CANCEL") ||
+      upperVerified.includes("ABORT") ||
+      upperVerified.includes("DROP");
+
     if (isSuccess) {
       this.paymentsService.notifyPolicyIssued({
         type: "POLICY_ISSUED",
@@ -657,24 +703,61 @@ export class PaymentsController {
         createdBy: (dbRecord as any)?.createdBy,
       });
       frontendPath = "/payment-success";
-    } else if (verifiedStatus === "FAILED" || verifiedStatus === "FAILURE") {
+    } else if (isFailed) {
       frontendPath = "/payment-failed";
     } else {
       frontendPath = "/payment-pending";
     }
 
     // ── Step 5: Build redirect URL ─────────────────────────────────────────
+    const resolvedTxnId =
+      dbRecord?.transactionId ||
+      incomingData.transactionId ||
+      incomingData.transactionNumber ||
+      incomingData.transactionNo ||
+      incomingData.Transaction_ID ||
+      refNo ||
+      orderId ||
+      "";
+
+    const resolvedEntityId =
+      dbRecord?.entityId ||
+      incomingData.entityId ||
+      "";
+
+    const resolvedProposalNo =
+      incomingData.proposalNo ||
+      incomingData.proposalNumber ||
+      (dbRecord as any)?.proposalNo ||
+      "";
+
+    const resolvedReason = !isSuccess
+      ? incomingData.reason ||
+        incomingData.errorDescription ||
+        incomingData.message ||
+        incomingData.error ||
+        "Payment failed or was declined"
+      : undefined;
+
     const queryParams = new URLSearchParams({
       status: verifiedStatus,
+      success: isSuccess ? "true" : "false",
+      paymentStatus: verifiedStatus,
       refNo: refNo || orderId,
-      orderId,
-      amount,
-      currency,
+      referenceNo: refNo || orderId,
+      orderId: orderId || refNo,
+      amount: String(amount || ""),
+      currency: currency || "INR",
       insurer: insurerCode.toUpperCase(),
+      ...(resolvedTxnId && { transactionId: resolvedTxnId }),
+      ...(resolvedEntityId && { entityId: resolvedEntityId }),
+      ...(resolvedProposalNo && { proposalNo: resolvedProposalNo }),
       ...(bankRefNo && { bankRefNo }),
       ...(paymentType && { paymentType }),
       ...(pgName && { pgName }),
       ...(paymentDate && { paymentDate }),
+      ...(isCustomerShare && { isShare: "true" }),
+      ...(resolvedReason && { reason: resolvedReason }),
     });
 
     let redirectUrl: string;
@@ -712,7 +795,19 @@ export class PaymentsController {
         redirectUrl = `${customerBase}${sep}${queryParams.toString()}`;
       }
     } else {
-      redirectUrl = `${frontendBase}${frontendPath}?${queryParams.toString()}`;
+      const defaultAgentUrl = this.configService.get<string>(
+        isSuccess ? "PAYMENT_RETURN_URL" : "PAYMENT_RETURN_FAILED_URL",
+      );
+      const targetBase = defaultAgentUrl || `${frontendBase}${frontendPath}`;
+
+      try {
+        const u = new URL(targetBase);
+        queryParams.forEach((val, key) => u.searchParams.set(key, val));
+        redirectUrl = u.toString();
+      } catch {
+        const sep = targetBase.includes("?") ? "&" : "?";
+        redirectUrl = `${targetBase}${sep}${queryParams.toString()}`;
+      }
     }
 
     this.logger.log(`Redirecting browser to: ${redirectUrl}`);
@@ -726,8 +821,29 @@ export class PaymentsController {
   private decryptGhiParam(encryptedBase64Url: string): string {
     if (!encryptedBase64Url) return "";
     try {
-      const salt = "GALAXY9876HEALTH";
-      const ivStr = "GALAXYHEALTH5432";
+      const env = (
+        this.configService.get<string>("NODE_ENV") ||
+        process.env.NODE_ENV ||
+        "development"
+      ).toLowerCase();
+      const isProd = env.includes("prod");
+
+      const salt =
+        (isProd
+          ? this.configService.get<string>("GHI_PG_SALT_PROD")
+          : this.configService.get<string>("GHI_PG_SALT_UAT")) ||
+        this.configService.get<string>("GHI_PG_SALT");
+
+      const ivStr =
+        (isProd
+          ? this.configService.get<string>("GHI_PG_IV_PROD")
+          : this.configService.get<string>("GHI_PG_IV_UAT")) ||
+        this.configService.get<string>("GHI_PG_IV");
+
+      if (!salt || !ivStr) {
+        return encryptedBase64Url;
+      }
+
       const key = Buffer.from(salt, "utf8");
       const iv = Buffer.from(ivStr, "utf8");
 

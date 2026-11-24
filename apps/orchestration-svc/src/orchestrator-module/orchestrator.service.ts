@@ -1,10 +1,11 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, Optional } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { WorkflowExecutorService } from "./WorkflowExecutor.service";
 import { ResponseFactory } from "@app/shared";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { HttpClientService } from "../handlers/api-call-handler/http-client.service";
 import { WorkflowJourneyService } from "../workflow-journey/workflow-journey.service";
+import { UpdateDomainRecordHandler } from "../handlers/update-domain-record-handler/update-domain-record-handler.service";
 import { v4 as uuidv4 } from "uuid";
 
 @Injectable()
@@ -17,6 +18,7 @@ export class WorkflowOrchestratorService {
     private readonly workflowExecutor: WorkflowExecutorService,
     private readonly httpClient: HttpClientService,
     private readonly workflowJourneyService: WorkflowJourneyService,
+    @Optional() private readonly updateDomainRecordHandler?: UpdateDomainRecordHandler,
   ) { }
 
   /**
@@ -155,6 +157,85 @@ export class WorkflowOrchestratorService {
       // Extract entityId from workFlowInPut if missing at top level
       if (!request.entityId && request.workFlowInPut?.entityId) {
         request.entityId = request.workFlowInPut.entityId;
+      }
+
+      // Prevent moving to KYC if previous quote failed or returned business errors
+      const isKycFlow =
+        (request.workflowCode || "").toUpperCase().includes("KYC") &&
+        !(request.workflowCode || "").toUpperCase().includes("CALLBACK");
+      if (isKycFlow) {
+        const lookupEntityId =
+          request.entityId ||
+          request.workFlowInPut?.entityId ||
+          request.workFlowInPut?.journeyId;
+
+        if (lookupEntityId) {
+          const prevQuote = await this.prisma.workflowInstance.findFirst({
+            where: {
+              entityId: lookupEntityId,
+              workflowDefinition: {
+                code: { contains: "QUOTE" },
+              },
+              isDeleted: false,
+            },
+            orderBy: { createdAt: "desc" },
+            include: {
+              stepInstances: {
+                where: { isDeleted: false },
+                include: {
+                  step: {
+                    include: {
+                      stepType: true,
+                    },
+                  },
+                },
+              },
+            },
+          });
+
+          if (prevQuote) {
+            if (prevQuote.workflowStatus === "failed") {
+              const reason =
+                prevQuote.errorMessage || "Previous quote generation failed";
+              return ResponseFactory.badRequest(
+                `Cannot proceed to KYC: Quote generation failed (${reason}). Please check selected covers and re-quote.`,
+              );
+            }
+
+            const quoteSteps = prevQuote.stepInstances.filter(
+              (si) => si.step?.stepType?.code === "API_CALL",
+            );
+            for (const qs of quoteSteps) {
+              const out = (qs.outputData || {}) as any;
+              const err =
+                qs.errorMessage ||
+                out?.ErrorMessage ||
+                out?.ErrorText ||
+                out?.errorMessage;
+              const isErr =
+                typeof err === "string" &&
+                err.trim() !== "" &&
+                err.trim().toLowerCase() !== "null" &&
+                err.trim().toLowerCase() !== "undefined" &&
+                err.trim().toLowerCase() !== "success" &&
+                err.trim().toLowerCase() !== "false";
+
+              if (isErr) {
+                const stepInsurerId = out?.insurerId || out?.gInsurerId;
+                if (
+                  !request.insurerRegistryId ||
+                  !stepInsurerId ||
+                  stepInsurerId === request.insurerRegistryId ||
+                  quoteSteps.length === 1
+                ) {
+                  return ResponseFactory.badRequest(
+                    `Cannot proceed to KYC: Quote has error: "${err}". Please unselect unsupported covers and re-quote.`,
+                  );
+                }
+              }
+            }
+          }
+        }
       }
 
       // 1. Handle entityId generation for Quote workflows
@@ -303,6 +384,16 @@ export class WorkflowOrchestratorService {
                     : "failed",
                 executionResult,
               );
+
+              if (this.updateDomainRecordHandler && executionResult?.success) {
+                await this.updateDomainRecordHandler.savePaymentFromWorkflow(
+                  workflowInstance,
+                  request,
+                  executionResult.outputData,
+                ).catch((err) => {
+                  this.logger.warn(`Failed to auto-save payment transaction from background workflow: ${err.message}`);
+                });
+              }
             }
           })
           .catch((err) => {
@@ -348,11 +439,13 @@ export class WorkflowOrchestratorService {
 
       // console.log('executionResultexecutionResult', executionResult);
 
-      const nextWorkflowCode = await this.resolveNextWorkflowCode(
-        request.workflowCode,
-        request.workFlowInPut,
-        request.insurerId,
-      );
+      const nextWorkflowCode = executionResult.success
+        ? await this.resolveNextWorkflowCode(
+          request.workflowCode,
+          request.workFlowInPut,
+          request.insurerId,
+        )
+        : null;
 
       const hasAsyncSteps = executionResult.metadata?.mode === "async";
 
@@ -428,10 +521,22 @@ export class WorkflowOrchestratorService {
         "completed",
         executionResult,
       );
-      // Fetch latest workflow instance to retrieve any newly generated instanceKey
+
+      // Auto-save payment transaction if payment info is present in execution output
+      if (this.updateDomainRecordHandler && executionResult?.success) {
+        await this.updateDomainRecordHandler.savePaymentFromWorkflow(
+          workflowInstance,
+          request,
+          executionResult.outputData,
+        ).catch((err) => {
+          this.logger.warn(`Failed to auto-save payment transaction: ${err.message}`);
+        });
+      }
+
+      // Fetch latest workflow instance to retrieve any newly generated instanceKey and entityId
       const latestInstance = await this.prisma.workflowInstance.findUnique({
         where: { id: workflowInstance.id },
-        select: { instanceKey: true },
+        select: { instanceKey: true, entityId: true },
       });
 
       this.logger.log("Workflow orchestration completed", {
@@ -442,7 +547,12 @@ export class WorkflowOrchestratorService {
       return ResponseFactory.success(
         {
           workflowInstanceId: workflowInstance.id,
-          entityId: workflowInstance.entityId,
+          entityId:
+            latestInstance?.entityId ||
+            workflowInstance.entityId ||
+            executionResult?.entityId ||
+            (request.workFlowInPut as any)?.entityId ||
+            null,
           entityTypeId: workflowInstance.entityTypeId,
           instanceKey:
             latestInstance?.instanceKey || workflowInstance.instanceKey,

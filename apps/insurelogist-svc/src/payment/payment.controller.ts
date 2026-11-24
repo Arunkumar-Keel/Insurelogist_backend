@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import { PaymentService } from './payment.service';
-import { CreatePaymentTransactionDto, UpdatePaymentTransactionStatusDto } from './dto/payment.dto';
+import { CreatePaymentTransactionDto, PaymentStatus, UpdatePaymentTransactionStatusDto } from './dto/payment.dto';
 
 @Controller()
 export class PaymentController {
@@ -11,10 +11,23 @@ export class PaymentController {
   async createPaymentTransaction(data: any) {
     const { meta, ...dto } = data;
     // Map proto double/string to DTO types if needed
+    let parsedMetadata: any = undefined;
+    if (data.metadata) {
+      try {
+        parsedMetadata = typeof data.metadata === 'string' ? JSON.parse(data.metadata) : data.metadata;
+      } catch (e) {
+        parsedMetadata = { raw: data.metadata };
+      }
+    }
+    let paymentStatus = data.paymentStatus;
+    if (paymentStatus === 'FAILED') {
+      paymentStatus = PaymentStatus.FAILURE;
+    }
     const createDto: CreatePaymentTransactionDto = {
       ...dto,
-      amount: data.amount,
-      metadata: data.metadata ? JSON.parse(data.metadata) : undefined,
+      ...(paymentStatus ? { paymentStatus } : {}),
+      amount: data.amount ? Number(data.amount) : undefined,
+      metadata: parsedMetadata,
     };
     return this.paymentService.createTransaction({ ...createDto, meta });
   }
@@ -27,14 +40,26 @@ export class PaymentController {
   @GrpcMethod('InsurelogistService', 'UpdatePaymentTransactionStatus')
   async updatePaymentTransactionStatus(data: any) {
     const { meta, ...dto } = data;
+    let parsedMetadata: any = undefined;
+    if (data.metadata) {
+      try {
+        parsedMetadata = typeof data.metadata === 'string' ? JSON.parse(data.metadata) : data.metadata;
+      } catch (e) {
+        parsedMetadata = { raw: data.metadata };
+      }
+    }
+    let paymentStatus = data.paymentStatus;
+    if (paymentStatus === 'FAILED') {
+      paymentStatus = PaymentStatus.FAILURE;
+    }
     const updateDto: UpdatePaymentTransactionStatusDto = {
-      paymentStatus: data.paymentStatus,
+      paymentStatus: paymentStatus,
       bankRefNo: data.bankRefNo,
       transactionId: data.transactionId,
       orderId: data.orderId,
       amount: data.amount ? Number(data.amount) : undefined,
       paymentDate: data.paymentDate,
-      metadata: data.metadata ? JSON.parse(data.metadata) : undefined,
+      metadata: parsedMetadata,
     };
     return this.paymentService.updateStatus(data.id, updateDto, meta);
   }

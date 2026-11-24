@@ -14,7 +14,7 @@ export interface ApiOperationConfig {
   responseSchemaId?: string;
   headersConfig?: Record<string, string>;
   requiresEncryption?: boolean;
-  encryptionLayers?: string;
+  encryptionLayers?: string | Record<string, any> | string[];
 }
 
 export interface ApiEndpointConfig {
@@ -35,6 +35,7 @@ export interface ApiEndpointConfig {
   };
   timeoutMs?: number;
   retryPolicy?: RetryPolicyConfig;
+  operationsConfig?: string | Record<string, any>;
 }
 
 export interface RetryPolicyConfig {
