@@ -36,7 +36,7 @@ export class StatusService {
     private readonly workflowExecutor: WorkflowExecutorService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly quoteComparisonHandler: QuoteComparisonHandler,
-  ) {}
+  ) { }
 
   // async getStatus(instanceId: string, meta: any) {
   //   try {
@@ -296,8 +296,8 @@ export class StatusService {
 
       const upcomingStep = currentStepDetail
         ? (steps.find(
-            (s: any) => s.stepOrder === currentStepDetail.stepOrder + 1,
-          ) ?? null)
+          (s: any) => s.stepOrder === currentStepDetail.stepOrder + 1,
+        ) ?? null)
         : null;
 
       // ── Progress & timing ─────────────────────────────────────────────────
@@ -498,7 +498,7 @@ export class StatusService {
       // Parse inputData if string
       const inputData =
         currentStepInstance?.inputData &&
-        typeof currentStepInstance.inputData === "string"
+          typeof currentStepInstance.inputData === "string"
           ? JSON.parse(currentStepInstance.inputData)
           : currentStepInstance?.inputData;
 
@@ -506,16 +506,16 @@ export class StatusService {
         workflowInstanceId: instanceId,
         Step: currentStep
           ? {
-              stepCode: currentStep.stepCode,
-              stepName: currentStep.stepName,
-              stepOrder: currentStep.stepOrder,
-              config: currentStep.config,
-              stepStatus: currentStepInstance?.stepStatus ?? null,
-              elapsedTime: elapsedMs,
-              estimatedTime: estimatedRemainingMs,
-              inputData,
-              retryCount: currentStepInstance?.retryCount ?? 0,
-            }
+            stepCode: currentStep.stepCode,
+            stepName: currentStep.stepName,
+            stepOrder: currentStep.stepOrder,
+            config: currentStep.config,
+            stepStatus: currentStepInstance?.stepStatus ?? null,
+            elapsedTime: elapsedMs,
+            estimatedTime: estimatedRemainingMs,
+            inputData,
+            retryCount: currentStepInstance?.retryCount ?? 0,
+          }
           : null,
         totalSteps,
         steps,
@@ -1751,13 +1751,22 @@ export class StatusService {
           return false;
         }
 
-        // if (output.success === false) {
-        //   return false;
-        // }
-        // if (
-        //   typeof output.ErrorMessage === "string" &&
-        //   output.ErrorMessage.trim() !== ""
-        // ) return false;
+        const rawStepErr = output?.ErrorMessage || output?.ErrorText || output?.errorMessage;
+        const hasBusinessErr =
+          typeof rawStepErr === "string" &&
+          rawStepErr.trim() !== "" &&
+          rawStepErr.trim().toLowerCase() !== "null" &&
+          rawStepErr.trim().toLowerCase() !== "undefined" &&
+          rawStepErr.trim().toLowerCase() !== "success" &&
+          rawStepErr.trim().toLowerCase() !== "false";
+
+        if (hasBusinessErr) {
+          return false;
+        }
+
+        if (output?.success === false) {
+          return false;
+        }
 
         if (stepStatus === "failed") {
           return false;
@@ -2079,7 +2088,7 @@ export class StatusService {
    * fields (e.g. GoDigit's policyStartDate/policyEndDate are null) while
    * others return fully resolved values — first non-empty value per field wins.
    */
-  
+
   // Changes made for Liberty: Strip time portion from date strings to ensure date-only display
   private stripTimeFromDateValue(val: any): any {
     if (typeof val === 'string') {
@@ -2250,8 +2259,8 @@ export class StatusService {
         .filter(
           (si) =>
             terminalStepCodes.has(si.step?.stepCode) &&
-            (si.stepStatus === "completed" || si.stepStatus === "failed") &&
-            (si.outputData != null || si.stepStatus === "failed"),
+            si.stepStatus === "completed" &&
+            si.outputData != null,
         )
         .sort((a, b) => (a.step?.stepOrder ?? 0) - (b.step?.stepOrder ?? 0))
         .map((si) => ({
@@ -2270,12 +2279,12 @@ export class StatusService {
         const ctx =
           typeof workflowInstance?.contextData === "string"
             ? (() => {
-                try {
-                  return JSON.parse(workflowInstance.contextData);
-                } catch {
-                  return {};
-                }
-              })()
+              try {
+                return JSON.parse(workflowInstance.contextData);
+              } catch {
+                return {};
+              }
+            })()
             : workflowInstance?.contextData || {};
         resolvedEntityId =
           ctx?.entityId ||
@@ -2289,12 +2298,12 @@ export class StatusService {
             const out =
               typeof si.outputData === "string"
                 ? (() => {
-                    try {
-                      return JSON.parse(si.outputData);
-                    } catch {
-                      return null;
-                    }
-                  })()
+                  try {
+                    return JSON.parse(si.outputData);
+                  } catch {
+                    return null;
+                  }
+                })()
                 : si.outputData;
             if (out?.entityId || out?.journeyId) {
               resolvedEntityId = out.entityId || out.journeyId;
@@ -2395,12 +2404,12 @@ export class StatusService {
         const ctx =
           typeof workflowInstance?.contextData === "string"
             ? (() => {
-                try {
-                  return JSON.parse(workflowInstance.contextData);
-                } catch {
-                  return {};
-                }
-              })()
+              try {
+                return JSON.parse(workflowInstance.contextData);
+              } catch {
+                return {};
+              }
+            })()
             : workflowInstance?.contextData || {};
         resolvedEntityId =
           ctx?.entityId ||
@@ -2414,12 +2423,12 @@ export class StatusService {
             const out =
               typeof si.outputData === "string"
                 ? (() => {
-                    try {
-                      return JSON.parse(si.outputData);
-                    } catch {
-                      return null;
-                    }
-                  })()
+                  try {
+                    return JSON.parse(si.outputData);
+                  } catch {
+                    return null;
+                  }
+                })()
                 : si.outputData;
             if (out?.entityId || out?.journeyId) {
               resolvedEntityId = out.entityId || out.journeyId;
@@ -2760,14 +2769,14 @@ export class StatusService {
         },
         error: stepInstance.errorMessage
           ? {
-              errorMessage: stepInstance.errorMessage,
-              errorCode: this.errorMapper.extractErrorCode(
-                stepInstance.errorMessage,
-              ),
-              userFriendlyMessage: this.errorMapper.getUserFriendlyMessage(
-                this.errorMapper.extractErrorCode(stepInstance.errorMessage),
-              ),
-            }
+            errorMessage: stepInstance.errorMessage,
+            errorCode: this.errorMapper.extractErrorCode(
+              stepInstance.errorMessage,
+            ),
+            userFriendlyMessage: this.errorMapper.getUserFriendlyMessage(
+              this.errorMapper.extractErrorCode(stepInstance.errorMessage),
+            ),
+          }
           : null,
         metadata: {
           createdAt: stepInstance.createdAt?.toISOString() ?? null,

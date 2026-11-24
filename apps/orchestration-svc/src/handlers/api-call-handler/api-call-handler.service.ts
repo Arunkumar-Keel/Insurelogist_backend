@@ -302,8 +302,8 @@ export class ApiCallHandler implements IApiCallHandler {
       // Changes made for Liberty: avoid sending full context as GET query params when URL already has query string and no request schema
       const requestPayloadForCall =
         (apiEndpoint?.method === "GET" || apiOperation?.httpMethod?.code === "GET") &&
-        !hasRequestSchema &&
-        endpointToExecute?.endpointUrl?.includes("?")
+          !hasRequestSchema &&
+          endpointToExecute?.endpointUrl?.includes("?")
           ? undefined
           : transformedRequest;
 
@@ -432,14 +432,20 @@ export class ApiCallHandler implements IApiCallHandler {
 
       if (transformedResponse && typeof transformedResponse === "object") {
         const stepCodeUpper = String(workflowStep?.stepCode || "").toUpperCase();
+        const isGenOrIssueStep = stepCodeUpper.includes("GEN") || stepCodeUpper.includes("ISSUE");
+        const isUuid = (val: any) =>
+          typeof val === "string" &&
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim());
+
         if (
-          stepCodeUpper.includes("POLICY") ||
-          stepCodeUpper.includes("DOCUMENT") ||
-          stepCodeUpper.includes("DOWNLOAD") ||
-          stepCodeUpper.includes("VERIFY")
+          !isGenOrIssueStep &&
+          (stepCodeUpper.includes("POLICY") ||
+            stepCodeUpper.includes("DOCUMENT") ||
+            stepCodeUpper.includes("DOWNLOAD") ||
+            stepCodeUpper.includes("VERIFY"))
         ) {
           const ctxData = (workflowStepInstance as any)?.workflowInstance?.contextData || workFlowInPut?.contextData || workFlowInPut;
-          const fallbackPolicyNo =
+          const rawFallbackPolicyNo =
             (workFlowInPut?.policyNo && String(workFlowInPut.policyNo).trim()) ||
             (workFlowInPut?.policyNumber && String(workFlowInPut.policyNumber).trim()) ||
             (ctxData?.policyNo && String(ctxData.policyNo).trim()) ||
@@ -450,6 +456,8 @@ export class ApiCallHandler implements IApiCallHandler {
               !String(instanceKey).startsWith("PR")
               ? String(instanceKey)
               : undefined);
+
+          const fallbackPolicyNo = isUuid(rawFallbackPolicyNo) ? undefined : rawFallbackPolicyNo;
 
           if (
             (!transformedResponse.policyNo || String(transformedResponse.policyNo).trim() === "") &&
@@ -468,6 +476,23 @@ export class ApiCallHandler implements IApiCallHandler {
           ) {
             transformedResponse.policyId = fallbackPolicyId;
           }
+        }
+
+        const rawError =
+          transformedResponse?.ErrorText ||
+          transformedResponse?.ErrorMessage ||
+          transformedResponse?.errorMessage;
+        const errorText = typeof rawError === "string" ? rawError.trim() : "";
+        const isRealError =
+          errorText !== "" &&
+          errorText.toLowerCase() !== "null" &&
+          errorText.toLowerCase() !== "undefined" &&
+          errorText.toLowerCase() !== "success" &&
+          errorText.toLowerCase() !== "false";
+
+        if (isRealError) {
+          transformedResponse.ErrorMessage = errorText;
+          transformedResponse.errorMessage = errorText;
         }
       }
 
@@ -512,6 +537,41 @@ export class ApiCallHandler implements IApiCallHandler {
         .catch((err) =>
           this.logger.error({ action: "THIRDPARTY_AUDIT_LOG_FAILED", error: err.message }),
         );
+
+      const rawErrorOut =
+        transformedResponse?.ErrorText ||
+        transformedResponse?.ErrorMessage ||
+        transformedResponse?.errorMessage;
+      const errorTextOut = typeof rawErrorOut === "string" ? rawErrorOut.trim() : "";
+      const isRealErrorOut =
+        errorTextOut !== "" &&
+        errorTextOut.toLowerCase() !== "null" &&
+        errorTextOut.toLowerCase() !== "undefined" &&
+        errorTextOut.toLowerCase() !== "success" &&
+        errorTextOut.toLowerCase() !== "false";
+
+      if (isRealErrorOut) {
+        this.logger.error(
+          `Insurer returned business error in step ${workflowStep.stepCode}: ${errorTextOut}`,
+        );
+        return {
+          success: false,
+          outputData: transformedResponse,
+          error: {
+            code: "INSURER_BUSINESS_ERROR",
+            message: errorTextOut,
+            userMessage: errorTextOut,
+            retryable: false,
+          },
+          metadata: {
+            transformedRequest,
+            duration: Date.now() - startTime,
+            retryCount,
+            statusCode: response.statusCode,
+            timestamp: new Date(),
+          },
+        };
+      }
 
       return {
         success: true,
@@ -688,12 +748,12 @@ export class ApiCallHandler implements IApiCallHandler {
 
     const parsedBody = typeof body === "string"
       ? (() => {
-          try {
-            return JSON.parse(body);
-          } catch {
-            return body;
-          }
-        })()
+        try {
+          return JSON.parse(body);
+        } catch {
+          return body;
+        }
+      })()
       : body;
 
     if (
@@ -1175,7 +1235,7 @@ export class ApiCallHandler implements IApiCallHandler {
         fs.writeFileSync(path.resolve(process.cwd(), "sbi_ultimate_raw_response.json"), jsonStr); // Disabled raw response file write
         try {
           fs.writeFileSync("c:/Users/SachinHS/Documents/Insurologist_Backend/sbi_ultimate_raw_response.json", jsonStr); // Disabled raw response file write
-        } catch (_) {}
+        } catch (_) { }
       }
 
       // Always save step-specific raw response file
@@ -1183,7 +1243,7 @@ export class ApiCallHandler implements IApiCallHandler {
       // fs.writeFileSync(path.resolve(process.cwd(), `${safeStepCode}_raw_response.json`), jsonStr); // Disabled raw response file write
       try {
         // fs.writeFileSync(`c:/Users/SachinHS/Documents/Insurologist_Backend/${safeStepCode}_raw_response.json`, jsonStr); // Disabled raw response file write
-      } catch (_) {}
+      } catch (_) { }
 
       this.logger.log(
         `[RAW RESPONSE SAVED] ${stepCode} -> ${isUltimate ? "sbi_ultimate_raw_response.json" : `${safeStepCode}_raw_response.json`}`,

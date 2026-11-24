@@ -726,7 +726,9 @@ export async function resolveBySourceType(
         break;
       }
 
-      let amount = Number(config.amount) || 1;
+      let amount = Number.isFinite(Number(config.amount))
+        ? Number(config.amount)
+        : 1;
 
       // Dynamically adjust tenure years for policy duration calculations (e.g., 2Y, 3Y, 4Y)
       if (
@@ -2193,8 +2195,12 @@ export async function resolveBySourceType(
           const isShareFlow = Boolean(
             contextData?.isSharedPayment === true ||
             contextData?.isSharedPayment === "true" ||
+            contextData?.isShare === true ||
+            contextData?.isShare === "true" ||
+            contextData?.isCustomerShare === true ||
             contextData?.source === "share" ||
-            contextData?.channel === "share"
+            contextData?.channel === "share" ||
+            contextData?.channel === "customer_portal"
           );
 
           if (isShareFlow) {
@@ -4043,8 +4049,12 @@ export async function resolveBySourceType(
       const isShareFlow = Boolean(
         contextData?.isSharedPayment === true ||
         contextData?.isSharedPayment === "true" ||
+        contextData?.isShare === true ||
+        contextData?.isShare === "true" ||
+        contextData?.isCustomerShare === true ||
         contextData?.source === "share" ||
-        contextData?.channel === "share"
+        contextData?.channel === "share" ||
+        contextData?.channel === "customer_portal"
       );
 
       let effectiveEnvKey = envKey;
@@ -4069,7 +4079,11 @@ export async function resolveBySourceType(
           getNestedValue(contextData, sourcePath);
 
         if (val === undefined || val === null || val === "") {
-          if (key.toLowerCase().includes("policy")) {
+          if (process.env[sourcePath] !== undefined && process.env[sourcePath] !== "") {
+            val = process.env[sourcePath];
+          } else if (process.env[key] !== undefined && process.env[key] !== "") {
+            val = process.env[key];
+          } else if (key.toLowerCase().includes("policy")) {
             val =
               resolvePath(contextData, "policyNo") ??
               getNestedValue(contextData, "policyNo") ??
