@@ -1766,9 +1766,19 @@ export class StatusService {
         return true;
       });
 
+      const hasCompletedSteps = stepInstances.some(
+        (si) => si.stepStatus === "completed",
+      );
+
       let result: GetWorkflowResultResponse;
 
-      if (workflowInstance.workflowStatus === "completed") {
+      if (
+        workflowInstance.workflowStatus === "completed" ||
+        workflowInstance.workflowStatus === "running" ||
+        workflowInstance.workflowStatus === "processing" ||
+        workflowInstance.workflowStatus === "paused" ||
+        hasCompletedSteps
+      ) {
         result = this.buildSuccessResponse(
           workflowInstance,
           stepInstances,
@@ -2254,6 +2264,61 @@ export class StatusService {
           outputData: this.sanitizeOutputDates(si.outputData),
           errorMessage: si.errorMessage ?? null,
         }));
+      // Resolve entityId dynamically from workflowInstance, contextData, or completed step outputs
+      let resolvedEntityId = workflowInstance.entityId || null;
+      if (!resolvedEntityId) {
+        const ctx =
+          typeof workflowInstance?.contextData === "string"
+            ? (() => {
+                try {
+                  return JSON.parse(workflowInstance.contextData);
+                } catch {
+                  return {};
+                }
+              })()
+            : workflowInstance?.contextData || {};
+        resolvedEntityId =
+          ctx?.entityId ||
+          ctx?.workFlowInPut?.entityId ||
+          ctx?.journeyId ||
+          null;
+      }
+      if (!resolvedEntityId && Array.isArray(stepInstances)) {
+        for (const si of stepInstances) {
+          if (si?.outputData) {
+            const out =
+              typeof si.outputData === "string"
+                ? (() => {
+                    try {
+                      return JSON.parse(si.outputData);
+                    } catch {
+                      return null;
+                    }
+                  })()
+                : si.outputData;
+            if (out?.entityId || out?.journeyId) {
+              resolvedEntityId = out.entityId || out.journeyId;
+              break;
+            }
+          }
+        }
+      }
+
+      if (resolvedEntityId && !workflowInstance.entityId) {
+        workflowInstance.entityId = resolvedEntityId;
+        this.repo
+          .update(
+            "workflowInstance",
+            { id: workflowInstance.id },
+            { entityId: resolvedEntityId },
+          )
+          .catch((err) =>
+            this.logger.warn(
+              `Failed to backfill entityId on workflowInstance: ${err?.message}`,
+            ),
+          );
+      }
+
       const response: GetWorkflowResultResponse = {
         workflowInstanceId: workflowInstance.id,
         workflowStatus: workflowInstance.workflowStatus,
@@ -2266,9 +2331,9 @@ export class StatusService {
           ncbPercent: this.extractCommonNcbPercent(stepInstances),
           policyDetails: this.extractCommonPolicyDetails(stepInstances),
           riskDetails: this.extractCommonRiskDetails(stepInstances),
-          // entityId: workflowInstance.entityId,
+          entityId: resolvedEntityId,
         },
-        entityId: workflowInstance.entityId,
+        entityId: resolvedEntityId,
         metadata: this.buildMetadata(workflowInstance),
       };
 
@@ -2324,11 +2389,60 @@ export class StatusService {
           errorMessage: si.errorMessage ?? null, // ✅ shows failure reason
         }));
 
+      // Resolve entityId dynamically from workflowInstance, contextData, or completed step outputs
+      let resolvedEntityId = workflowInstance.entityId || null;
+      if (!resolvedEntityId) {
+        const ctx =
+          typeof workflowInstance?.contextData === "string"
+            ? (() => {
+                try {
+                  return JSON.parse(workflowInstance.contextData);
+                } catch {
+                  return {};
+                }
+              })()
+            : workflowInstance?.contextData || {};
+        resolvedEntityId =
+          ctx?.entityId ||
+          ctx?.workFlowInPut?.entityId ||
+          ctx?.journeyId ||
+          null;
+      }
+      if (!resolvedEntityId && Array.isArray(stepInstances)) {
+        for (const si of stepInstances) {
+          if (si?.outputData) {
+            const out =
+              typeof si.outputData === "string"
+                ? (() => {
+                    try {
+                      return JSON.parse(si.outputData);
+                    } catch {
+                      return null;
+                    }
+                  })()
+                : si.outputData;
+            if (out?.entityId || out?.journeyId) {
+              resolvedEntityId = out.entityId || out.journeyId;
+              break;
+            }
+          }
+        }
+      }
+
       const response: GetWorkflowResultResponse = {
         workflowInstanceId: workflowInstance.id,
         workflowStatus: workflowInstance.workflowStatus,
         error: errorDetails,
         completedStepOutputs,
+        entityId: resolvedEntityId,
+        resultData: {
+          businessData: {},
+          entityType: workflowInstance.entityType?.name,
+          ncbPercent: null,
+          policyDetails: null,
+          riskDetails: null,
+          entityId: resolvedEntityId,
+        },
         metadata: this.buildMetadata(workflowInstance),
       };
 

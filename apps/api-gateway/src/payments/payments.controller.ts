@@ -517,7 +517,11 @@ export class PaymentsController {
     // Map insurer status to standard status (CHARGED -> SUCCESS, PENDING_VBV -> PENDING, etc.)
     let pgStatus = rawStatus;
     const upperRawStatus = (rawStatus || "").toUpperCase();
-    if (upperRawStatus === "CHARGED") {
+    if (
+      upperRawStatus === "CHARGED" ||
+      upperRawStatus === "0300" ||
+      upperRawStatus === "300"
+    ) {
       pgStatus = "SUCCESS";
     } else if (upperRawStatus === "PENDING_VBV") {
       pgStatus = "PENDING";
@@ -672,7 +676,10 @@ export class PaymentsController {
     let frontendPath: string;
     const upperVerified = (verifiedStatus || "").toUpperCase();
     const isSuccess =
-      upperVerified === "SUCCESS" || upperVerified === "COMPLETED";
+      upperVerified === "SUCCESS" ||
+      upperVerified === "COMPLETED" ||
+      upperVerified === "0300" ||
+      upperVerified === "300";
     const isFailed =
       upperVerified === "FAILED" ||
       upperVerified === "FAILURE" ||
@@ -703,17 +710,54 @@ export class PaymentsController {
     }
 
     // ── Step 5: Build redirect URL ─────────────────────────────────────────
+    const resolvedTxnId =
+      dbRecord?.transactionId ||
+      incomingData.transactionId ||
+      incomingData.transactionNumber ||
+      incomingData.transactionNo ||
+      incomingData.Transaction_ID ||
+      refNo ||
+      orderId ||
+      "";
+
+    const resolvedEntityId =
+      dbRecord?.entityId ||
+      incomingData.entityId ||
+      "";
+
+    const resolvedProposalNo =
+      incomingData.proposalNo ||
+      incomingData.proposalNumber ||
+      (dbRecord as any)?.proposalNo ||
+      "";
+
+    const resolvedReason = !isSuccess
+      ? incomingData.reason ||
+        incomingData.errorDescription ||
+        incomingData.message ||
+        incomingData.error ||
+        "Payment failed or was declined"
+      : undefined;
+
     const queryParams = new URLSearchParams({
       status: verifiedStatus,
+      success: isSuccess ? "true" : "false",
+      paymentStatus: verifiedStatus,
       refNo: refNo || orderId,
-      orderId,
-      amount,
-      currency,
+      referenceNo: refNo || orderId,
+      orderId: orderId || refNo,
+      amount: String(amount || ""),
+      currency: currency || "INR",
       insurer: insurerCode.toUpperCase(),
+      ...(resolvedTxnId && { transactionId: resolvedTxnId }),
+      ...(resolvedEntityId && { entityId: resolvedEntityId }),
+      ...(resolvedProposalNo && { proposalNo: resolvedProposalNo }),
       ...(bankRefNo && { bankRefNo }),
       ...(paymentType && { paymentType }),
       ...(pgName && { pgName }),
       ...(paymentDate && { paymentDate }),
+      ...(isCustomerShare && { isShare: "true" }),
+      ...(resolvedReason && { reason: resolvedReason }),
     });
 
     let redirectUrl: string;
@@ -751,7 +795,19 @@ export class PaymentsController {
         redirectUrl = `${customerBase}${sep}${queryParams.toString()}`;
       }
     } else {
-      redirectUrl = `${frontendBase}${frontendPath}?${queryParams.toString()}`;
+      const defaultAgentUrl = this.configService.get<string>(
+        isSuccess ? "PAYMENT_RETURN_URL" : "PAYMENT_RETURN_FAILED_URL",
+      );
+      const targetBase = defaultAgentUrl || `${frontendBase}${frontendPath}`;
+
+      try {
+        const u = new URL(targetBase);
+        queryParams.forEach((val, key) => u.searchParams.set(key, val));
+        redirectUrl = u.toString();
+      } catch {
+        const sep = targetBase.includes("?") ? "&" : "?";
+        redirectUrl = `${targetBase}${sep}${queryParams.toString()}`;
+      }
     }
 
     this.logger.log(`Redirecting browser to: ${redirectUrl}`);
