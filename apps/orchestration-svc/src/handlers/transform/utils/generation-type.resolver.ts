@@ -2494,13 +2494,190 @@ export async function resolveBySourceType(
         break;
       }
 
+      // ─────────────────────────────────────────────────────────────────────────────
+      // WHY: buildCanonicalGHICovers
+      // Purpose: Unifies divergent insurer cover/addon response structures (Care, Chola,
+      // Reliance, Galaxy, SBI, etc.) into a normalized canonical array of health covers:
+      // [{ addonId, name, coverCode, coverName, selectedValue }].
+      // - Resolves insurer addon master definitions dynamically via gRPC (ListInsurerAddons)
+      //   to avoid hardcoding insurer addon IDs/codes in application code.
+      // - Harvests plan addons directly from live Product Sourcing responses, allowing newly
+      //   introduced insurer addons to be supported immediately without seeder changes.
+      // - Parses numeric addon codes from insurer's selectedAddonBreakdown (e.g. Care's "1501": 1355)
+      //   to confirm active addons and their individual premiums.
+      // ─────────────────────────────────────────────────────────────────────────────
       if (formula === "buildCanonicalGHICovers") {
+        const coversMap = new Map<string, any>();
+
+        // 1. Build dynamic insurer addon lookup dictionaries via gRPC & Product Sourcing
+        const addonByCode = new Map<string, any>();
+        const addonById = new Map<string, any>();
+        const addonByName = new Map<string, any>();
+
+        const gInsurerId = String(
+          contextData?.gInsurerId ??
+          contextData?.insurerId ??
+          contextData?.basicDetails?.gInsurerId ??
+          ""
+        ).trim();
+
+        if (gInsurerId && grpc) {
+          try {
+            const listRes: any = await grpc.verify(
+              "motor_insurer",
+              "ListInsurerAddons",
+              { gInsurerId, limit: 100, isActive: true },
+              "ListInsurerAddons",
+              { returnData: true }
+            );
+            if (Array.isArray(listRes?.items)) {
+              for (const item of listRes.items) {
+                const code = String(item.code ?? item.addonCode ?? "").trim();
+                const gAddonId = String(item.gAddonId ?? "").trim();
+                const name = String(item.name ?? item.gAddonName ?? item.addonName ?? "").trim();
+                let cfg = item.config;
+                if (typeof cfg === "string") {
+                  try {
+                    cfg = JSON.parse(cfg);
+                  } catch (_) {}
+                }
+                const record = { gAddonId, code, name, config: cfg };
+                if (code) addonByCode.set(code, record);
+                if (gAddonId) addonById.set(gAddonId, record);
+                if (name) {
+                  const clean = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+                  if (clean) addonByName.set(clean, record);
+                }
+
+                if (cfg?.valueMapping && typeof cfg.valueMapping === "object") {
+                  for (const [kvsId, mappedVal] of Object.entries(cfg.valueMapping)) {
+                    const mappedStr = String(mappedVal).trim();
+                    if (mappedStr) {
+                      addonByCode.set(mappedStr, {
+                        gAddonId,
+                        code: mappedStr,
+                        baseCode: code,
+                        name: cfg.attributeName ?? name,
+                        selectedValue: kvsId,
+                        config: cfg,
+                      });
+                    }
+                  }
+                }
+              }
+            }
+          } catch {
+            // graceful fallback if grpc call is skipped
+          }
+        }
+
+        // Also harvest plan addons from Product Sourcing response if available
+        const psData =
+          contextData?.productSourcingResponse?.rawResponseBody?.response ??
+          contextData?.productSourcingResponse?.response ??
+          contextData?.productSourcingResponse ??
+          contextData?.CARE_PRODUCT_SOURCING_API_CALL?.rawResponseBody?.response ??
+          contextData?.CARE_PRODUCT_SOURCING_API_CALL?.response ??
+          contextData?.CARE_PRODUCT_SOURCING_API_CALL ??
+          contextData?.productSourcing?.response ??
+          contextData?.productSourcing ??
+          contextData?.response ??
+          contextData;
+
+        const plans = Array.isArray(psData?.plans)
+          ? psData.plans
+          : Array.isArray(contextData?.plans)
+            ? contextData.plans
+            : [];
+
+        if (plans.length > 0) {
+          for (const plan of plans) {
+            if (Array.isArray(plan?.addons)) {
+              for (const a of plan.addons) {
+                const code = String(a.addonCode ?? a.shortCode ?? a.code ?? "").trim();
+                const name = String(a.addonName ?? a.name ?? "").trim();
+                if (code && !addonByCode.has(code)) {
+                  addonByCode.set(code, { code, name });
+                }
+                if (name) {
+                  const clean = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+                  if (clean && !addonByName.has(clean)) {
+                    addonByName.set(clean, { code, name });
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        const addCoverCandidate = (c: any) => {
+          if (!c) return;
+          let code = "";
+          let id = "";
+          let name = "";
+          let selectedValue = c?.selectedValue;
+
+          if (typeof c === "string" || typeof c === "number") {
+            code = String(c).trim();
+          } else if (typeof c === "object") {
+            code = String(c.coverCode ?? c.addonCode ?? c.code ?? "").trim();
+            id = String(c.addonId ?? c.gAddonId ?? c.id ?? "").trim();
+            name = String(c.coverName ?? c.name ?? c.addonName ?? "").trim();
+          }
+
+          if (!code && id && addonById.has(id)) {
+            const match = addonById.get(id);
+            code = match.code;
+            if (!name) name = match.name;
+          }
+          if (!code && name) {
+            const clean = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+            if (addonByName.has(clean)) {
+              const match = addonByName.get(clean);
+              code = match.code;
+              if (!id && match.gAddonId) id = match.gAddonId;
+            }
+          }
+
+          if (code && addonByCode.has(code)) {
+            const match = addonByCode.get(code);
+            if (!id && match.gAddonId) id = match.gAddonId;
+            if (!name && match.name) name = match.name;
+            if (!selectedValue && match.selectedValue) selectedValue = match.selectedValue;
+          }
+
+          const finalCode = code || id;
+          if (!finalCode) return;
+
+          const key = (id || code).toLowerCase();
+          if (!coversMap.has(key)) {
+            coversMap.set(key, {
+              addonId: id || code,
+              name: name || code,
+              ...(selectedValue ? { selectedValue } : {}),
+              coverCode: code || id,
+              coverName: name || code,
+            });
+          }
+        };
+
+        // 2. Process policy-level covers (sent at root contextData.covers)
+        const policyCovers =
+          contextData?.covers ??
+          contextData?.coverageDetails?.covers ??
+          contextData?.basicDetails?.covers;
+
+        if (Array.isArray(policyCovers)) {
+          policyCovers.forEach(addCoverCandidate);
+        }
+
+        // 3. Process member-level covers
         const findMembers = (obj: any, depth = 0): any[] | null => {
           if (depth > 5 || !obj || typeof obj !== "object") return null;
           if (
             Array.isArray(obj) &&
             obj.length > 0 &&
-            (obj[0].memberDetails || obj[0].covers)
+            (obj[0].memberDetails || obj[0].covers || obj[0].relationship || obj[0].relation || obj[0].age)
           )
             return obj;
           for (const key of Object.keys(obj)) {
@@ -2509,38 +2686,518 @@ export async function resolveBySourceType(
           }
           return null;
         };
-        const rawMembers = findMembers(contextData) || [];
+        const rawMembers =
+          (Array.isArray(contextData?.members) && contextData.members.length > 0 ? contextData.members : null) ||
+          findMembers(contextData) || [];
 
-        if (!Array.isArray(rawMembers) || rawMembers.length === 0) {
-          resolvedValue = [];
-          break;
+        if (Array.isArray(rawMembers)) {
+          rawMembers.forEach((member: any) => {
+            if (Array.isArray(member?.covers)) {
+              member.covers.forEach(addCoverCandidate);
+            }
+          });
         }
 
-        const coversMap = new Map<string, any>();
-        rawMembers.forEach((member: any) => {
-          if (Array.isArray(member.covers)) {
-            member.covers.forEach((c: any) => {
-              if (!coversMap.has(c.coverCode)) {
-                coversMap.set(c.coverCode, {
-                  coverCode: c.coverCode,
-                  coverName: c.coverName || c.coverCode,
-                });
+        // 4. Process selected addons passed in request
+        const reqSelectedAddons =
+          contextData?.memberComposition?.memberDetails?.[0]?.selectedAddons ??
+          contextData?.selectedAddons ??
+          contextData?.memberDetails?.[0]?.selectedAddons;
+        if (Array.isArray(reqSelectedAddons)) {
+          reqSelectedAddons.forEach((sa: any) => {
+            const code = sa?.addonCode ?? sa?.code ?? sa;
+            addCoverCandidate(code);
+          });
+        }
+
+        // 5. Process selected addons returned from insurer response breakdown
+        const breakdownObjs = [
+          contextData?.selectedAddonBreakdown,
+          contextData?.tenure3?.selectedAddonBreakdown,
+          contextData?.tenure2?.selectedAddonBreakdown,
+          contextData?.tenure1?.selectedAddonBreakdown,
+          contextData?.response?.tenure3?.selectedAddonBreakdown,
+          contextData?.response?.tenure1?.selectedAddonBreakdown,
+        ];
+
+        for (const bd of breakdownObjs) {
+          if (bd && typeof bd === "object") {
+            for (const key of Object.keys(bd)) {
+              if (addonByCode.has(key) || /^\d{4,5}$/.test(key)) {
+                addCoverCandidate(key);
               }
-            });
+            }
           }
-        });
+        }
 
         resolvedValue = Array.from(coversMap.values());
         break;
       }
 
-      if (formula === "buildCanonicalGHIMembers") {
+      // ─────────────────────────────────────────────────────────────────────────────
+      // WHY: buildCareSelectedAddons
+      // Purpose: Prepares the mandatory and optional addon payload required by Care Health
+      // Insurance (Care Ultimate / Care Advantage) calculate-premium API:
+      // [{ addonCode: "1501" }, { addonCode: "1511" }, ...].
+      // - Dynamic Plan Matching: Care's Rule Engine defines different sets of mandatory
+      //   addons depending on the plan (e.g. Plan 225 for Individual has 7 mandatory addons
+      //   including 1524 & 1525, whereas Plan 226 for Floater has 5 mandatory addons).
+      //   This logic matches the active plan from Product Sourcing response by planCode
+      //   or sumInsured + coverType.
+      // - Mandatory Addon Enforcement: Automatically injects all mandatory addons required by
+      //   Care for the selected plan so calculate-premium does not fail validation.
+      // - Dynamic Addon Resolution: Queries motor_insurer gRPC ListInsurerAddons to map
+      //   frontend/KVS UUIDs or selected option values (e.g. Room Rent, Multiplier) into
+      //   Care's numeric addon codes via config.valueMapping without hardcoding.
+      // ─────────────────────────────────────────────────────────────────────────────
+      if (formula === "buildCareSelectedAddons") {
+        // 1. Locate plans array from Product Sourcing response in contextData dynamically
+        const psData =
+          contextData?.productSourcingResponse?.rawResponseBody?.response ??
+          contextData?.productSourcingResponse?.response ??
+          contextData?.productSourcingResponse ??
+          contextData?.CARE_PRODUCT_SOURCING_API_CALL?.rawResponseBody?.response ??
+          contextData?.CARE_PRODUCT_SOURCING_API_CALL?.response ??
+          contextData?.CARE_PRODUCT_SOURCING_API_CALL ??
+          contextData?.productSourcing?.response ??
+          contextData?.productSourcing ??
+          contextData?.response ??
+          contextData;
+
+        const plans = Array.isArray(psData?.plans)
+          ? psData.plans
+          : Array.isArray(contextData?.plans)
+            ? contextData.plans
+            : [];
+
+        // 2. Identify active plan matching planCode or sumInsured + coverType
+        let matchedPlan: any = null;
+        if (plans.length > 0) {
+          const targetPlanCode = String(
+            contextData?.planCode ??
+            contextData?.resolvedPlanCode ??
+            contextData?.basicDetails?.planCode ??
+            ""
+          ).trim();
+
+          const targetSi = String(
+            contextData?.confirmedSumInsured ??
+            contextData?.sumInsured ??
+            contextData?.basicDetails?.applicableSumInsured ??
+            ""
+          ).trim();
+
+          const targetCoverType = String(
+            contextData?.coverType ??
+            contextData?.basicDetails?.planType ??
+            ""
+          ).toLowerCase().trim();
+
+          if (targetPlanCode) {
+            matchedPlan = plans.find(
+              (p: any) => String(p.planCode).trim() === targetPlanCode
+            );
+          }
+
+          if (!matchedPlan && targetSi) {
+            matchedPlan = plans.find((p: any) => {
+              const siMatches =
+                String(p.siAmount).trim() === targetSi ||
+                String(p.siAmount).replace(/[^0-9]/g, "") === targetSi.replace(/[^0-9]/g, "");
+              const coverMatches =
+                !targetCoverType ||
+                String(p.coverType).toLowerCase().trim() === targetCoverType;
+              return siMatches && coverMatches;
+            });
+          }
+
+          if (!matchedPlan) {
+            matchedPlan = plans[0];
+          }
+        }
+
+        // 3. Dynamically extract all addons where mandatory is true from the matched plan
+        const mandatoryAddons: string[] = Array.isArray(matchedPlan?.addons)
+          ? matchedPlan.addons
+              .filter(
+                (a: any) =>
+                  a.mandatory === true ||
+                  a.isMandatory === true ||
+                  String(a.mandatory).toLowerCase() === "true"
+              )
+              .map((a: any) => String(a.addonCode ?? a.shortCode ?? a.code).trim())
+              .filter(Boolean)
+          : [];
+
+        // 4. Dynamically load insurer addon mappings from database via gRPC (Zero Hardcoding)
+        const dynamicAddonIdMap = new Map<string, string>();
+        const dynamicAddonNameMap = new Map<string, string>();
+        const dynamicAddonConfigMap = new Map<string, any>();
+
+        const gInsurerId = String(
+          contextData?.gInsurerId ??
+          contextData?.insurerId ??
+          contextData?.basicDetails?.gInsurerId ??
+          "82faad16-a2b0-44db-8838-78d388b5a6a5"
+        ).trim();
+
+        try {
+          const listRes: any = await grpc.verify(
+            "motor_insurer",
+            "ListInsurerAddons",
+            { gInsurerId, limit: 100, isActive: true },
+            "ListInsurerAddons",
+            { returnData: true }
+          );
+
+          if (Array.isArray(listRes?.items)) {
+            for (const item of listRes.items) {
+              const code = String(item.code ?? item.addonCode ?? "").trim();
+              const gAddonId = String(item.gAddonId ?? "").trim();
+              const itemId = String(item.id ?? "").trim();
+              const itemName = String(item.name ?? item.gAddonName ?? item.addonName ?? "").trim();
+              let cfg = item.config;
+              if (typeof cfg === "string") {
+                try { cfg = JSON.parse(cfg); } catch (_) {}
+              }
+
+              if (code) {
+                if (gAddonId) dynamicAddonIdMap.set(gAddonId, code);
+                if (itemId) dynamicAddonIdMap.set(itemId, code);
+                if (itemName) {
+                  const clean = itemName.toLowerCase().replace(/[^a-z0-9]/g, "");
+                  if (clean) dynamicAddonNameMap.set(clean, code);
+                }
+              }
+
+              if (cfg && typeof cfg === "object") {
+                if (gAddonId) dynamicAddonConfigMap.set(gAddonId, cfg);
+                if (itemId) dynamicAddonConfigMap.set(itemId, cfg);
+                if (code) dynamicAddonConfigMap.set(code, cfg);
+                if (itemName) {
+                  const clean = itemName.toLowerCase().replace(/[^a-z0-9]/g, "");
+                  if (clean) dynamicAddonConfigMap.set(clean, cfg);
+                }
+                if (cfg.valueMapping && typeof cfg.valueMapping === "object") {
+                  for (const [k, v] of Object.entries(cfg.valueMapping)) {
+                    if (v) {
+                      const strV = String(v).trim();
+                      if (gAddonId) dynamicAddonIdMap.set(`${gAddonId}:${k}`, strV);
+                    }
+                  }
+                }
+              }
+            }
+          }
+        } catch {
+          // If gRPC service is unavailable, resolution seamlessly continues via Product Sourcing plan addons
+        }
+
+        const rawCandidates: any[] = [];
+        const addCandidate = (val: any) => {
+          if (!val) return;
+          if (Array.isArray(val)) {
+            val.forEach((item) => addCandidate(item));
+          } else if (typeof val === "string" && val.includes(",")) {
+            val.split(",").forEach((s) => addCandidate(s.trim()));
+          } else {
+            rawCandidates.push(val);
+          }
+        };
+
         const findMembers = (obj: any, depth = 0): any[] | null => {
           if (depth > 5 || !obj || typeof obj !== "object") return null;
           if (
             Array.isArray(obj) &&
             obj.length > 0 &&
-            (obj[0].memberDetails || obj[0].covers)
+            (obj[0]?.memberDetails || obj[0]?.covers || obj[0]?.relationship || obj[0]?.relation || obj[0]?.age)
+          )
+            return obj;
+          for (const key of Object.keys(obj)) {
+            if (key.includes("API_CALL") || key === "plans" || key === "rawResponseBody") continue;
+            const res = findMembers(obj[key], depth + 1);
+            if (res) return res;
+          }
+          return null;
+        };
+
+        addCandidate(inputValue);
+        addCandidate(config?.sourcePath ? resolvePath(contextData, config.sourcePath) : undefined);
+        addCandidate(contextData?.covers);
+        addCandidate(contextData?.coverageDetails?.covers);
+        addCandidate(contextData?.quoteResponse?.coverageDetails?.covers);
+        addCandidate(contextData?.workFlowInPut?.covers);
+        addCandidate(contextData?.workFlowInput?.covers);
+        addCandidate(contextData?.quoteRequest?.covers);
+        addCandidate(contextData?.workFlowInPut?.addons);
+        addCandidate(contextData?.workFlowInput?.addons);
+        addCandidate(contextData?.basicDetails?.covers);
+        addCandidate(contextData?.workFlowInPut?.basicDetails?.covers);
+        addCandidate(contextData?.workFlowInput?.basicDetails?.covers);
+        addCandidate(contextData?.memberDetails?.covers);
+        addCandidate(contextData?.memberDetails?.selectedAddons);
+        addCandidate(contextData?.selectedAddons);
+
+        const allMembers: any[] =
+          (Array.isArray(contextData?.workFlowInPut?.members) && contextData.workFlowInPut.members.length > 0
+            ? contextData.workFlowInPut.members
+            : null) ||
+          (Array.isArray(contextData?.workFlowInput?.members) && contextData.workFlowInput.members.length > 0
+            ? contextData.workFlowInput.members
+            : null) ||
+          (Array.isArray(contextData?.members) && contextData.members.length > 0 ? contextData.members : null) ||
+          (Array.isArray(contextData?.quoteRequest?.members) && contextData.quoteRequest.members.length > 0
+            ? contextData.quoteRequest.members
+            : null) ||
+          findMembers(contextData?.workFlowInPut) ||
+          findMembers(contextData?.workFlowInput) ||
+          findMembers(contextData) ||
+          [];
+
+        if (Array.isArray(allMembers)) {
+          allMembers.forEach((m: any) => {
+            addCandidate(m?.covers);
+            addCandidate(m?.selectedAddons);
+            addCandidate(m?.memberDetails?.covers);
+            addCandidate(m?.memberDetails?.selectedAddons);
+          });
+        }
+
+        const allPlanAddons: any[] = Array.isArray(matchedPlan?.addons)
+          ? matchedPlan.addons
+          : plans.flatMap((p: any) => (Array.isArray(p?.addons) ? p.addons : []));
+
+        const addonMap = new Map<string, { addonCode: string; addonSiAmount?: string }>();
+
+        // Pre-populate with mandatory addons
+        for (const code of mandatoryAddons) {
+          addonMap.set(String(code), { addonCode: String(code) });
+        }
+
+        for (const candidate of rawCandidates) {
+          if (!candidate) continue;
+
+          // String or numeric candidate
+          if (typeof candidate === "string" || typeof candidate === "number") {
+            const strVal = String(candidate).trim();
+            if (/^\d{3,5}$/.test(strVal)) {
+              if (!addonMap.has(strVal)) {
+                addonMap.set(strVal, { addonCode: strVal });
+              }
+              continue;
+            }
+            if (dynamicAddonIdMap.has(strVal)) {
+              const code = dynamicAddonIdMap.get(strVal)!;
+              if (!addonMap.has(code)) {
+                addonMap.set(code, { addonCode: code });
+              }
+              continue;
+            }
+            const cleanCandidate = strVal.toLowerCase().replace(/[^a-z0-9]/g, "");
+            if (dynamicAddonNameMap.has(cleanCandidate)) {
+              const code = dynamicAddonNameMap.get(cleanCandidate)!;
+              if (!addonMap.has(code)) {
+                addonMap.set(code, { addonCode: code });
+              }
+              continue;
+            }
+            const foundAddon = allPlanAddons.find((a: any) => {
+              const cleanAddon = String(a.addonName ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+              return cleanAddon && (cleanAddon === cleanCandidate || cleanAddon.includes(cleanCandidate) || cleanCandidate.includes(cleanAddon));
+            });
+            if (foundAddon) {
+              const code = String(foundAddon.addonCode ?? foundAddon.shortCode ?? foundAddon.code).trim();
+              if (code && !addonMap.has(code)) {
+                addonMap.set(code, { addonCode: code });
+              }
+              continue;
+            }
+          }
+
+          // Object candidate: { addonCode, shortCode, coverCode, code, addonId, name, addonSiAmount, ... }
+          if (typeof candidate === "object") {
+            let matchedCode = "";
+            let matchedSi: string | undefined = undefined;
+
+            const addonId = String(candidate.addonId ?? candidate.gAddonId ?? candidate.id ?? "").trim();
+            const candidateName = String(
+              candidate.name ??
+              candidate.addonName ??
+              candidate.coverName ??
+              ""
+            ).trim();
+
+            const selValue = String(
+              candidate.selectedValue ??
+              candidate.value ??
+              candidate.selectedOptionId ??
+              candidate.selectedOption ??
+              ""
+            ).trim();
+
+            // Check valueMapping in config for addonId or name
+            const cfg =
+              (addonId ? dynamicAddonConfigMap.get(addonId) : null) ??
+              (candidateName ? dynamicAddonConfigMap.get(candidateName.toLowerCase().replace(/[^a-z0-9]/g, "")) : null);
+
+            if (cfg?.valueMapping && typeof cfg.valueMapping === "object") {
+              if (selValue && cfg.valueMapping[selValue] !== undefined) {
+                matchedCode = String(cfg.valueMapping[selValue]).trim();
+              } else if (selValue) {
+                const cleanSel = selValue.toLowerCase().replace(/[^a-z0-9]/g, "");
+                for (const [k, v] of Object.entries(cfg.valueMapping)) {
+                  const cleanK = k.toLowerCase().replace(/[^a-z0-9]/g, "");
+                  const strV = String(v).trim();
+                  if (cleanK === cleanSel || strV.toLowerCase() === selValue.toLowerCase()) {
+                    matchedCode = strV;
+                    break;
+                  }
+                }
+              }
+
+              // Also check coverAttribute (e.g. Galaxy format: [{ name: "...", value: "..." }])
+              if (!matchedCode && Array.isArray(candidate.coverAttribute)) {
+                for (const attr of candidate.coverAttribute) {
+                  const attrVal = String(attr?.value ?? "").trim();
+                  if (attrVal && cfg.valueMapping[attrVal] !== undefined) {
+                    matchedCode = String(cfg.valueMapping[attrVal]).trim();
+                    break;
+                  }
+                  for (const [k, v] of Object.entries(cfg.valueMapping)) {
+                    if (String(k).trim() === attrVal || String(v).trim() === attrVal) {
+                      matchedCode = String(v).trim();
+                      break;
+                    }
+                  }
+                }
+              }
+            }
+
+            if (!matchedCode) {
+              const directCode = String(
+                candidate.addonCode ??
+                candidate.shortCode ??
+                candidate.coverCode ??
+                candidate.code ??
+                ""
+              ).trim();
+
+              if (/^\d{3,5}$/.test(directCode)) {
+                matchedCode = directCode;
+              }
+            }
+
+            if (!matchedCode) {
+              if (addonId && dynamicAddonIdMap.has(addonId)) {
+                matchedCode = dynamicAddonIdMap.get(addonId)!;
+              }
+            }
+
+            // Fallback directly to GetInsurerAddons if addonId was not in ListInsurerAddons
+            if (!matchedCode && addonId && grpc) {
+              try {
+                const singleRes: any = await grpc.verify(
+                  "motor_insurer",
+                  "GetInsurerAddons",
+                  { gAddonId: addonId, gInsurerId },
+                  "GetInsurerAddons",
+                  { returnData: true }
+                );
+                const code = String(singleRes?.code ?? singleRes?.addonCode ?? "").trim();
+                if (code) {
+                  matchedCode = code;
+                  dynamicAddonIdMap.set(addonId, code);
+                  let singleCfg = singleRes.config;
+                  if (typeof singleCfg === "string") {
+                    try { singleCfg = JSON.parse(singleCfg); } catch (_) {}
+                  }
+                  if (singleCfg?.valueMapping && selValue && singleCfg.valueMapping[selValue]) {
+                    matchedCode = String(singleCfg.valueMapping[selValue]).trim();
+                  }
+                }
+              } catch (_) {}
+            }
+
+            if (!matchedCode) {
+              if (candidateName) {
+                const cleanCandidate = candidateName.toLowerCase().replace(/[^a-z0-9]/g, "");
+                if (dynamicAddonNameMap.has(cleanCandidate)) {
+                  matchedCode = dynamicAddonNameMap.get(cleanCandidate)!;
+                } else {
+                  const foundAddon = allPlanAddons.find((a: any) => {
+                    const cleanAddon = String(a.addonName ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+                    return cleanAddon && (cleanAddon === cleanCandidate || cleanAddon.includes(cleanCandidate) || cleanCandidate.includes(cleanAddon));
+                  });
+                  if (foundAddon) {
+                    matchedCode = String(foundAddon.addonCode ?? foundAddon.shortCode ?? foundAddon.code).trim();
+                  }
+                }
+              }
+            }
+
+            const si = candidate.addonSiAmount ?? candidate.siAmount ?? candidate.sumInsured ?? candidate.addonSi;
+            if (si !== undefined && si !== null && String(si).trim() !== "") {
+              matchedSi = String(si).trim();
+            }
+
+            if (matchedCode) {
+              if (matchedCode.includes(",")) {
+                matchedCode.split(",").forEach((c) => {
+                  const trimC = c.trim();
+                  if (trimC) {
+                    addonMap.set(trimC, {
+                      addonCode: trimC,
+                      ...(matchedSi ? { addonSiAmount: matchedSi } : {}),
+                    });
+                  }
+                });
+              } else {
+                addonMap.set(matchedCode, {
+                  addonCode: matchedCode,
+                  ...(matchedSi ? { addonSiAmount: matchedSi } : {}),
+                });
+              }
+            }
+          }
+        }
+
+        // 5. Return array of objects matching Care API schema: [{ addonCode: "..." }, ...]
+        resolvedValue = Array.from(addonMap.values());
+        break;
+      }
+
+      // ─────────────────────────────────────────────────────────────────────────────
+      // WHY: buildCanonicalGHIMembers
+      // Purpose: Normalizes diverse member structures across different health insurance
+      // input formats (nested memberDetails[0] arrays vs flat member objects).
+      // - Sum Insured Fallback: In many health quote requests, individual members may not
+      //   have an explicit applicableSumInsured specified on the member object itself.
+      //   This logic falls back to policy-level sum insured (confirmedSumInsured or basicDetails.applicableSumInsured)
+      //   to prevent members from receiving 0 sum insured in insurer quote payloads.
+      // - Standard Defaults: Safely defaults riskClass to "1" and deductible options to "NA"
+      //   as required by health insurer validation rules when not explicitly provided.
+      // ─────────────────────────────────────────────────────────────────────────────
+      if (formula === "buildCanonicalGHIMembers") {
+        const rawSi =
+          contextData?.confirmedSumInsured ??
+          contextData?.sumInsuredValue ??
+          contextData?.basicDetails?.applicableSumInsured ??
+          contextData?.basicDetails?.sumInsured ??
+          contextData?.policyDetails?.sumInsured ??
+          contextData?.sumInsured;
+
+        let policySumInsured: number | null = null;
+        if (rawSi != null && rawSi !== "") {
+          const numSi = Number(String(rawSi).replace(/[^0-9.]/g, ""));
+          policySumInsured = numSi > 0 && numSi <= 100 ? numSi * 100000 : (numSi > 0 ? numSi : null);
+        }
+
+        const findMembers = (obj: any, depth = 0): any[] | null => {
+          if (depth > 5 || !obj || typeof obj !== "object") return null;
+          if (
+            Array.isArray(obj) &&
+            obj.length > 0 &&
+            (obj[0].memberDetails || obj[0].covers || obj[0].relationship || obj[0].relation || obj[0].age)
           )
             return obj;
           for (const key of Object.keys(obj)) {
@@ -2549,7 +3206,9 @@ export async function resolveBySourceType(
           }
           return null;
         };
-        const rawMembers = findMembers(contextData) || [];
+        const rawMembers =
+          (Array.isArray(contextData?.members) && contextData.members.length > 0 ? contextData.members : null) ||
+          findMembers(contextData) || [];
 
         if (!Array.isArray(rawMembers) || rawMembers.length === 0) {
           resolvedValue = [];
@@ -2559,22 +3218,36 @@ export async function resolveBySourceType(
         resolvedValue = rawMembers.map((member: any, index: number) => {
           const details = Array.isArray(member.memberDetails)
             ? member.memberDetails[0]
-            : member.memberDetails;
+            : (member.memberDetails ?? member);
 
-          if (!details) return { memberId: String(index) };
+          if (!details) return { memberId: String(index), applicableSumInsured: policySumInsured };
+
+          const rawMemberSi =
+            details.applicableSumInsured != null && details.applicableSumInsured !== ""
+              ? details.applicableSumInsured
+              : member.applicableSumInsured != null && member.applicableSumInsured !== ""
+                ? member.applicableSumInsured
+                : null;
+
+          let memberSI: number | null = null;
+          if (rawMemberSi != null) {
+            const num = Number(String(rawMemberSi).replace(/[^0-9.]/g, ""));
+            memberSI = num > 0 && num <= 100 ? num * 100000 : (num > 0 ? num : null);
+          }
+          if (memberSI == null) {
+            memberSI = policySumInsured;
+          }
 
           return {
-            memberId: String(details.memberId ?? index),
-            relationship: details.relationship ?? "",
-            age: details.age ? Number(details.age) : 0,
-            gender: details.gender ?? "",
-            dateOfBirth: details.dateOfBirth ?? "",
-            riskClass: details.riskClass ?? "",
-            deductibleOptions: details.deductibleOptions ?? "NA",
-            deductiblePerClaim: details.deductiblePerClaim ?? "NA",
-            applicableSumInsured: details.applicableSumInsured
-              ? Number(details.applicableSumInsured)
-              : 0,
+            memberId: String(details.memberId ?? member.memberId ?? index),
+            relationship: details.relationship ?? member.relationship ?? "",
+            age: details.age ? Number(details.age) : (member.age ? Number(member.age) : 0),
+            gender: details.gender ?? member.gender ?? "",
+            dateOfBirth: details.dateOfBirth ?? member.dateOfBirth ?? "",
+            riskClass: details.riskClass ?? member.riskClass ?? "1",
+            deductibleOptions: details.deductibleOptions ?? member.deductibleOptions ?? "NA",
+            deductiblePerClaim: details.deductiblePerClaim ?? member.deductiblePerClaim ?? "NA",
+            applicableSumInsured: memberSI,
           };
         });
 

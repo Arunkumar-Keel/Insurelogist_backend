@@ -1035,23 +1035,34 @@ export class HttpClientService {
           );
         }
 
-        const { headers: authHeaders, encryptedPayload } =
+        // WHY: Execute hybrid auth resolution (supporting both standard RSA+AES and declarative packaging)
+        // and merge with dynamic endpoint headers
+        const authResult: any =
           await this.hybridAuthService.getAuthHeaders(authConfigId, data);
 
+        const baseHeaders = await this.buildHeaders(
+          endpoint,
+          operation,
+          contextData,
+          data,
+        );
+
         headers = {
-          ...authHeaders,
-          "Content-Type": "application/json",
+          ...baseHeaders,
+          ...authResult.headers,
         };
 
-        requestBody = {
+        // WHY: Allow DeclarativeHybridEngine to package requestBody (e.g. Care payload wrapping)
+        // or default to standard requestData.encryptedData
+        requestBody = authResult.requestBody ?? {
           requestData: {
-            encryptedData: encryptedPayload,
+            encryptedData: authResult.encryptedPayload,
           },
         };
 
         this.logger.debug("Request encrypted successfully", {
           headerCount: Object.keys(headers).length,
-          hasEncryptedPayload: !!encryptedPayload,
+          hasEncryptedPayload: !!(authResult.encryptedPayload || authResult.requestBody),
         });
       } catch (error) {
         this.logger.error("Failed to encrypt request", {
@@ -1119,7 +1130,7 @@ export class HttpClientService {
           }
         }
 
-        headers = await this.buildHeaders(endpoint, operation);
+        headers = await this.buildHeaders(endpoint, operation, contextData, data);
         requestBody = { [requestConfig.payloadKey]: encoded };
 
         this.logger.debug(`Request encoded using configured payload key: ${requestConfig.payloadKey}`);
@@ -1132,8 +1143,32 @@ export class HttpClientService {
         );
       }
     } else {
-      headers = await this.buildHeaders(endpoint, operation);
-      requestBody = data;
+      headers = await this.buildHeaders(endpoint, operation, contextData, data);
+      if (operation.reqTemplate) {
+        let templateStr =
+          typeof operation.reqTemplate === "string"
+            ? operation.reqTemplate
+            : JSON.stringify(operation.reqTemplate);
+
+        if (templateStr.includes("{{") && (contextData || data)) {
+          const mergedContext = { ...data, ...contextData };
+          const resolvePath = (obj: any, path: string) => {
+            return path.split(".").reduce((acc, part) => (acc != null ? acc[part] : undefined), obj);
+          };
+          templateStr = templateStr.replace(/\{\{\s*([\w\.\-]+)\s*\}\}/g, (match, expr) => {
+            const val = resolvePath(mergedContext, expr);
+            return val !== undefined && val !== null ? String(val) : match;
+          });
+        }
+
+        try {
+          requestBody = JSON.parse(templateStr);
+        } catch {
+          requestBody = templateStr;
+        }
+      } else {
+        requestBody = data;
+      }
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -1313,17 +1348,71 @@ export class HttpClientService {
         try {
           response = await axios(config);
         } catch (axiosErr: any) {
+          // WHY: Many insurers (e.g. Care Health) return 4xx/5xx responses with encrypted payloads.
+          // Intercepting and decrypting the error payload provides immediate visibility into insurer validation errors.
+          const errData = axiosErr.response?.data;
+          const errStatus = axiosErr.response?.status;
+          const errEncrypted =
+            (typeof errData?.response === "string" && errData.response.includes(":"))
+              ? errData.response
+              : (typeof errData?.response_payload === "string" && errData.response_payload.includes(":"))
+                ? errData.response_payload
+                : (typeof errData === "string" && errData.includes(":"))
+                  ? errData
+                  : null;
+
+          if (errEncrypted) {
+            console.log("\n" + "=".repeat(80));
+            console.log(`🚨 [ENCRYPTED ERROR RESPONSE RECEIVED] (Status: ${errStatus || "unknown"})`);
+            console.log(`URL       : ${url}`);
+            console.log(`Operation : ${operation.operationCode || ""}`);
+            console.log(`Encrypted Payload:`);
+            console.dir(errData, { depth: null, colors: true });
+            console.log("-".repeat(80));
+
+            const authConfigId = this.normalizeAuthConfig(endpoint.authConfig)?.authConfigId;
+            if (authConfigId) {
+              try {
+                const decryptedErr = await this.hybridAuthService.decryptResponse(
+                  authConfigId,
+                  errEncrypted,
+                );
+                console.log(`🔓 [DECRYPTED ERROR RESPONSE]`);
+                if (typeof decryptedErr === "object" && decryptedErr !== null) {
+                  console.log(JSON.stringify(decryptedErr, null, 2));
+                } else {
+                  console.log(decryptedErr);
+                }
+                console.log("=".repeat(80) + "\n");
+
+                if (typeof errData === "object" && errData !== null) {
+                  if (errData.response) {
+                    errData.rawEncryptedResponse = errData.response;
+                    errData.response = decryptedErr;
+                  }
+                  errData.decryptedResponse = decryptedErr;
+                }
+              } catch (dErr) {
+                console.warn(`[ERROR DECRYPTION FAILED]: ${dErr.message}`);
+                console.log("=".repeat(80) + "\n");
+              }
+            }
+          }
           throw axiosErr;
         }
 
         const encryptedPayload =
-          response.data?.results?.[0]?.encryptedData ??
-          response.data?.responseData?.encryptedData ??
-          response.data?.encryptedData ??
-          response.data?.data?.encryptedData ??
-          (typeof response.data === "string" && response.data.length > 30
-            ? response.data
-            : null);
+          (typeof response.data?.response === "string" && response.data.response.includes(":"))
+            ? response.data.response
+            : response.data?.results?.[0]?.encryptedData ??
+              response.data?.responseData?.encryptedData ??
+              response.data?.encryptedData ??
+              response.data?.data?.encryptedData ??
+              response.data?.response_payload ??
+              response.data?.request_payload ??
+              (typeof response.data === "string" && response.data.length > 30 && response.data.includes(":")
+                ? response.data
+                : null);
 
 
         const responseConfig = this.getEncryptionConfig(operation.encryptionLayers).response;
@@ -1499,29 +1588,48 @@ export class HttpClientService {
             endpoint.authConfig,
           )?.authConfigId;
 
+          console.log("\n" + "=".repeat(80));
+          console.log(`🔒 [ENCRYPTED RESPONSE RECEIVED] (Status: ${response.status})`);
+          console.log(`URL       : ${url}`);
+          console.log(`Operation : ${operation.operationCode || ""}`);
+          console.log(`Encrypted Payload:`);
+          console.dir(response.data, { depth: null, colors: true });
+          console.log("-".repeat(80));
+
           const decryptedBody = await this.hybridAuthService.decryptResponse(
             authConfigId,
-            encryptedApiKey,
             encryptedPayload,
+            encryptedApiKey,
             checkSum,
           );
 
-          console.log(
-            "\n=======================================================",
-          );
-          console.log(
-            `🔓 [DECRYPTED RESPONSE BODY RECEIVED] (Status: ${response.status}):`,
-          );
-          console.log(JSON.stringify(decryptedBody, null, 2));
-          console.dir(decryptedBody, { depth: null, colors: true });
-          console.log(
-            "=======================================================\n",
-          );
+          console.log(`🔓 [DECRYPTED RESPONSE BODY] (Status: ${response.status}):`);
+          if (typeof decryptedBody === "object" && decryptedBody !== null) {
+            console.log(JSON.stringify(decryptedBody, null, 2));
+          } else {
+            console.log(decryptedBody);
+          }
+          console.log("=======================================================\n");
+
+          // WHY: Preserve rawEncryptedResponse for audit logging while attaching the decrypted payload
+          // so downstream transformation steps can access insurer response fields directly
+          let finalBody: any = decryptedBody;
+          if (typeof response.data === "object" && response.data !== null) {
+            if (response.data.response) {
+              response.data.rawEncryptedResponse = response.data.response;
+              response.data.response = decryptedBody;
+            } else if (response.data.response_payload) {
+              response.data.rawEncryptedResponse = response.data.response_payload;
+              response.data.response_payload = decryptedBody;
+            }
+            response.data.decryptedResponse = decryptedBody;
+            finalBody = response.data;
+          }
 
           return {
             statusCode: response.status,
             headers: response.headers || {},
-            body: decryptedBody,
+            body: finalBody,
             duration: Date.now() - startTime,
             retryCount,
             metadata: { inputDataKeys: Object.keys(data) },
@@ -2918,6 +3026,8 @@ export class HttpClientService {
   private async buildHeaders(
     endpoint: ApiEndpointConfig,
     operation: ApiOperationConfig,
+    contextData?: Record<string, any>,
+    data?: Record<string, any>,
   ): Promise<Record<string, string>> {
     let parsedHeaders: Record<string, string> = {};
 
@@ -2931,12 +3041,33 @@ export class HttpClientService {
 
         parsedHeaders = temp;
       } else {
-        parsedHeaders = operation.headersConfig;
+        parsedHeaders = { ...operation.headersConfig };
       }
     }
 
+    // WHY: Support dynamic template expressions {{variable}} in header configurations
+    // (e.g. Authorization: Bearer {{token}} or x-request-id: {{requestId}}) by evaluating paths against merged context
+    if (parsedHeaders && (contextData || data)) {
+      const mergedContext = { ...data, ...contextData };
+      const resolvePath = (obj: any, path: string) => {
+        return path.split(".").reduce((acc, part) => (acc != null ? acc[part] : undefined), obj);
+      };
+
+      for (const [k, v] of Object.entries(parsedHeaders)) {
+        if (typeof v === "string" && v.includes("{{")) {
+          parsedHeaders[k] = v.replace(/\{\{\s*([\w\.\-]+)\s*\}\}/g, (match, expr) => {
+            const val = resolvePath(mergedContext, expr);
+            return val !== undefined && val !== null ? String(val) : match;
+          });
+        }
+      }
+    }
+
+    // WHY: Default User-Agent and Accept headers prevent insurer firewalls/WAFs from blocking API requests
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
+      "User-Agent": "PostmanRuntime/7.39.0",
+      Accept: "*/*",
       ...parsedHeaders,
     };
 
@@ -3203,6 +3334,8 @@ export class HttpClientService {
         }
 
         const tokenHeaders: Record<string, string> = {
+          "User-Agent": "PostmanRuntime/7.39.0",
+          Accept: "*/*",
           ...(authConfig.headers || {}),
         };
 

@@ -14,6 +14,8 @@ export interface TransformationConfig {
   variantId?: string;
   persistFields?: string[];
   stepInputData?: Record<string, any>;
+  operationCode?: string;
+  stepCode?: string;
 }
 interface ValidationError {
   code: string;
@@ -33,10 +35,14 @@ export class FieldMappingService {
     insurerRegistryId: string,
     apiCategoryId: string,
     requestSchemaId: string,
-    workflowInstanceId:string,
-    gSubProductId?:string,
-    gProductId?:string,
-    variantId?:string,
+    workflowInstanceId: string,
+    gSubProductId?: string,
+    gProductId?: string,
+    variantId?: string,
+    // WHY: Propagate active operationCode and stepCode so field mapping transformations
+    // can conditionally evaluate rules based on which workflow step or API operation is currently executing
+    operationCode?: string,
+    stepCode?: string,
   ): Promise<Record<string, any>> {
 
     this.logger.error("Transform input debug", {
@@ -48,6 +54,8 @@ export class FieldMappingService {
       gSubProductId,
       gProductId,
       variantId,
+      operationCode,
+      stepCode,
     });
 
     // Validate inputs
@@ -69,6 +77,8 @@ export class FieldMappingService {
       gSubProductId,
       gProductId,
       variantId,
+      operationCode,
+      stepCode,
     });
   }
 
@@ -176,6 +186,8 @@ export class FieldMappingService {
         variantId: config.variantId,
         persistFields: config.persistFields ?? [],
         stepInputData: config.stepInputData,
+        operationCode: config.operationCode,
+        stepCode: config.stepCode,
       };
 
       const output = await this.transformService.transformData(data, mappings);

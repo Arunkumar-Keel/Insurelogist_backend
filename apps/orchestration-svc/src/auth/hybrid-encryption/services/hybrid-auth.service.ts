@@ -7,11 +7,13 @@ import axios from "axios";
 
 import { CryptoKeyService } from "./crypto-key.service";
 import { EncryptionService } from "./encryption.service";
+import { DeclarativeHybridEngine } from "./declarative-hybrid.engine";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 
 interface AuthHeaders {
   headers: Record<string, string>;
   encryptedPayload: string;
+  requestBody?: any;
 }
 
 interface KeyRotationResult {
@@ -59,6 +61,7 @@ export class HybridAuthService {
     private readonly encryptionService: EncryptionService,
     private readonly configService: ConfigService,
     private readonly auditHelper: AuditPublisher,
+    private readonly declarativeEngine: DeclarativeHybridEngine,
   ) {}
 
   // ─────────────────────────────────────────────────────────────────────
@@ -209,6 +212,47 @@ export class HybridAuthService {
 
       this.logger.debug(`Using auth config for ${authConfig.insurerName}`);
 
+      // ── UNIVERSAL DECLARATIVE HYBRID ENGINE CHECK ────────────────
+      // WHY: If the insurer's authConfig specifies engine: "DECLARATIVE" or defines declarative body packaging,
+      // route encryption through the DeclarativeHybridEngine (supporting configurable AES-GCM, AES-CBC, RSA-OAEP,
+      // and HMAC-SHA256 headers like Care's x-request-id) without requiring bespoke insurer encryption services
+      if (
+        authConfig.encryptionConfig?.engine === "DECLARATIVE" ||
+        authConfig.encryptionConfig?.packaging?.body
+      ) {
+        this.logger.debug(
+          `Executing Universal Declarative Hybrid Engine for ${authConfig.insurerName}`,
+        );
+
+        const insurerPublicKey = await this.cryptoKeyService.getKey(
+          authConfigId,
+          "provider",
+          "current",
+          "rsa_public",
+        );
+
+        if (!insurerPublicKey) {
+          throw ResponseFactory.internalError(
+            `${authConfig.insurerName} current public key not found. Key rotation or exchange may be required.`,
+          );
+        }
+
+        const declarativeResult = this.declarativeEngine.encrypt(
+          payload,
+          authConfig,
+          (insurerPublicKey as any).keyMaterial,
+        );
+
+        return {
+          headers: declarativeResult.headers,
+          encryptedPayload:
+            typeof declarativeResult.body === "string"
+              ? declarativeResult.body
+              : JSON.stringify(declarativeResult.body),
+          requestBody: declarativeResult.body,
+        };
+      }
+
       // Step 2: Get or generate API key (configuration-driven)
       const apiKeyData = await this.getApiKey(authConfig);
 
@@ -289,6 +333,26 @@ export class HybridAuthService {
   }
 
   /**
+   * Main entrypoint for Declarative Hybrid Encryption
+   * Returns resolved headers and the packaged request body
+   */
+  async getAuthPayload(
+    authConfigId: string,
+    payload: Record<string, any>,
+  ): Promise<{ headers: Record<string, string>; requestBody: any }> {
+    const authHeaders = await this.getAuthHeaders(authConfigId, payload);
+    return {
+      headers: authHeaders.headers,
+      requestBody:
+        authHeaders.requestBody ?? {
+          requestData: {
+            encryptedData: authHeaders.encryptedPayload,
+          },
+        },
+    };
+  }
+
+  /**
    * Decrypt response from ANY insurer
    *
    * Used by HttpClientService after receiving API response
@@ -302,12 +366,19 @@ export class HybridAuthService {
    */
   async decryptResponse(
     authConfigId: string,
-    encryptedApiKey: string,
-    encryptedPayload: string,
+    encryptedApiKey?: string,
+    encryptedPayload?: string,
     checkSum?: string,
-  ): Promise<Record<string, unknown>> {
+  ): Promise<any> {
     try {
       this.logger.debug("Decrypting hybrid auth response", { authConfigId });
+
+      let effectivePayload = encryptedPayload;
+      let effectiveApiKey = encryptedApiKey;
+      if (!effectivePayload && typeof effectiveApiKey === "string" && (effectiveApiKey.includes(":") || effectiveApiKey.length > 60)) {
+        effectivePayload = effectiveApiKey;
+        effectiveApiKey = undefined;
+      }
 
       // Step 1: Load configuration
       const authConfig = await this.loadAuthConfig(authConfigId);
@@ -320,15 +391,75 @@ export class HybridAuthService {
         "rsa_private",
       );
 
+      // ── DECLARATIVE DECRYPTION CHECK ────────────────────────────
+      // WHY: Insurers like Care Health Insurance return responses formatted as "iv:ciphertext".
+      // Declarative decryption splits iv and ciphertext, uses the configured cipher mode (e.g. aes-256-gcm/cbc),
+      // and logs the decrypted JSON clearly to facilitate troubleshooting during development and testing
+      if (
+        effectivePayload &&
+        (authConfig.encryptionConfig?.engine === "DECLARATIVE" ||
+        effectivePayload.includes(":"))
+      ) {
+        try {
+          const decrypted = this.declarativeEngine.decrypt(
+            effectivePayload,
+            authConfig,
+            (yourPrivateKey as any)?.keyMaterial,
+            effectiveApiKey,
+          );
+
+          let parsed: any;
+          try {
+            parsed = typeof decrypted === "string" ? JSON.parse(decrypted) : decrypted;
+          } catch {
+            parsed = decrypted;
+          }
+
+          console.log("\n=======================================================");
+          console.log(
+            `🔓 [HYBRID-AUTH DECRYPTED RESPONSE] (${authConfig.insurerName || authConfigId}):`,
+          );
+          if (typeof parsed === "object" && parsed !== null) {
+            console.log(JSON.stringify(parsed, null, 2));
+          } else {
+            console.log(parsed);
+          }
+          console.log("=======================================================\n");
+
+          this.logger.log("Response decrypted successfully via Declarative Engine", {
+            authConfigId,
+            insurerName: authConfig.insurerName,
+          });
+
+          return parsed;
+        } catch (decErr) {
+          this.logger.warn(
+            `Declarative decryption attempted: ${decErr.message}. Attempting fallback...`,
+          );
+        }
+      }
+
       if (!yourPrivateKey) {
         throw ResponseFactory.internalError(
           "Your current private key not found. Key rotation may be required.",
         );
       }
 
+      if (!effectiveApiKey || !effectivePayload) {
+        throw ResponseFactory.validationError(
+          [
+            {
+              code: "MISSING_DECRYPT_PARAMS",
+              message: "Missing encryptedApiKey or encryptedPayload for standard hybrid decryption",
+            },
+          ],
+          "Invalid decryption parameters",
+        );
+      }
+
       // Step 3: Decrypt response apiKey using YOUR private key (RSA)
       const plainResponseApiKey = this.encryptionService.rsaDecrypt(
-        encryptedApiKey,
+        effectiveApiKey,
         (yourPrivateKey as any).keyMaterial,
       );
 
@@ -336,7 +467,7 @@ export class HybridAuthService {
       if (authConfig.encryptionConfig?.requiresCheckSum !== false && checkSum) {
         const expectedCheckSum = this.encryptionService.generateCheckSum(
           plainResponseApiKey,
-          encryptedPayload,
+          effectivePayload,
         );
 
         if (checkSum !== expectedCheckSum) {
@@ -355,7 +486,7 @@ export class HybridAuthService {
 
       // Step 5: Decrypt response payload (AES)
       const decryptedPayload = this.encryptionService.aesDecrypt(
-        encryptedPayload,
+        effectivePayload,
         plainResponseApiKey,
       );
 
