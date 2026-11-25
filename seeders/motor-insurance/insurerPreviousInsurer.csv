@@ -133,7 +133,8 @@ ec022107-20dd-4324-b0f9-54e78c08a525,3db5afb8-3f7f-4977-a7b4-d0e2c1128de5,3db5af
 1c6ba515-5ec9-4b11-ae5c-2a43c72b7f82,3db5afb8-3f7f-4977-a7b4-d0e2c1128de5,7e3f8a7b-2f9a-4d9b-9c8d-3a1e6f5c2b41,103,IndusInd General Insurance,rollover,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",
 1903c958-6be2-4a03-a5c2-bc756e0a3642,a64bdb53-fcac-42bd-80d5-7b16f9d178e1,7e3f8a7b-2f9a-4d9b-9c8d-3a1e6f5c2b41,845020,IndusInd General Insurance,rollover,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",
 35ffab27-3478-4114-8911-2b20dfdea6b6,7e670f8b-bae3-4c17-8e37-b8ec535dad78,4ec1fdf3-9f77-4fdc-962a-1a8d4a0b6d7c,106,IFFCO Tokio General Insurance Co. Ltd.,rollover,TRUE,FALSE,,,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",
-29ff7b6f-d781-5150-9b1c-69962c012750,6c9f2bdb-d891-48d1-ab63-3ae95acdcca9,4cfe0fd9-fa44-43b7-be7e-830a20a66db7,ACKO,ACKO GENERAL INSURANCE,rollover,TRUE,FALSE,system,system,,2026-11-23 04:28:52.079,2026-11-23 04:28:52.080,
+29ff7b6f-d781-5150-9b1c-69962c012750,6c9f2bdb-d891-48d1-ab63-3ae95acdcca9,4cfe0fd9-fa44-43b7-be7e-830a20a66db7,ACKO,ACKO GENERAL INSURANCE,rollover,TRUE,FALSE,system,system,,"""2025-12-04 15:03:05.709""","""2025-12-04 15:03:05.709""",
+Expand file
 
 d538aea5-10e2-4f16-bf1f-7b621aa6af95,6ceb3c30-8d62-41e4-8349-4e595c7c4447,0d70c070-6017-4de6-bfdc-06b9449303d1,"Gujrat Insurance Fund","Gujarat Government Insurance Fund",rollover,TRUE,FALSE,,,,"""2026-11-23T11:33:22.695Z""","""2026-11-23T11:33:22.695Z""",
 fd4c6b77-7f9a-4a8f-8d18-7db9758dfd72,6ceb3c30-8d62-41e4-8349-4e595c7c4447,6c9f2bdb-d891-48d1-ab63-3ae95acdcca9,"Kotak Mahindra General Insurance","Kotak Mahindra General Insurance Company Limited",rollover,TRUE,FALSE,,,,"""2026-11-23T11:33:22.695Z""","""2026-11-23T11:33:22.695Z""",
