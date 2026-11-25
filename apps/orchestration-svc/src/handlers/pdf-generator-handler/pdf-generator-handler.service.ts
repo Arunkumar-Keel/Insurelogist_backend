@@ -46,35 +46,74 @@ export class PdfGeneratorHandler {
         include: { workflowDefinition: true },
       });
 
-      const resolvedEntityId = workFlowInPut.entityId || currentWfInstance?.entityId;
-      const resolvedInstanceKey = workFlowInPut.instanceKey || currentWfInstance?.instanceKey;
+      const currentContext =
+        typeof currentWfInstance?.contextData === 'string'
+          ? JSON.parse(currentWfInstance.contextData)
+          : currentWfInstance?.contextData || {};
+
+      const resolvedEntityId =
+        workFlowInPut.entityId ||
+        currentContext.entityId ||
+        currentWfInstance?.entityId;
+
+      const resolvedInstanceKey =
+        workFlowInPut.instanceKey ||
+        workFlowInPut.quoteId ||
+        workFlowInPut.quoteNumber ||
+        workFlowInPut.applicationNumber ||
+        currentContext.instanceKey ||
+        currentContext.quoteId ||
+        currentContext.quoteNumber ||
+        currentWfInstance?.instanceKey;
 
       // Clean separation: Health download uses HLTH_QUOTE_WF, Motor download uses MTOR_QUOTE_WF
       const currentCode = currentWfInstance?.workflowDefinition?.code || '';
-      const targetQuoteCode = currentCode.includes('HLTH') ? 'HLTH_QUOTE_WF' : 'MTOR_QUOTE_WF';
-      const isHealth = targetQuoteCode === 'HLTH_QUOTE_WF';
+      const isHealth = currentCode.includes('HLTH');
+      const targetQuoteCode = isHealth ? 'HLTH_QUOTE_WF' : 'MTOR_QUOTE_WF';
 
       // Fetch context dynamically based on entityId and line of business
       let quoteWfInstance: any = null;
+      let quoteStepInstances: any[] = [];
       if (resolvedEntityId || resolvedInstanceKey) {
         quoteWfInstance = await this.prisma.workflowInstance.findFirst({
           where: {
+            id: { not: currentWfInstance?.id },
             OR: [
               ...(resolvedEntityId ? [{ entityId: resolvedEntityId }] : []),
               ...(resolvedInstanceKey ? [{ instanceKey: resolvedInstanceKey }] : []),
             ],
             workflowDefinition: {
-              code: { contains: isHealth ? 'HLTH' : 'MTOR' },
+              code: targetQuoteCode,
             },
             isDeleted: false,
           },
           orderBy: { createdAt: 'desc' },
         });
 
+        if (!quoteWfInstance) {
+          quoteWfInstance = await this.prisma.workflowInstance.findFirst({
+            where: {
+              id: { not: currentWfInstance?.id },
+              OR: [
+                ...(resolvedEntityId ? [{ entityId: resolvedEntityId }] : []),
+                ...(resolvedInstanceKey ? [{ instanceKey: resolvedInstanceKey }] : []),
+              ],
+              workflowDefinition: {
+                code: {
+                  not: currentCode,
+                  contains: isHealth ? 'HLTH' : 'MTOR',
+                },
+              },
+              isDeleted: false,
+            },
+            orderBy: { createdAt: 'desc' },
+          });
+        }
+
         console.log("\n\n=== DEBUG PDF GEN ===");
         console.log("currentWfInstance iRegistryId:", currentWfInstance?.iRegistryId);
         console.log("resolvedEntityId:", resolvedEntityId);
-        console.log("quoteWfInstance found?", !!quoteWfInstance);
+        console.log("quoteWfInstance found?", !!quoteWfInstance, "code:", quoteWfInstance?.workflowDefinition?.code);
 
         if (quoteWfInstance) {
           let quoteContext =
@@ -85,12 +124,12 @@ export class PdfGeneratorHandler {
           quoteContext = { ...quoteWfInput, ...quoteContext };
 
           // Fetch all step instances to get their outputData
-          const stepInstances = await this.prisma.workflowStepInstance.findMany({
+          quoteStepInstances = await this.prisma.workflowStepInstance.findMany({
             where: { workflowInstanceId: quoteWfInstance.id },
             include: { step: true },
           });
 
-          for (const step of stepInstances) {
+          for (const step of quoteStepInstances) {
             if (step.outputData) {
               const outData = typeof step.outputData === 'string' ? JSON.parse(step.outputData) : step.outputData;
               // Attach to quoteContext so the recursive search can find it
@@ -157,55 +196,136 @@ export class PdfGeneratorHandler {
         throw new Error("Missing templateHtml in step config");
       }
 
-      const template = handlebars.compile(config.templateHtml);
+      let templateHtml = config.templateHtml;
+      if (isHealth && templateHtml) {
+        templateHtml = this.healthPdfService.sanitizeHealthTemplate(templateHtml);
+      }
+
+      const template = handlebars.compile(templateHtml);
 
       let templateData = Object.keys(inputData || {}).length > 0
         ? inputData
         : combinedContext;
 
-      const currentContext =
-        typeof currentWfInstance?.contextData === 'string'
-          ? JSON.parse(currentWfInstance.contextData)
-          : currentWfInstance?.contextData || {};
-
       const requestedInsurerId =
         workFlowInPut.insurerId ||
         workFlowInPut.gInsurerId ||
-        workFlowInPut.iRegistryId ||
         currentContext.insurerId ||
         currentContext.gInsurerId;
 
+      let resolvedGInsurerId: string | null = null;
+      let resolvedInsurerCode: string | null = null;
+      let resolvedInsurerName: string | null = null;
+
+      let stepIRegistryId: string | null = null;
+      if (workflowStep?.id) {
+        try {
+          const stepConfig = await this.prisma.insurerWorkflowConfig.findFirst({
+            where: { workflowStepId: workflowStep.id, isDeleted: false },
+          });
+          if (stepConfig?.iRegistryId) {
+            stepIRegistryId = stepConfig.iRegistryId;
+          }
+        } catch {
+          // step config lookup fallback
+        }
+      }
+
+      const regLookupId =
+        workFlowInPut.iRegistryId ||
+        currentWfInstance?.iRegistryId ||
+        stepIRegistryId ||
+        (requestedInsurerId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestedInsurerId)
+          ? requestedInsurerId
+          : null);
+
+      if (regLookupId && this.grpc) {
+        try {
+          const regRes: any = await this.grpc.verify(
+            "api_engine",
+            "GetInsurerRegistry",
+            { id: regLookupId },
+            "insurerRegistry",
+            { returnData: true },
+          );
+          const actualReg = regRes?.insurer_registry || regRes?.insurerRegistry || regRes;
+          if (actualReg?.gInsurerId) {
+            resolvedGInsurerId = actualReg.gInsurerId;
+          }
+        } catch {
+          // regLookupId may already be a gInsurerId
+          resolvedGInsurerId = regLookupId;
+        }
+      }
+
+      if (!resolvedGInsurerId && requestedInsurerId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestedInsurerId)) {
+        resolvedGInsurerId = requestedInsurerId;
+      }
+
+      if (resolvedGInsurerId && this.grpc) {
+        try {
+          const insRes: any = await this.grpc.verify(
+            "masters",
+            "GetInsurer",
+            { id: resolvedGInsurerId },
+            "insurer",
+            { returnData: true },
+          );
+          const actualIns = insRes?.insurer || insRes;
+          if (actualIns?.insurerCode) {
+            resolvedInsurerCode = actualIns.insurerCode;
+          }
+          if (actualIns?.insurerName) {
+            resolvedInsurerName = actualIns.insurerName;
+          }
+        } catch {
+          // fallback
+        }
+      }
+
+      const requestedQuoteId =
+        workFlowInPut.quoteId ||
+        workFlowInPut.quoteNumber ||
+        currentContext.quoteId ||
+        currentContext.quoteNumber;
+
+      const requestedInstanceKey =
+        workFlowInPut.instanceKey ||
+        currentWfInstance?.instanceKey ||
+        currentContext.instanceKey;
+
+      const requestedPlanName =
+        workFlowInPut.planName ||
+        workFlowInPut.subplanName ||
+        currentContext.planName ||
+        currentContext.subplanName;
+
+      const requestedVariantId =
+        workFlowInPut.variantId ||
+        currentContext.variantId;
+
+      const targetInsurer = {
+        insurerId: requestedInsurerId,
+        gInsurerId: resolvedGInsurerId,
+        insurerCode: resolvedInsurerCode,
+        insurerName: resolvedInsurerName,
+        planName: requestedPlanName,
+        quoteId: requestedQuoteId,
+        instanceKey: requestedInstanceKey,
+        variantId: requestedVariantId,
+      };
+
       // Smart un-nesting: if quote data is nested under a step code key in contextData, extract it
       const shouldUnnest = isHealth
-        ? (templateData && !templateData.premium && !templateData.riskDetails && !templateData.quoteResponse)
+        ? (!templateData || !templateData.totalPremium || !this.healthPdfService.isQuoteMatch(templateData, targetInsurer))
         : (templateData && (!templateData.premium || !templateData.riskDetails || !templateData.premium?.totalPremium));
 
       if (shouldUnnest) {
-        let resolvedGInsurerId: string | null = null;
-        const regLookupId = requestedInsurerId || currentWfInstance?.iRegistryId;
-        if (!isHealth && regLookupId && this.grpc) {
-          try {
-            const regRes: any = await this.grpc.verify(
-              "api_engine",
-              "GetInsurerRegistry",
-              { id: regLookupId },
-              "insurerRegistry",
-              { returnData: true },
-            );
-            const actualReg = regRes?.insurer_registry || regRes?.insurerRegistry || regRes;
-            if (actualReg?.gInsurerId) {
-              resolvedGInsurerId = actualReg.gInsurerId;
-            }
-          } catch {
-            // requestedInsurerId may already be gInsurerId
-          }
-        }
-
         const findQuoteForInsurer = (obj: any): any => {
           if (!obj || typeof obj !== 'object') return null;
 
           if (isHealth) {
-            return this.healthPdfService.extractHealthQuote(obj, requestedInsurerId);
+            return this.healthPdfService.extractHealthQuote(obj, targetInsurer);
           } else {
             // Motor quote support: check for quote object with premium & vehicle/riskDetails
             if (obj.premium && (obj.riskDetails || obj.vehicleDetails)) {
@@ -239,7 +359,33 @@ export class PdfGeneratorHandler {
           return null;
         };
 
-        let foundQuote = findQuoteForInsurer(templateData);
+        let foundQuote: any = null;
+
+        // Health: search quoteStepInstances directly first
+        if (isHealth && quoteStepInstances && quoteStepInstances.length > 0) {
+          for (const si of quoteStepInstances) {
+            if (si.outputData) {
+              const outData = typeof si.outputData === 'string' ? JSON.parse(si.outputData) : si.outputData;
+              if (outData?.quoteResponse && this.healthPdfService.isQuoteMatch(outData.quoteResponse, targetInsurer)) {
+                foundQuote = this.healthPdfService.formatHealthQuote(outData, outData.quoteResponse);
+                break;
+              }
+            }
+          }
+        }
+
+        if (!foundQuote) {
+          foundQuote = findQuoteForInsurer(templateData) || findQuoteForInsurer(combinedContext);
+        }
+
+        // Fallback pass: ONLY if NO specific insurer criteria was specified at all
+        const hasTargetCriteria =
+          Boolean(targetInsurer.gInsurerId || targetInsurer.insurerCode || targetInsurer.insurerId || targetInsurer.insurerName || targetInsurer.quoteId || targetInsurer.instanceKey || targetInsurer.planName || targetInsurer.variantId);
+        if (!foundQuote && isHealth && !hasTargetCriteria) {
+          foundQuote =
+            this.healthPdfService.extractHealthQuote(templateData) ||
+            this.healthPdfService.extractHealthQuote(combinedContext);
+        }
 
         // Motor fallback pass: if specific insurer match didn't find quote, pick any valid motor quote object
         if (!foundQuote && !isHealth) {
@@ -304,11 +450,22 @@ export class PdfGeneratorHandler {
               },
             };
           } else {
-            templateData = { ...templateData, ...foundQuote };
+            templateData = {
+              ...templateData,
+              ...foundQuote,
+              quoteResponse: foundQuote.quoteResponse || foundQuote,
+            };
           }
-          this.logger.log("Successfully extracted quote data for insurer " + requestedInsurerId);
+          this.logger.log("Successfully extracted quote data for insurer " + (requestedInsurerId || resolvedGInsurerId || resolvedInsurerCode || ""));
         } else {
-          this.logger.warn("Could not find matching quote data for insurer " + requestedInsurerId);
+          this.logger.warn("Could not find matching quote data for insurer " + (requestedInsurerId || resolvedGInsurerId || resolvedInsurerCode || ""));
+        }
+      } else if (templateData?.quoteResponse) {
+        if (isHealth && (!targetInsurer || this.healthPdfService.isQuoteMatch(templateData.quoteResponse, targetInsurer))) {
+          templateData = {
+            ...templateData,
+            ...this.healthPdfService.formatHealthQuote(templateData, templateData.quoteResponse),
+          };
         }
       }
 
@@ -367,7 +524,7 @@ export class PdfGeneratorHandler {
           currentCtx,
           workFlowInPut,
           quoteWfInstance,
-          requestedInsurerId,
+          targetInsurer,
         });
       }
 
