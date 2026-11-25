@@ -27,7 +27,7 @@ export class GenericWebhookController {
     private readonly webhookService: WebhookService,
     private readonly cryptoTransform: CryptoTransformService,
     private readonly configService: ConfigService,
-  ) {}
+  ) { }
 
   /**
    * Optional authentication endpoint for generating webhook tokens
@@ -76,7 +76,7 @@ export class GenericWebhookController {
     name: "eventType",
     description: "The event type e.g. payment, kyc, document",
   })
- async handleUnifiedCallback(
+  async handleUnifiedCallback(
     @Param("insurerCode") insurerCode: string,
     @Param("eventType") eventType: string,
     @Query() query: any,
@@ -87,7 +87,7 @@ export class GenericWebhookController {
       const normalizedEvent = eventType.toUpperCase();
       const normalizedInsurer =
         insurerCode.toUpperCase() === "CM" ||
-        insurerCode.toUpperCase() === "CHOLA"
+          insurerCode.toUpperCase() === "CHOLA"
           ? "CM"
           : insurerCode.toUpperCase();
 
@@ -232,16 +232,18 @@ export class GenericWebhookController {
           rawPayload.kycStatus ||
           rawPayload.cKycStatus ||
           rawPayload.result;
-        parsedStatus = incomingStatus
+        const rawStatusLower = incomingStatus
           ? String(incomingStatus).toLowerCase()
           : "success";
 
         // Exact match for Chola's 'auto_declined', plus fallbacks for other providers
         const isDeclined =
-          parsedStatus === "auto_declined" ||
-          parsedStatus.includes("declin") ||
-          parsedStatus.includes("fail") ||
-          parsedStatus.includes("reject");
+          rawStatusLower === "auto_declined" ||
+          rawStatusLower.includes("declin") ||
+          rawStatusLower.includes("fail") ||
+          rawStatusLower.includes("reject");
+
+        parsedStatus = isDeclined ? "FAILED" : "SUCCESS";
 
         if (isDeclined) {
           targetUrl =
@@ -285,7 +287,7 @@ export class GenericWebhookController {
               typeof callbackResult.data === "string"
                 ? JSON.parse(callbackResult.data)
                 : callbackResult.data;
-          } catch {}
+          } catch { }
         }
         const detectedLob = parsedCallbackData?.lob;
         const isSharedFromCallback = Boolean(
@@ -323,10 +325,52 @@ export class GenericWebhookController {
           redirectUrl = new URL(targetUrl, "http://localhost:3002");
         }
 
-        const isSuccess = parsedStatus === "SUCCESS";
+        const isSuccess = [
+          "SUCCESS",
+          "COMPLETED",
+          "APPROVED",
+          "VERIFIED",
+          "0300",
+          "300",
+        ].includes(String(parsedStatus).toUpperCase());
+
         redirectUrl.searchParams.set("status", parsedStatus);
         redirectUrl.searchParams.set("success", isSuccess ? "true" : "false");
-        redirectUrl.searchParams.set("paymentStatus", parsedStatus);
+
+        if (normalizedEvent === "KYC") {
+          redirectUrl.searchParams.set("kycStatus", isSuccess ? "SUCCESS" : "FAILED");
+          const cKycNoVal =
+            rawPayload.cKycNumber ||
+            rawPayload.ckycNo ||
+            rawPayload.CKYC_No ||
+            rawPayload.ProposerCKYC_No ||
+            rawPayload.cKycNo ||
+            callbackPayload?.cKycNumber ||
+            callbackPayload?.ckycNo;
+          if (cKycNoVal) {
+            redirectUrl.searchParams.set("cKycNumber", String(cKycNoVal));
+            redirectUrl.searchParams.set("ckycNo", String(cKycNoVal));
+          }
+          const icKycNoVal =
+            rawPayload.IC_KYC_No ||
+            rawPayload.KYC_IC_KYC_No ||
+            rawPayload.icKycNo ||
+            callbackPayload?.IC_KYC_No ||
+            callbackPayload?.KYC_IC_KYC_No;
+          if (icKycNoVal) {
+            redirectUrl.searchParams.set("IC_KYC_No", String(icKycNoVal));
+            redirectUrl.searchParams.set("icKycNo", String(icKycNoVal));
+          }
+          const kycReqNoVal =
+            rawPayload.Aggregator_KYC_Req_No ||
+            rawPayload.kycReqNo ||
+            callbackPayload?.Aggregator_KYC_Req_No;
+          if (kycReqNoVal) {
+            redirectUrl.searchParams.set("Aggregator_KYC_Req_No", String(kycReqNoVal));
+          }
+        } else {
+          redirectUrl.searchParams.set("paymentStatus", parsedStatus);
+        }
 
         const orderIdVal =
           callbackPayload.orderId ||
@@ -394,6 +438,10 @@ export class GenericWebhookController {
         }
 
         if (!isSuccess) {
+          const defaultReason =
+            normalizedEvent === "KYC"
+              ? "KYC verification failed or was cancelled"
+              : "Payment failed or was cancelled";
           const failReason =
             rawPayload.errorDescription ||
             rawPayload.reason ||
@@ -401,7 +449,7 @@ export class GenericWebhookController {
             rawPayload.error ||
             rawPayload.errorMessage ||
             callbackPayload.errorDescription ||
-            "Payment failed or was cancelled";
+            defaultReason;
           redirectUrl.searchParams.set("reason", String(failReason));
         }
 
@@ -503,13 +551,13 @@ export class GenericWebhookController {
       v === true || v === "true" || v === "TRUE" || v === 1 || v === "1";
     return Boolean(
       obj.source === "share" ||
-        obj.channel === "share" ||
-        isTrue(obj.isSharedPayment) ||
-        isTrue(obj.isShared) ||
-        isTrue(obj.isShare) ||
-        isTrue(obj.isShareTrue) ||
-        isTrue(obj.isCustomer) ||
-        isTrue(obj.isCustomerShare),
+      obj.channel === "share" ||
+      isTrue(obj.isSharedPayment) ||
+      isTrue(obj.isShared) ||
+      isTrue(obj.isShare) ||
+      isTrue(obj.isShareTrue) ||
+      isTrue(obj.isCustomer) ||
+      isTrue(obj.isCustomerShare),
     );
   }
 }
