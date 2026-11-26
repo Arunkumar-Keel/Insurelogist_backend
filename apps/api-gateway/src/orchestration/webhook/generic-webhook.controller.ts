@@ -62,8 +62,6 @@ export class GenericWebhookController {
    * Handles ALL eventTypes (payment, kyc, document, etc.) and ALL providers dynamically
    * Supports both GET and POST requests, form redirects, and JSON server-to-server callbacks
    */
-  @Get(":insurerCode/:eventType/callback")
-  @Post(":insurerCode/:eventType/callback")
   @All(":insurerCode/:eventType/callback")
   @SetMetadata("bypassResponseInterceptor", true)
   @HttpCode(200)
