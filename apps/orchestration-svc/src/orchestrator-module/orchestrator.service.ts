@@ -159,85 +159,6 @@ export class WorkflowOrchestratorService {
         request.entityId = request.workFlowInPut.entityId;
       }
 
-      // Prevent moving to KYC if previous quote failed or returned business errors
-      const isKycFlow =
-        (request.workflowCode || "").toUpperCase().includes("KYC") &&
-        !(request.workflowCode || "").toUpperCase().includes("CALLBACK");
-      if (isKycFlow) {
-        const lookupEntityId =
-          request.entityId ||
-          request.workFlowInPut?.entityId ||
-          request.workFlowInPut?.journeyId;
-
-        if (lookupEntityId) {
-          const prevQuote = await this.prisma.workflowInstance.findFirst({
-            where: {
-              entityId: lookupEntityId,
-              workflowDefinition: {
-                code: { contains: "QUOTE" },
-              },
-              isDeleted: false,
-            },
-            orderBy: { createdAt: "desc" },
-            include: {
-              stepInstances: {
-                where: { isDeleted: false },
-                include: {
-                  step: {
-                    include: {
-                      stepType: true,
-                    },
-                  },
-                },
-              },
-            },
-          });
-
-          if (prevQuote) {
-            if (prevQuote.workflowStatus === "failed") {
-              const reason =
-                prevQuote.errorMessage || "Previous quote generation failed";
-              return ResponseFactory.badRequest(
-                `Cannot proceed to KYC: Quote generation failed (${reason}). Please check selected covers and re-quote.`,
-              );
-            }
-
-            const quoteSteps = prevQuote.stepInstances.filter(
-              (si) => si.step?.stepType?.code === "API_CALL",
-            );
-            for (const qs of quoteSteps) {
-              const out = (qs.outputData || {}) as any;
-              const err =
-                qs.errorMessage ||
-                out?.ErrorMessage ||
-                out?.ErrorText ||
-                out?.errorMessage;
-              const isErr =
-                typeof err === "string" &&
-                err.trim() !== "" &&
-                err.trim().toLowerCase() !== "null" &&
-                err.trim().toLowerCase() !== "undefined" &&
-                err.trim().toLowerCase() !== "success" &&
-                err.trim().toLowerCase() !== "false";
-
-              if (isErr) {
-                const stepInsurerId = out?.insurerId || out?.gInsurerId;
-                if (
-                  !request.insurerRegistryId ||
-                  !stepInsurerId ||
-                  stepInsurerId === request.insurerRegistryId ||
-                  quoteSteps.length === 1
-                ) {
-                  return ResponseFactory.badRequest(
-                    `Cannot proceed to KYC: Quote has error: "${err}". Please unselect unsupported covers and re-quote.`,
-                  );
-                }
-              }
-            }
-          }
-        }
-      }
-
       // 1. Handle entityId generation for Quote workflows
       if (request.workflowCode?.includes("QUOTE") && !request.entityId) {
         request.entityId = uuidv4();
@@ -439,13 +360,11 @@ export class WorkflowOrchestratorService {
 
       // console.log('executionResultexecutionResult', executionResult);
 
-      const nextWorkflowCode = executionResult.success
-        ? await this.resolveNextWorkflowCode(
-          request.workflowCode,
-          request.workFlowInPut,
-          request.insurerId,
-        )
-        : null;
+      const nextWorkflowCode = await this.resolveNextWorkflowCode(
+        request.workflowCode,
+        request.workFlowInPut,
+        request.insurerId,
+      );
 
       const hasAsyncSteps = executionResult.metadata?.mode === "async";
 
