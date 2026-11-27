@@ -432,4 +432,153 @@ export abstract class BaseSeederService {
     await this.repo.create(table, data);
     return true;
   }
+
+  /**
+   * Fast batch seeder: normalizes, deduplicates, checks existing IDs in bulk,
+   * uses createMany (batches of 500) for new rows with row-level fallback on error,
+   * and updates existing rows in parallel chunks.
+   */
+  async seedModuleBatch(
+    table: string,
+    rawRows: any[],
+    options: { batchSize?: number; updateConcurrency?: number } = {},
+  ): Promise<{ inserted: number; skipped: number }> {
+    const batchSize = options.batchSize ?? 500;
+    const updateConcurrency = options.updateConcurrency ?? 20;
+    const skipExisting = process.env.SEEDER_SKIP_EXISTING === "true";
+
+    const systemFields = [
+      "version",
+      "apiVersion",
+      "isActive",
+      "isDeleted",
+      "createdBy",
+      "updatedBy",
+      "deletedBy",
+      "createdAt",
+      "updatedAt",
+      "deletedAt",
+      "isExternalOnlyField",
+      "isArrayMapping",
+      "arrayDepth",
+    ];
+
+    const dedupedById = new Map<string, any>();
+    const rowsWithoutId: any[] = [];
+    let skipped = 0;
+
+    for (const rawRow of rawRows) {
+      const data = this.normalizeRow(rawRow);
+      const nonNullBusinessKeys = Object.keys(data).filter(
+        (k) =>
+          !systemFields.includes(k) &&
+          data[k] !== null &&
+          data[k] !== undefined &&
+          data[k] !== "",
+      );
+      if (nonNullBusinessKeys.length === 0) {
+        skipped++;
+        continue;
+      }
+
+      data.isActive ??= true;
+      data.isDeleted ??= false;
+      data.createdBy ??= "system";
+      if (table === "fieldMapping" || table === "FieldMapping") {
+        data.isExternalOnlyField ??= false;
+        data.isArrayMapping ??= false;
+      }
+
+      if (data.id) {
+        dedupedById.set(String(data.id), data);
+      } else {
+        rowsWithoutId.push(data);
+      }
+    }
+
+    const keyedRows = Array.from(dedupedById.values());
+    if (keyedRows.length === 0 && rowsWithoutId.length === 0) {
+      return { inserted: 0, skipped };
+    }
+
+    // Fetch all existing IDs in bulk
+    const existingIds = new Set<string>();
+    const ids = keyedRows.map((r) => r.id);
+    for (let i = 0; i < ids.length; i += 10000) {
+      const idSlice = ids.slice(i, i + 10000);
+      const found = await this.repo.findAll<any>(table, {
+        where: { id: { in: idSlice } },
+        select: { id: true },
+      });
+      for (const rec of found) {
+        existingIds.add(String(rec.id));
+      }
+    }
+
+    const toInsert: any[] = [...rowsWithoutId];
+    const toUpdate: any[] = [];
+
+    for (const row of keyedRows) {
+      if (existingIds.has(String(row.id))) {
+        toUpdate.push(row);
+      } else {
+        toInsert.push(row);
+      }
+    }
+
+    let inserted = 0;
+    let firstErrorLogged = false;
+
+    // 1. Batch insert new rows
+    for (let i = 0; i < toInsert.length; i += batchSize) {
+      const batch = toInsert.slice(i, i + batchSize);
+      try {
+        const res = await this.repo.createMany(table, batch);
+        inserted += res?.count ?? batch.length;
+      } catch {
+        // Fallback to single-row create only for the failed batch
+        for (const row of batch) {
+          try {
+            await this.repo.create(table, row);
+            inserted++;
+          } catch (err: any) {
+            if (!firstErrorLogged) {
+              console.error(`Seeder error for ${table}:`, err?.message || err);
+              firstErrorLogged = true;
+            }
+            skipped++;
+          }
+        }
+      }
+    }
+
+    // 2. Update existing rows in parallel chunks (or skip if configured)
+    if (skipExisting) {
+      skipped += toUpdate.length;
+    } else {
+      for (let i = 0; i < toUpdate.length; i += updateConcurrency) {
+        const chunk = toUpdate.slice(i, i + updateConcurrency);
+        const results = await Promise.allSettled(
+          chunk.map((row) => {
+            const { id, ...updateData } = row;
+            delete updateData.createdAt;
+            delete updateData.createdBy;
+            return this.repo.update(table, { id }, updateData);
+          }),
+        );
+        for (const r of results) {
+          if (r.status === "rejected" && !firstErrorLogged) {
+            console.error(
+              `Seeder update error for ${table}:`,
+              r.reason?.message || r.reason,
+            );
+            firstErrorLogged = true;
+          }
+          skipped++;
+        }
+      }
+    }
+
+    return { inserted, skipped };
+  }
 }
