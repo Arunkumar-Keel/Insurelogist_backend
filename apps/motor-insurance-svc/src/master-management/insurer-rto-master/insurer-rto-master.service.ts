@@ -47,7 +47,7 @@ export class InsurerRtoMasterService {
 
     iDistrictName: rto?.city?.district?.name || null,
     iStateName: rto?.city?.district?.state?.name || null,
-
+    iStateCode: rto?.city?.district?.state?.stateCode || null,
   };
 }
 
@@ -110,7 +110,17 @@ export class InsurerRtoMasterService {
         this.fetchExternalNames(item.gInsurerId, item.mRtoId),
         this.fetchInternalNames(item.iRtoRegionId, item.iRtoZoneId, item.iCityId),
       ]);
-      return { ...item, ...external, ...internal };
+      return {
+        ...item,
+        ...external,
+        ...internal,
+        iStateCode:
+          internal?.iStateCode ||
+          external?.iStateCode ||
+          (item.code ? item.code.slice(0, 2) : (item.rtoCode ? item.rtoCode.slice(0, 2) : null)),
+        iStateName: internal?.iStateName || external?.iStateName || null,
+        iDistrictName: internal?.iDistrictName || external?.iDistrictName || null,
+      };
     } catch (error) {
       console.error(`Error enriching RTO ${item.id}:`, error.message);
       return null;
@@ -309,27 +319,91 @@ export class InsurerRtoMasterService {
     }
   }
 
- async getByInsurerAndRto(
-  gInsurerId: string,
-  rtoId: string
-) {
-  const rto = await this.repo.findFirst("insurerRto", {
+  async getByInsurerAndRto(
+    gInsurerId: string,
+    rtoId: string
+  ) {
+    let rto: any = await this.repo.findFirst("insurerRto", {
       gInsurerId,
-      mRtoId:rtoId,
+      mRtoId: rtoId,
       isDeleted: false,
-   
-  });
+    });
 
-  if (!rto) {
-    throw ResponseFactory.notFound(
-      `RTO not found for insurer ${gInsurerId} and RTO ${rtoId}`
-    );
-  }
+    // Fallback 1: Lookup by code if mRtoId points to a duplicate or alternate master row
+    let masterRto: any = null;
+    if (!rto && rtoId) {
+      masterRto = await safe(
+        this.grpcValidator.verify("masters", "GetRTO", { id: rtoId }, "motor rto", { returnData: true })
+      );
+      const rawSource = (masterRto?.rtoCode || masterRto?.rtocode || masterRto?.displayName || '').toUpperCase();
+      const codeMatch = rawSource.match(/\b([A-Z]{2})-?(\d{1,2})\b/);
+      const rawCode = codeMatch ? `${codeMatch[1]}${codeMatch[2].padStart(2, '0')}` : '';
+      if (rawCode) {
+        const dashedCode = `${rawCode.slice(0, 2)}-${rawCode.slice(2)}`;
+        rto = await this.repo.findFirst("insurerRto", {
+          gInsurerId,
+          isDeleted: false,
+          OR: [
+            { rtoCode: { equals: rawCode, mode: 'insensitive' } },
+            { code: { equals: rawCode, mode: 'insensitive' } },
+            { code: { equals: dashedCode, mode: 'insensitive' } },
+          ],
+        });
+      }
+    }
 
-  let result= await this.enrichRto(rto);
+    // Fallback 2: If insurer has no row for this RTO (e.g. newly created RTOs like KL85),
+    // synthesize RTO object from master_management so downstream Quote/Proposal flows succeed.
+    if (!rto && rtoId) {
+      if (!masterRto) {
+        masterRto = await safe(
+          this.grpcValidator.verify("masters", "GetRTO", { id: rtoId }, "motor rto", { returnData: true })
+        );
+      }
+      if (masterRto) {
+        const rawSource = (masterRto?.rtoCode || masterRto?.rtocode || masterRto?.displayName || '').toUpperCase();
+        const codeMatch = rawSource.match(/\b([A-Z]{2})-?(\d{1,2})\b/);
+        const rawCode = codeMatch ? `${codeMatch[1]}${codeMatch[2].padStart(2, '0')}` : (masterRto?.rtoCode || '');
+        const statePrefix = rawCode ? rawCode.slice(0, 2) : (masterRto?.city?.district?.state?.stateCode || '');
+        const dashedCode = rawCode.length >= 4 ? `${statePrefix}-${rawCode.slice(2)}` : rawCode;
+        const stateCode = masterRto?.city?.district?.state?.stateCode || statePrefix;
+
+        rto = {
+          id: `synth-${gInsurerId.slice(0, 8)}-${masterRto.id}`,
+          gInsurerId,
+          mRtoId: masterRto.id,
+          rtoCode: rawCode,
+          code: dashedCode,
+          rtoName: masterRto.name || masterRto.displayName || rawCode,
+          iRtoRegionId: masterRto.rtoRegionId || null,
+          iRtoZoneId: masterRto.rtoZoneId || null,
+          iCityId: null,
+          isActive: true,
+          isDeleted: false,
+        };
+
+        const external = await this.fetchExternalNames(gInsurerId, masterRto.id);
+        return {
+          ...rto,
+          ...external,
+          iStateCode: external?.iStateCode || stateCode,
+          iStateName: external?.iStateName || masterRto?.city?.district?.state?.name || null,
+          iDistrictName: external?.iDistrictName || masterRto?.city?.district?.name || null,
+          gRtoName: masterRto.name || masterRto.displayName || rawCode,
+        };
+      }
+    }
+
+    if (!rto) {
+      throw ResponseFactory.notFound(
+        `RTO not found for insurer ${gInsurerId} and RTO ${rtoId}`
+      );
+    }
+
+    let result = await this.enrichRto(rto);
     return result
-  
-}
+
+  }
   async listRto(filters: any) {
     try {
       const {

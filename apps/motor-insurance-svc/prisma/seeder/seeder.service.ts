@@ -17,6 +17,9 @@ export class MotorInsuranceSeederService extends BaseSeederService {
 
     for (const rawRow of rows) {
       const row = this.normalizeRow(rawRow);
+      if (moduleName === 'insurerVariant' && (row.name === null || row.name === undefined)) {
+        row.name = '';
+      }
 
       try {
         const success = await this.genericInsert(moduleName, row);
