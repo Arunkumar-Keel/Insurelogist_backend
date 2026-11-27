@@ -16,15 +16,6 @@ export class MotorInsuranceSeederService extends BaseSeederService {
       if (moduleName === 'insurerVariant' && (row.name === null || row.name === undefined)) {
         row.name = '';
       }
-      if (moduleName === 'insurerSubProductVariant' && row.variantCode !== null && row.variantCode !== undefined) {
-        row.variantCode = String(row.variantCode);
-      }
-      if (typeof row.createdAt === 'string' && isNaN(Date.parse(row.createdAt))) {
-        row.createdAt = new Date();
-      }
-      if (typeof row.updatedAt === 'string' && isNaN(Date.parse(row.updatedAt))) {
-        row.updatedAt = new Date();
-      }
       return row;
     });
     return this.seedModuleBatch(moduleName, normalizedRows);
