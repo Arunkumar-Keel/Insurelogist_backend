@@ -1,3 +1,5 @@
+// D:\KEEL\Insurologist_Backend\apps\orchestration-svc\src\handlers\transform\utils\generation-type.resolver.ts
+
 import { v4 as uuidv4 } from "uuid";
 import axios from "axios";
 import * as crypto from "crypto";
@@ -74,7 +76,7 @@ function resolvePath(obj: any, path: string): any {
       }
     } else if (key === "fullName" && (obj.firstName || obj.lastName)) {
       value = `${obj.firstName || ""} ${obj.lastName || ""}`.trim();
-    // Changes made for Liberty: fallback to case-insensitive key lookup in resolvePath
+      // Changes made for Liberty: fallback to case-insensitive key lookup in resolvePath
     } else if (typeof obj === "object" && obj !== null && !Array.isArray(obj)) {
       const lowerKey = key.toLowerCase();
       const foundKey = Object.keys(obj).find((k) => k.toLowerCase() === lowerKey);
@@ -109,6 +111,52 @@ function resolveFinalKey(path: string): string {
    which is sometimes ~100-200 chars and NOT the actual document)
    from being mistaken for a real base64-encoded file.
 ========================== */
+
+/* =========================
+   AUTO-DETECT BASE64 PAYLOAD  (opt-in: mapping config "autoDetect": true)
+   Used when the insurer's key name for the document is not known: takes the
+   base64-looking string (> 500 chars) from the response, preferring a PDF ("JVBER...").
+   Mappings that do not set autoDetect are not affected.
+========================== */
+function stripDataUri(v: string): string {
+  return v.includes(";base64,") ? v.split(";base64,").pop()! : v;
+}
+
+function collectBase64Candidates(node: any, out: string[], depth = 0): void {
+  if (node == null || depth > 8) return;
+
+  if (typeof node === "string") {
+    const v = stripDataUri(node);
+
+    if (v.trim().length > 500 && /^[A-Za-z0-9+/=\s]+$/.test(v.slice(0, 2000))) out.push(node);
+
+    return;
+  }
+
+  if (Array.isArray(node)) {
+    for (const item of node) collectBase64Candidates(item, out, depth + 1);
+
+    return;
+  }
+
+  if (typeof node === "object") {
+    for (const key of Object.keys(node)) collectBase64Candidates(node[key], out, depth + 1);
+  }
+}
+
+function findBase64Payload(node: any): string | null {
+  const candidates: string[] = [];
+
+  collectBase64Candidates(node, candidates);
+
+  if (!candidates.length) return null;
+
+  const pdfs = candidates.filter((c) => stripDataUri(c).trim().startsWith("JVBER"));
+  const pool = pdfs.length ? pdfs : candidates;
+
+  return pool.sort((a, b) => b.length - a.length)[0];
+}
+
 function isLikelyBase64Document(v: any): v is string {
   return typeof v === "string" && v.trim().length > 500; // real documents are always >> this
 }
@@ -329,8 +377,8 @@ export async function resolveBySourceType(
               typeof param === "object"
                 ? param.key
                 : payloadKeys?.[paramPath] ||
-                  payloadKeyOverride ||
-                  resolveFinalKey(paramPath);
+                payloadKeyOverride ||
+                resolveFinalKey(paramPath);
 
             let val =
               resolvePath(contextData, paramPath) ??
@@ -408,12 +456,12 @@ export async function resolveBySourceType(
           for (const source of config.sources) {
             const rows = Array.isArray(source.resolver.params)
               ? buildParamRows(
-                  source.resolver.params,
-                  source.resolver.payloadKeys,
-                  source.resolver.payloadKey,
-                  contextData,
-                  inputValue,
-                )
+                source.resolver.params,
+                source.resolver.payloadKeys,
+                source.resolver.payloadKey,
+                contextData,
+                inputValue,
+              )
               : [{}];
 
             const rowResults: any[] = [];
@@ -483,12 +531,12 @@ export async function resolveBySourceType(
         async function resolveVia(cfg: any): Promise<any> {
           const cfgRows = Array.isArray(cfg.params)
             ? buildParamRows(
-                cfg.params,
-                cfg.payloadKeys,
-                cfg.payloadKey,
-                contextData,
-                inputValue,
-              )
+              cfg.params,
+              cfg.payloadKeys,
+              cfg.payloadKey,
+              contextData,
+              inputValue,
+            )
             : [{}];
 
           const cfgResults: any[] = [];
@@ -681,7 +729,9 @@ export async function resolveBySourceType(
         break;
       }
 
-      let amount = Number(config.amount) || 1;
+      let amount = Number.isFinite(Number(config.amount))
+        ? Number(config.amount)
+        : 1;
 
       // Dynamically adjust tenure years for policy duration calculations (e.g., 2Y, 3Y, 4Y)
       if (
@@ -693,12 +743,12 @@ export async function resolveBySourceType(
       ) {
         const tenureStr = String(
           resolvePath(contextData, "resolvedPolicyTenure") ??
-            getNestedValue(contextData, "resolvedPolicyTenure") ??
-            contextData?.policyTenure ??
-            contextData?.basicDetails?.policyTenure ??
-            resolvePath(contextData, "basicDetails.policyTenure") ??
-            getNestedValue(contextData, "basicDetails.policyTenure") ??
-            "",
+          getNestedValue(contextData, "resolvedPolicyTenure") ??
+          contextData?.policyTenure ??
+          contextData?.basicDetails?.policyTenure ??
+          resolvePath(contextData, "basicDetails.policyTenure") ??
+          getNestedValue(contextData, "basicDetails.policyTenure") ??
+          "",
         );
         const match = tenureStr.match(/\d+/);
         if (match) {
@@ -740,6 +790,45 @@ export async function resolveBySourceType(
           config,
         );
         return null;
+      }
+
+      if (formula === "extractBase64Document") {
+        const strip = (v: string) => (v.includes(";base64,") ? v.split(";base64,").pop()! : v);
+        const found: string[] = [];
+        const scan = (node: any, depth = 0) => {
+          if (node == null || depth > 8) return;
+
+          if (typeof node === "string") {
+            const v = strip(node).trim();
+
+            if (v.length > 500 && /^[A-Za-z0-9+/=\s]+$/.test(v.slice(0, 2000))) found.push(v);
+
+            return;
+          }
+
+          if (typeof node === "object") {
+            for (const k of Object.keys(node)) scan(node[k], depth + 1);
+          }
+        };
+
+        // 1) the configured key (e.g. "pdfData")
+        let doc: any = config.sourcePath
+          ? (resolvePath(contextData, config.sourcePath) ?? getNestedValue(contextData, config.sourcePath))
+          : null;
+
+        if (typeof doc === "string" && strip(doc).trim().length > 500) {
+          doc = strip(doc).trim();
+        } else {
+          // 2) key name differs: take the PDF-looking base64 string from the response
+          scan(contextData);
+
+          const pdfs = found.filter((c) => c.startsWith("JVBER"));
+
+          doc = (pdfs.length ? pdfs : found).sort((a, b) => b.length - a.length)[0] ?? null;
+        }
+
+        resolvedValue = doc ? String(doc).replace(/\s+/g, "") : null;
+        break;
       }
 
       if (
@@ -1101,8 +1190,8 @@ export async function resolveBySourceType(
             .map((d: string) => new Date(d));
           resolvedValue = dates.length
             ? new Date(Math.min(...dates.map((d) => d.getTime())))
-                .toISOString()
-                .split("T")[0]
+              .toISOString()
+              .split("T")[0]
             : null;
         }
         break;
@@ -1182,8 +1271,8 @@ export async function resolveBySourceType(
         const childItemCandidate = contextData?._childItem;
         let selectedCover: any =
           childItemCandidate &&
-          (childItemCandidate?.addonId === addonId ||
-            childItemCandidate?.gAddonId === addonId)
+            (childItemCandidate?.addonId === addonId ||
+              childItemCandidate?.gAddonId === addonId)
             ? childItemCandidate
             : null;
 
@@ -1250,7 +1339,7 @@ export async function resolveBySourceType(
           if (typeof configObj === "string") {
             try {
               configObj = JSON.parse(configObj);
-            } catch (_) {}
+            } catch (_) { }
           }
 
           if (
@@ -1312,7 +1401,7 @@ export async function resolveBySourceType(
           if (typeof configObj === "string") {
             try {
               configObj = JSON.parse(configObj);
-            } catch (_) {}
+            } catch (_) { }
           }
 
           const mappedVal =
@@ -1446,7 +1535,7 @@ export async function resolveBySourceType(
             if (typeof configObj === "string") {
               try {
                 configObj = JSON.parse(configObj);
-              } catch (_) {}
+              } catch (_) { }
             }
 
             if (!configObj?.coverageGroup || !configObj?.benefitCode) continue;
@@ -1495,7 +1584,7 @@ export async function resolveBySourceType(
               if (typeof configObj === "string") {
                 try {
                   configObj = JSON.parse(configObj);
-                } catch (_) {}
+                } catch (_) { }
               }
 
               if (configObj?.coverageGroup && configObj?.benefitCode) {
@@ -1633,17 +1722,17 @@ export async function resolveBySourceType(
 
         const ft = Number(
           currentItem?.heightFeet ??
-            currentItem?.heightFt ??
-            currentItem?.height_ft ??
-            currentItem?.feet ??
-            0,
+          currentItem?.heightFt ??
+          currentItem?.height_ft ??
+          currentItem?.feet ??
+          0,
         );
         const inch = Number(
           currentItem?.heightInch ??
-            currentItem?.heightInches ??
-            currentItem?.height_in ??
-            currentItem?.inches ??
-            0,
+          currentItem?.heightInches ??
+          currentItem?.height_in ??
+          currentItem?.inches ??
+          0,
         );
 
         if (ft > 0 || inch > 0) {
@@ -1669,13 +1758,13 @@ export async function resolveBySourceType(
             ? (resolvePath(contextData, config.heightFeetPath) ??
               getNestedValue(contextData, config.heightFeetPath))
             : undefined) ??
-            currentItem?.heightFeet ??
-            currentItem?.heightFt ??
-            currentItem?.height_ft ??
-            currentItem?.feet ??
-            currentItem?.memberDetails?.heightFeet ??
-            contextData?.heightFeet ??
-            0,
+          currentItem?.heightFeet ??
+          currentItem?.heightFt ??
+          currentItem?.height_ft ??
+          currentItem?.feet ??
+          currentItem?.memberDetails?.heightFeet ??
+          contextData?.heightFeet ??
+          0,
         );
 
         const inch = Number(
@@ -1683,13 +1772,13 @@ export async function resolveBySourceType(
             ? (resolvePath(contextData, config.heightInchPath) ??
               getNestedValue(contextData, config.heightInchPath))
             : undefined) ??
-            currentItem?.heightInch ??
-            currentItem?.heightInches ??
-            currentItem?.height_in ??
-            currentItem?.inches ??
-            currentItem?.memberDetails?.heightInch ??
-            contextData?.heightInch ??
-            0,
+          currentItem?.heightInch ??
+          currentItem?.heightInches ??
+          currentItem?.height_in ??
+          currentItem?.inches ??
+          currentItem?.memberDetails?.heightInch ??
+          contextData?.heightInch ??
+          0,
         );
 
         let heightCm = 0;
@@ -1701,14 +1790,14 @@ export async function resolveBySourceType(
               ? (resolvePath(contextData, config.heightCmPath) ??
                 getNestedValue(contextData, config.heightCmPath))
               : undefined) ??
-              currentItem?.heightCm ??
-              currentItem?.heightOfTheInsuredInCms ??
-              currentItem?.height ??
-              currentItem?.memberDetails?.heightCm ??
-              currentItem?.memberDetails?.heightOfTheInsuredInCms ??
-              contextData?.heightCm ??
-              contextData?.height ??
-              0,
+            currentItem?.heightCm ??
+            currentItem?.heightOfTheInsuredInCms ??
+            currentItem?.height ??
+            currentItem?.memberDetails?.heightCm ??
+            currentItem?.memberDetails?.heightOfTheInsuredInCms ??
+            contextData?.heightCm ??
+            contextData?.height ??
+            0,
           );
         }
 
@@ -1717,17 +1806,17 @@ export async function resolveBySourceType(
             ? (resolvePath(contextData, config.weightPath) ??
               getNestedValue(contextData, config.weightPath))
             : undefined) ??
-            currentItem?.weightKg ??
-            currentItem?.weightInKgs ??
-            currentItem?.weight ??
-            currentItem?.weight_kg ??
-            currentItem?.memberDetails?.weightKg ??
-            currentItem?.memberDetails?.weightInKgs ??
-            currentItem?.memberDetails?.weight ??
-            contextData?.weightKg ??
-            contextData?.weightInKgs ??
-            contextData?.weight ??
-            0,
+          currentItem?.weightKg ??
+          currentItem?.weightInKgs ??
+          currentItem?.weight ??
+          currentItem?.weight_kg ??
+          currentItem?.memberDetails?.weightKg ??
+          currentItem?.memberDetails?.weightInKgs ??
+          currentItem?.memberDetails?.weight ??
+          contextData?.weightKg ??
+          contextData?.weightInKgs ??
+          contextData?.weight ??
+          0,
         );
 
         if (heightCm > 0 && weight > 0) {
@@ -1990,7 +2079,7 @@ export async function resolveBySourceType(
            [21] redirectUrl       ← from CALLBACK_BASE_URL
            then  |  <HMAC-SHA256 checksum>
       ------------------------------------------------------- */
-       if (formula === "buildCholaMotorPaymentMsg") {
+      if (formula === "buildCholaMotorPaymentMsg") {
         try {
           // ── Helper: resolve a single field value ──────────────────────
           const resolveField = (pathOrLiteral: string): string => {
@@ -2109,8 +2198,12 @@ export async function resolveBySourceType(
           const isShareFlow = Boolean(
             contextData?.isSharedPayment === true ||
             contextData?.isSharedPayment === "true" ||
+            contextData?.isShare === true ||
+            contextData?.isShare === "true" ||
+            contextData?.isCustomerShare === true ||
             contextData?.source === "share" ||
-            contextData?.channel === "share"
+            contextData?.channel === "share" ||
+            contextData?.channel === "customer_portal"
           );
 
           if (isShareFlow) {
@@ -2315,8 +2408,8 @@ export async function resolveBySourceType(
           return {
             sumInsured: String(
               contextData.sumInsuredValue ??
-                contextData?.basicDetails?.applicableSumInsured ??
-                "",
+              contextData?.basicDetails?.applicableSumInsured ??
+              "",
             ),
             premiumFrequency: contextData.premiumFrequency ?? opt.frequency,
             policyTenure:
@@ -2630,12 +2723,12 @@ export async function resolveBySourceType(
       if (formula === "buildGHIPolicyTenure") {
         const rawTenure = String(
           resolvePath(contextData, "resolvedPolicyTenure") ??
-            getNestedValue(contextData, "resolvedPolicyTenure") ??
-            contextData?.policyTenure ??
-            contextData?.basicDetails?.policyTenure ??
-            resolvePath(contextData, "basicDetails.policyTenure") ??
-            getNestedValue(contextData, "basicDetails.policyTenure") ??
-            "1",
+          getNestedValue(contextData, "resolvedPolicyTenure") ??
+          contextData?.policyTenure ??
+          contextData?.basicDetails?.policyTenure ??
+          resolvePath(contextData, "basicDetails.policyTenure") ??
+          getNestedValue(contextData, "basicDetails.policyTenure") ??
+          "1",
         );
         const match = rawTenure.match(/\d+/);
         const years = match ? parseInt(match[0], 10) : 1;
@@ -2722,8 +2815,8 @@ export async function resolveBySourceType(
           .isBefore(moment().startOf("day"));
         resolvedValue = isPast
           ? (isBreakIn
-              ? moment().format(fmt)
-              : moment().add(1, "days").format(fmt))
+            ? moment().format(fmt)
+            : moment().add(1, "days").format(fmt))
           : expiryMoment.add(1, "days").format(fmt);
         break;
       }
@@ -2821,7 +2914,7 @@ export async function resolveBySourceType(
         break;
       }
 
-if (formula === "buildAddonsArray") {
+      if (formula === "buildAddonsArray") {
         // ── 1. Merge all fields (addon + coverage) ──
         const toSafeArray = (val: any): any[] =>
           Array.isArray(val) ? val : [];
@@ -2835,15 +2928,15 @@ if (formula === "buildAddonsArray") {
         const userSelectedRaw = [
           ...toSafeArray(
             resolvePath(contextData, "addons") ??
-              getNestedValue(contextData, "addons"),
+            getNestedValue(contextData, "addons"),
           ),
           ...toSafeArray(
             resolvePath(contextData, "coverages") ??
-              getNestedValue(contextData, "coverages"),
+            getNestedValue(contextData, "coverages"),
           ),
           ...toSafeArray(
             resolvePath(contextData, "discounts") ??
-              getNestedValue(contextData, "discounts"),
+            getNestedValue(contextData, "discounts"),
           ),
         ];
 
@@ -3085,243 +3178,243 @@ if (formula === "buildAddonsArray") {
         break;
       }
 
-if (formula === "buildGroupedCoverages") {
-  const coveragesResult: any[] = [];
+      if (formula === "buildGroupedCoverages") {
+        const coveragesResult: any[] = [];
 
-  const policyType =
-    resolvePath(contextData, "policyTypeKeyName") ??
-    getNestedValue(contextData, "policyTypeKeyName");
+        const policyType =
+          resolvePath(contextData, "policyTypeKeyName") ??
+          getNestedValue(contextData, "policyTypeKeyName");
 
-  const businessType =
-    resolvePath(contextData, "businessKeyName") ??
-    getNestedValue(contextData, "businessKeyName");
+        const businessType =
+          resolvePath(contextData, "businessKeyName") ??
+          getNestedValue(contextData, "businessKeyName");
 
-  // Get customer type
-  const customerType =
-    resolvePath(contextData, "customerType") ??
-    resolvePath(contextData, "CustomerType") ??
-    resolvePath(contextData, "PolicyCustomerList.0.CustomerType") ??
-    resolvePath(contextData, "policyCustomerList.0.customerType") ??
-    getNestedValue(contextData, "CustomerType");
+        // Get customer type
+        const customerType =
+          resolvePath(contextData, "customerType") ??
+          resolvePath(contextData, "CustomerType") ??
+          resolvePath(contextData, "PolicyCustomerList.0.CustomerType") ??
+          resolvePath(contextData, "policyCustomerList.0.customerType") ??
+          getNestedValue(contextData, "CustomerType");
 
-  const incomingCoverages = Array.isArray(contextData.coverages)
-    ? contextData.coverages
-    : [];
+        const incomingCoverages = Array.isArray(contextData.coverages)
+          ? contextData.coverages
+          : [];
 
-  const selectedCovMap = new Map();
+        const selectedCovMap = new Map();
 
-  for (const cov of incomingCoverages) {
-    if (cov && cov.id) selectedCovMap.set(cov.id, cov);
-  }
-
-  if (config.groups) {
-    for (const [parentCode, groupConfig] of Object.entries(
-      config.groups,
-    )) {
-      const groupConfigObj = groupConfig as any;
-      const benefits: any[] = [];
-      let applies = false;
-
-      if (
-        groupConfigObj.condition ===
-        "Comprehensive OR Standalone Own Damage"
-      ) {
-        applies =
-          policyType === "Comprehensive" ||
-          policyType === "Standalone Own Damage" ||
-          businessType === "New Business";
-      } else if (
-        groupConfigObj.condition ===
-        "Comprehensive OR Third Party Liability"
-      ) {
-        applies =
-          policyType === "Comprehensive" ||
-          policyType === "Third Party Liability" ||
-          businessType === "New Business";
-      } else {
-        if (
-          parentCode === "C0003008" &&
-          policyType === "Standalone Own Damage"
-        ) {
-          applies = false;
-        } else {
-          applies = true;
+        for (const cov of incomingCoverages) {
+          if (cov && cov.id) selectedCovMap.set(cov.id, cov);
         }
-      }
 
-      if (!applies) continue;
-
-      if (parentCode === "C0003008") {
-        const cpaCover =
-          resolvePath(contextData, "cpaCover") ??
-          resolvePath(contextData, "isCpaCover") ??
-          resolvePath(contextData, "CPACover");
-
-        if (cpaCover === false || cpaCover === "false") {
-          continue;
-        }
-      }
-
-      if (Array.isArray(groupConfigObj.baseCodes)) {
-        for (const baseCode of groupConfigObj.baseCodes) {
-          const baseBenefit: any = {
-            ProductElementCode: baseCode,
-          };
-
-          if (baseCode === "B00811") {
-            const cpaYear =
-              resolvePath(contextData, "cpaYear") ?? 1;
-
-            baseBenefit.NumberOfYears = String(cpaYear);
-
-            // Inject Nominee details directly into the PA benefit
-            const nomineeName =
-              resolvePath(contextData, "nomineeFirstName") ??
-              resolvePath(contextData, "nomineeName");
-
-            const nomineeAge = resolvePath(
-              contextData,
-              "nomineeAge",
-            );
-
-            const nomineeRel = resolvePath(
-              contextData,
-              "nomineeRelationship",
-            );
-
-            baseBenefit.NomineeName = nomineeName || "Nominee";
-            baseBenefit.NomineeAge = nomineeAge
-              ? String(nomineeAge)
-              : "30";
-
-            baseBenefit.NomineeRelToProposer = "60"; // Hardcoded for NIC
-          }
-
-          benefits.push(baseBenefit);
-        }
-      }
-
-      if (groupConfigObj.benefitsMap) {
-        for (const [uuid, mappedCode] of Object.entries(
-          groupConfigObj.benefitsMap,
-        )) {
-          if (selectedCovMap.has(uuid)) {
-            const cov = selectedCovMap.get(uuid);
-            const mappedCodeStr = mappedCode as string;
-
-            const benefitPayload: any = {
-              ProductElementCode: mappedCodeStr,
-            };
+        if (config.groups) {
+          for (const [parentCode, groupConfig] of Object.entries(
+            config.groups,
+          )) {
+            const groupConfigObj = groupConfig as any;
+            const benefits: any[] = [];
+            let applies = false;
 
             if (
-              ["B00813", "B00814", "B00815", "B00816", "B00800"].includes(
-                mappedCodeStr,
-              )
+              groupConfigObj.condition ===
+              "Comprehensive OR Standalone Own Damage"
             ) {
-              benefitPayload.ManufactureYear =
-                resolvePath(contextData, "registrationDate") ||
-                undefined;
-
-              benefitPayload.ManufacturerSellingPrice = cov.value
-                ? Number(cov.value)
-                : undefined;
+              applies =
+                policyType === "Comprehensive" ||
+                policyType === "Standalone Own Damage" ||
+                businessType === "New Business";
+            } else if (
+              groupConfigObj.condition ===
+              "Comprehensive OR Third Party Liability"
+            ) {
+              applies =
+                policyType === "Comprehensive" ||
+                policyType === "Third Party Liability" ||
+                businessType === "New Business";
+            } else {
+              if (
+                parentCode === "C0003008" &&
+                policyType === "Standalone Own Damage"
+              ) {
+                applies = false;
+              } else {
+                applies = true;
+              }
             }
 
+            if (!applies) continue;
+
+            if (parentCode === "C0003008") {
+              const cpaCover =
+                resolvePath(contextData, "cpaCover") ??
+                resolvePath(contextData, "isCpaCover") ??
+                resolvePath(contextData, "CPACover");
+
+              if (cpaCover === false || cpaCover === "false") {
+                continue;
+              }
+            }
+
+            if (Array.isArray(groupConfigObj.baseCodes)) {
+              for (const baseCode of groupConfigObj.baseCodes) {
+                const baseBenefit: any = {
+                  ProductElementCode: baseCode,
+                };
+
+                if (baseCode === "B00811") {
+                  const cpaYear =
+                    resolvePath(contextData, "cpaYear") ?? 1;
+
+                  baseBenefit.NumberOfYears = String(cpaYear);
+
+                  // Inject Nominee details directly into the PA benefit
+                  const nomineeName =
+                    resolvePath(contextData, "nomineeFirstName") ??
+                    resolvePath(contextData, "nomineeName");
+
+                  const nomineeAge = resolvePath(
+                    contextData,
+                    "nomineeAge",
+                  );
+
+                  const nomineeRel = resolvePath(
+                    contextData,
+                    "nomineeRelationship",
+                  );
+
+                  baseBenefit.NomineeName = nomineeName || "Nominee";
+                  baseBenefit.NomineeAge = nomineeAge
+                    ? String(nomineeAge)
+                    : "30";
+
+                  baseBenefit.NomineeRelToProposer = "60"; // Hardcoded for NIC
+                }
+
+                benefits.push(baseBenefit);
+              }
+            }
+
+            if (groupConfigObj.benefitsMap) {
+              for (const [uuid, mappedCode] of Object.entries(
+                groupConfigObj.benefitsMap,
+              )) {
+                if (selectedCovMap.has(uuid)) {
+                  const cov = selectedCovMap.get(uuid);
+                  const mappedCodeStr = mappedCode as string;
+
+                  const benefitPayload: any = {
+                    ProductElementCode: mappedCodeStr,
+                  };
+
+                  if (
+                    ["B00813", "B00814", "B00815", "B00816", "B00800"].includes(
+                      mappedCodeStr,
+                    )
+                  ) {
+                    benefitPayload.ManufactureYear =
+                      resolvePath(contextData, "registrationDate") ||
+                      undefined;
+
+                    benefitPayload.ManufacturerSellingPrice = cov.value
+                      ? Number(cov.value)
+                      : undefined;
+                  }
+
+                  if (
+                    ["B00817", "B00818", "B00821", "B00822"].includes(
+                      mappedCodeStr,
+                    )
+                  ) {
+                    benefitPayload.CountCCC = 1;
+                  }
+
+                  if (
+                    ["B00820", "B00821", "B00822"].includes(mappedCodeStr)
+                  ) {
+                    benefitPayload.SumInsured = cov.value
+                      ? Number(cov.value)
+                      : undefined;
+                  }
+
+                  if (mappedCodeStr === "B00820") {
+                    const nomineeName =
+                      resolvePath(contextData, "nomineeFirstName") ??
+                      resolvePath(contextData, "nomineeName");
+
+                    const nomineeAge = resolvePath(
+                      contextData,
+                      "nomineeAge",
+                    );
+
+                    benefitPayload.NomineeName =
+                      nomineeName || "Nominee";
+
+                    benefitPayload.NomineeAge = nomineeAge
+                      ? String(nomineeAge)
+                      : "30";
+
+                    benefitPayload.NomineeRelToProposer = "60";
+
+                    // Optional PA Named also needs Name and Age of the named person
+                    benefitPayload.Name =
+                      resolvePath(contextData, "firstName") ?? "Insured";
+
+                    benefitPayload.Age =
+                      resolvePath(contextData, "age") ?? 30;
+                  }
+
+                  benefits.push(benefitPayload);
+                }
+              }
+            }
+
+            // Corporate customer - compulsory Legal Liability to Employees
+            // Add B00826 only under Third Party coverage (C0003007)
             if (
-              ["B00817", "B00818", "B00821", "B00822"].includes(
-                mappedCodeStr,
-              )
+              parentCode === "C0003007" &&
+              customerType === "Corporate"
             ) {
-              benefitPayload.CountCCC = 1;
-            }
-
-            if (
-              ["B00820", "B00821", "B00822"].includes(mappedCodeStr)
-            ) {
-              benefitPayload.SumInsured = cov.value
-                ? Number(cov.value)
-                : undefined;
-            }
-
-            if (mappedCodeStr === "B00820") {
-              const nomineeName =
-                resolvePath(contextData, "nomineeFirstName") ??
-                resolvePath(contextData, "nomineeName");
-
-              const nomineeAge = resolvePath(
-                contextData,
-                "nomineeAge",
+              const isAlreadyAdded = benefits.some(
+                (benefit) =>
+                  benefit.ProductElementCode === "B00826",
               );
 
-              benefitPayload.NomineeName =
-                nomineeName || "Nominee";
-
-              benefitPayload.NomineeAge = nomineeAge
-                ? String(nomineeAge)
-                : "30";
-
-              benefitPayload.NomineeRelToProposer = "60";
-
-              // Optional PA Named also needs Name and Age of the named person
-              benefitPayload.Name =
-                resolvePath(contextData, "firstName") ?? "Insured";
-
-              benefitPayload.Age =
-                resolvePath(contextData, "age") ?? 30;
+              if (!isAlreadyAdded) {
+                benefits.push({
+                  ProductElementCode: "B00826",
+                });
+              }
             }
 
-            benefits.push(benefitPayload);
+            if (benefits.length > 0) {
+              coveragesResult.push({
+                ProductElementCode: parentCode,
+                PolicyBenefitList: benefits,
+              });
+            }
+          }
+
+          if (config.standaloneMap) {
+            for (const [uuid, mappedCode] of Object.entries(
+              config.standaloneMap,
+            )) {
+              if (selectedCovMap.has(uuid)) {
+                const cov = selectedCovMap.get(uuid);
+
+                coveragesResult.push({
+                  ProductElementCode: mappedCode,
+                  SumInsured: cov.value
+                    ? Number(cov.value)
+                    : undefined,
+                });
+              }
+            }
           }
         }
+
+        resolvedValue = coveragesResult;
+        break;
       }
-
-      // Corporate customer - compulsory Legal Liability to Employees
-      // Add B00826 only under Third Party coverage (C0003007)
-      if (
-        parentCode === "C0003007" &&
-        customerType === "Corporate"
-      ) {
-        const isAlreadyAdded = benefits.some(
-          (benefit) =>
-            benefit.ProductElementCode === "B00826",
-        );
-
-        if (!isAlreadyAdded) {
-          benefits.push({
-            ProductElementCode: "B00826",
-          });
-        }
-      }
-
-      if (benefits.length > 0) {
-        coveragesResult.push({
-          ProductElementCode: parentCode,
-          PolicyBenefitList: benefits,
-        });
-      }
-    }
-
-    if (config.standaloneMap) {
-      for (const [uuid, mappedCode] of Object.entries(
-        config.standaloneMap,
-      )) {
-        if (selectedCovMap.has(uuid)) {
-          const cov = selectedCovMap.get(uuid);
-
-          coveragesResult.push({
-            ProductElementCode: mappedCode,
-            SumInsured: cov.value
-              ? Number(cov.value)
-              : undefined,
-          });
-        }
-      }
-    }
-  }
-
-  resolvedValue = coveragesResult;
-  break;
-}
 
       if (formula === "resolveSBIPolicyType") {
         const businessType =
@@ -3352,7 +3445,133 @@ if (formula === "buildGroupedCoverages") {
         break;
       }
 
-    
+            if (formula === "buildKotakPayuForm") {
+        // PayU hosted-checkout form. returnType: html | txnid | amount | hash
+        const f = config.fields ?? {};
+        // "path or literal": use the context value when the path exists, otherwise treat it as a literal
+        const val = (p: string): string => {
+          if (!p) return "";
+          const v = resolvePath(contextData, p) ?? getNestedValue(contextData, p);
+          return v !== undefined && v !== null ? String(v) : p;
+        };
+        // path ONLY (no literal fallback): "" when the context has no such value. Used for customer data and amounts, so a
+        // missing value is reported instead of the field name being posted to PayU (e.g. firstname = "firstName").
+        const pv = (p: string): string => {
+          if (!p) return "";
+          const v = resolvePath(contextData, p) ?? getNestedValue(contextData, p);
+          return v !== undefined && v !== null ? String(v) : "";
+        };
+        // PayU silently strips special characters, so clean BEFORE hashing (what we post == what we hash)
+        const clean = (s: string, max: number) =>
+          String(s ?? "").replace(/[^A-Za-z0-9@\-_\/ .]/g, "").trim().slice(0, max);
+
+        // txnid: use the mapped value (Kotak proposal extQuoteId) when present; otherwise generate one.
+        // PayU rule: letters/digits only, max 25 chars. Same value is shared by every mapping row (same contextData).
+        if (!contextData.__kotakPayuTxnid) {
+          const given = pv(f.txnid).replace(/[^A-Za-z0-9]/g, "").slice(0, 25);
+          if (given) {
+            contextData.__kotakPayuTxnid = given;
+          } else {
+            const ts = Date.now().toString(36).toUpperCase();
+            const rnd = Math.random().toString(36).slice(2, 8).toUpperCase();
+            contextData.__kotakPayuTxnid = `${config.txnPrefix ?? "KTK"}${ts}${rnd}`.slice(0, 25);
+          }
+        }
+        const txnid: string = contextData.__kotakPayuTxnid;
+        const amountNum = parseFloat(pv(f.amount));
+        const amount = !isNaN(amountNum) ? amountNum.toFixed(2) : "";
+
+        const returnType = config.returnType ?? "html";
+        if (returnType === "txnid") { resolvedValue = txnid; break; }
+        if (returnType === "amount") { resolvedValue = amount; break; }
+
+        const key = config.key ?? process.env.KOTAK_PAYU_KEY ?? "";
+        const salt = config.salt ?? process.env.KOTAK_PAYU_SALT ?? "";
+        if (!key || !salt || !amount) {
+          validator.addSimple(
+            ValidationStage.GENERATION,
+            `buildKotakPayuForm: key/salt/amount missing (key:${!!key} salt:${!!salt} amount:'${amount}')`,
+            fieldPath,
+            config,
+          );
+          resolvedValue = null;
+          break;
+        }
+
+        // customer name: firstname = first word, lastname = last word (when the name has 2+ words)
+        const nameWords = clean(pv(f.firstname), 100).split(/\s+/).filter(Boolean);
+        const firstname = (nameWords[0] ?? "").slice(0, 60);
+        const lastname =
+          nameWords.length > 1
+            ? nameWords[nameWords.length - 1].slice(0, 60)
+            : clean(pv(f.lastname), 60);
+        const email = pv(f.email).trim().slice(0, 50);
+        const phone = pv(f.phone).replace(/\D/g, "").slice(-10);
+        const missing = [
+          !firstname && "firstname",
+          !email && "email",
+          phone.length !== 10 && "phone",
+        ].filter(Boolean);
+        if (missing.length) {
+          validator.addSimple(
+            ValidationStage.GENERATION,
+            `buildKotakPayuForm: customer ${missing.join(", ")} missing in the payment context (firstname path:'${f.firstname}', email path:'${f.email}', phone path:'${f.phone}')`,
+            fieldPath,
+            config,
+          );
+          resolvedValue = null;
+          break;
+        }
+
+        const fields: Record<string, string> = {
+          key,
+          txnid,
+          amount,
+          productinfo: clean(val(f.productinfo) || "Motor Insurance", 100),
+          firstname,
+          ...(lastname ? { lastname } : {}), // not part of the hash
+          email,
+          phone,
+          surl: config.callbackUrl,
+          furl: config.callbackUrl,
+          curl: config.callbackUrl,
+          // udf1/udf2 carry the frontend success / failure page URLs (from the seed config). PayU returns them in the
+          // callback and they are part of PayU's response hash, so the webhook can trust them after verifying the hash.
+          udf1: String(config.successUrl ?? "").slice(0, 255),
+          udf2: String(config.failureUrl ?? "").slice(0, 255),
+          udf3: "",
+          udf4: "",
+          udf5: "",
+        };
+        // sha512(key|txnid|amount|productinfo|firstname|email|udf1|udf2|udf3|udf4|udf5||||||SALT)
+        const hash = crypto
+          .createHash("sha512")
+          .update(
+            [
+              fields.key, fields.txnid, fields.amount, fields.productinfo,
+              fields.firstname, fields.email,
+              fields.udf1, fields.udf2, fields.udf3, fields.udf4, fields.udf5,
+              "", "", "", "", "", salt,
+            ].join("|"),
+            "utf8",
+          )
+          .digest("hex");
+        fields.hash = hash;
+
+        if (returnType === "hash") { resolvedValue = hash; break; }
+
+        const esc = (v: string) =>
+          String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+        const action = config.paymentUrl ?? "https://test.payu.in/_payment";
+        resolvedValue =
+          `<form name="payu_form" method="post" action="${esc(action)}">` +
+          Object.entries(fields)
+            .map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}"/>`)
+            .join("") +
+          `</form>`;
+        break;
+      }
+
       if (formula === "buildSBIGroupedCoverages") {
         const getCtx = (p: string) =>
           resolvePath(contextData, p) ?? getNestedValue(contextData, p);
@@ -3360,7 +3579,8 @@ if (formula === "buildGroupedCoverages") {
         const isBundled = getCtx("businessKeyName") === "New Business";
         const policyType = getCtx("policyTypeKeyName");
         const coverCode = getCtx("coverCode") ?? getCtx("cover");
-        const isSAOD = policyType === "Standalone Own Damage" || coverCode === "SAOD";
+        const isSAOD =
+          policyType === "Standalone Own Damage" || coverCode === "SAOD";
         const isSATP = policyType === "Third Party Liability" && !isBundled;
 
         // ── Dates ──
@@ -3368,12 +3588,16 @@ if (formula === "buildGroupedCoverages") {
         const FORMATS = ["DD/MM/YYYY", "YYYY-MM-DD", "YYYY-MM-DDTHH:mm:ss"];
         if (isBundled) {
           effectiveMoment = moment(getCtx("registrationDate"), FORMATS);
-          if (!effectiveMoment.isValid()) effectiveMoment = moment().startOf("day");
+          if (!effectiveMoment.isValid())
+            effectiveMoment = moment().startOf("day");
         } else {
           const expiryRaw = getCtx(isSATP ? "tpExpiryDate" : "odExpiryDate");
           const expiryMoment = expiryRaw ? moment(expiryRaw, FORMATS) : null;
           if (expiryMoment && expiryMoment.isValid()) {
-            const isPast = expiryMoment.clone().startOf("day").isBefore(moment().startOf("day"));
+            const isPast = expiryMoment
+              .clone()
+              .startOf("day")
+              .isBefore(moment().startOf("day"));
             effectiveMoment = isPast
               ? moment().startOf("day")
               : expiryMoment.clone().add(1, "days").startOf("day");
@@ -3588,9 +3812,9 @@ if (formula === "buildGroupedCoverages") {
                   ProductElementCode: "B00026",
                   AdditionalTowingCharges: String(
                     towing.value ??
-                      towing.selectedValue ??
-                      config.defaultTowingCharge ??
-                      "500",
+                    towing.selectedValue ??
+                    config.defaultTowingCharge ??
+                    "500",
                   ),
                 });
               }
@@ -3828,8 +4052,12 @@ if (formula === "buildGroupedCoverages") {
       const isShareFlow = Boolean(
         contextData?.isSharedPayment === true ||
         contextData?.isSharedPayment === "true" ||
+        contextData?.isShare === true ||
+        contextData?.isShare === "true" ||
+        contextData?.isCustomerShare === true ||
         contextData?.source === "share" ||
-        contextData?.channel === "share"
+        contextData?.channel === "share" ||
+        contextData?.channel === "customer_portal"
       );
 
       let effectiveEnvKey = envKey;
@@ -3854,7 +4082,11 @@ if (formula === "buildGroupedCoverages") {
           getNestedValue(contextData, sourcePath);
 
         if (val === undefined || val === null || val === "") {
-          if (key.toLowerCase().includes("policy")) {
+          if (process.env[sourcePath] !== undefined && process.env[sourcePath] !== "") {
+            val = process.env[sourcePath];
+          } else if (process.env[key] !== undefined && process.env[key] !== "") {
+            val = process.env[key];
+          } else if (key.toLowerCase().includes("policy")) {
             val =
               resolvePath(contextData, "policyNo") ??
               getNestedValue(contextData, "policyNo") ??
@@ -4061,7 +4293,7 @@ if (formula === "buildGroupedCoverages") {
         } else if (matches.length > 1) {
           item = matches.reduce((best: any, curr: any) =>
             Number(curr?.[config.returnField] ?? 0) >
-            Number(best?.[config.returnField] ?? 0)
+              Number(best?.[config.returnField] ?? 0)
               ? curr
               : best,
           );
@@ -4103,8 +4335,8 @@ if (formula === "buildGroupedCoverages") {
 
         resolvedValue =
           extractedValue !== undefined &&
-          extractedValue !== null &&
-          extractedValue !== ""
+            extractedValue !== null &&
+            extractedValue !== ""
             ? extractedValue
             : null;
 
@@ -4128,7 +4360,7 @@ if (formula === "buildGroupedCoverages") {
       break;
     }
 
-    
+
     case "MULTI_ARRAY_FILTER_SUM": {
       let total = 0;
 
@@ -4582,17 +4814,17 @@ function formatIsoDateTime(
     : value instanceof Date
       ? moment(value)
       : moment(
-          String(value).trim(),
-          [
-            "DD/MM/YYYY",
-            "DD-MM-YYYY",
-            "YYYY-MM-DD",
-            "YYYY-MM-DDTHH:mm:ss",
-            "YYYY-MM-DD HH:mm:ss",
-            "DD/MM/YYYY HH:mm:ss",
-          ],
-          true, // strict: bad input returns invalid instead of being guessed
-        );
+        String(value).trim(),
+        [
+          "DD/MM/YYYY",
+          "DD-MM-YYYY",
+          "YYYY-MM-DD",
+          "YYYY-MM-DDTHH:mm:ss",
+          "YYYY-MM-DD HH:mm:ss",
+          "DD/MM/YYYY HH:mm:ss",
+        ],
+        true, // strict: bad input returns invalid instead of being guessed
+      );
 
   if (!m.isValid()) return null;
 
@@ -4702,7 +4934,7 @@ function applyTransformFn(
     }
     case "date_format":
       return formatDate(value, transformFn.format);
-        // NEW: "2018-01-09T00:00:00" style output
+    // NEW: "2018-01-09T00:00:00" style output
     case "date_iso_datetime":
       return formatIsoDateTime(value, {
         keepTime: transformFn.keepTime,
@@ -4845,5 +5077,5 @@ function formatDate(value: any, format?: string): string | null {
       return date.toISOString();
   }
 
- 
+
 }
