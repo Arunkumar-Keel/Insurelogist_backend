@@ -30,7 +30,7 @@ export class GenericWebhookController {
     private readonly webhookService: WebhookService,
     private readonly cryptoTransform: CryptoTransformService,
     private readonly configService: ConfigService,
-  ) {}
+  ) { }
 
   /**
    * Optional authentication endpoint for generating webhook tokens
@@ -79,7 +79,7 @@ export class GenericWebhookController {
     name: "eventType",
     description: "The event type e.g. payment, kyc, document",
   })
- async handleUnifiedCallback(
+  async handleUnifiedCallback(
     @Param("insurerCode") insurerCode: string,
     @Param("eventType") eventType: string,
     @Query() query: any,
@@ -90,7 +90,7 @@ export class GenericWebhookController {
       const normalizedEvent = eventType.toUpperCase();
       const normalizedInsurer =
         insurerCode.toUpperCase() === "CM" ||
-        insurerCode.toUpperCase() === "CHOLA"
+          insurerCode.toUpperCase() === "CHOLA"
           ? "CM"
           : insurerCode.toUpperCase();
 
@@ -98,7 +98,17 @@ export class GenericWebhookController {
         `Received ${normalizedEvent} callback for provider: ${normalizedInsurer}`,
       );
 
-      const rawPayload = { ...query, ...body };
+      // BillDesk PGI sends x-www-form-urlencoded POST with 'msg' field.
+      // NestJS sometimes delivers the urlencoded body as a raw string in body itself
+      // or wraps it differently. Ensure we always extract 'msg' correctly.
+      let parsedBody = body;
+      if (typeof body === "string" && body.includes("msg=")) {
+        try {
+          const qs = require("querystring");
+          parsedBody = qs.parse(body);
+        } catch {}
+      }
+      const rawPayload = { ...query, ...parsedBody };
       let parsedStatus = "SUCCESS";
       let transactionId =
         rawPayload.transactionId ||
@@ -142,7 +152,9 @@ export class GenericWebhookController {
           const receivedChecksum = parts.pop();
           const rawMessage = parts.join("|");
           const checksumKey =
-            process.env.CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY ?? "";
+            normalizedInsurer === "NIC" || normalizedInsurer === "NATIONAL"
+              ? (process.env.NIC_MOTOR_PAYMENT_CHECKSUM_KEY ?? "")
+              : (process.env.CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY ?? "");
 
           if (checksumKey) {
             const crypto = require("crypto");
@@ -294,7 +306,7 @@ export class GenericWebhookController {
               typeof callbackResult.data === "string"
                 ? JSON.parse(callbackResult.data)
                 : callbackResult.data;
-          } catch {}
+          } catch { }
         }
         const detectedLob = parsedCallbackData?.lob;
         const isSharedFromCallback = Boolean(
@@ -515,13 +527,13 @@ export class GenericWebhookController {
       v === true || v === "true" || v === "TRUE" || v === 1 || v === "1";
     return Boolean(
       obj.source === "share" ||
-        obj.channel === "share" ||
-        isTrue(obj.isSharedPayment) ||
-        isTrue(obj.isShared) ||
-        isTrue(obj.isShare) ||
-        isTrue(obj.isShareTrue) ||
-        isTrue(obj.isCustomer) ||
-        isTrue(obj.isCustomerShare),
+      obj.channel === "share" ||
+      isTrue(obj.isSharedPayment) ||
+      isTrue(obj.isShared) ||
+      isTrue(obj.isShare) ||
+      isTrue(obj.isShareTrue) ||
+      isTrue(obj.isCustomer) ||
+      isTrue(obj.isCustomerShare),
     );
   }
 
