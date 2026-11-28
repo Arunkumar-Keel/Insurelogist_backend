@@ -560,8 +560,15 @@ async function processGenericArrayMappings(
           output[group.arrayKey][i][nestedKey] = processedResult[i][nestedKey];
         }
       }
-    } else {
+    } else if (!output[group.arrayKey]) {
       output[group.arrayKey] = processedResult;
+    } else {
+      for (let i = 0; i < processedResult.length; i++) {
+        output[group.arrayKey][i] = {
+          ...(output[group.arrayKey][i] || {}),
+          ...processedResult[i],
+        };
+      }
     }
 
     console.log(
@@ -774,6 +781,18 @@ async function processMotorArrayMappings(
   const output: Record<string, any> = {};
 
   for (const [groupKey, group] of groups.entries()) {
+    const skipMeta = group.fieldMappings.map((fm) => parseArrayMeta(fm)).find((m) => m?.skipWhenField);
+    if (skipMeta?.skipWhenField) {
+      const skipActual = getPath(mappingContext, skipMeta.skipWhenField) ?? (mappingContext as any)[skipMeta.skipWhenField];
+      const matchesSkip = skipMeta.skipWhenValue !== undefined
+        ? String(skipActual ?? "").trim().toLowerCase() === String(skipMeta.skipWhenValue).trim().toLowerCase()
+        : Boolean(skipActual);
+      if (matchesSkip) {
+        output[group.arrayKey] = [];
+        continue;
+      }
+    }
+
     let sourceArray: any[] | null = null;
 
     const hasExplicitRoot =
@@ -866,8 +885,15 @@ async function processMotorArrayMappings(
           output[group.arrayKey][i][nestedKey] = processedResult[i][nestedKey];
         }
       }
-    } else {
+    } else if (!output[group.arrayKey]) {
       output[group.arrayKey] = processedResult;
+    } else {
+      for (let i = 0; i < processedResult.length; i++) {
+        output[group.arrayKey][i] = {
+          ...(output[group.arrayKey][i] || {}),
+          ...processedResult[i],
+        };
+      }
     }
   }
 

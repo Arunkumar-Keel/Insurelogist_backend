@@ -2262,7 +2262,15 @@ export class StatusService {
           stepStatus: si.stepStatus, // ✅ shows 'failed' or 'completed'
           instanceKey: si.instanceKey ?? null,
           outputData: this.sanitizeOutputDates(si.outputData),
-          errorMessage: si.errorMessage ?? null,
+          errorMessage:
+            si.errorMessage ??
+            ((si.outputData as any)?.ErrorMessage ||
+              (si.outputData as any)?.errorMessage ||
+              ((si.outputData as any)?.success === false ||
+              Number((si.outputData as any)?.status) >= 400
+                ? (si.outputData as any)?.message
+                : null) ||
+              null),
         }));
       // Resolve entityId dynamically from workflowInstance, contextData, or completed step outputs
       let resolvedEntityId = workflowInstance.entityId || null;
