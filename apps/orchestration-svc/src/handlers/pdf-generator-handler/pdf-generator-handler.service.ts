@@ -400,11 +400,9 @@ export class PdfGeneratorHandler {
         }
       }
 
-      let htmlContent = template(templateData || {});
-
-      // Automatically inline local logo if referenced in template, eliminating network dependency on localhost:3001
+      // Resolve logo as base64 data URI from local/dist uploads, or fallback to CALLBACK_BASE_URL
+      let resolvedLogoUrl = '';
       try {
-        // Try multiple candidate paths: process.cwd()/uploads (dev), __dirname-relative paths (prod/dist)
         const logoCandidates = [
           path.join(process.cwd(), 'uploads', 'logo.svg'),
           path.join(__dirname, '..', '..', '..', '..', '..', '..', 'uploads', 'logo.svg'),
@@ -414,15 +412,33 @@ export class PdfGeneratorHandler {
         const localLogoPath = logoCandidates.find((p) => fs.existsSync(p));
         if (localLogoPath) {
           const svgBase64 = fs.readFileSync(localLogoPath).toString('base64');
-          const dataUri = `data:image/svg+xml;base64,${svgBase64}`;
-          htmlContent = htmlContent.replace(/https?:\/\/[^/]+\/uploads\/logo\.svg/g, dataUri);
-          htmlContent = htmlContent.replace(/\/uploads\/logo\.svg/g, dataUri);
+          resolvedLogoUrl = `data:image/svg+xml;base64,${svgBase64}`;
           this.logger.log(`Inlined logo from: ${localLogoPath}`);
         } else {
-          this.logger.warn(`logo.svg not found in any candidate path; logo may not appear in PDF`);
+          const callbackBaseUrl = (process.env.CALLBACK_BASE_URL || '').replace(/\/+$/, '');
+          if (callbackBaseUrl) {
+            resolvedLogoUrl = `${callbackBaseUrl}/uploads/logo.svg`;
+            this.logger.log(`Using CALLBACK_BASE_URL for logo: ${resolvedLogoUrl}`);
+          } else {
+            this.logger.warn(`logo.svg not found locally and CALLBACK_BASE_URL is unset; logo may not appear in PDF`);
+          }
         }
       } catch (logoErr) {
-        this.logger.warn(`Failed to inline local logo: ${logoErr.message}`);
+        this.logger.warn(`Failed to resolve logo: ${logoErr.message}`);
+      }
+
+      const callbackBaseUrl = (process.env.CALLBACK_BASE_URL || '').replace(/\/+$/, '');
+      const renderData = {
+        ...(templateData || {}),
+        callbackBaseUrl,
+        logoUrl: templateData?.logoUrl || resolvedLogoUrl,
+      };
+
+      let htmlContent = template(renderData);
+
+      // Also rewrite any hardcoded localhost/relative /uploads/logo.svg in legacy DB templates
+      if (resolvedLogoUrl) {
+        htmlContent = htmlContent.replace(/(?:https?:\/\/[^/"']*)?\/uploads\/logo\.svg/g, resolvedLogoUrl);
       }
 
       // Dynamically import ESM Puppeteer inside CJS
