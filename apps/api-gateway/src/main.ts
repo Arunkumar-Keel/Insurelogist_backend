@@ -25,7 +25,10 @@ import { join } from "path";
 async function bootstrap() {
   const app = await NestFactory.create(ApiGatewayModule, {
     logger: ["error", "warn"],
+    rawBody: true,
   });
+  // Ensure URL-encoded bodies (BillDesk callbacks) are parsed correctly
+  app.use(express.urlencoded({ extended: true, limit: "10mb" }));
   const configService = app.get(ConfigService);
 
 const rawOrigins = configService.get<string>("ALLOWED_ORIGINS");

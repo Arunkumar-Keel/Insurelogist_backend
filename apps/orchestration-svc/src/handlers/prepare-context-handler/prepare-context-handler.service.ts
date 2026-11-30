@@ -271,11 +271,16 @@ export class PrepareContextHandler {
       }
 
       if (mappings && Array.isArray(mappings)) {
+        const mappedTargets = new Set<string>();
         for (const mapping of mappings) {
           const { from, to } = mapping;
+          if (mappedTargets.has(to)) {
+            continue;
+          }
           const value = this.getValueByPath(mergedSourceData, from);
-          if (value !== undefined) {
+          if (value !== undefined && value !== null && value !== "") {
             this.setValueByPath(preparedContext, to, value);
+            mappedTargets.add(to);
             mappedCount++;
           } else {
             this.logger.debug(`Mapping field not found in source: ${from}`, {
