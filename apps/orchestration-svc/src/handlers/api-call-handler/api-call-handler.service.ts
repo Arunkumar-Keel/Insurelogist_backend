@@ -156,6 +156,10 @@ export class ApiCallHandler implements IApiCallHandler {
           // (such as CARE_PRODUCT_SOURCING_API_CALL vs CARE_CALCULATE_PREMIUM) can adapt field values based on active step/operation
           apiOperation?.operationCode,
           workflowStep?.stepCode,
+          // WHY: Pass operationCode and stepCode to field mapping service so conditional mappings
+          // (such as CARE_PRODUCT_SOURCING_API_CALL vs CARE_CALCULATE_PREMIUM) can adapt field values based on active step/operation
+          apiOperation?.operationCode,
+          workflowStep?.stepCode,
         );
       }
 
@@ -1337,20 +1341,6 @@ export class ApiCallHandler implements IApiCallHandler {
 
       const jsonStr = JSON.stringify(dumpData, null, 2);
 
-      // Save to project root file if Ultimate
-      if (isUltimate) {
-        fs.writeFileSync(path.resolve(process.cwd(), "sbi_ultimate_raw_response.json"), jsonStr); // Disabled raw response file write
-        try {
-          fs.writeFileSync("c:/Users/SachinHS/Documents/Insurologist_Backend/sbi_ultimate_raw_response.json", jsonStr); // Disabled raw response file write
-        } catch (_) { }
-      }
-
-      // Always save step-specific raw response file
-      const safeStepCode = stepCode.replace(/[^a-zA-Z0-9_-]/g, "_").toLowerCase();
-      // fs.writeFileSync(path.resolve(process.cwd(), `${safeStepCode}_raw_response.json`), jsonStr); // Disabled raw response file write
-      try {
-        // fs.writeFileSync(`c:/Users/SachinHS/Documents/Insurologist_Backend/${safeStepCode}_raw_response.json`, jsonStr); // Disabled raw response file write
-      } catch (_) { }
       const safeStepCode = stepCode.replace(/[^a-zA-Z0-9_-]/g, "_").toLowerCase();
 
       // Save step-specific raw response file
