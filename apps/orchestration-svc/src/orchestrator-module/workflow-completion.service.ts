@@ -1479,6 +1479,7 @@ export class WorkflowCompletionService {
         null;
       let paymentFormHtml =
         mainPaymentStep.paymentFormHtml ||
+        paymentStepOutputs["LIBERTY_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
         paymentStepOutputs["RS_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
         null;
 
@@ -1558,11 +1559,13 @@ export class WorkflowCompletionService {
         }
       }
 
-      const paymentFormHtml =
-        mainPaymentStep.paymentFormHtml ||
-        paymentStepOutputs["LIBERTY_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
-        paymentStepOutputs["RS_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
-        null;
+      if (!paymentFormHtml) {
+        paymentFormHtml =
+          mainPaymentStep.paymentFormHtml ||
+          paymentStepOutputs["LIBERTY_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
+          paymentStepOutputs["RS_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
+          null;
+      }
 
       const paymentFormData =
         mainPaymentStep.formData ||
