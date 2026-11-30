@@ -10,11 +10,11 @@ export class FieldmappingController {
   @GrpcMethod('ApiEngineService', 'CreateFieldMapping')
   async createFieldMapping(data: any & { meta?: any }) {
     const parsedData = {
-      ...data,
-      mappingConfig: data.mappingConfig ? JSON.parse(data.mappingConfig) : {},
+       ...data,
+       mappingConfig: data.mappingConfig ? JSON.parse(data.mappingConfig) : {},
 
-
-    };
+ 
+     };
 
     const newField = await this.fieldmappingService.createFieldMapping(parsedData);
 
@@ -27,65 +27,61 @@ export class FieldmappingController {
   @GrpcMethod('ApiEngineService', 'GetFieldMapping')
   async getFieldMapping(payload: { id: string; meta?: any }) {
     const { id, meta } = payload;
-    const mapping = await this.fieldmappingService.getFieldMapping(id, meta) as any;
+    const mapping = await this.fieldmappingService.getFieldMapping(id,meta) as any;
     return {
       ...mapping,
       mappingConfig: JSON.stringify(mapping.mappingConfig || {}),
     };
   }
 
-  @GrpcMethod('ApiEngineService', 'GetFieldMap')
-  async getFieldMap(payload: { iRegistryId: string, apiCategoryId: string, dataDirectionId: string, gSubProductId?: string, iPlanVariantId?: string }) {
-    try {
-      const { iRegistryId, apiCategoryId, dataDirectionId, gSubProductId, iPlanVariantId } = payload;
-      // Pass gSubProductId and iPlanVariantId to the service
-      const mappings = await this.fieldmappingService.getFieldMap(
-        iRegistryId,
-        apiCategoryId,
-        dataDirectionId,
-        gSubProductId,
-        iPlanVariantId
-      ) as any[];
+@GrpcMethod('ApiEngineService', 'GetFieldMap')
+async getFieldMap(payload: { iRegistryId: string, apiCategoryId: string, dataDirectionId: string, gSubProductId?: string, iPlanVariantId?: string }) {
+  try {
+    const { iRegistryId, apiCategoryId, dataDirectionId, gSubProductId, iPlanVariantId } = payload;
+    // Pass gSubProductId and iPlanVariantId to the service
+    const mappings = await this.fieldmappingService.getFieldMap(
+      iRegistryId,
+      apiCategoryId,
+      dataDirectionId,
+      gSubProductId,
+      iPlanVariantId
+    ) as any[];
 
-      if (!mappings || mappings.length === 0) return { items: [] };
+    if (!mappings || mappings.length === 0) return { items: [] };
 
-      const formatted = mappings.map((item) => ({
-        ...item,
-        mappingConfig: typeof item.mappingConfig === 'string'
-          ? item.mappingConfig
-          : JSON.stringify(item.mappingConfig || {}),
-        arrayMetadata: typeof item.arrayMetadata === 'string'
-          ? item.arrayMetadata
-          : JSON.stringify(item.arrayMetadata || {}),
+    const formatted = mappings.map((item) => ({
+      ...item,
+      mappingConfig: JSON.stringify(item.mappingConfig || {}),
+      arrayMetadata: JSON.stringify(item.arrayMetadata || {}),
 
-      }));
+    }));
 
-      return { items: formatted };
-    } catch (error) {
-      throw error;
-    }
+    return { items: formatted };
+  } catch (error) {
+    throw error;
   }
+}
 
 
   @GrpcMethod('ApiEngineService', 'UpdateFieldMapping')
-  async updateFieldMapping(data: { id: string, meta?: any } & UpdateFieldMappingDto) {
-    let { id, meta, ...dto } = data;
+  async updateFieldMapping(data: { id: string ,meta?: any } & UpdateFieldMappingDto) {
+    let { id,meta, ...dto } = data;
 
     const parsedDto = {
-      ...dto,
-      mappingConfig: typeof dto.mappingConfig === 'string' ? JSON.parse(dto.mappingConfig) : dto.mappingConfig,
+     ...dto,
+     mappingConfig: typeof dto.mappingConfig === 'string' ? JSON.parse(dto.mappingConfig) : dto.mappingConfig ,
 
-    };
-    const field = await this.fieldmappingService.updateFieldMapping(id, parsedDto, meta);
-    return {
+   };
+    const field = await this.fieldmappingService.updateFieldMapping(id, parsedDto,meta);
+   return {
       ...field,
       mappingConfig: JSON.stringify(field.mappingConfig),
     };
   }
 
   @GrpcMethod('ApiEngineService', 'DeleteFieldMapping')
-  async deleteFieldMapping(data: { ids: string[], meta?: any }) {
-    await this.fieldmappingService.deleteFieldMapping(data.ids, data.meta); return {};
+  async deleteFieldMapping(data: { ids: string[],meta?: any  }) {
+    await this.fieldmappingService.deleteFieldMapping(data.ids,data.meta); return {};
   }
 
   @GrpcMethod('ApiEngineService', 'ListFieldMapping')
@@ -124,7 +120,7 @@ export class FieldmappingController {
       createdBy,
       updatedBy,
     };
-
+  
     const result = await this.fieldmappingService.listFieldMapping({
       page,
       limit,
@@ -134,16 +130,16 @@ export class FieldmappingController {
       searchTerm,
       dropdown,
     });
-    const items = result.items.map((item) => ({
-      ...item,
-      mappingConfig: JSON.stringify(item.mappingConfig),
-    }));
+  const items = result.items.map((item) => ({
+    ...item,
+    mappingConfig: JSON.stringify(item.mappingConfig),
+  }));
     return {
       items: items,
       total: result.total,
-      currentPage: result.page,
+      currentPage: result.page, 
       totalPages: result.totalPages,
     };
   }
-
+  
 }

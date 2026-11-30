@@ -253,18 +253,16 @@ export class GenericWebhookController {
           rawPayload.kycStatus ||
           rawPayload.cKycStatus ||
           rawPayload.result;
-        const rawStatusLower = incomingStatus
+        parsedStatus = incomingStatus
           ? String(incomingStatus).toLowerCase()
           : "success";
 
         // Exact match for Chola's 'auto_declined', plus fallbacks for other providers
         const isDeclined =
-          rawStatusLower === "auto_declined" ||
-          rawStatusLower.includes("declin") ||
-          rawStatusLower.includes("fail") ||
-          rawStatusLower.includes("reject");
-
-        parsedStatus = isDeclined ? "FAILED" : "SUCCESS";
+          parsedStatus === "auto_declined" ||
+          parsedStatus.includes("declin") ||
+          parsedStatus.includes("fail") ||
+          parsedStatus.includes("reject");
 
         if (isDeclined) {
           targetUrl =
@@ -346,17 +344,10 @@ export class GenericWebhookController {
           redirectUrl = new URL(targetUrl, "http://localhost:3002");
         }
 
-        const isSuccess = [
-          "SUCCESS",
-          "COMPLETED",
-          "APPROVED",
-          "VERIFIED",
-          "0300",
-          "300",
-        ].includes(String(parsedStatus).toUpperCase());
-
+        const isSuccess = parsedStatus === "SUCCESS";
         redirectUrl.searchParams.set("status", parsedStatus);
         redirectUrl.searchParams.set("success", isSuccess ? "true" : "false");
+        redirectUrl.searchParams.set("paymentStatus", parsedStatus);
 
         if (normalizedEvent === "KYC") {
           redirectUrl.searchParams.set("kycStatus", isSuccess ? "SUCCESS" : "FAILED");
@@ -389,8 +380,6 @@ export class GenericWebhookController {
           if (kycReqNoVal) {
             redirectUrl.searchParams.set("Aggregator_KYC_Req_No", String(kycReqNoVal));
           }
-        } else {
-          redirectUrl.searchParams.set("paymentStatus", parsedStatus);
         }
 
         const orderIdVal =
@@ -459,10 +448,6 @@ export class GenericWebhookController {
         }
 
         if (!isSuccess) {
-          const defaultReason =
-            normalizedEvent === "KYC"
-              ? "KYC verification failed or was cancelled"
-              : "Payment failed or was cancelled";
           const failReason =
             rawPayload.errorDescription ||
             rawPayload.reason ||
@@ -470,7 +455,7 @@ export class GenericWebhookController {
             rawPayload.error ||
             rawPayload.errorMessage ||
             callbackPayload.errorDescription ||
-            defaultReason;
+            "Payment failed or was cancelled";
           redirectUrl.searchParams.set("reason", String(failReason));
         }
 
