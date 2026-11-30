@@ -3057,7 +3057,12 @@ constructor(
     if (parsedHeaders && (contextData || data)) {
       const mergedContext = { ...data, ...contextData };
       const resolvePath = (obj: any, path: string) => {
-        return path.split(".").reduce((acc, part) => (acc != null ? acc[part] : undefined), obj);
+        const direct = path.split(".").reduce((acc, part) => (acc != null ? acc[part] : undefined), obj);
+        if (direct !== undefined && direct !== null) return direct;
+        if (path === "token") {
+          return obj.token ?? obj.tokenResponse?.token ?? obj.tokenResponse?.response?.token ?? obj.rawResponseBody?.response?.token;
+        }
+        return undefined;
       };
 
       for (const [k, v] of Object.entries(parsedHeaders)) {

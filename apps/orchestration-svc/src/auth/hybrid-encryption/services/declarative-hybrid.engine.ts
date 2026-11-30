@@ -51,6 +51,7 @@ export class DeclarativeHybridEngine {
 
     // ── STEP 2: Symmetric Key & IV Generation ───────────────────
     const symConfig = config.symmetric || {};
+    const asymConfig = config.asymmetric || {};
     let symmetricKey: string;
     let ivBuffer: Buffer;
 
@@ -62,6 +63,11 @@ export class DeclarativeHybridEngine {
 
     if (symConfig.ivCredentialField && creds[symConfig.ivCredentialField]) {
       ivBuffer = Buffer.from(creds[symConfig.ivCredentialField], "utf8");
+    } else if (asymConfig.encrypts === "KEY_PIPE_IV") {
+      // For KEY_PIPE_IV (Care Health): generate a 16-character random string (16 bytes in UTF-8)
+      // so ivBuffer.toString("utf8") is always valid ASCII and never suffers from binary byte mangling
+      const ivAscii = crypto.randomBytes(8).toString("hex");
+      ivBuffer = Buffer.from(ivAscii, "utf8");
     } else {
       ivBuffer = crypto.randomBytes(symConfig.ivBytes || 16);
     }
@@ -104,11 +110,16 @@ export class DeclarativeHybridEngine {
     }
 
     // ── STEP 4: Asymmetric Encryption (RSA) ─────────────────────
-    const asymConfig = config.asymmetric || {};
     let rsaInput: string;
 
     if (asymConfig.encrypts === "KEY_PIPE_IV") {
-      rsaInput = `${symmetricKey}|${ivBuffer.toString("utf8")}`;
+      const ivStr =
+        asymConfig.ivEncoding === "hex"
+          ? ivBuffer.toString("hex")
+          : asymConfig.ivEncoding === "base64"
+          ? ivBuffer.toString("base64")
+          : ivBuffer.toString("utf8");
+      rsaInput = `${symmetricKey}|${ivStr}`;
     } else if (asymConfig.encrypts === "PASSWORD") {
       rsaInput = creds.password || "";
     } else {
@@ -116,13 +127,14 @@ export class DeclarativeHybridEngine {
     }
 
     let rsaEncryptedBase64 = "";
+    const cleanPubKey = (publicKeyPem || "").replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").trim();
     if (asymConfig.padding === "RSA-OAEP") {
       const hashName = (asymConfig.hash || "sha256").toLowerCase();
       try {
         rsaEncryptedBase64 = crypto
           .publicEncrypt(
             {
-              key: publicKeyPem,
+              key: cleanPubKey,
               padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
               oaepHash: hashName,
             },
@@ -130,7 +142,7 @@ export class DeclarativeHybridEngine {
           )
           .toString("base64");
       } catch (err) {
-        const publicKey = forge.pki.publicKeyFromPem(publicKeyPem);
+        const publicKey = forge.pki.publicKeyFromPem(cleanPubKey);
         const md = hashName === "sha1" ? forge.md.sha1.create() : forge.md.sha256.create();
         const mgf1Md = hashName === "sha1" ? forge.md.sha1.create() : forge.md.sha256.create();
         const enc = publicKey.encrypt(String(rsaInput), "RSA-OAEP", {
@@ -144,7 +156,7 @@ export class DeclarativeHybridEngine {
       rsaEncryptedBase64 = crypto
         .publicEncrypt(
           {
-            key: publicKeyPem,
+            key: cleanPubKey,
             padding: crypto.constants.RSA_PKCS1_PADDING,
           },
           Buffer.from(rsaInput, "utf8")
@@ -153,6 +165,11 @@ export class DeclarativeHybridEngine {
     }
 
     // ── STEP 5: Template Placeholder Mapping ────────────────────
+    const mobile =
+      payload?.mobileNumber ||
+      payload?.MobileNumber ||
+      payload?.proposer?.mobileNumber ||
+      "";
     const tokenMap: Record<string, string> = {
       "{{RSA_KEY}}": rsaEncryptedBase64,
       "{{CIPHER_BASE64}}": cipherBase64,
@@ -160,8 +177,12 @@ export class DeclarativeHybridEngine {
       "{{CIPHER_DOUBLE_BASE64}}": cipherBase64,
       "{{IV_HEX}}": ivBuffer.toString("hex"),
       "{{IV_BASE64}}": ivBuffer.toString("base64"),
+      "{{IV_UTF8}}": ivBuffer.toString("utf8"),
       "{{PACKED_BUFFER_BASE64}}": packedBufferBase64,
       "{{CLEAN_PAYLOAD}}": cleanText,
+      "{{MOBILE_NUMBER}}": String(mobile),
+      "{{APP_ID}}": String(creds.appId || creds.client || ""),
+      "{{PARTNER_CODE}}": String(creds.partnerCode || creds.client || ""),
     };
 
     // ── STEP 6: Body & Headers Resolution ───────────────────────
@@ -305,10 +326,10 @@ export class DeclarativeHybridEngine {
     const hashName = (asymConfig.hash || "sha256").toLowerCase();
     const passphrase = asymConfig.passphrase || creds?.passphrase;
 
-    let effectiveKeyPem = privateKeyPem;
-    if (privateKeyPem && privateKeyPem.includes("ENCRYPTED PRIVATE KEY") && passphrase) {
+    let effectiveKeyPem = (privateKeyPem || "").replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").trim();
+    if (effectiveKeyPem && effectiveKeyPem.includes("ENCRYPTED PRIVATE KEY") && passphrase) {
       try {
-        const privKeyForge = forge.pki.decryptRsaPrivateKey(privateKeyPem, passphrase);
+        const privKeyForge = forge.pki.decryptRsaPrivateKey(effectiveKeyPem, passphrase);
         if (privKeyForge) {
           effectiveKeyPem = forge.pki.privateKeyToPem(privKeyForge);
         }
@@ -358,31 +379,38 @@ export class DeclarativeHybridEngine {
     resolvedBody: any,
     iv: Buffer
   ): string {
-    // 1. Check for HMAC function calls
-    const hmacMatch = expr.match(/^HMAC_SHA256\((.+),\s*(.+)\)$/);
-    if (hmacMatch) {
-      const dataExpr = hmacMatch[1].trim();
-      const keyExpr = hmacMatch[2].trim();
+    // 1. Evaluate all HMAC_SHA256(data, key) occurrences
+    const evaluated = expr.replace(
+      /HMAC_SHA256\(([^,]+),\s*([^)]+)\)/g,
+      (_, dataExprRaw, keyExprRaw) => {
+        const dataExpr = dataExprRaw.trim();
+        const keyExpr = keyExprRaw.trim();
 
-      let dataToSign = "";
-      if (dataExpr === "{{BODY}}") {
-        dataToSign = typeof resolvedBody === "string" ? resolvedBody : JSON.stringify(resolvedBody);
-      } else if (dataExpr === "{{CLEAN_PAYLOAD}}") {
-        dataToSign = tokens["{{CLEAN_PAYLOAD}}"];
-      } else {
-        dataToSign = this.replaceTokens(dataExpr, tokens);
+        let dataToSign = "";
+        if (dataExpr === "{{BODY}}") {
+          dataToSign = typeof resolvedBody === "string" ? resolvedBody : JSON.stringify(resolvedBody);
+        } else if (dataExpr === "{{CLEAN_PAYLOAD}}") {
+          dataToSign = tokens["{{CLEAN_PAYLOAD}}"] || "";
+        } else {
+          dataToSign = this.replaceTokens(dataExpr, tokens);
+        }
+
+        let secret = "";
+        if (keyExpr === "credentials.password") secret = creds.password || "";
+        else if (keyExpr === "credentials.aesIv" || keyExpr === "credentials.iv") secret = creds.aesIv || iv.toString("utf8");
+        else if (keyExpr.startsWith("credentials.")) {
+          const prop = keyExpr.replace("credentials.", "");
+          secret = creds[prop] || "";
+        } else {
+          secret = creds[keyExpr] || keyExpr;
+        }
+
+        return crypto.createHmac("sha256", secret).update(dataToSign).digest("hex");
       }
-
-      let secret = "";
-      if (keyExpr === "credentials.password") secret = creds.password || "";
-      else if (keyExpr === "credentials.aesIv") secret = creds.aesIv || iv.toString("utf8");
-      else secret = creds[keyExpr] || keyExpr;
-
-      return crypto.createHmac("sha256", secret).update(dataToSign).digest("hex");
-    }
+    );
 
     // 2. Standard token replacement
-    return this.replaceTokens(expr, tokens);
+    return this.replaceTokens(evaluated, tokens);
   }
 
   private resolveTemplate(template: any, tokens: Record<string, string>): any {

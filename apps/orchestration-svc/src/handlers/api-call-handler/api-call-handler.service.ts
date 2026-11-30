@@ -17,6 +17,7 @@ import { FieldMappingService } from "./field-mapping.service";
 import { HttpClientService } from "./http-client.service";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
+import { RedisService } from "@app/shared/redis/redis.service";
 
 @Injectable()
 export class ApiCallHandler implements IApiCallHandler {
@@ -28,6 +29,7 @@ export class ApiCallHandler implements IApiCallHandler {
     private readonly httpClient: HttpClientService,
     private readonly grpcValidation: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
+    private readonly redis: RedisService,
   ) { }
 
   async execute(
@@ -579,6 +581,61 @@ export class ApiCallHandler implements IApiCallHandler {
         }
         if (!transformedResponse.plans) {
           transformedResponse.plans = mappingResponseBody?.response?.plans ?? mappingResponseBody?.plans;
+        }
+
+        // ── Auto-cache dynamic plan addon rules to Redis for the finalized plans ──
+        if (workflowInstanceId) {
+          try {
+            const rawPlans = transformedResponse.plans || mappingResponseBody?.response?.plans || mappingResponseBody?.plans || [];
+            const plansList = Array.isArray(rawPlans) ? rawPlans : (rawPlans ? [rawPlans] : []);
+            const dynamicSourcingData: Record<string, any> = {};
+
+            for (const plan of plansList) {
+              const planKey = String(plan?.gSubProductId || plan?.planId || plan?.productCode || apiRegistryData?.gSubProductId || "").trim();
+              if (!planKey) continue;
+
+              dynamicSourcingData[planKey] = dynamicSourcingData[planKey] || {};
+              const planAddons = Array.isArray(plan?.addons) ? plan.addons : (Array.isArray(plan?.covers) ? plan.covers : []);
+
+              for (const addon of planAddons) {
+                const addonCode = String(addon?.addonCode ?? addon?.code ?? addon?.shortCode ?? "").trim();
+                const gAddonId = String(addon?.gAddonId ?? addon?.addonId ?? "").trim();
+                const isMandatory = addon?.isMandatory === true || addon?.mandatory === true || addon?.selectionType === "MANDATORY";
+                const rule = {
+                  mandatory: isMandatory,
+                  selectionType: isMandatory ? "MANDATORY" : (addon?.selectionType || "OPTIONAL"),
+                  premium: addon?.premium ?? null,
+                  isAutoApplied: addon?.isAutoApplied ?? isMandatory,
+                  defaultVariantId: addon?.defaultVariantId ?? addon?.variantId ?? null,
+                };
+
+                if (addonCode) dynamicSourcingData[planKey][addonCode] = rule;
+                if (gAddonId) dynamicSourcingData[planKey][gAddonId] = rule;
+              }
+            }
+
+            if (Object.keys(dynamicSourcingData).length > 0) {
+              let mergedData = dynamicSourcingData;
+              try {
+                const existing = await this.redis.get(`quote:${workflowInstanceId}:subproducts`);
+                if (existing) {
+                  const parsed = JSON.parse(existing);
+                  if (parsed && typeof parsed === "object") {
+                    mergedData = { ...parsed, ...dynamicSourcingData };
+                  }
+                }
+              } catch (_) {}
+
+              await this.redis.set(
+                `quote:${workflowInstanceId}:subproducts`,
+                JSON.stringify(mergedData),
+                3600
+              );
+              this.logger.log(`[Product Sourcing] Auto-cached dynamic addon rules to Redis for workflow: ${workflowInstanceId}`);
+            }
+          } catch (err) {
+            this.logger.warn({ action: "CACHE_SOURCING_ADDONS_REDIS_FAILED", error: err.message });
+          }
         }
       }
 

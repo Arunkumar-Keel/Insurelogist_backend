@@ -156,6 +156,13 @@ export class ListInsurerAddonsDto extends PaginationDto {
   })
   @IsOptional()
     gPolicyTypeId?: string;
+
+  @ApiPropertyOptional({
+    description: 'workflow instance ID for dynamic addon sourcing rules',
+  })
+  @IsOptional()
+  @IsString()
+  workflowInstanceId?: string;
 }
 export class DeleteInsurerAddonDto {
   @ApiProperty({

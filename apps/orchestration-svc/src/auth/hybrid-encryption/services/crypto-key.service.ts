@@ -193,6 +193,10 @@ export class CryptoKeyService {
         );
       }
 
+      if (key && typeof key.keyMaterial === "string") {
+        key.keyMaterial = key.keyMaterial.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").trim();
+      }
+
       this.logger.debug("Key retrieved successfully", {
         keyId: (key as any).id,
         keyOwner,
