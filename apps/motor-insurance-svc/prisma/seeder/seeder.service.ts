@@ -11,26 +11,7 @@ export class MotorInsuranceSeederService extends BaseSeederService {
   }
 
   async seedModule(moduleName: string, rows: any[]) {
-    let inserted = 0;
-    let skipped = 0;
-    let firstErrorLogged = false;
-
-    for (const rawRow of rows) {
-      const row = this.normalizeRow(rawRow);
-
-      try {
-        const success = await this.genericInsert(moduleName, row);
-        success ? inserted++ : skipped++;
-      } catch (err: any) {
-        if (!firstErrorLogged) {
-          console.error(`Seeder error for ${moduleName}:`, err?.message || err);
-          firstErrorLogged = true;
-        }
-        skipped++;
-      }
-    }
-
-    return { inserted, skipped };
+    return this.seedModuleBatch(moduleName, rows);
   }
 }
 

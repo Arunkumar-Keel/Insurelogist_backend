@@ -161,6 +161,12 @@ export class PaymentsService implements OnModuleInit {
     const parsedData = response.dataJson ? JSON.parse(response.dataJson) : null;
 
     if (parsedData) {
+      if (parsedData.payment?.paymentFormHtml) {
+        parsedData.payment.paymentLink = null;
+        if (parsedData.summary) {
+          parsedData.summary.paymentLink = null;
+        }
+      }
       try {
         const candidateKeys = [
           params.instanceId,

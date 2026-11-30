@@ -368,7 +368,11 @@ export class InsurerModelService {
       const orderDirection = sortOrder === "asc" ? "asc" : "desc";
 
       const where: any = { isDeleted };
-      if (isActive !== undefined) where.isActive = isActive;
+      if (isActive === false) {
+        where.isActive = false;
+      } else {
+        where.isActive = true;
+      }
       if (gInsurerId) where.gInsurerId = gInsurerId;
 
       if (searchTerm) {

@@ -229,7 +229,11 @@ export class InsurerMakeService {
       const skip = (validatedPage - 1) * validatedLimit;
 
       const where: any = { isDeleted: false };
-      if (active !== undefined) where.isActive = active;
+      if (active === false) {
+        where.isActive = false;
+      } else {
+        where.isActive = true;
+      }
 
       if (searchTerm) {
         where.OR = [

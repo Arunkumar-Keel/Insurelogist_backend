@@ -292,6 +292,21 @@ export class WorkflowExecutorService {
             if (cleanOutput?.instanceKey) {
               latestInstanceKey = String(cleanOutput.instanceKey);
             }
+            if (
+              (cleanOutput?.entityId || cleanOutput?.journeyId) &&
+              !workflowInstance.entityId
+            ) {
+              const detectedEntityId = String(
+                cleanOutput.entityId || cleanOutput.journeyId,
+              );
+              workflowInstance.entityId = detectedEntityId;
+              await this.prisma.workflowInstance
+                .update({
+                  where: { id: workflowInstance.id },
+                  data: { entityId: detectedEntityId },
+                })
+                .catch(() => {});
+            }
           } else {
             completedSteps.set(step.stepCode, null);
           }
@@ -304,6 +319,9 @@ export class WorkflowExecutorService {
             return {
               success: true,
               instanceKey: latestInstanceKey,
+              entityId:
+                workflowInstance.entityId ||
+                (currentStepInput as any)?.entityId,
               outputData: aggregatedOutput,
               metadata: {
                 mode: "sync",
@@ -353,6 +371,10 @@ export class WorkflowExecutorService {
       return {
         success: !hasRequiredFailures,
         instanceKey: latestInstanceKey,
+        entityId:
+          workflowInstance.entityId ||
+          (currentStepInput as any)?.entityId ||
+          null,
         outputData: aggregatedOutput,
         error: lastError ?? null,
         metadata: hasAsyncSteps

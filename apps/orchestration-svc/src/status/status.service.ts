@@ -36,7 +36,7 @@ export class StatusService {
     private readonly workflowExecutor: WorkflowExecutorService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly quoteComparisonHandler: QuoteComparisonHandler,
-  ) {}
+  ) { }
 
   // async getStatus(instanceId: string, meta: any) {
   //   try {
@@ -296,8 +296,8 @@ export class StatusService {
 
       const upcomingStep = currentStepDetail
         ? (steps.find(
-            (s: any) => s.stepOrder === currentStepDetail.stepOrder + 1,
-          ) ?? null)
+          (s: any) => s.stepOrder === currentStepDetail.stepOrder + 1,
+        ) ?? null)
         : null;
 
       // ── Progress & timing ─────────────────────────────────────────────────
@@ -498,7 +498,7 @@ export class StatusService {
       // Parse inputData if string
       const inputData =
         currentStepInstance?.inputData &&
-        typeof currentStepInstance.inputData === "string"
+          typeof currentStepInstance.inputData === "string"
           ? JSON.parse(currentStepInstance.inputData)
           : currentStepInstance?.inputData;
 
@@ -506,16 +506,16 @@ export class StatusService {
         workflowInstanceId: instanceId,
         Step: currentStep
           ? {
-              stepCode: currentStep.stepCode,
-              stepName: currentStep.stepName,
-              stepOrder: currentStep.stepOrder,
-              config: currentStep.config,
-              stepStatus: currentStepInstance?.stepStatus ?? null,
-              elapsedTime: elapsedMs,
-              estimatedTime: estimatedRemainingMs,
-              inputData,
-              retryCount: currentStepInstance?.retryCount ?? 0,
-            }
+            stepCode: currentStep.stepCode,
+            stepName: currentStep.stepName,
+            stepOrder: currentStep.stepOrder,
+            config: currentStep.config,
+            stepStatus: currentStepInstance?.stepStatus ?? null,
+            elapsedTime: elapsedMs,
+            estimatedTime: estimatedRemainingMs,
+            inputData,
+            retryCount: currentStepInstance?.retryCount ?? 0,
+          }
           : null,
         totalSteps,
         steps,
@@ -1815,9 +1815,19 @@ export class StatusService {
         return true;
       });
 
+      const hasCompletedSteps = stepInstances.some(
+        (si) => si.stepStatus === "completed",
+      );
+
       let result: GetWorkflowResultResponse;
 
-      if (workflowInstance.workflowStatus === "completed") {
+      if (
+        workflowInstance.workflowStatus === "completed" ||
+        workflowInstance.workflowStatus === "running" ||
+        workflowInstance.workflowStatus === "processing" ||
+        workflowInstance.workflowStatus === "paused" ||
+        hasCompletedSteps
+      ) {
         result = this.buildSuccessResponse(
           workflowInstance,
           stepInstances,
@@ -2118,7 +2128,7 @@ export class StatusService {
    * fields (e.g. GoDigit's policyStartDate/policyEndDate are null) while
    * others return fully resolved values — first non-empty value per field wins.
    */
-  
+
   // Changes made for Liberty: Strip time portion from date strings to ensure date-only display
   private stripTimeFromDateValue(val: any): any {
     if (typeof val === 'string') {
@@ -2301,8 +2311,71 @@ export class StatusService {
           stepStatus: si.stepStatus, // ✅ shows 'failed' or 'completed'
           instanceKey: si.instanceKey ?? null,
           outputData: this.sanitizeOutputDates(si.outputData),
-          errorMessage: si.errorMessage ?? null,
+          errorMessage:
+            si.errorMessage ??
+            ((si.outputData as any)?.ErrorMessage ||
+              (si.outputData as any)?.errorMessage ||
+              ((si.outputData as any)?.success === false ||
+              Number((si.outputData as any)?.status) >= 400
+                ? (si.outputData as any)?.message
+                : null) ||
+              null),
         }));
+      // Resolve entityId dynamically from workflowInstance, contextData, or completed step outputs
+      let resolvedEntityId = workflowInstance.entityId || null;
+      if (!resolvedEntityId) {
+        const ctx =
+          typeof workflowInstance?.contextData === "string"
+            ? (() => {
+              try {
+                return JSON.parse(workflowInstance.contextData);
+              } catch {
+                return {};
+              }
+            })()
+            : workflowInstance?.contextData || {};
+        resolvedEntityId =
+          ctx?.entityId ||
+          ctx?.workFlowInPut?.entityId ||
+          ctx?.journeyId ||
+          null;
+      }
+      if (!resolvedEntityId && Array.isArray(stepInstances)) {
+        for (const si of stepInstances) {
+          if (si?.outputData) {
+            const out =
+              typeof si.outputData === "string"
+                ? (() => {
+                  try {
+                    return JSON.parse(si.outputData);
+                  } catch {
+                    return null;
+                  }
+                })()
+                : si.outputData;
+            if (out?.entityId || out?.journeyId) {
+              resolvedEntityId = out.entityId || out.journeyId;
+              break;
+            }
+          }
+        }
+      }
+
+      if (resolvedEntityId && !workflowInstance.entityId) {
+        workflowInstance.entityId = resolvedEntityId;
+        this.repo
+          .update(
+            "workflowInstance",
+            { id: workflowInstance.id },
+            { entityId: resolvedEntityId },
+          )
+          .catch((err) =>
+            this.logger.warn(
+              `Failed to backfill entityId on workflowInstance: ${err?.message}`,
+            ),
+          );
+      }
+
       const response: GetWorkflowResultResponse = {
         workflowInstanceId: workflowInstance.id,
         workflowStatus: workflowInstance.workflowStatus,
@@ -2315,9 +2388,9 @@ export class StatusService {
           ncbPercent: this.extractCommonNcbPercent(stepInstances),
           policyDetails: this.extractCommonPolicyDetails(stepInstances),
           riskDetails: this.extractCommonRiskDetails(stepInstances),
-          // entityId: workflowInstance.entityId,
+          entityId: resolvedEntityId,
         },
-        entityId: workflowInstance.entityId,
+        entityId: resolvedEntityId,
         metadata: this.buildMetadata(workflowInstance),
       };
 
@@ -2373,11 +2446,60 @@ export class StatusService {
           errorMessage: si.errorMessage ?? null, // ✅ shows failure reason
         }));
 
+      // Resolve entityId dynamically from workflowInstance, contextData, or completed step outputs
+      let resolvedEntityId = workflowInstance.entityId || null;
+      if (!resolvedEntityId) {
+        const ctx =
+          typeof workflowInstance?.contextData === "string"
+            ? (() => {
+              try {
+                return JSON.parse(workflowInstance.contextData);
+              } catch {
+                return {};
+              }
+            })()
+            : workflowInstance?.contextData || {};
+        resolvedEntityId =
+          ctx?.entityId ||
+          ctx?.workFlowInPut?.entityId ||
+          ctx?.journeyId ||
+          null;
+      }
+      if (!resolvedEntityId && Array.isArray(stepInstances)) {
+        for (const si of stepInstances) {
+          if (si?.outputData) {
+            const out =
+              typeof si.outputData === "string"
+                ? (() => {
+                  try {
+                    return JSON.parse(si.outputData);
+                  } catch {
+                    return null;
+                  }
+                })()
+                : si.outputData;
+            if (out?.entityId || out?.journeyId) {
+              resolvedEntityId = out.entityId || out.journeyId;
+              break;
+            }
+          }
+        }
+      }
+
       const response: GetWorkflowResultResponse = {
         workflowInstanceId: workflowInstance.id,
         workflowStatus: workflowInstance.workflowStatus,
         error: errorDetails,
         completedStepOutputs,
+        entityId: resolvedEntityId,
+        resultData: {
+          businessData: {},
+          entityType: workflowInstance.entityType?.name,
+          ncbPercent: null,
+          policyDetails: null,
+          riskDetails: null,
+          entityId: resolvedEntityId,
+        },
         metadata: this.buildMetadata(workflowInstance),
       };
 
@@ -2695,14 +2817,14 @@ export class StatusService {
         },
         error: stepInstance.errorMessage
           ? {
-              errorMessage: stepInstance.errorMessage,
-              errorCode: this.errorMapper.extractErrorCode(
-                stepInstance.errorMessage,
-              ),
-              userFriendlyMessage: this.errorMapper.getUserFriendlyMessage(
-                this.errorMapper.extractErrorCode(stepInstance.errorMessage),
-              ),
-            }
+            errorMessage: stepInstance.errorMessage,
+            errorCode: this.errorMapper.extractErrorCode(
+              stepInstance.errorMessage,
+            ),
+            userFriendlyMessage: this.errorMapper.getUserFriendlyMessage(
+              this.errorMapper.extractErrorCode(stepInstance.errorMessage),
+            ),
+          }
           : null,
         metadata: {
           createdAt: stepInstance.createdAt?.toISOString() ?? null,

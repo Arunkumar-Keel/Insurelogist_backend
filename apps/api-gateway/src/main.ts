@@ -1,3 +1,4 @@
+
 process.on("unhandledRejection", (reason) => {
   console.error("[API_ENGINE] UNHANDLED REJECTION", reason);
 });
@@ -24,7 +25,10 @@ import { join } from "path";
 async function bootstrap() {
   const app = await NestFactory.create(ApiGatewayModule, {
     logger: ["error", "warn"],
+    rawBody: true,
   });
+  // Ensure URL-encoded bodies (BillDesk callbacks) are parsed correctly
+  app.use(express.urlencoded({ extended: true, limit: "10mb" }));
   const configService = app.get(ConfigService);
 
 const rawOrigins = configService.get<string>("ALLOWED_ORIGINS");
@@ -42,6 +46,9 @@ app.enableCors({
   origin: true,
   credentials: true,
 });
+
+  app.use(express.json({ limit: "50mb" }));
+  app.use(express.urlencoded({ extended: true, limit: "50mb" }));
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

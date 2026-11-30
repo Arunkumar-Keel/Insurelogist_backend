@@ -606,7 +606,8 @@ export class InsurerVariantService {
       if (code) where.code = { contains: code, mode: "insensitive" };
       if (name) where.name = { contains: name, mode: "insensitive" };
       if (launchYear) where.launchYear = launchYear;
-      if (isActive !== undefined) where.isActive = isActive;
+      if (isActive === false) where.isActive = false;
+      else where.isActive = true;
       if (searchTerm && searchTerm !== 'undefined') {
         where.OR = [
           { name: { contains: searchTerm, mode: "insensitive" } },

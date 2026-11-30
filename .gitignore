@@ -64,5 +64,10 @@ my-recovered-changes.patch
 
 #documents
 *documents
+# Local backups
+backup/
+master-prod/
+Updated master_management/
+Updated motorInsurance/
 Dockerfile
 docker-compose.staging.yml
