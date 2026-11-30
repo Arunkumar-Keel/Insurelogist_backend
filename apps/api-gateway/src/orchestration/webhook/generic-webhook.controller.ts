@@ -349,7 +349,12 @@ export class GenericWebhookController {
         redirectUrl.searchParams.set("success", isSuccess ? "true" : "false");
         redirectUrl.searchParams.set("paymentStatus", parsedStatus);
 
-        if (normalizedEvent === "KYC") {
+        const isLiberty =
+          normalizedInsurer === "LGI" ||
+          normalizedInsurer === "LIBERTY" ||
+          normalizedInsurer === "LIBERTY_GENERAL";
+
+        if (normalizedEvent === "KYC" && isLiberty) {
           redirectUrl.searchParams.set("kycStatus", isSuccess ? "SUCCESS" : "FAILED");
           const cKycNoVal =
             rawPayload.cKycNumber ||
