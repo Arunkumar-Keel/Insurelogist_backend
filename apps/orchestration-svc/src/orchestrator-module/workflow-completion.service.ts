@@ -907,6 +907,7 @@ export class WorkflowCompletionService {
         paymentStepOutputs["NIVABUPA_PAYMENT_API_CALL"] ||
         paymentStepOutputs["SBI_HEALTH_PAYMENT_URL_API_CALL"] ||
         paymentStepOutputs["CHOLA_PAYMENT_URL"] ||
+        paymentStepOutputs["NATIONAL_PAYMENT_URL"] ||
         paymentStepOutputs["GODIGIT_PAYMENT_URL"] ||
         paymentStepOutputs["LIBERTY_PAYMENT_FORM_GEN"] ||
         paymentStepOutputs["RS_PAYMENT_FORM_GEN"] ||

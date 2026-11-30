@@ -238,15 +238,13 @@ export class WebhookHandlerService {
         ),
       );
 
-      let priorInstances: Array<{ id: string; instanceKey: string | null; entityId: string | null; contextData: any }> = [];
-
-      if (candidateLookupKeys.length > 0) {
+      if (!isSharedPayment && candidateLookupKeys.length > 0) {
         try {
           const uuidRegex =
             /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
           const uuidKeys = candidateLookupKeys.filter((k) => uuidRegex.test(k));
 
-          priorInstances = await this.prisma.workflowInstance.findMany({
+          const priorInstances = await this.prisma.workflowInstance.findMany({
             where: {
               OR: [
                 { instanceKey: { in: candidateLookupKeys } },
@@ -258,40 +256,38 @@ export class WebhookHandlerService {
             select: { id: true, instanceKey: true, entityId: true, contextData: true },
           });
 
-          if (!isSharedPayment) {
-            isSharedPayment = priorInstances.some((inst) =>
-              this.hasShareInContext(inst?.contextData),
-            );
+          isSharedPayment = priorInstances.some((inst) =>
+            this.hasShareInContext(inst?.contextData),
+          );
 
-            let relatedInstancesCount = 0;
-            if (!isSharedPayment && priorInstances.length > 0) {
-              const relatedEntityIds = Array.from(
-                new Set(
-                  priorInstances
-                    .map((inst) => inst.entityId)
-                    .filter((eid): eid is string => Boolean(eid)),
-                ),
+          let relatedInstancesCount = 0;
+          if (!isSharedPayment && priorInstances.length > 0) {
+            const relatedEntityIds = Array.from(
+              new Set(
+                priorInstances
+                  .map((inst) => inst.entityId)
+                  .filter((eid): eid is string => Boolean(eid)),
+              ),
+            );
+            if (relatedEntityIds.length > 0) {
+              const relatedInstances =
+                await this.prisma.workflowInstance.findMany({
+                  where: {
+                    entityId: { in: relatedEntityIds },
+                    isDeleted: false,
+                  },
+                  select: { contextData: true },
+                });
+              relatedInstancesCount = relatedInstances.length;
+              isSharedPayment = relatedInstances.some((inst) =>
+                this.hasShareInContext(inst?.contextData),
               );
-              if (relatedEntityIds.length > 0) {
-                const relatedInstances =
-                  await this.prisma.workflowInstance.findMany({
-                    where: {
-                      entityId: { in: relatedEntityIds },
-                      isDeleted: false,
-                    },
-                    select: { contextData: true },
-                  });
-                relatedInstancesCount = relatedInstances.length;
-                isSharedPayment = relatedInstances.some((inst) =>
-                  this.hasShareInContext(inst?.contextData),
-                );
-              }
             }
-
-            this.logger.log(
-              `Shared payment lookup | keys=${JSON.stringify(candidateLookupKeys)} | matchedInstances=${priorInstances.length} | relatedInstances=${relatedInstancesCount} | isSharedPayment=${isSharedPayment}`,
-            );
           }
+
+          this.logger.log(
+            `Shared payment lookup | keys=${JSON.stringify(candidateLookupKeys)} | matchedInstances=${priorInstances.length} | relatedInstances=${relatedInstancesCount} | isSharedPayment=${isSharedPayment}`,
+          );
         } catch (e: any) {
           this.logger.warn(
             `Shared payment lookup failed | keys=${JSON.stringify(candidateLookupKeys)} | error=${e?.message}`,
@@ -398,16 +394,6 @@ export class WebhookHandlerService {
         }
       }
 
-      const resolvedEntityId =
-        priorInstances.find((inst) => inst.entityId)?.entityId ||
-        payload.entityId ||
-        (orderId !== "UNKNOWN_ORDER" &&
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-          orderId,
-        )
-          ? orderId
-          : null);
-
       return {
         success: true,
         message: "Webhook callback processed",
@@ -415,7 +401,6 @@ export class WebhookHandlerService {
           responseCode: "200",
           status: "SUCCESS",
           workflowInstanceId: response?.workflowInstanceId || null,
-          entityId: resolvedEntityId,
           isSharedPayment,
           isShare: isSharedPayment,
           lob,
@@ -426,11 +411,7 @@ export class WebhookHandlerService {
       return {
         success: false,
         message: "Failed to process webhook callback",
-        data: JSON.stringify({
-          entityId: payload.entityId || null,
-          isSharedPayment,
-          isShare: isSharedPayment,
-        }),
+        data: JSON.stringify({ isSharedPayment, isShare: isSharedPayment }),
         error: { code: "CALLBACK_ERROR", message: error.message },
       };
     }

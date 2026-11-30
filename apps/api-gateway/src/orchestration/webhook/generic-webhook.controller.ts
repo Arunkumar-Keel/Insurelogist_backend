@@ -98,7 +98,17 @@ export class GenericWebhookController {
         `Received ${normalizedEvent} callback for provider: ${normalizedInsurer}`,
       );
 
-      const rawPayload = { ...query, ...body };
+      // BillDesk PGI sends x-www-form-urlencoded POST with 'msg' field.
+      // NestJS sometimes delivers the urlencoded body as a raw string in body itself
+      // or wraps it differently. Ensure we always extract 'msg' correctly.
+      let parsedBody = body;
+      if (typeof body === "string" && body.includes("msg=")) {
+        try {
+          const qs = require("querystring");
+          parsedBody = qs.parse(body);
+        } catch {}
+      }
+      const rawPayload = { ...query, ...parsedBody };
       let parsedStatus = "SUCCESS";
       let transactionId =
         rawPayload.transactionId ||
@@ -142,7 +152,9 @@ export class GenericWebhookController {
           const receivedChecksum = parts.pop();
           const rawMessage = parts.join("|");
           const checksumKey =
-            process.env.CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY ?? "";
+            normalizedInsurer === "NIC" || normalizedInsurer === "NATIONAL"
+              ? (process.env.NIC_MOTOR_PAYMENT_CHECKSUM_KEY ?? "")
+              : (process.env.CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY ?? "");
 
           if (checksumKey) {
             const crypto = require("crypto");

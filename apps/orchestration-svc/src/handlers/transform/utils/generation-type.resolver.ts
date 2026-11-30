@@ -1002,6 +1002,10 @@ export async function resolveBySourceType(
             );
           }
         } catch (err: any) {
+          console.error(
+            `[uploadBase64Document] Failed to upload document for fieldPath="${fieldPath}":`,
+            err?.message || err,
+          );
           validator.addSimple(
             ValidationStage.GENERATION,
             `uploadBase64Document: failed to upload document: ${err.message}`,
@@ -2039,25 +2043,13 @@ export async function resolveBySourceType(
 
 
       /* -------------------------------------------------------
-         buildCholaMotorPaymentMsg
+         buildCholaMotorPaymentMsg / buildNicMotorPaymentMsg
 
          Constructs the BillDesk pipe-delimited msg parameter for
-         Chola Motor payment and appends an HMAC-SHA256 checksum.
-
-         env vars used:
-           PAYMENT_REDIRECT_URL             – frontend redirect URL
-           CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY – HMAC-SHA256 secret
-           CHOLA_BILLDESK_URL               – BillDesk gateway base URL
-
-         config options:
-           fields.<key>  – contextData path OR literal "NA" for each
-                           of the 20 pipe fields (before redirectUrl).
-           returnType    – "fullUrl" (default) | "msgOnly" | "checksumOnly"
-           contextKey    – key under which to store the full URL in
-                           contextData (default: "cholaPaymentUrl")
+         Chola / NIC Motor payment and appends an HMAC-SHA256 checksum.
 
          Expected pipe field order (22 segments before checksum, BillDesk PG v2.0):
-           [0]  merchantId        e.g. CHOLABKAGR (or CHMSGIUAT1)
+           [0]  merchantId        e.g. CHOLABKAGR / NTLINBKAGR
            [1]  txnRef            e.g. PY000000186881
            [2]  txnDate           NA
            [3]  amount            e.g. 24640.00
@@ -2067,67 +2059,145 @@ export async function resolveBySourceType(
            [7]  currency          INR
            [8]  na4               NA
            [9]  returnType2       R
-           [10] securityId        e.g. cholabkagr (or chmsgiuat1)
+           [10] securityId        e.g. cholabkagr / NTLINEVGRD-NA
            [11] na5               NA
            [12] na6               NA
            [13] paymentMode       F
-           [14] txtadditional1    NA
-           [15] txtadditional2    EVERGUARDIBPLTD (Mandatory Sub Biller ID)
+           [14] txtadditional1    NA (Chola) / 6723211 (NIC)
+           [15] txtadditional2    EVERGUARDIBPLTD (Chola) / EVERGUARD (NIC)
            [16] txtadditional3    NA
            [17] txtadditional4    NA
            [18] txtadditional5    NA
            [19] txtadditional6    NA
            [20] txtadditional7    NA
-           [21] redirectUrl       ← from CALLBACK_BASE_URL
+           [21] redirectUrl       <- from CALLBACK_BASE_URL
            then  |  <HMAC-SHA256 checksum>
       ------------------------------------------------------- */
-      if (formula === "buildCholaMotorPaymentMsg") {
+      if (
+        formula === "buildCholaMotorPaymentMsg" ||
+        formula === "buildNicMotorPaymentMsg"
+      ) {
+        const isNic = formula === "buildNicMotorPaymentMsg";
         try {
-          // ── Helper: resolve a single field value ──────────────────────
           const resolveField = (pathOrLiteral: string): string => {
             if (!pathOrLiteral || pathOrLiteral === "NA") return "NA";
-            // If it looks like a context path (contains a dot or camelCase key),
-            // try resolving against contextData first; fall back to literal.
             const fromCtx =
               resolvePath(contextData, pathOrLiteral) ??
               getNestedValue(contextData, pathOrLiteral);
             const val =
               fromCtx !== undefined && fromCtx !== null
                 ? String(fromCtx)
-                : pathOrLiteral; // treat as static literal
+                : pathOrLiteral;
             return typeof val === "string" ? val.trim() : val;
           };
 
-          // ── Field defaults (all configurable via config.fields) ───────
           const f = config.fields ?? {};
 
-          // ── Helper: resolve & format amount as 2 decimal places ───────
           const resolveAmount = (pathOrLiteral: string): string => {
             const raw = resolveField(pathOrLiteral);
-            const num = parseFloat(raw);
-            return !isNaN(num) ? num.toFixed(2) : raw;
+            if (raw && raw !== pathOrLiteral) {
+              const num = parseFloat(raw);
+              return !isNaN(num) ? num.toFixed(2) : raw;
+            }
+            const fallbackRaw =
+              contextData?.total_amount ??
+              contextData?.premium?.totalPremium ??
+              contextData?.totalPremium;
+            if (
+              fallbackRaw !== undefined &&
+              fallbackRaw !== null &&
+              String(fallbackRaw).trim() !== ""
+            ) {
+              const num = parseFloat(String(fallbackRaw));
+              return !isNaN(num) ? num.toFixed(2) : String(fallbackRaw).trim();
+            }
+            return raw === pathOrLiteral ? "" : raw;
           };
 
-          // ── Resolve MerchantID (Biller ID) & SecurityID ───────────────
-          const envMerchantId = process.env.CHOLA_BILLDESK_MERCHANT_ID?.trim();
-          const configuredMerchantId = f.merchantId ? resolveField(f.merchantId) : "";
-          const resolvedMerchantId =
-            envMerchantId ||
-            (configuredMerchantId && configuredMerchantId !== "NA" && configuredMerchantId !== "CHMSGIUAT1"
-              ? configuredMerchantId
-              : envMerchantId || configuredMerchantId || "CHOLABKAGR");
+          const resolveTxnRef = (): string => {
+            const key = f.txnRef ?? "payment_id";
+            const fromCtx =
+              resolvePath(contextData, key) ??
+              getNestedValue(contextData, key);
+            if (
+              fromCtx !== undefined &&
+              fromCtx !== null &&
+              String(fromCtx).trim() !== ""
+            ) {
+              return String(fromCtx).trim();
+            }
+            if (!isNic) {
+              return resolveField(key);
+            }
+            const fallback =
+              contextData?.payment_id ??
+              contextData?.paymentId ??
+              contextData?.quoteNumber ??
+              contextData?.proposalNumber ??
+              contextData?.ProposalNo ??
+              contextData?.entityId;
+            return fallback !== undefined &&
+              fallback !== null &&
+              String(fallback).trim() !== ""
+              ? String(fallback).trim()
+              : "NA";
+          };
 
-          const envSecurityId = process.env.CHOLA_BILLDESK_SECURITY_ID?.trim();
+          // ── Resolve MerchantID & SecurityID ───────────────────────────
+          const envMerchantId = (
+            isNic
+              ? process.env.NIC_BILLDESK_MERCHANT_ID
+              : process.env.CHOLA_BILLDESK_MERCHANT_ID
+          )?.trim();
+          const configuredMerchantId = f.merchantId
+            ? resolveField(f.merchantId)
+            : "";
+          const resolvedMerchantId = isNic
+            ? envMerchantId ||
+              (configuredMerchantId && configuredMerchantId !== "NA"
+                ? configuredMerchantId
+                : "NTLINBKAGR")
+            : envMerchantId ||
+              (configuredMerchantId &&
+              configuredMerchantId !== "NA" &&
+              configuredMerchantId !== "CHMSGIUAT1"
+                ? configuredMerchantId
+                : envMerchantId || configuredMerchantId || "CHOLABKAGR");
+
+          const envSecurityId = (
+            isNic
+              ? process.env.NIC_BILLDESK_SECURITY_ID
+              : process.env.CHOLA_BILLDESK_SECURITY_ID
+          )?.trim();
           const configuredSecurityId = f.securityId ?? f.merchantIdLower;
-          const resolvedSecurityId =
-            envSecurityId ||
-            (configuredSecurityId && configuredSecurityId !== "NA" && configuredSecurityId !== "chmsgiuat1"
-              ? resolveField(configuredSecurityId)
-              : resolvedMerchantId.toLowerCase());
+          const resolvedSecurityId = isNic
+            ? envSecurityId ||
+              (configuredSecurityId && configuredSecurityId !== "NA"
+                ? resolveField(configuredSecurityId)
+                : "NTLINEVGRD-NA")
+            : envSecurityId ||
+              (configuredSecurityId &&
+              configuredSecurityId !== "NA" &&
+              configuredSecurityId !== "chmsgiuat1"
+                ? resolveField(configuredSecurityId)
+                : resolvedMerchantId.toLowerCase());
 
-          // ── Resolve Additional Info 2 (Sub Biller ID: EVERGUARDIBPLTD) ─
-          // Note: Sub biller ID should be passed mandatorily in Additional info 2 in PG request.
-          const envSubBillerId = process.env.CHOLA_SUB_BILLER_ID?.trim();
+          // ── Resolve Additional Info 1 & 2 ─────────────────────────────
+          const configuredAdditionalInfo1 =
+            f.additionalInfo1 ?? f.txtadditional1 ?? f.na7;
+          const resolvedAdditionalInfo1 = isNic
+            ? (configuredAdditionalInfo1 && configuredAdditionalInfo1 !== "NA"
+                ? resolveField(configuredAdditionalInfo1)
+                : undefined) ||
+              process.env.NIC_BILLDESK_ADDITIONAL_INFO1?.trim() ||
+              "6723211"
+            : resolveField(configuredAdditionalInfo1 ?? "NA");
+
+          const envSubBillerId = (
+            isNic
+              ? process.env.NIC_BILLDESK_ADDITIONAL_INFO2
+              : process.env.CHOLA_SUB_BILLER_ID
+          )?.trim();
           const configuredAdditionalInfo2 =
             f.additionalInfo2 ??
             f.txtadditional2 ??
@@ -2138,40 +2208,44 @@ export async function resolveBySourceType(
             contextData?.subBillerId ??
             contextData?.txtadditional2;
 
-          let resolvedAdditionalInfo2 = "EVERGUARDIBPLTD";
+          let resolvedAdditionalInfo2 = isNic ? "EVERGUARD" : "EVERGUARDIBPLTD";
           if (configuredAdditionalInfo2) {
             const resolved = resolveField(configuredAdditionalInfo2);
             if (resolved && resolved !== "NA") {
               resolvedAdditionalInfo2 = resolved;
             }
-          } else if (fromCtxSubBiller && String(fromCtxSubBiller).trim() && String(fromCtxSubBiller) !== "NA") {
+          } else if (
+            fromCtxSubBiller &&
+            String(fromCtxSubBiller).trim() &&
+            String(fromCtxSubBiller) !== "NA"
+          ) {
             resolvedAdditionalInfo2 = String(fromCtxSubBiller).trim();
           } else if (envSubBillerId) {
             resolvedAdditionalInfo2 = envSubBillerId;
           }
 
           const segments: string[] = [
-            resolvedMerchantId,                                                                      // [0] MerchantID (Biller ID: CHOLABKAGR)
-            resolveField(f.txnRef ?? "payment_id"),                                                   // [1] UniqueTxnID
-            resolveField(f.txnDate ?? "NA"),                                                          // [2] NA / TxnDate
-            resolveAmount(f.amount ?? "total_amount"),                                                // [3] TxnAmount
-            resolveField(f.na1 ?? "NA"),                                                              // [4] NA
-            resolveField(f.na2 ?? "NA"),                                                              // [5] NA
-            resolveField(f.na3 ?? "NA"),                                                              // [6] NA
-            resolveField(f.currency ?? "INR"),                                                        // [7] CurrencyType (INR)
-            resolveField(f.na4 ?? "NA"),                                                              // [8] NA
-            resolveField(f.returnType2 ?? "R"),                                                       // [9] TypeField1 (R)
-            resolvedSecurityId,                                                                       // [10] SecurityID (cholabkagr)
-            resolveField(f.na5 ?? "NA"),                                                              // [11] NA
-            resolveField(f.na6 ?? "NA"),                                                              // [12] NA
-            resolveField(f.paymentMode ?? "F"),                                                       // [13] TypeField2 (F)
-            resolveField(f.additionalInfo1 ?? f.txtadditional1 ?? f.na7 ?? "NA"),                      // [14] txtadditional1 (Additional Info 1)
-            resolvedAdditionalInfo2,                                                                  // [15] txtadditional2 (Additional Info 2: Mandatory Sub Biller ID)
-            resolveField(f.additionalInfo3 ?? f.txtadditional3 ?? f.na9 ?? "NA"),                      // [16] txtadditional3 (Additional Info 3)
-            resolveField(f.additionalInfo4 ?? f.txtadditional4 ?? f.na10 ?? "NA"),                     // [17] txtadditional4 (Additional Info 4)
-            resolveField(f.additionalInfo5 ?? f.txtadditional5 ?? f.na11 ?? "NA"),                     // [18] txtadditional5 (Additional Info 5)
-            resolveField(f.additionalInfo6 ?? f.txtadditional6 ?? f.na12 ?? "NA"),                     // [19] txtadditional6 (Additional Info 6)
-            resolveField(f.additionalInfo7 ?? f.txtadditional7 ?? f.na13 ?? "NA"),                     // [20] txtadditional7 (Additional Info 7)
+            resolvedMerchantId,                                                 // [0] MerchantID
+            resolveTxnRef(),                                                    // [1] UniqueTxnID
+            resolveField(f.txnDate ?? "NA"),                                    // [2] TxnDate / NA
+            resolveAmount(f.amount ?? "total_amount"),                          // [3] TxnAmount
+            resolveField(f.na1 ?? "NA"),                                        // [4] NA
+            resolveField(f.na2 ?? "NA"),                                        // [5] NA
+            resolveField(f.na3 ?? "NA"),                                        // [6] NA
+            resolveField(f.currency ?? "INR"),                                  // [7] CurrencyType (INR)
+            resolveField(f.na4 ?? "NA"),                                        // [8] NA
+            resolveField(f.returnType2 ?? "R"),                                 // [9] TypeField1 (R)
+            resolvedSecurityId,                                                 // [10] SecurityID
+            resolveField(f.na5 ?? "NA"),                                        // [11] NA
+            resolveField(f.na6 ?? "NA"),                                        // [12] NA
+            resolveField(f.paymentMode ?? "F"),                                 // [13] TypeField2 (F)
+            resolvedAdditionalInfo1,                                            // [14] txtadditional1
+            resolvedAdditionalInfo2,                                            // [15] txtadditional2
+            resolveField(f.additionalInfo3 ?? f.txtadditional3 ?? f.na9 ?? "NA"),  // [16] txtadditional3
+            resolveField(f.additionalInfo4 ?? f.txtadditional4 ?? f.na10 ?? "NA"), // [17] txtadditional4
+            resolveField(f.additionalInfo5 ?? f.txtadditional5 ?? f.na11 ?? "NA"), // [18] txtadditional5
+            resolveField(f.additionalInfo6 ?? f.txtadditional6 ?? f.na12 ?? "NA"), // [19] txtadditional6
+            resolveField(f.additionalInfo7 ?? f.txtadditional7 ?? f.na13 ?? "NA"), // [20] txtadditional7
           ];
 
           // ── Redirect URL (constructed dynamically from CALLBACK_BASE_URL) ────────
@@ -2180,10 +2254,10 @@ export async function resolveBySourceType(
             process.env.ORCHESTRATION_BASE_URL ||
             process.env.CALLBACK_URL;
           const resolvedCode = (
-            contextData.insurerCode ||
-            contextData.companyCode ||
-            contextData.insurer ||
-            "CM"
+            contextData?.insurerCode ||
+            contextData?.companyCode ||
+            contextData?.insurer ||
+            (isNic ? "NIC" : "CM")
           ).toUpperCase();
 
           if (!callbackBase) {
@@ -2218,15 +2292,20 @@ export async function resolveBySourceType(
           const rawMessage = segments.join("|");
 
           // ── HMAC-SHA256 checksum ─────────────────────────────────────
+          const checksumEnvName = isNic
+            ? "NIC_MOTOR_PAYMENT_CHECKSUM_KEY"
+            : "CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY";
           const checksumKey =
-            process.env.CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY ??
+            (isNic
+              ? process.env.NIC_MOTOR_PAYMENT_CHECKSUM_KEY
+              : process.env.CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY) ??
             config.checksumKey ??
             "";
 
           if (!checksumKey) {
             validator.addSimple(
               ValidationStage.GENERATION,
-              "buildCholaMotorPaymentMsg: CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY env var is not set",
+              `${formula}: ${checksumEnvName} env var is not set`,
               fieldPath,
               config,
             );
@@ -2245,19 +2324,24 @@ export async function resolveBySourceType(
 
           // ── Build full BillDesk URL ───────────────────────────────────
           const billdeskBase =
-            process.env.CHOLA_BILLDESK_URL ??
+            (isNic
+              ? process.env.NIC_BILLDESK_URL
+              : process.env.CHOLA_BILLDESK_URL) ??
             config.billdeskBaseUrl ??
             "https://uat1.billdesk.com/pgidsk/PGIMerchantPayment";
 
           const fullUrl = `${billdeskBase}?msg=${msgParam}`;
 
           // ── Persist full URL into contextData for downstream steps ────
-          const contextKey = config.contextKey ?? "cholaPaymentUrl";
+          const prefix = isNic ? "nic" : "chola";
+          const contextKey = config.contextKey ?? `${prefix}PaymentUrl`;
           if (contextData) {
             contextData[contextKey] = fullUrl;
-            contextData["cholaPaymentMsg"] = msgParam;
-            contextData["cholaPaymentChecksum"] = checksum;
-            contextData["cholaSubBillerId"] = resolvedAdditionalInfo2;
+            contextData[`${prefix}PaymentMsg`] = msgParam;
+            contextData[`${prefix}PaymentChecksum`] = checksum;
+            if (!isNic) {
+              contextData["cholaSubBillerId"] = resolvedAdditionalInfo2;
+            }
           }
 
           // ── Return value based on returnType ──────────────────────────
@@ -2275,7 +2359,7 @@ export async function resolveBySourceType(
         } catch (err: any) {
           validator.addSimple(
             ValidationStage.GENERATION,
-            `buildCholaMotorPaymentMsg failed: ${err.message}`,
+            `${formula} failed: ${err.message}`,
             fieldPath,
             config,
           );
@@ -3199,6 +3283,15 @@ export async function resolveBySourceType(
           resolvePath(contextData, "policyCustomerList.0.customerType") ??
           getNestedValue(contextData, "CustomerType");
 
+        const isCorporateCustomer =
+          customerType === "Corporate" || customerType === "OrgCustomer";
+        const seatingCapacityRaw =
+          resolvePath(contextData, "vaahanData.seatingCapacity") ??
+          resolvePath(contextData, "seatingCapacity") ??
+          resolvePath(contextData, "riskDetails.seatingCapacity") ??
+          5;
+        const seatingCapacityCount = Number(seatingCapacityRaw) || 5;
+
         const incomingCoverages = Array.isArray(contextData.coverages)
           ? contextData.coverages
           : [];
@@ -3247,6 +3340,9 @@ export async function resolveBySourceType(
             if (!applies) continue;
 
             if (parentCode === "C0003008") {
+              if (isCorporateCustomer) {
+                continue;
+              }
               const cpaCover =
                 resolvePath(contextData, "cpaCover") ??
                 resolvePath(contextData, "isCpaCover") ??
@@ -3327,7 +3423,8 @@ export async function resolveBySourceType(
                       mappedCodeStr,
                     )
                   ) {
-                    benefitPayload.CountCCC = 1;
+                    benefitPayload.CountCCC =
+                      mappedCodeStr === "B00817" ? seatingCapacityCount : 1;
                   }
 
                   if (
@@ -3371,19 +3468,16 @@ export async function resolveBySourceType(
             }
 
             // Corporate customer - compulsory Legal Liability to Employees
-            // Add B00826 only under Third Party coverage (C0003007)
-            if (
-              parentCode === "C0003007" &&
-              customerType === "Corporate"
-            ) {
+            // Add B00817 (with CountCCC = seatingCapacity) under Third Party coverage (C0003007)
+            if (parentCode === "C0003007" && isCorporateCustomer) {
               const isAlreadyAdded = benefits.some(
-                (benefit) =>
-                  benefit.ProductElementCode === "B00826",
+                (benefit) => benefit.ProductElementCode === "B00817",
               );
 
               if (!isAlreadyAdded) {
                 benefits.push({
-                  ProductElementCode: "B00826",
+                  ProductElementCode: "B00817",
+                  CountCCC: seatingCapacityCount,
                 });
               }
             }
