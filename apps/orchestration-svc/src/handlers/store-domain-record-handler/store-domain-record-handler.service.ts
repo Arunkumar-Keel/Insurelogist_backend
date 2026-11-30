@@ -379,8 +379,8 @@ export class StoreDomainRecordHandler implements OnModuleInit {
         workFlowInput.instanceKey ||
         workFlowInput.quoteId ||
         workFlowInput.proposalId,
-      transactionId: workFlowInput.transactionId || workFlowInput.orderId || null,
-      orderId: workFlowInput.orderId || null,
+      transactionId: workFlowInput.transactionId || workFlowInput.orderId || workFlowInput.id || null,
+      orderId: workFlowInput.orderId || workFlowInput.id || null,
       workflowInstanceId: workflowStepInstance.workflowInstanceId,
       paymentGateway: workFlowInput.paymentGateway || config.defaultGateway,
       paymentMode: workFlowInput.paymentMode,

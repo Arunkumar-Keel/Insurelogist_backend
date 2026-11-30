@@ -63,4 +63,13 @@ export class PaymentController {
     };
     return this.paymentService.updateStatus(data.id, updateDto, meta);
   }
+
+  @GrpcMethod('InsurelogistService', 'GetPendingPaymentTransactions')
+  async getPendingPaymentTransactions(data: any) {
+    return this.paymentService.getPendingTransactions({
+      limit: data?.limit ? Number(data.limit) : 20,
+      lookbackMinutes: data?.lookbackMinutes ? Number(data.lookbackMinutes) : 1440,
+      graceMinutes: data?.graceMinutes ? Number(data.graceMinutes) : 5,
+    });
+  }
 }

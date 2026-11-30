@@ -188,14 +188,18 @@ export class PaymentsService implements OnModuleInit {
           const isSuccess =
             rawStatus === 'SUCCESS' ||
             rawStatus === 'COMPLETED' ||
-            rawStatus === 'CHARGED';
+            rawStatus === 'CHARGED' ||
+            rawStatus === 'CAPTURED' ||
+            rawStatus === 'PAID';
           const isFailed =
             rawStatus === 'FAILED' ||
             rawStatus === 'FAILURE' ||
             rawStatus === 'DECLINED' ||
             rawStatus === 'JUSPAY_DECLINED' ||
-            rawStatus.includes('DECLINED') ||
             rawStatus === 'AUTHENTICATION_FAILED' ||
+            rawStatus === 'AUTHORIZATION_FAILED' ||
+            rawStatus === 'AUTHORIZED' ||
+            rawStatus.includes('DECLINED') ||
             rawStatus === 'CANCELLED';
 
           if (!parsedData.payment) parsedData.payment = {};
@@ -316,7 +320,9 @@ export class PaymentsService implements OnModuleInit {
     const isSuccess =
       rawStatus === 'SUCCESS' ||
       rawStatus === 'COMPLETED' ||
-      rawStatus === 'CHARGED';
+      rawStatus === 'CHARGED' ||
+      rawStatus === 'CAPTURED' ||
+      rawStatus === 'PAID';
     const isFailed =
       rawStatus === 'FAILED' ||
       rawStatus === 'FAILURE' ||
@@ -324,6 +330,8 @@ export class PaymentsService implements OnModuleInit {
       rawStatus === 'JUSPAY_DECLINED' ||
       rawStatus.includes('DECLINED') ||
       rawStatus === 'AUTHENTICATION_FAILED' ||
+      rawStatus === 'AUTHORIZATION_FAILED' ||
+      rawStatus === 'AUTHORIZED' ||
       rawStatus === 'CANCELLED';
     const isPending = !isSuccess && !isFailed;
 

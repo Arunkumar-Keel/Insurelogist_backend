@@ -95,6 +95,7 @@ import { HealthPdfService } from "../handlers/pdf-generator-handler/health-pdf.s
     WorkflowExecutorService,
     QuoteComparisonHandler,
     StepExecutorService,
+    WebhookHandlerService,
   ],
 })
 export class WorkflowOrchestratorModule { }

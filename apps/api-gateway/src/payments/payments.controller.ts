@@ -514,16 +514,21 @@ export class PaymentsController {
       if (paymentDate) paymentDate = this.decryptGhiParam(paymentDate);
     }
 
-    // Map insurer status to standard status (CHARGED -> SUCCESS, PENDING_VBV -> PENDING, etc.)
+    // Map insurer status to standard status (CHARGED / CAPTURED / PAID -> SUCCESS, PENDING_VBV -> PENDING, etc.)
     let pgStatus = rawStatus;
     const upperRawStatus = (rawStatus || "").toUpperCase();
-    if (upperRawStatus === "CHARGED") {
+    if (
+      upperRawStatus === "CHARGED" ||
+      upperRawStatus === "CAPTURED" ||
+      upperRawStatus === "PAID"
+    ) {
       pgStatus = "SUCCESS";
     } else if (upperRawStatus === "PENDING_VBV") {
       pgStatus = "PENDING";
     } else if (
       upperRawStatus === "AUTHENTICATION_FAILED" ||
       upperRawStatus === "AUTHORIZATION_FAILED" ||
+      upperRawStatus === "AUTHORIZED" ||
       upperRawStatus === "DECLINED" ||
       upperRawStatus === "JUSPAY_DECLINED" ||
       upperRawStatus.includes("DECLINED") ||
@@ -606,6 +611,7 @@ export class PaymentsController {
             dbStatus === "FAILURE" ||
             dbStatus === "DECLINED" ||
             dbStatus === "JUSPAY_DECLINED" ||
+            dbStatus === "AUTHORIZED" ||
             dbStatus.includes("DECLINED") ||
             dbStatus.includes("FAIL")) &&
           verifiedStatus !== "SUCCESS"
@@ -680,6 +686,7 @@ export class PaymentsController {
       upperVerified === "JUSPAY_DECLINED" ||
       upperVerified === "AUTHENTICATION_FAILED" ||
       upperVerified === "AUTHORIZATION_FAILED" ||
+      upperVerified === "AUTHORIZED" ||
       upperVerified.includes("DECLINED") ||
       upperVerified.includes("FAIL") ||
       upperVerified.includes("CANCEL") ||

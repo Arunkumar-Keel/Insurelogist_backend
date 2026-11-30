@@ -137,14 +137,20 @@ export class CryptoKeyService {
       console.log(`- keyRole:      "${keyRole}"`);
       console.log(`- keyType:      "${keyType}"`);
 
-      const key: any = await this.repo.findFirst("cryptoKeyStore", {
-        authConfigId,
-        keyOwner,
-        keyRole,
-        keyType,
-        isActive: true,
-        isDeleted: false,
-      });
+      const key: any = await this.repo.findFirst(
+        "cryptoKeyStore",
+        {
+          authConfigId,
+          keyOwner,
+          keyRole,
+          keyType,
+          isActive: true,
+          isDeleted: false,
+        },
+        {
+          orderBy: { createdAt: "desc" },
+        },
+      );
 
       console.log(`- Database key found: ${!!key}`);
       if (key) {

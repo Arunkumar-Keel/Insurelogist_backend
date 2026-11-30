@@ -5,6 +5,7 @@ import { Cron } from "@nestjs/schedule";
 import { ConfigService } from "@nestjs/config";
 import { KeyRotationJob } from "./jobs/key-rotation.job";
 import { SessionKeyCleanupJob } from "./jobs/session-key-cleanup.job";
+import { PaymentReconciliationJob } from "./jobs/payment-reconciliation.job";
 import { ScheduledJobService } from "./services/scheduled-job.service";
 
 /**
@@ -25,6 +26,7 @@ export class SchedulerService implements OnModuleInit {
     private readonly configService: ConfigService,
     private readonly keyRotationJob: KeyRotationJob,
     private readonly sessionKeyCleanupJob: SessionKeyCleanupJob,
+    private readonly paymentReconciliationJob: PaymentReconciliationJob,
     private readonly scheduledJobService: ScheduledJobService,
   ) {
     this.isProduction = this.configService.get("NODE_ENV") === "production";
@@ -106,6 +108,11 @@ export class SchedulerService implements OnModuleInit {
           break;
         }
 
+        case "payment_reconciliation": {
+          await this.paymentReconciliationJob.execute(job.id, job.jobConfig);
+          break;
+        }
+
         default:
           this.logger.warn(`Unknown job type: ${job.jobType}`, {
             jobId: job.id,
@@ -164,12 +171,12 @@ export class SchedulerService implements OnModuleInit {
           maxRetries: 0,
         });
 
-        // 2. Next Key Exchange (12:05 AM IST Prod / 06:05 AM IST Non-Prod)
-        // Note: Running next key exchange 1 min later in prod to avoid overlap
+        // 2. Next Key Exchange (12:08 AM IST Prod / 06:05 AM IST Non-Prod)
+        // Running next key exchange 3 mins later in prod (12:08 AM IST)
         await this.scheduledJobService.createOrUpdateJob({
           jobName: "GHI Next Key Exchange",
           jobType: "next_key_exchange",
-          scheduleExpression: this.isProduction ? "6 0 * * *" : "5 6 * * *",
+          scheduleExpression: this.isProduction ? "8 0 * * *" : "5 6 * * *",
           targetAuthConfigId: ghiAuthConfigId,
           jobConfig: { insurerName: "GHI", timezone: "Asia/Kolkata" },
           maxRetries: 0,

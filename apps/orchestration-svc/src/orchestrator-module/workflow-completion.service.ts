@@ -879,6 +879,7 @@ export class WorkflowCompletionService {
       const paymentStepEntries = Object.entries(paymentStepOutputs);
       const mainPaymentStep =
         paymentStepOutputs["GHI_CREATE_ORDER"] ||
+        paymentStepOutputs["SBI_CREATE_RAZORPAY_ORDER"] ||
         paymentStepOutputs["NIVABUPA_PAYMENT_API_CALL"] ||
         paymentStepOutputs["SBI_HEALTH_PAYMENT_URL_API_CALL"] ||
         paymentStepOutputs["CHOLA_PAYMENT_URL"] ||
@@ -1482,6 +1483,7 @@ export class WorkflowCompletionService {
       const paymentId =
         mainPaymentStep.paymentId ||
         mainPaymentStep.orderId ||
+        mainPaymentStep.id ||
         mainProposalStep.paymentId ||
         paymentInstance?.instanceKey ||
         "";
@@ -1570,6 +1572,7 @@ export class WorkflowCompletionService {
           },
           payment: {
             paymentId,
+            orderId: mainPaymentStep.orderId || mainPaymentStep.id || paymentId,
             amount: totalPayable,
             paymentLink,
             status: paymentStatus,
