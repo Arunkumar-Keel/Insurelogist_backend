@@ -13,6 +13,7 @@ import {
   HttpCode,
   SetMetadata,
   Res,
+  Req,
 } from "@nestjs/common";
 import { ApiOperation, ApiTags, ApiParam, ApiResponse } from "@nestjs/swagger";
 import { WebhookService } from "./webhook.service";
@@ -30,7 +31,7 @@ export class GenericWebhookController {
     private readonly webhookService: WebhookService,
     private readonly cryptoTransform: CryptoTransformService,
     private readonly configService: ConfigService,
-  ) {}
+  ) { }
 
   /**
    * Optional authentication endpoint for generating webhook tokens
@@ -79,26 +80,44 @@ export class GenericWebhookController {
     name: "eventType",
     description: "The event type e.g. payment, kyc, document",
   })
- async handleUnifiedCallback(
+  async handleUnifiedCallback(
     @Param("insurerCode") insurerCode: string,
     @Param("eventType") eventType: string,
     @Query() query: any,
     @Body() body: any,
+    @Req() req: express.Request,
     @Res() res: express.Response,
   ) {
     try {
       const normalizedEvent = eventType.toUpperCase();
       const normalizedInsurer =
         insurerCode.toUpperCase() === "CM" ||
-        insurerCode.toUpperCase() === "CHOLA"
+          insurerCode.toUpperCase() === "CHOLA"
           ? "CM"
           : insurerCode.toUpperCase();
 
+      console.log(`\n================= [INCOMING WEBHOOK] =================`);
+      console.log(`Method: ${req.method} | URL: ${req.originalUrl}`);
+      console.log(`Headers:`, req.headers);
+      console.log(`Query:`, query);
+      console.log(`Body:`, body);
+      console.log(`======================================================\n`);
+
       this.logger.log(
-        `Received ${normalizedEvent} callback for provider: ${normalizedInsurer}`,
+        `Received [${req.method}] ${normalizedEvent} callback for provider: ${normalizedInsurer} | url: ${req.originalUrl}`,
       );
 
-      const rawPayload = { ...query, ...body };
+      // BillDesk PGI sends x-www-form-urlencoded POST with 'msg' field.
+      // NestJS sometimes delivers the urlencoded body as a raw string in body itself
+      // or wraps it differently. Ensure we always extract 'msg' correctly.
+      let parsedBody = body;
+      if (typeof body === "string" && body.includes("msg=")) {
+        try {
+          const qs = require("querystring");
+          parsedBody = qs.parse(body);
+        } catch {}
+      }
+      const rawPayload = { ...query, ...parsedBody };
       let parsedStatus = "SUCCESS";
       let transactionId =
         rawPayload.transactionId ||
@@ -142,7 +161,9 @@ export class GenericWebhookController {
           const receivedChecksum = parts.pop();
           const rawMessage = parts.join("|");
           const checksumKey =
-            process.env.CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY ?? "";
+            normalizedInsurer === "NIC" || normalizedInsurer === "NATIONAL"
+              ? (process.env.NIC_MOTOR_PAYMENT_CHECKSUM_KEY ?? "")
+              : (process.env.CHOLA_MOTOR_PAYMENT_CHECKSUM_KEY ?? "");
 
           if (checksumKey) {
             const crypto = require("crypto");
@@ -195,22 +216,40 @@ export class GenericWebhookController {
             );
           }
         } else {
-          // Case B: Direct JSON / URL params Payment callback
+          // Case B: Direct JSON / Form / URL params / Redirect Payment callback
           this.logger.log(
-            `Processing JSON Payment callback for ${normalizedInsurer}`,
+            `Processing Payment callback for ${normalizedInsurer}`,
           );
-          const rawStatusParam = rawPayload.status || query.status || rawPayload.Status;
-          if (rawStatusParam) {
-            const s = String(rawStatusParam).toUpperCase();
-            parsedStatus =
-              s === "0300" || s === "300" || s === "SUCCESS"
-                ? "SUCCESS"
-                : s;
+          const incomingStatus =
+            rawPayload.status ??
+            query.status ??
+            rawPayload.ReturnVal ??
+            rawPayload.returnVal ??
+            rawPayload.transStatus ??
+            rawPayload.paymentStatus ??
+            rawPayload.payment_status ??
+            rawPayload.StatusCode ??
+            rawPayload.statusCode ??
+            rawPayload.txnStatus ??
+            rawPayload.STATUS ??
+            rawPayload.Status;
+
+          if (incomingStatus !== undefined && incomingStatus !== null && incomingStatus !== "") {
+            const s = String(incomingStatus).toUpperCase();
+            if (["FAILED", "FAILURE", "FAIL", "CANCEL", "CANCELLED", "DECLINED", "0", "FALSE"].includes(s)) {
+              parsedStatus = "FAILED";
+            } else if (["0300", "300", "SUCCESS", "TRUE", "1"].includes(s)) {
+              parsedStatus = "SUCCESS";
+            } else {
+              parsedStatus = s;
+            }
           } else if (rawPayload.transactionNumber || rawPayload.target || rawPayload.transactionId || rawPayload.Txnid || rawPayload.txnid) {
             // When callback is received at successReturnUrl / callback with a transactionNumber without failure indication
             parsedStatus = "SUCCESS";
           } else {
-            parsedStatus = "FAILED";
+            // Default to SUCCESS for payment callbacks (including RS callback)
+            this.logger.log(`No explicit failure status received for ${normalizedInsurer}. Passing status as SUCCESS.`);
+            parsedStatus = "SUCCESS";
           }
 
           callbackPayload = {
@@ -220,14 +259,15 @@ export class GenericWebhookController {
             transactionNumber: rawPayload.transactionNumber || rawPayload.transactionNo,
             status: parsedStatus,
             amount: rawPayload.amount || rawPayload.Amount || rawPayload.premium || "",
-            bankRefNo: rawPayload.bankRefNo || rawPayload.bank_ref_num || rawPayload.Mihpayid || "",
+            bankRefNo: rawPayload.bankRefNo || rawPayload.bankReferenceNo || rawPayload.bank_ref_num || rawPayload.Mihpayid || "",
             errorStatus: parsedStatus === "SUCCESS" ? "" : "ERROR",
-            errorDescription: rawPayload.reason || rawPayload.message || "",
+            errorDescription: rawPayload.reason || rawPayload.message || rawPayload.errorDescription || "",
             TxnReferenceNo:
               rawPayload.TxnReferenceNo ||
               rawPayload.txnReferenceNo ||
               rawPayload.billdeskTxnRef ||
               rawPayload.transactionNumber ||
+              rawPayload.transactionId ||
               "",
             merchantId: rawPayload.merchantId || "",
           };
@@ -294,7 +334,7 @@ export class GenericWebhookController {
               typeof callbackResult.data === "string"
                 ? JSON.parse(callbackResult.data)
                 : callbackResult.data;
-          } catch {}
+          } catch { }
         }
         const detectedLob = parsedCallbackData?.lob;
         const isSharedFromCallback = Boolean(
@@ -336,6 +376,44 @@ export class GenericWebhookController {
         redirectUrl.searchParams.set("status", parsedStatus);
         redirectUrl.searchParams.set("success", isSuccess ? "true" : "false");
         redirectUrl.searchParams.set("paymentStatus", parsedStatus);
+
+        const isLiberty =
+          normalizedInsurer === "LGI" ||
+          normalizedInsurer === "LIBERTY" ||
+          normalizedInsurer === "LIBERTY_GENERAL";
+
+        if (normalizedEvent === "KYC" && isLiberty) {
+          redirectUrl.searchParams.set("kycStatus", isSuccess ? "SUCCESS" : "FAILED");
+          const cKycNoVal =
+            rawPayload.cKycNumber ||
+            rawPayload.ckycNo ||
+            rawPayload.CKYC_No ||
+            rawPayload.ProposerCKYC_No ||
+            rawPayload.cKycNo ||
+            callbackPayload?.cKycNumber ||
+            callbackPayload?.ckycNo;
+          if (cKycNoVal) {
+            redirectUrl.searchParams.set("cKycNumber", String(cKycNoVal));
+            redirectUrl.searchParams.set("ckycNo", String(cKycNoVal));
+          }
+          const icKycNoVal =
+            rawPayload.IC_KYC_No ||
+            rawPayload.KYC_IC_KYC_No ||
+            rawPayload.icKycNo ||
+            callbackPayload?.IC_KYC_No ||
+            callbackPayload?.KYC_IC_KYC_No;
+          if (icKycNoVal) {
+            redirectUrl.searchParams.set("IC_KYC_No", String(icKycNoVal));
+            redirectUrl.searchParams.set("icKycNo", String(icKycNoVal));
+          }
+          const kycReqNoVal =
+            rawPayload.Aggregator_KYC_Req_No ||
+            rawPayload.kycReqNo ||
+            callbackPayload?.Aggregator_KYC_Req_No;
+          if (kycReqNoVal) {
+            redirectUrl.searchParams.set("Aggregator_KYC_Req_No", String(kycReqNoVal));
+          }
+        }
 
         const orderIdVal =
           callbackPayload.orderId ||
@@ -515,13 +593,13 @@ export class GenericWebhookController {
       v === true || v === "true" || v === "TRUE" || v === 1 || v === "1";
     return Boolean(
       obj.source === "share" ||
-        obj.channel === "share" ||
-        isTrue(obj.isSharedPayment) ||
-        isTrue(obj.isShared) ||
-        isTrue(obj.isShare) ||
-        isTrue(obj.isShareTrue) ||
-        isTrue(obj.isCustomer) ||
-        isTrue(obj.isCustomerShare),
+      obj.channel === "share" ||
+      isTrue(obj.isSharedPayment) ||
+      isTrue(obj.isShared) ||
+      isTrue(obj.isShare) ||
+      isTrue(obj.isShareTrue) ||
+      isTrue(obj.isCustomer) ||
+      isTrue(obj.isCustomerShare),
     );
   }
 

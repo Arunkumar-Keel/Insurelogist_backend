@@ -191,7 +191,11 @@ export class FileUploadService {
         url: viewUrl || result.filename,
       };
     } catch (error) {
-      this.logger.error(`Buffer upload failed: ${error.message}`, error.stack);
+      const accessKeyId = this.configService.get<string>("AWS_ACCESS_KEY_ID");
+this.logger.error(
+  `Buffer upload failed (AWS_ACCESS_KEY_ID=${accessKeyId}): ${error.message}`,
+  error.stack,
+);
       if (error instanceof RpcException) {
         throw error;
       }

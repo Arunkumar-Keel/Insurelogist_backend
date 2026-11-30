@@ -1228,6 +1228,9 @@ constructor(
       ...(endpointOps.insecureHTTPParser === true
         ? { insecureHTTPParser: true }
         : {}),
+      ...(endpointOps.responseType
+        ? { responseType: endpointOps.responseType }
+        : {}),
     };
 
     if (["POST", "PUT", "PATCH"].includes(method)) {
@@ -1807,13 +1810,36 @@ constructor(
 
         let bodyData = response.data;
 
-        if (typeof bodyData === "string") {
+        if (Buffer.isBuffer(bodyData)) {
+          const text = bodyData.toString("utf8").trim();
+          if (text.startsWith("{") || text.startsWith("[")) {
+            try {
+              bodyData = JSON.parse(text);
+            } catch {
+              bodyData = { base64Content: bodyData.toString("base64") };
+            }
+          } else if (text.startsWith('"') && text.endsWith('"')) {
+            try {
+              const unwrapped = JSON.parse(text);
+              bodyData = typeof unwrapped === "string"
+                ? { base64Content: unwrapped.trim() }
+                : unwrapped;
+            } catch {
+              bodyData = { base64Content: bodyData.toString("base64") };
+            }
+          } else {
+            bodyData = { base64Content: bodyData.toString("base64") };
+          }
+        } else if (typeof bodyData === "string") {
           try {
             bodyData = this.parseHybridResponse(bodyData);
           } catch (e) {
             this.logger.error("Error parsing hybrid response", {
               error: e.message,
             });
+          }
+          if (typeof bodyData === "string") {
+            bodyData = { base64Content: bodyData.trim() };
           }
         }
 

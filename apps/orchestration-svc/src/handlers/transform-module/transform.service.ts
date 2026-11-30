@@ -605,8 +605,15 @@ async function processGenericArrayMappings(
           output[group.arrayKey][i][nestedKey] = processedResult[i][nestedKey];
         }
       }
-    } else {
+    } else if (!output[group.arrayKey]) {
       output[group.arrayKey] = processedResult;
+    } else {
+      for (let i = 0; i < processedResult.length; i++) {
+        output[group.arrayKey][i] = {
+          ...(output[group.arrayKey][i] || {}),
+          ...processedResult[i],
+        };
+      }
     }
 
     console.log(
@@ -831,6 +838,18 @@ async function processMotorArrayMappings(
   const output: Record<string, any> = {};
 
   for (const [groupKey, group] of groups.entries()) {
+    const skipMeta = group.fieldMappings.map((fm) => parseArrayMeta(fm)).find((m) => m?.skipWhenField);
+    if (skipMeta?.skipWhenField) {
+      const skipActual = getPath(mappingContext, skipMeta.skipWhenField) ?? (mappingContext as any)[skipMeta.skipWhenField];
+      const matchesSkip = skipMeta.skipWhenValue !== undefined
+        ? String(skipActual ?? "").trim().toLowerCase() === String(skipMeta.skipWhenValue).trim().toLowerCase()
+        : Boolean(skipActual);
+      if (matchesSkip) {
+        output[group.arrayKey] = [];
+        continue;
+      }
+    }
+
     let sourceArray: any[] | null = null;
 
     const hasExplicitRoot =
@@ -923,8 +942,15 @@ async function processMotorArrayMappings(
           output[group.arrayKey][i][nestedKey] = processedResult[i][nestedKey];
         }
       }
-    } else {
+    } else if (!output[group.arrayKey]) {
       output[group.arrayKey] = processedResult;
+    } else {
+      for (let i = 0; i < processedResult.length; i++) {
+        output[group.arrayKey][i] = {
+          ...(output[group.arrayKey][i] || {}),
+          ...processedResult[i],
+        };
+      }
     }
   }
 
@@ -2029,7 +2055,7 @@ export class TransformService {
   // ── Main Entry Point ──────────────────────────────────────────────────────
 
   async transformData(internalData: any, mappings: any) {
-    console.log(JSON.stringify(internalData, null, 2), "internalData");
+    console.log(JSON.stringify(internalData, null, 2), "internalDatass");
 
     // ── Step 1: Load workflow instance ────────────────────────────────────
     const workflowInstance = (await this.repo.findActiveById(
@@ -2605,7 +2631,7 @@ export class TransformService {
       });
     }
 
-    console.log(JSON.stringify(output, null, 2), "Final Output");
+    console.log(JSON.stringify(output, null, 2), "Final Outputs");
 
     return output;
   }

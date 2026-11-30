@@ -1375,13 +1375,13 @@ e4755241-08cd-4dc6-a6ae-a40c81b9f5b1,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
 bee10972-2de9-4175-b102-0dfcd0fb5e3e,0463d9d0-f46e-4607-9c4c-82717a0fe55d,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.vehicleModelCode,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""resolver"": {
     ""type"": ""GRPC"",
-    ""method"": ""GetByInsurerAndModelId"",
+    ""method"": ""GetInsurerVariantByInsurer"",
     ""params"": [
-      ""gInsurerId"",
-      ""modelId""
+      ""variantId"",
+      ""gInsurerId""
     ],
     ""service"": ""motor_insurer"",
-    ""description"": ""Fetch vehicle make code from id"",
+    ""description"": ""Fetch vehicle variant code from id"",
     ""responseKey"": ""code""
   },
   ""sourceType"": ""MASTER_TABLE_LOOKUP""
@@ -1449,21 +1449,31 @@ a5dd4cca-4ff4-44df-a0f3-ff1f94cb3f76,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
 ff1310ad-ac8a-4133-8585-d5ed91564bb7,0463d9d0-f46e-4607-9c4c-82717a0fe46d,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.yearOfManufacture,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""conditions"": [
     {
+      ""when"": ""NOT_EMPTY"",
+      ""field"": ""manufactureDate"",
+      ""then"": {
+        ""extract"": ""year"",
+        ""sourcePath"": ""manufactureDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      }
+    },
+    {
+      ""when"": ""EQUALS"",
+      ""field"": ""businessKeyName"",
+      ""equals"": ""New Business"",
       ""then"": {
         ""extract"": ""year"",
         ""sourcePath"": ""registrationDate"",
         ""sourceType"": ""DATE_ARITHMETIC""
-      },
-      ""when"": ""EQUALS"",
-      ""field"": ""businessKeyName"",
-      ""equals"": ""New Business""
+      }
     },
     {
+      ""when"": ""DEFAULT"",
       ""then"": {
-        ""sourcePath"": ""vaahanData.manufactureYear"",
-        ""sourceType"": ""USER_INPUT""
-      },
-      ""when"": ""DEFAULT""
+        ""extract"": ""year"",
+        ""sourcePath"": ""registrationDate"",
+        ""sourceType"": ""DATE_ARITHMETIC""
+      }
     }
   ],
   ""sourceType"": ""CONDITIONAL_LOGIC""
@@ -2907,7 +2917,7 @@ d88f1616-71c8-44c1-91fe-3c58250a49fa,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba28
 d25b955e-297c-4134-999a-d0cb4771b073,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.virAddlDiscOpted,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.virAddlDiscOpted""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 174b6824-c4db-4326-804f-bc56d495073d,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.voluntarydeductible,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.voluntarydeductible""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 f6da038e-0e40-4388-9f81-00496f756e99,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.windShieldGlass,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.windShieldGlass""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-54bdb5eb-0f3d-4f1f-b787-8b3d70462158,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.yearOfManufacture,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""vehicleDetails.yearOfManufacture""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+54bdb5eb-0f3d-4f1f-b787-8b3d70462158,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,vehicleDetails.yearOfManufacture,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""conditions"":[{""when"":""NOT_EMPTY"",""field"":""vehicleDetails.yearOfManufacture"",""then"":{""sourcePath"":""vehicleDetails.yearOfManufacture"",""sourceType"":""USER_INPUT""}},{""when"":""NOT_EMPTY"",""field"":""manufactureDate"",""then"":{""extract"":""year"",""sourcePath"":""manufactureDate"",""sourceType"":""DATE_ARITHMETIC""}},{""when"":""DEFAULT"",""then"":{""extract"":""year"",""sourcePath"":""registrationDate"",""sourceType"":""DATE_ARITHMETIC""}}],""sourceType"":""CONDITIONAL_LOGIC""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 88613764-a970-4b0e-ba8f-0b430f99c899,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba281ae-45e5-48b4-b93f-dd981461cf7d,addons,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""COMPUTED_FIELD"",
   ""formula"": ""buildAddonsArray"",
@@ -3624,8 +3634,8 @@ be45245b-b708-4c84-9f6c-65b54ebcd8a2,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,f6100
 8876d684-e714-4fc0-9835-270ec072e7d7,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,f610044f-82b0-45c7-a444-2ff15c390660,pdfType,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""PurchasedPdf""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 bddf3c2c-1a5b-429b-97fb-1ed897e0562d,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,f610044f-82b0-45c7-a444-2ff15c390660,lineOfBusiness,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""Motor""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 a1ea1ebc-65d2-4bbd-83e4-bcc961e9fdc6,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,f610044f-82b0-45c7-a444-2ff15c390660,policyNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""policyNumber""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-57b5e54f-fde2-4165-a422-2a2dd89c312e,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,f610044f-82b0-45c7-a444-2ff15c390660,tinyURL,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""Yes""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-e455f05f-57a1-476d-83b4-0c3e3ed719e7,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,f610044f-82b0-45c7-a444-2ff15c390660,PolicyUrl ,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT"",""sourcePath"":""data.tinyUrlMotor.shorturl""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+57b5e54f-fde2-4165-a422-2a2dd89c312e,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,f610044f-82b0-45c7-a444-2ff15c390660,tinyURL,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""No""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+e455f05f-57a1-476d-83b4-0c3e3ed719e7,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,f610044f-82b0-45c7-a444-2ff15c390660,PolicyUrl ,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourcePath"": ""data.base64File"", ""sourceType"": ""FORMULA"", ""formula"": ""uploadDocumentToS3""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 814a210b-d678-4af3-9c7f-b630f1a1e6c7,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,665efdbc-ee89-4002-aa7e-77897a2083cf,authenticationDetails.agentId,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
   ""sourceType"": ""STATIC_VALUE"",
   ""value"": ""BA519389""

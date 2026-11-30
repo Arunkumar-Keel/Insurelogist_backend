@@ -404,12 +404,22 @@ export class PdfGeneratorHandler {
 
       // Automatically inline local logo if referenced in template, eliminating network dependency on localhost:3001
       try {
-        const localLogoPath = path.join(process.cwd(), 'uploads', 'logo.svg');
-        if (fs.existsSync(localLogoPath)) {
+        // Try multiple candidate paths: process.cwd()/uploads (dev), __dirname-relative paths (prod/dist)
+        const logoCandidates = [
+          path.join(process.cwd(), 'uploads', 'logo.svg'),
+          path.join(__dirname, '..', '..', '..', '..', '..', '..', 'uploads', 'logo.svg'),
+          path.join(__dirname, '..', '..', '..', '..', '..', 'uploads', 'logo.svg'),
+          path.join(__dirname, '..', '..', '..', '..', 'uploads', 'logo.svg'),
+        ];
+        const localLogoPath = logoCandidates.find((p) => fs.existsSync(p));
+        if (localLogoPath) {
           const svgBase64 = fs.readFileSync(localLogoPath).toString('base64');
           const dataUri = `data:image/svg+xml;base64,${svgBase64}`;
           htmlContent = htmlContent.replace(/https?:\/\/[^/]+\/uploads\/logo\.svg/g, dataUri);
           htmlContent = htmlContent.replace(/\/uploads\/logo\.svg/g, dataUri);
+          this.logger.log(`Inlined logo from: ${localLogoPath}`);
+        } else {
+          this.logger.warn(`logo.svg not found in any candidate path; logo may not appear in PDF`);
         }
       } catch (logoErr) {
         this.logger.warn(`Failed to inline local logo: ${logoErr.message}`);
@@ -432,13 +442,15 @@ export class PdfGeneratorHandler {
       if (process.env.PUPPETEER_EXECUTABLE_PATH) {
         launchOptions.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
       } else {
-        // Changes made for Liberty: fallback to local Chrome/Edge executable when PUPPETEER_EXECUTABLE_PATH is unset
+        // Fallback to local Chrome/Edge executable when PUPPETEER_EXECUTABLE_PATH is unset
         const defaultChromePaths = [
           'C:/Program Files/Google/Chrome/Application/chrome.exe',
           'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+          'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
           'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
           '/usr/bin/google-chrome',
           '/usr/bin/chromium-browser',
+          '/usr/bin/chromium',
         ];
         const foundPath = defaultChromePaths.find((p) => fs.existsSync(p));
         if (foundPath) {

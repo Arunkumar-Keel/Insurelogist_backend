@@ -888,6 +888,8 @@ export class WorkflowCompletionService {
         proposalStepOutputs["NIVABUPA_PROPOSAL_RECORD"] ||
         proposalStepOutputs["CHOLA_PROPOSAL"] ||
         proposalStepOutputs["GODIGIT_PROPOSAL"] ||
+        proposalStepOutputs["RS_UPDATE_VEHICLE_DETAILS"] ||
+        proposalStepOutputs["UPDATE_PROPOSAL_RECORD"] ||
         proposalStepOutputs["PROPOSAL_STEP"] ||
         proposalStepEntries.find(([k]) => k.includes("PROPOSAL") && !k.startsWith("PREP_"))?.[1] ||
         proposalStepEntries.find(([k]) => !k.startsWith("PREP_"))?.[1] ||
@@ -907,6 +909,7 @@ export class WorkflowCompletionService {
         paymentStepOutputs["NIVABUPA_PAYMENT_API_CALL"] ||
         paymentStepOutputs["SBI_HEALTH_PAYMENT_URL_API_CALL"] ||
         paymentStepOutputs["CHOLA_PAYMENT_URL"] ||
+        paymentStepOutputs["NATIONAL_PAYMENT_URL"] ||
         paymentStepOutputs["GODIGIT_PAYMENT_URL"] ||
         paymentStepOutputs["LIBERTY_PAYMENT_FORM_GEN"] ||
         paymentStepOutputs["RS_PAYMENT_FORM_GEN"] ||
@@ -980,9 +983,10 @@ export class WorkflowCompletionService {
         Number(mainPaymentStep.premium) ||
         Number(mainPaymentStep.totalPremium) ||
         Number(mainPaymentStep.amount) ||
-        Number(premiumObj.totalPremium) ||
+        Number(typeof premiumObj === "number" ? premiumObj : premiumObj?.totalPremium) ||
         Number(mainProposalStep.totalPremium) ||
         Number(mainProposalStep.grossPremium) ||
+        Number(mainProposalStep.premium) ||
         Number(wfInput.totalPremium) ||
         Number(wfInput.grossPremium) ||
         0;
@@ -1081,6 +1085,9 @@ export class WorkflowCompletionService {
           } else if (code.includes("CARE")) {
             insurerName = "Care Health Insurance Company";
             break;
+          } else if (code.includes("RS") || code.includes("ROYAL") || code.includes("SUNDARAM")) {
+            insurerName = "Royal Sundaram General Insurance";
+            break;
           }
         }
       }
@@ -1088,6 +1095,8 @@ export class WorkflowCompletionService {
       if (!insurerName) {
         if (proposalNumber && String(proposalNumber).startsWith("17942")) {
           insurerName = "SBI General Insurance Company Limited";
+        } else if (mainPaymentStep.gInsurerId === "afb2381a-e8bb-4e2d-9fb0-c46729fac01a" || wfInput.insurerCode === "RS") {
+          insurerName = "Royal Sundaram General Insurance";
         } else if (isHealth) {
           insurerName = "Health Insurance Provider";
         } else {
@@ -1463,12 +1472,26 @@ export class WorkflowCompletionService {
         return "";
       };
 
-      let paymentLink =
+      let paymentLink: string | null =
         findPaymentUrlDeep(wfInput) ||
         findPaymentUrlDeep(mainPaymentStep) ||
         findPaymentUrlDeep(paymentStepOutputs) ||
         findPaymentUrlDeep(proposalStepOutputs) ||
-        "";
+        null;
+      let paymentFormHtml =
+        mainPaymentStep.paymentFormHtml ||
+        paymentStepOutputs["LIBERTY_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
+        paymentStepOutputs["RS_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
+        null;
+
+      if (!paymentFormHtml && paymentInstance?.stepInstances) {
+        for (const s of paymentInstance.stepInstances) {
+          if (s.outputData?.paymentFormHtml) {
+            paymentFormHtml = s.outputData.paymentFormHtml;
+            break;
+          }
+        }
+      }
 
       if (!paymentLink && paymentInstance?.stepInstances) {
         for (const s of paymentInstance.stepInstances) {
@@ -1490,6 +1513,10 @@ export class WorkflowCompletionService {
         }
       }
 
+      // If paymentFormHtml exists, send paymentLink as null
+      if (paymentFormHtml) {
+        paymentLink = null;
+      }
       const paymentId =
         mainPaymentStep.paymentId ||
         mainPaymentStep.orderId ||
@@ -1533,11 +1560,13 @@ export class WorkflowCompletionService {
         }
       }
 
-      const paymentFormHtml =
-        mainPaymentStep.paymentFormHtml ||
-        paymentStepOutputs["LIBERTY_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
-        paymentStepOutputs["RS_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
-        null;
+      if (!paymentFormHtml) {
+        paymentFormHtml =
+          mainPaymentStep.paymentFormHtml ||
+          paymentStepOutputs["LIBERTY_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
+          paymentStepOutputs["RS_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
+          null;
+      }
 
       const paymentFormData =
         mainPaymentStep.formData ||
@@ -1560,7 +1589,7 @@ export class WorkflowCompletionService {
         insurerLogo: insurerCard.insurerLogo,
         proposalNumber,
         quoteNumber,
-        paymentLink,
+        paymentLink: paymentFormHtml ? null : (paymentLink || null),
         paymentFormHtml,
         paymentStatus,
       };
@@ -1594,7 +1623,7 @@ export class WorkflowCompletionService {
           payment: {
             paymentId,
             amount: totalPayable,
-            paymentLink,
+            paymentLink: paymentFormHtml ? null : (paymentLink || null),
             paymentFormHtml,
             paymentFormData,
             status: paymentStatus,
