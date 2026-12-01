@@ -150,13 +150,24 @@ export class QuoteComparisonHandler {
         rawOutput.premium ??
         0;
 
+      const stepCode = si.step?.stepCode;
+      if (
+        !stepCode ||
+        stepCode.includes("PRODUCT_SOURCING") ||
+        stepCode.includes("SOURCING") ||
+        stepCode.includes("TOKEN") ||
+        stepCode.startsWith("PREP")
+      ) {
+        continue;
+      }
+
       // If premium > 0, consider quote as SUCCESS even if warnings/errors exist
       const isQuoteFailure =
         (rawOutput.quoteStatus === "FAILURE" ||
           qResp.quoteStatus === "FAILURE") &&
         (!totalPremium || totalPremium <= 0);
 
-      if (isQuoteFailure) {
+      if (isQuoteFailure || totalPremium <= 0) {
         continue;
       }
 
@@ -166,8 +177,6 @@ export class QuoteComparisonHandler {
           rawOutput.quoteResponse.quoteStatus = "SUCCESS";
         }
       }
-
-      const stepCode = si.step?.stepCode;
       const insurerId =
         qResp.gInsurerId ||
         qResp.insurerId ||

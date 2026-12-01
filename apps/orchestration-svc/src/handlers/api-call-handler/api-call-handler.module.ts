@@ -8,6 +8,7 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 import { AuditModule } from "@app/shared/audit-log/audit.module";
 import { PrismaModule } from "../../prisma/prisma.module";
 import { HybridEncryptionModule } from "../../auth/hybrid-encryption/hybrid-encryption.module";
+import { RedisModule } from "@app/shared/redis/redis.module";
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { HybridEncryptionModule } from "../../auth/hybrid-encryption/hybrid-encr
     AuditModule,
     PrismaModule,
     HybridEncryptionModule,
+    RedisModule,
   ],
   providers: [
     ApiCallHandler,

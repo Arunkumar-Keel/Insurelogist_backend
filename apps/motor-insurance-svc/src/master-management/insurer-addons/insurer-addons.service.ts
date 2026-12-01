@@ -13,6 +13,7 @@ import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
 import type { Logger } from "pino";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { safe } from "@app/shared/utils/safe-execute";
+import { RedisService } from "@app/shared/redis/redis.service";
 @Injectable()
 export class InsurerAddonsService {
   constructor(
@@ -20,6 +21,7 @@ export class InsurerAddonsService {
     private readonly repo: RepositoryService,
     private readonly grpcValidator: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
+    private readonly redis: RedisService,
     @Inject("LOGGER") private readonly logger: Logger,
   ) {}
 
@@ -751,8 +753,27 @@ export class InsurerAddonsService {
         gSubProductId,
         gPolicyTypeId,
         iPlanVariantId,
+        workflowInstanceId,
         ...addonFilters
       } = filters;
+
+      // 1. Fetch dynamic rules from Redis if workflowInstanceId exists
+      let dynamicPlanAddons: Record<string, any> | null = null;
+      if (workflowInstanceId) {
+        try {
+          const cachedData = await this.redis.get(`quote:${workflowInstanceId}:subproducts`);
+          if (cachedData) {
+            const allSubProducts = JSON.parse(cachedData);
+            if (gSubProductId && allSubProducts[gSubProductId]) {
+              dynamicPlanAddons = allSubProducts[gSubProductId];
+            } else {
+              dynamicPlanAddons = Object.assign({}, ...Object.values(allSubProducts));
+            }
+          }
+        } catch (err) {
+          this.logger.warn({ action: "FETCH_DYNAMIC_ADDONS_REDIS_FAILED", error: err.message });
+        }
+      }
 
       const queryOptions = buildQueryOptions({
         entityName: "insurerAddon",
@@ -879,7 +900,7 @@ export class InsurerAddonsService {
               this.grpcValidator
                 .verify(
                   "masters",
-                  "getGeneralKeyValueStore",
+                  "GetGeneralKeyValueStore",
                   { id },
                   "general product",
                   { returnData: true },
@@ -892,7 +913,7 @@ export class InsurerAddonsService {
               this.grpcValidator
                 .verify(
                   "masters",
-                  "getGeneralKeyValueStore",
+                  "GetGeneralKeyValueStore",
                   { id },
                   "general policy type",
                   { returnData: true },
@@ -1011,11 +1032,37 @@ export class InsurerAddonsService {
           };
         }
 
+        // Look up if this addon has dynamic rules for this gSubProductId
+        const dynamicRule = dynamicPlanAddons
+          ? (dynamicPlanAddons[addon.code] || dynamicPlanAddons[addon.gAddonId])
+          : null;
+
+        const isMandatory = dynamicRule
+          ? dynamicRule.mandatory
+          : ((addon as any).mandatory ?? false);
+
+        const selectionType = dynamicRule
+          ? dynamicRule.selectionType
+          : (isMandatory ? "MANDATORY" : "OPTIONAL");
+
+        const dynamicPremium = dynamicRule?.premium ?? null;
+
         return {
           id: addon.id,
           name: addon.name,
           code: addon.code,
-          config: effectiveConfig ? JSON.stringify(effectiveConfig) : null,
+          mandatory: isMandatory,
+          isMandatory: isMandatory,
+          selectionType: selectionType,
+          premium: dynamicPremium,
+          isAutoApplied: dynamicRule?.isAutoApplied ?? isMandatory,
+          config: effectiveConfig ? JSON.stringify({
+            ...effectiveConfig,
+            mandatory: isMandatory,
+            isMandatory: isMandatory,
+            selectionType: selectionType,
+            premium: dynamicPremium,
+          }) : null,
           gInsurerId: addon.gInsurerId,
           gInsurerName: insurer?.companyName ?? null,
           gAddonId: addon.gAddonId,
@@ -1026,7 +1073,7 @@ export class InsurerAddonsService {
           iPlanVariantId: mapEntry?.iPlanVariantId || null,
           gPolicyTypeId: policyTypeId,
           gPolicyTypeName: policyType?.keyName ?? null,
-          isActive: addon.isActive,
+          isActive: dynamicRule ? (dynamicRule.selectionType !== 'NOT_APPLICABLE') : addon.isActive,
           isDeleted: addon.isDeleted,
           createdAt: addon.createdAt?.toISOString() ?? null,
           updatedAt: addon.updatedAt?.toISOString() ?? null,
@@ -1040,11 +1087,11 @@ export class InsurerAddonsService {
         }
 
         if (!item.gInsurerName || !item.gAddonName) {
-          return false;
+          if (!item.code || !item.name) return false;
         }
 
         if (item.gProductId && !item.gProductName) {
-          return false;
+          if (!item.code || !item.name) return false;
         }
 
         if (item.gPolicyTypeId && !item.gPolicyTypeName) {

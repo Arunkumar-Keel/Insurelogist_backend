@@ -1591,6 +1591,15 @@ export class StatusService {
             si?.outputData &&
             (si?.stepStatus === "completed" || si?.stepStatus === "running")
           ) {
+            const stepCode = si.step?.stepCode || si.stepCode;
+            if (
+              stepCode?.includes("PRODUCT_SOURCING") ||
+              stepCode?.includes("SOURCING") ||
+              stepCode?.includes("TOKEN") ||
+              stepCode?.startsWith("PREP")
+            ) {
+              continue;
+            }
             const rawOutput =
               typeof si.outputData === "string"
                 ? JSON.parse(si.outputData)
@@ -1795,7 +1804,10 @@ export class StatusService {
           stepCode === "CHOLA_PREMIUM_CALC" ||
           stepCode === "CHOLA_PAYMENT" ||
           stepCode === "RS_GET_KYC_STATUS_RESULTS" ||
-          stepCode?.startsWith("PREP")
+          stepCode?.startsWith("PREP") ||
+          stepCode?.includes("PRODUCT_SOURCING") ||
+          stepCode?.includes("SOURCING") ||
+          stepCode?.includes("TOKEN")
         ) {
           return false;
         }
