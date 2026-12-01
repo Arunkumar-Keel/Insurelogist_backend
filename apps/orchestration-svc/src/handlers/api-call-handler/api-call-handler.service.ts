@@ -441,11 +441,6 @@ export class ApiCallHandler implements IApiCallHandler {
         }
       } else {
         // Step 9: Transform Response
-        // WHY: Deep-clone stepInputContext so in-place response-transform mutations
-        // (e.g., buildCanonicalGHIMembers and enrichHealthContext) do not corrupt
-        // transformedRequest before thirdparty audit logging and step metadata return.
-        const stepInputContext = this.deepCloneContext({
-          ...contextData,
         const {
           message: _staleMsg,
           errorMessage: _staleErrMsg,
@@ -455,7 +450,10 @@ export class ApiCallHandler implements IApiCallHandler {
           ...cleanContextData
         } = contextData || {};
 
-        const stepInputContext = {
+        // WHY: Deep-clone stepInputContext so in-place response-transform mutations
+        // (e.g., buildCanonicalGHIMembers and enrichHealthContext) do not corrupt
+        // transformedRequest before thirdparty audit logging and step metadata return.
+        const stepInputContext = this.deepCloneContext({
           ...cleanContextData,
           ...transformedRequest,
           ...(contextData?.confirmedSumInsured ? { confirmedSumInsured: contextData.confirmedSumInsured } : {}),
