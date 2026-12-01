@@ -1725,6 +1725,8 @@ export class TransformService {
       { flat: {}, percentage: {}, flatPerMember: {} };
 
     if (contextData?.basicDetails) {
+      // WHY: Clone basicDetails before adding derived Care/health fields so caller objects are never mutated in place.
+      contextData.basicDetails = { ...contextData.basicDetails };
       if (!contextData.basicDetails.pincode && contextData.basicDetails.proposerPinCode) {
         contextData.basicDetails.pincode = contextData.basicDetails.proposerPinCode;
       }
