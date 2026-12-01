@@ -374,7 +374,8 @@ export class RcService {
   private normalizeForSearch(s: string): string {
     return (s || "")
       .toLowerCase()
-      .replace(/[^a-z0-9 ]/g, "")
+      .replace(/\+/g, " plus ")
+      .replace(/[^a-z0-9 ]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
   }
@@ -402,7 +403,7 @@ export class RcService {
     }
   }
 
-  private async resolveAlias(vehicleQuery?: string) {
+  private async resolveAlias(vehicleQuery?: string, makerDescription?: string) {
     if (!vehicleQuery) return null;
 
     const normalizedQuery = this.normalizeForSearch(vehicleQuery);
@@ -433,11 +434,19 @@ export class RcService {
     const mmvResponse = await this.grpcValidator.verify(
       'masters',
       'ParseVehicle',
-      { query: vehicleQuery, top_k: 1 },
+      { query: vehicleQuery, top_k: 10 },
       'ParseVehicle',
       { returnData: true }
     );
-    const best = mmvResponse?.mmvs?.[0];
+    const candidates: any[] = mmvResponse?.mmvs ?? [];
+    const normalizedMakerDesc = this.normalizeForSearch(makerDescription || '');
+    const best =
+      (normalizedMakerDesc
+        ? candidates.find((c) => {
+            const makeNorm = this.normalizeForSearch(c?.make || '');
+            return makeNorm && normalizedMakerDesc.includes(makeNorm);
+          })
+        : undefined) ?? candidates[0];
     const confidence = Number(best?.confidence) || 0;
 
     if (!best?.variantId) return null;
@@ -618,7 +627,7 @@ export class RcService {
                     const siblingRes: any = await this.grpcValidator.verify(
                       'masters',
                       'ListVariants',
-                      { motorModelId: modelId, fuelTypeId: resolvedFuelId, limit: 10 },
+                      { motorModelId: modelId, fuelTypeId: resolvedFuelId, limit: 100 },
                       'sibling variant lookup on existing vehicle',
                       { returnData: true }
                     );
@@ -728,7 +737,7 @@ export class RcService {
       let gPrevInsuranceId = await this.resolveInsurerId(rcData.insurance_company);
       let gFincancerId = await this.resolveFinancerId(rcData.financer);
       const fuelTypeId = await this.resolveFuelTypeId(rcData.fuel_type);
-      const alias = await this.resolveAlias(rcData.maker_model);
+      const alias = await this.resolveAlias(rcData.maker_model, rcData.maker_description);
       let variantInfo = await this.fetchVariantById(alias?.mVariantId);
 
       // Verify fuel type: if alias variant's fuel type does not match RC fuel type, locate sibling variant under the same model
@@ -742,7 +751,7 @@ export class RcService {
               {
                 motorModelId: modelId,
                 fuelTypeId: fuelTypeId,
-                limit: 10,
+                limit: 100,
               },
               'sibling variant lookup by fuel',
               { returnData: true }
