@@ -930,8 +930,7 @@ export class InsuranceKeyValueStoreService {
       take: limit,
     });
 
-    const totalItems = await this.repo.count('insurerSubProductVariant', { where });
-
+const totalItems = await this.repo.count('insurerSubProductVariant', where);
     return {
       items: items.map((f: any) => ({
         id: f.id,

@@ -445,12 +445,15 @@ export class ApiCallHandler implements IApiCallHandler {
         }
       } else {
         // Step 9: Transform Response
-        const stepInputContext = {
+        // WHY: Deep-clone stepInputContext so in-place response-transform mutations
+        // (e.g., buildCanonicalGHIMembers and enrichHealthContext) do not corrupt
+        // transformedRequest before thirdparty audit logging and step metadata return.
+        const stepInputContext = this.deepCloneContext({
           ...contextData,
           ...transformedRequest,
           ...(contextData?.confirmedSumInsured ? { confirmedSumInsured: contextData.confirmedSumInsured } : {}),
           ...(contextData?.covers ? { covers: contextData.covers } : {}),
-        };
+        });
 
         transformedResponse = await this.fieldMappingService.transformResponse(
           mappingResponseBody,
@@ -1358,5 +1361,23 @@ export class ApiCallHandler implements IApiCallHandler {
     } catch (dumpErr) {
       this.logger.error("Failed to dump raw response to file", dumpErr);
     }
+  }
+
+  /** Deep-clones plain JSON/object graphs so response transforms cannot mutate request references. */
+  private deepCloneContext<T>(value: T): T {
+    if (value === null || typeof value !== "object") {
+      return value;
+    }
+    if (value instanceof Date) {
+      return new Date(value.getTime()) as unknown as T;
+    }
+    if (Array.isArray(value)) {
+      return value.map((item) => this.deepCloneContext(item)) as unknown as T;
+    }
+    const copy: Record<string, any> = {};
+    for (const [k, v] of Object.entries(value as Record<string, any>)) {
+      copy[k] = this.deepCloneContext(v);
+    }
+    return copy as T;
   }
 }
