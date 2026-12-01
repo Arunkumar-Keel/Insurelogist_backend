@@ -1646,9 +1646,58 @@ export class StatusService {
               );
 
               if (insurerId) {
-                // 1. Fetch variantId (check explicit variantId from ApiRegistry first)
+                // 1. Fetch variantId (check explicit variantId from ApiRegistry first) and resolve variantName
                 const matchedVariantId: string | null =
                   qResp.variantId || rawOutput.variantId || null;
+
+                if (matchedVariantId) {
+                  try {
+                    let variantsRes: any = await this.grpcValidator.execute(
+                      "motor_insurer",
+                      "ListInsurerSubProductVariants",
+                      {
+                        gInsurerId: insurerId,
+                        ...(gSubProductId ? { gSubProductId } : {}),
+                        id: matchedVariantId,
+                        limit: 100,
+                      },
+                    );
+                    let variants = variantsRes?.items || [];
+                    let matchedVariant = variants.find(
+                      (v: any) => v.id === matchedVariantId,
+                    );
+
+                    if (!matchedVariant && gSubProductId) {
+                      variantsRes = await this.grpcValidator.execute(
+                        "motor_insurer",
+                        "ListInsurerSubProductVariants",
+                        {
+                          gInsurerId: insurerId,
+                          id: matchedVariantId,
+                          limit: 100,
+                        },
+                      );
+                      variants = variantsRes?.items || [];
+                      matchedVariant = variants.find(
+                        (v: any) => v.id === matchedVariantId,
+                      );
+                    }
+
+                    if (matchedVariant?.variantName) {
+                      if (rawOutput.quoteResponse) {
+                        rawOutput.quoteResponse.variantName =
+                          matchedVariant.variantName;
+                      }
+                      rawOutput.variantName = matchedVariant.variantName;
+                      si.outputData = rawOutput;
+                    }
+                  } catch (err: any) {
+                    this.logger.warn(
+                      { error: err?.message },
+                      "Variant name resolution skipped for step",
+                    );
+                  }
+                }
 
                 // 2. Fetch Insurer Features (overrides)
                 const res: any = await this.grpcValidator.execute(

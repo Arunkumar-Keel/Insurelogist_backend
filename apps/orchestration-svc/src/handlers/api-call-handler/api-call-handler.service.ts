@@ -152,16 +152,11 @@ export class ApiCallHandler implements IApiCallHandler {
           apiRegistryData?.gSubProductId,
           apiRegistryData?.gProductId,
           apiRegistryData?.variantId,
-          // WHY: Pass operationCode and stepCode to field mapping service so conditional mappings
-          // (such as CARE_PRODUCT_SOURCING_API_CALL vs CARE_CALCULATE_PREMIUM) can adapt field values based on active step/operation
-          apiOperation?.operationCode,
-          workflowStep?.stepCode,
-          // WHY: Pass operationCode and stepCode to field mapping service so conditional mappings
-          // (such as CARE_PRODUCT_SOURCING_API_CALL vs CARE_CALCULATE_PREMIUM) can adapt field values based on active step/operation
           apiOperation?.operationCode,
           workflowStep?.stepCode,
         );
       }
+      
 
       this.logger.debug("Transformed request", {
         inputKeys: Object.keys(workFlowInPut),

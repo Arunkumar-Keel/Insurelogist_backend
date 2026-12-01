@@ -41,6 +41,7 @@ service InsurelogistService  {
   rpc CreatePaymentTransaction(PaymentTransactionRequest) returns (PaymentTransactionResponse);
   rpc GetPaymentTransaction(GetPaymentTransactionRequest) returns (PaymentTransactionResponse);
   rpc UpdatePaymentTransactionStatus(UpdatePaymentTransactionStatusRequest) returns (PaymentTransactionResponse);
+  rpc GetPendingPaymentTransactions(GetPendingPaymentTransactionsRequest) returns (GetPendingPaymentTransactionsResponse);
   rpc CreateProposalTransaction(ProposalTransactionRequest) returns (ProposalTransactionResponse);
   rpc GetProposalTransaction(GetProposalTransactionRequest) returns (ProposalTransactionResponse);
   rpc UpdateProposalTransactionStatus(UpdateProposalTransactionStatusRequest) returns (ProposalTransactionResponse);
@@ -682,6 +683,18 @@ message UpdatePaymentTransactionStatusRequest {
   optional string orderId = 7;
   optional double amount = 8;
   optional string paymentDate = 9;
+}
+
+message GetPendingPaymentTransactionsRequest {
+  optional int32 limit = 1;
+  optional int32 lookbackMinutes = 2;
+  optional int32 graceMinutes = 3;
+}
+
+message GetPendingPaymentTransactionsResponse {
+  bool success = 1;
+  string message = 2;
+  repeated PaymentTransactionResponse items = 3;
 }
 
 

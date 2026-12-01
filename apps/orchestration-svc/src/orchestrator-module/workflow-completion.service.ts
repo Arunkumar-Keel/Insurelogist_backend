@@ -96,9 +96,25 @@ export class WorkflowCompletionService {
 
       const actualInsurer = insRes?.insurer || insRes;
       if (actualInsurer?.companyName) {
+        let logo = actualInsurer.logo || "";
+        if (logo) {
+          if (/^https?:\/\//i.test(logo)) {
+            if (!logo.includes("/master-management/insurer/")) {
+              logo = `${logo.replace(/\/+$/, "").replace(/\/[^/]*$/, "")}/master-management/insurer/${logo.split("/").pop()}`;
+            }
+          } else {
+            const bucket = process.env.AWS_S3_BUCKET || "developerkeelis";
+            const region = process.env.AWS_REGION || "ap-south-1";
+            const cdnUrl = process.env.AWS_CLOUDFRONT_URL?.replace(/\/+$/, "");
+            const baseUrl = cdnUrl || `https://${bucket}.s3.${region}.amazonaws.com`;
+            const clean = logo.replace(/^\/+/, "");
+            const path = clean.includes("master-management/insurer") ? clean : `master-management/insurer/${clean}`;
+            logo = `${baseUrl}/${path}`;
+          }
+        }
         return {
           name: actualInsurer.companyName,
-          logo: actualInsurer.logo || "",
+          logo,
         };
       }
     } catch {
@@ -906,6 +922,7 @@ export class WorkflowCompletionService {
       const paymentStepEntries = Object.entries(paymentStepOutputs);
       const mainPaymentStep =
         paymentStepOutputs["GHI_CREATE_ORDER"] ||
+        paymentStepOutputs["SBI_CREATE_RAZORPAY_ORDER"] ||
         paymentStepOutputs["NIVABUPA_PAYMENT_API_CALL"] ||
         paymentStepOutputs["SBI_HEALTH_PAYMENT_URL_API_CALL"] ||
         paymentStepOutputs["CHOLA_PAYMENT_URL"] ||
@@ -1101,6 +1118,22 @@ export class WorkflowCompletionService {
           insurerName = "Health Insurance Provider";
         } else {
           insurerName = mainPaymentStep.gInsurerId ? "Cholamandalam MS General Insurance" : "Insurance Provider";
+        }
+      }
+
+      if (insurerLogo) {
+        if (/^https?:\/\//i.test(insurerLogo)) {
+          if (!insurerLogo.includes("/master-management/insurer/")) {
+            insurerLogo = `${insurerLogo.replace(/\/+$/, "").replace(/\/[^/]*$/, "")}/master-management/insurer/${insurerLogo.split("/").pop()}`;
+          }
+        } else {
+          const bucket = process.env.AWS_S3_BUCKET || "developerkeelis";
+          const region = process.env.AWS_REGION || "ap-south-1";
+          const cdnUrl = process.env.AWS_CLOUDFRONT_URL?.replace(/\/+$/, "");
+          const baseUrl = cdnUrl || `https://${bucket}.s3.${region}.amazonaws.com`;
+          const clean = insurerLogo.replace(/^\/+/, "");
+          const path = clean.includes("master-management/insurer") ? clean : `master-management/insurer/${clean}`;
+          insurerLogo = `${baseUrl}/${path}`;
         }
       }
 
@@ -1520,6 +1553,7 @@ export class WorkflowCompletionService {
       const paymentId =
         mainPaymentStep.paymentId ||
         mainPaymentStep.orderId ||
+        mainPaymentStep.id ||
         mainProposalStep.paymentId ||
         paymentInstance?.instanceKey ||
         "";
@@ -1622,6 +1656,7 @@ export class WorkflowCompletionService {
           },
           payment: {
             paymentId,
+            orderId: mainPaymentStep.orderId || mainPaymentStep.id || paymentId,
             amount: totalPayable,
             paymentLink: paymentFormHtml ? null : (paymentLink || null),
             paymentFormHtml,
