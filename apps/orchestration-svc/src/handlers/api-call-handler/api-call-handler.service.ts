@@ -446,6 +446,17 @@ export class ApiCallHandler implements IApiCallHandler {
         // transformedRequest before thirdparty audit logging and step metadata return.
         const stepInputContext = this.deepCloneContext({
           ...contextData,
+        const {
+          message: _staleMsg,
+          errorMessage: _staleErrMsg,
+          ErrorMessage: _staleCapErrMsg,
+          ErrorText: _staleErrText,
+          error: _staleErr,
+          ...cleanContextData
+        } = contextData || {};
+
+        const stepInputContext = {
+          ...cleanContextData,
           ...transformedRequest,
           ...(contextData?.confirmedSumInsured ? { confirmedSumInsured: contextData.confirmedSumInsured } : {}),
           ...(contextData?.covers ? { covers: contextData.covers } : {}),
