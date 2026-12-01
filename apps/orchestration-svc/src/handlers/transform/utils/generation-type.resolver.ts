@@ -1458,25 +1458,45 @@ export async function resolveBySourceType(
         try {
           // Resolve the member's base sum insured dynamically
           let memberSI = "0";
-          const siUuid = contextData?.memberDetails?.applicableSumInsured;
-          if (siUuid && grpc) {
-            try {
-              const siRes = await grpc.verify(
-                "motor_insurer",
-                "GetInsurerKeyValueByPolicy",
-                { baseKvsId: siUuid, gInsurerId },
-                "GetInsurerKeyValueByPolicy",
-                { returnData: true },
-              );
-              if (siRes?.code) {
-                memberSI = String(siRes.code).replace(/,/g, "");
+          const siUuid =
+            contextData?.memberDetails?.applicableSumInsured ??
+            contextData?.applicableSumInsured ??
+            contextData?.sumInsured ??
+            contextData?.memberDetails?.sumInsured ??
+            contextData?.basicDetails?.applicableSumInsured ??
+            contextData?.basicDetails?.sumInsured ??
+            contextData?.confirmedSumInsured;
+
+          if (siUuid) {
+            if (typeof siUuid === "string" && siUuid.includes("-") && grpc) {
+              try {
+                const siRes = await grpc.verify(
+                  "motor_insurer",
+                  "GetInsurerKeyValueByPolicy",
+                  { baseKvsId: siUuid, gInsurerId },
+                  "GetInsurerKeyValueByPolicy",
+                  { returnData: true },
+                );
+                if (siRes?.code) {
+                  memberSI = String(siRes.code).replace(/,/g, "");
+                }
+              } catch (err) {
+                console.warn(
+                  "Failed to resolve applicableSumInsured for SBI",
+                  err,
+                );
               }
-            } catch (err) {
-              console.warn(
-                "Failed to resolve applicableSumInsured for SBI",
-                err,
-              );
+            } else if (!isNaN(Number(String(siUuid).replace(/,/g, "")))) {
+              memberSI = String(siUuid).replace(/,/g, "");
             }
+          }
+
+          if (
+            memberSI === "0" &&
+            contextData?.confirmedSumInsured &&
+            !isNaN(Number(String(contextData.confirmedSumInsured).replace(/,/g, "")))
+          ) {
+            memberSI = String(contextData.confirmedSumInsured).replace(/,/g, "");
           }
 
           const coverageMap = new Map<

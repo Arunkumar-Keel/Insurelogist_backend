@@ -86,10 +86,19 @@ export class RepositoryService {
   async findFirst<T>(
     modelName: string,
     where?: Partial<T>,
-    select?: any,
+    options?: { select?: any; include?: any; orderBy?: any } | any,
     include?: any
   ): Promise<T | null> {
-    return this.getModel(modelName).findFirst({ where, select, include });
+    if (options && (options.orderBy !== undefined || options.select !== undefined || options.include !== undefined)) {
+      const { select, include: optInclude, orderBy } = options;
+      return this.getModel(modelName).findFirst({
+        where,
+        ...(select ? { select } : {}),
+        ...(optInclude || include ? { include: optInclude || include } : {}),
+        ...(orderBy ? { orderBy } : {}),
+      });
+    }
+    return this.getModel(modelName).findFirst({ where, select: options, include });
   }
 
   async findUnique<T>(

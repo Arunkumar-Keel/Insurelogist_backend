@@ -1725,6 +1725,8 @@ export class TransformService {
       { flat: {}, percentage: {}, flatPerMember: {} };
 
     if (contextData?.basicDetails) {
+      // WHY: Clone basicDetails before adding derived Care/health fields so caller objects are never mutated in place.
+      contextData.basicDetails = { ...contextData.basicDetails };
       if (!contextData.basicDetails.pincode && contextData.basicDetails.proposerPinCode) {
         contextData.basicDetails.pincode = contextData.basicDetails.proposerPinCode;
       }
@@ -2471,6 +2473,41 @@ export class TransformService {
         output.quoteResponse.gSubProductId = gSubProductId;
         if (mappings?.variantId) {
           output.quoteResponse.variantId = mappings.variantId;
+          try {
+            const variantsRes: any = await this.grpc.execute(
+              "motor_insurer",
+              "ListInsurerSubProductVariants",
+              {
+                gInsurerId,
+                ...(gSubProductId ? { gSubProductId } : {}),
+                id: mappings.variantId,
+                limit: 100,
+              },
+            );
+            const variants = variantsRes?.items || [];
+            let matched = variants.find(
+              (v: any) => v.id === mappings.variantId,
+            );
+            if (!matched && gSubProductId) {
+              const allVariantsRes: any = await this.grpc.execute(
+                "motor_insurer",
+                "ListInsurerSubProductVariants",
+                {
+                  gInsurerId,
+                  id: mappings.variantId,
+                  limit: 100,
+                },
+              );
+              matched = (allVariantsRes?.items || []).find(
+                (v: any) => v.id === mappings.variantId,
+              );
+            }
+            if (matched?.variantName) {
+              output.quoteResponse.variantName = matched.variantName;
+            }
+          } catch (e) {
+            // Silently fallback without variantName
+          }
         }
 
         const appNumber =

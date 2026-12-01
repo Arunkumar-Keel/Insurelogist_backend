@@ -235,4 +235,43 @@ export class PaymentService {
       throw error;
     }
   }
+
+  async getPendingTransactions(query: { limit?: number; lookbackMinutes?: number; graceMinutes?: number }) {
+    try {
+      const limit = query?.limit || 20;
+      const lookbackMinutes = query?.lookbackMinutes || 1440; // 24 hours
+      const graceMinutes = query?.graceMinutes || 5; // at least 5 minutes old
+
+      const now = new Date();
+      const minCreated = new Date(now.getTime() - lookbackMinutes * 60 * 1000);
+      const maxCreated = new Date(now.getTime() - graceMinutes * 60 * 1000);
+
+      const pending = await this.repo.getModel('paymentTransaction').findMany({
+        where: {
+          paymentStatus: { in: ['INITIATED', 'PENDING'] },
+          isDeleted: false,
+          createdAt: {
+            gte: minCreated,
+            lte: maxCreated,
+          },
+          orderId: { not: null },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: limit,
+      });
+
+      return {
+        success: true,
+        message: 'Pending payment transactions retrieved successfully',
+        items: pending.map((item: any) => this.MapToResponse(item)),
+      };
+    } catch (error: any) {
+      this.logger.error({ action: 'GET_PENDING_PAYMENTS_ERROR', error: error.message }, 'Failed to get pending payment transactions');
+      return {
+        success: false,
+        message: error.message,
+        items: [],
+      };
+    }
+  }
 }
