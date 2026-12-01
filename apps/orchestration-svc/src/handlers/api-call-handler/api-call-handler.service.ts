@@ -445,8 +445,17 @@ export class ApiCallHandler implements IApiCallHandler {
         }
       } else {
         // Step 9: Transform Response
+        const {
+          message: _staleMsg,
+          errorMessage: _staleErrMsg,
+          ErrorMessage: _staleCapErrMsg,
+          ErrorText: _staleErrText,
+          error: _staleErr,
+          ...cleanContextData
+        } = contextData || {};
+
         const stepInputContext = {
-          ...contextData,
+          ...cleanContextData,
           ...transformedRequest,
           ...(contextData?.confirmedSumInsured ? { confirmedSumInsured: contextData.confirmedSumInsured } : {}),
           ...(contextData?.covers ? { covers: contextData.covers } : {}),
