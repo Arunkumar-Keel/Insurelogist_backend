@@ -1124,7 +1124,8 @@ export class MmvService {
   private normalizeForSearch(s: string): string {
     return (s || "")
       .toLowerCase()
-      .replace(/[^a-z0-9 ]/g, "")
+      .replace(/\+/g, " plus ")
+      .replace(/[^a-z0-9 ]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
   }
@@ -1771,15 +1772,7 @@ export class MmvService {
   }
 
   async parseVehicle(query: string, topK = 1) {
-    function normalizeForSearch(s: string): string {
-      return (s || "")
-        .toLowerCase()
-        .replace(/[^a-z0-9 ]/g, "")
-        .replace(/\s+/g, " ")
-        .trim();
-    }
-
-    const normalized = normalizeForSearch(query);
+    const normalized = this.normalizeForSearch(query);
 
     const sql = `
   SELECT 
