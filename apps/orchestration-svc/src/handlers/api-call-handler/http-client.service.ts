@@ -1088,6 +1088,16 @@ constructor(
           ...authResult.headers,
         };
 
+        // Galaxy API Gateway rejects custom User-Agent headers (e.g. PostmanRuntime) with 401/CBOSRES-403
+        if (
+          (url.includes("galaxy") ||
+            url.includes("cbosgx") ||
+            Boolean(authResult.headers?.["GH-CLIENT-CONTEXT"])) &&
+          !authResult.headers?.["User-Agent"]
+        ) {
+          delete headers["User-Agent"];
+        }
+
         // WHY: Allow DeclarativeHybridEngine to package requestBody (e.g. Care payload wrapping)
         // or default to standard requestData.encryptedData
         requestBody = authResult.requestBody ?? {
@@ -1653,8 +1663,8 @@ constructor(
 
           const decryptedBody = await this.hybridAuthService.decryptResponse(
             authConfigId,
-            encryptedPayload,
             encryptedApiKey,
+            encryptedPayload,
             checkSum,
           );
 
@@ -1666,19 +1676,22 @@ constructor(
           }
           console.log("=======================================================\n");
 
-          // WHY: Preserve rawEncryptedResponse for audit logging while attaching the decrypted payload
-          // so downstream transformation steps can access insurer response fields directly
+          // WHY: Preserve rawEncryptedResponse and outer wrapper fields (e.g. status, statusMessage)
+          // for Care Health (.response / .response_payload); for Galaxy Health (which uses results/encryptedData),
+          // downstream field mappings and transforms expect decryptedBody directly as response.body.
           let finalBody: any = decryptedBody;
           if (typeof response.data === "object" && response.data !== null) {
             if (response.data.response) {
               response.data.rawEncryptedResponse = response.data.response;
               response.data.response = decryptedBody;
+              response.data.decryptedResponse = decryptedBody;
+              finalBody = response.data;
             } else if (response.data.response_payload) {
               response.data.rawEncryptedResponse = response.data.response_payload;
               response.data.response_payload = decryptedBody;
+              response.data.decryptedResponse = decryptedBody;
+              finalBody = response.data;
             }
-            response.data.decryptedResponse = decryptedBody;
-            finalBody = response.data;
           }
 
           return {
