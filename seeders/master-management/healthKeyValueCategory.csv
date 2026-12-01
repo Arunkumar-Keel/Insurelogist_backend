@@ -18,5 +18,6 @@ e4b7c2d9-6a1f-4b8e-9c3d-2f7a5e1d9021,Disease,DISEASE_047,Disease master category
 hlthadtp-0000-4000-8000-000000000001,Health Addon Type,HE_ADTYP_048,Category of health insurance addon - Modifier or Optional Benefit,TRUE,FALSE,system,,,"""2026-08-14 05:30:00.000""","""2026-08-14 05:30:00.000""",
 3b9f1e2a-4c8d-4e5f-9a1b-2c3d4e5f6049,Voluntary Co-payment Options,VOLCOPAY_049,Voluntary co-payment percentage options,TRUE,FALSE,system,,,"""2026-08-17 05:30:00.000""","""2026-08-17 05:30:00.000""",
 hlthmult-ctgy-4000-8000-000000000001,Multiplier Benefit,MLTPLR_049,Sum insured multiplier options for Enhanced Multiplier addon,TRUE,FALSE,system,,,"""2026-08-16 15:35:59.265""","""2026-08-16 15:35:59.265""",
+hlthgrce-ctgy-4000-8000-000000000001,Grace Period Options,GRCPRD_050,Grace period tenure options,TRUE,FALSE,system,,,"""2026-08-16 05:30:00.000""","""2026-08-16 05:30:00.000""",
 
 

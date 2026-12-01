@@ -31,7 +31,8 @@ export class EncryptionService {
    */
   rsaEncrypt(plainText: string, publicKeyPem: string): string {
     try {
-      const publicKey = forge.pki.publicKeyFromPem(publicKeyPem);
+      const cleanKey = (publicKeyPem || "").replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").trim();
+      const publicKey = forge.pki.publicKeyFromPem(cleanKey);
       const encrypted = publicKey.encrypt(plainText, "RSA-OAEP", {
         md: forge.md.sha256.create(),
         mgf1: { md: forge.md.sha256.create() },
@@ -52,7 +53,8 @@ export class EncryptionService {
    */
   rsaDecrypt(encryptedBase64: string, privateKeyPem: string): string {
     try {
-      const privateKey = forge.pki.privateKeyFromPem(privateKeyPem);
+      const cleanKey = (privateKeyPem || "").replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").trim();
+      const privateKey = forge.pki.privateKeyFromPem(cleanKey);
       const encrypted = forge.util.decode64(encryptedBase64);
       const decrypted = privateKey.decrypt(encrypted, "RSA-OAEP", {
         md: forge.md.sha256.create(),

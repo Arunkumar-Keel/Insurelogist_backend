@@ -5,6 +5,7 @@ import { GrpcValidationModule } from '@app/shared/grpc/validation/grpc-validatio
 import { CryptoKeyService } from './services/crypto-key.service';
 import { EncryptionService } from './services/encryption.service';
 import { HybridAuthService  } from './services/hybrid-auth.service';
+import { DeclarativeHybridEngine } from './services/declarative-hybrid.engine';
 import { TransformerModule } from '@app/shared/data-transformers/transforms.module';
 import { CryptoTransformService } from '@app/shared/data-transformers/crypto-transform.service';
 import { JwtModule } from '@nestjs/jwt';
@@ -25,13 +26,17 @@ import { AuditModule } from '@app/shared/audit-log/audit.module';
     CryptoKeyService,
     EncryptionService,
     HybridAuthService,
-    CryptoTransformService
+    CryptoTransformService,
+    // WHY: DeclarativeHybridEngine provides metadata-driven AES-GCM/CBC, RSA-OAEP, and HMAC-SHA256
+    // encryption/decryption for insurers (Care, Chola, Reliance, Galaxy, SBI) without bespoke crypto scripts
+    DeclarativeHybridEngine
   ],
   exports: [
     CryptoKeyService,
     EncryptionService,
     HybridAuthService,
-    CryptoTransformService
+    CryptoTransformService,
+    DeclarativeHybridEngine
   ],
 })
 export class HybridEncryptionModule  {}
