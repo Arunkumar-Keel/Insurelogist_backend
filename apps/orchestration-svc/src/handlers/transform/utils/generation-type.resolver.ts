@@ -2154,15 +2154,15 @@ export async function resolveBySourceType(
             : "";
           const resolvedMerchantId = isNic
             ? envMerchantId ||
-              (configuredMerchantId && configuredMerchantId !== "NA"
-                ? configuredMerchantId
-                : "NTLINBKAGR")
+            (configuredMerchantId && configuredMerchantId !== "NA"
+              ? configuredMerchantId
+              : "NTLINBKAGR")
             : envMerchantId ||
-              (configuredMerchantId &&
+            (configuredMerchantId &&
               configuredMerchantId !== "NA" &&
               configuredMerchantId !== "CHMSGIUAT1"
-                ? configuredMerchantId
-                : envMerchantId || configuredMerchantId || "CHOLABKAGR");
+              ? configuredMerchantId
+              : envMerchantId || configuredMerchantId || "CHOLABKAGR");
 
           const envSecurityId = (
             isNic
@@ -2172,25 +2172,25 @@ export async function resolveBySourceType(
           const configuredSecurityId = f.securityId ?? f.merchantIdLower;
           const resolvedSecurityId = isNic
             ? envSecurityId ||
-              (configuredSecurityId && configuredSecurityId !== "NA"
-                ? resolveField(configuredSecurityId)
-                : "NTLINEVGRD-NA")
+            (configuredSecurityId && configuredSecurityId !== "NA"
+              ? resolveField(configuredSecurityId)
+              : "NTLINEVGRD-NA")
             : envSecurityId ||
-              (configuredSecurityId &&
+            (configuredSecurityId &&
               configuredSecurityId !== "NA" &&
               configuredSecurityId !== "chmsgiuat1"
-                ? resolveField(configuredSecurityId)
-                : resolvedMerchantId.toLowerCase());
+              ? resolveField(configuredSecurityId)
+              : resolvedMerchantId.toLowerCase());
 
           // ── Resolve Additional Info 1 & 2 ─────────────────────────────
           const configuredAdditionalInfo1 =
             f.additionalInfo1 ?? f.txtadditional1 ?? f.na7;
           const resolvedAdditionalInfo1 = isNic
             ? (configuredAdditionalInfo1 && configuredAdditionalInfo1 !== "NA"
-                ? resolveField(configuredAdditionalInfo1)
-                : undefined) ||
-              process.env.NIC_BILLDESK_ADDITIONAL_INFO1?.trim() ||
-              "6723211"
+              ? resolveField(configuredAdditionalInfo1)
+              : undefined) ||
+            process.env.NIC_BILLDESK_ADDITIONAL_INFO1?.trim() ||
+            "6723211"
             : resolveField(configuredAdditionalInfo1 ?? "NA");
 
           const envSubBillerId = (
@@ -3223,8 +3223,6 @@ export async function resolveBySourceType(
             let isAvailable = hasId ? getAvailability(entry.id) : true;
 
             const premium = isAvailable ? await getPremium(entry) : null;
-
-            // If premium is 0 or null, mark as not available
             if (premium === null || premium === 0) {
               isAvailable = false;
             }
@@ -5000,6 +4998,23 @@ function applyTransformFn(
       const start = transformFn.start ?? 0;
       const end = transformFn.end ?? transformFn.limit ?? transformFn.length;
       return end !== undefined ? strVal.slice(start, end) : strVal.slice(start);
+    }
+    // Changes made for Liberty: preserve complete words when truncating long corporate names for Liberty payment form
+    case "liberty_word_slice": {
+      if (value === undefined || value === null) return value;
+      const strVal = String(value);
+      const start = transformFn.start ?? 0;
+      const end = transformFn.end ?? transformFn.limit ?? transformFn.length ?? 30;
+      const sliced = strVal.slice(start, end);
+      if (strVal.length > end) {
+        const nextChar = strVal[end];
+        if (nextChar && !/\s/.test(nextChar)) {
+          const lastSpace = sliced.lastIndexOf(" ");
+          if (lastSpace > 0) return sliced.slice(0, lastSpace).trim();
+        }
+        return sliced.trim();
+      }
+      return sliced;
     }
     case "number":
       return Number(value);

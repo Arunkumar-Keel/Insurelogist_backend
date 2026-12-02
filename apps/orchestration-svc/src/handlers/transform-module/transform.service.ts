@@ -995,7 +995,16 @@ async function processMotorNestedLoopGroup(
         childArray = [{}];
       }
 
-      parentOutput[childKey] = [];
+      // Changes made for Liberty: preserve accumulated child items and skip empty placeholder addons
+      const isLiberty =
+        (globalContext._insurerCode || globalContext.insurerCode) === "LGI" ||
+        (globalContext.gInsurerId || globalContext.insurerId) ===
+          "6ceb3c30-8d62-41e4-8349-4e595c7c4447";
+
+      parentOutput[childKey] =
+        isLiberty && Array.isArray(parentOutput[childKey])
+          ? parentOutput[childKey]
+          : [];
 
       for (let cIdx = 0; cIdx < childArray.length; cIdx++) {
         const childItem = childArray[cIdx];
@@ -1022,6 +1031,16 @@ async function processMotorNestedLoopGroup(
             mappingHandler,
           );
           setPath(childOutput, itemPath, value);
+        }
+
+        if (
+          isLiberty &&
+          childKey === "addons" &&
+          !childOutput.name &&
+          !childOutput.coverName &&
+          !childOutput.code
+        ) {
+          continue;
         }
 
         parentOutput[childKey].push(childOutput);
@@ -1458,6 +1477,7 @@ export class TransformService {
         "insurer",
         { returnData: true },
       );
+      contextData._insurerCode = motorInsurerRes?.code;
       contextData.insurerLogoPath = motorInsurerRes?.logo
         ? (/^https?:\/\//i.test(motorInsurerRes.logo)
           ? (motorInsurerRes.logo.includes("/master-management/insurer/")
@@ -2250,6 +2270,96 @@ export class TransformService {
     }
 
     // ── Step 14: Health output fallback ───────────────────────────────────
+    // Liberty does not permit Owner Driver CPA for corporate customers. Some
+    // quote responses still echo CPA in add-ons and totals, so remove it from
+    // corporate quotes and reconcile each plan premium before proposal/payment.
+    const isLiberty =
+      (gInsurerId || contextData?.gInsurerId || contextData?.insurerId) ===
+      "6ceb3c30-8d62-41e4-8349-4e595c7c4447";
+    const customerType = String(
+      mappingContext.customerType ??
+        mappingContext.CustomerType ??
+        mappingContext.workFlowInPut?.customerType ??
+        mappingContext.workFlowInPut?.CustomerType ??
+        "",
+    ).trim().toLowerCase();
+    const isCorporate =
+      customerType === "corporate" ||
+      customerType === "c" ||
+      mappingContext.isCorporate === true;
+
+    const subplans = mappedOutput.subplans;
+    const cpaName = "compulsory personal accident";
+    const cpaPremiumFrom = (addons: any[]) => {
+      const addon = addons.find(
+        (item: any) => String(item?.name ?? "").trim().toLowerCase() === cpaName,
+      );
+      const premium = Number(addon?.premium);
+      return Number.isFinite(premium) && premium > 0 ? premium : 0;
+    };
+    const markCpaUnavailable = (addons: any[]) => {
+      for (const addon of addons) {
+        if (String(addon?.name ?? "").trim().toLowerCase() === cpaName) {
+          addon.premium = 0;
+          addon.isAvailable = false;
+        }
+      }
+    };
+    const reconcileCorporatePremium = (premium: any, addonPremium: number) => {
+      if (!premium || typeof premium !== "object") return;
+      const net = Number(premium.netPremium);
+      const gst = Number(premium.gst);
+      const total = Number(premium.totalPremium);
+      const cpa = Number(premium.CPACover) > 0 ? Number(premium.CPACover) : addonPremium;
+
+      if (cpa > 0 && Number.isFinite(net) && Number.isFinite(gst)) {
+        const taxRate = net > 0 ? gst / net : 0;
+        const cpaTax = Math.round(cpa * taxRate * 100) / 100;
+        // When CPA is embedded in the breakdown, remove its premium and tax.
+        if (Number.isFinite(total) && Math.abs(total - (net + gst)) <= 2) {
+          premium.netPremium = Math.max(0, Math.round((net - cpa) * 100) / 100);
+          premium.gst = Math.max(0, Math.round((gst - cpaTax) * 100) / 100);
+          premium.totalPremium = Math.round((premium.netPremium + premium.gst) * 100) / 100;
+        } else if (Number.isFinite(total) && total > net + gst) {
+          // Liberty may report CPA outside netPremium and GST (root quote case).
+          premium.totalPremium = Math.round((net + gst) * 100) / 100;
+        }
+      } else if (Number.isFinite(net) && Number.isFinite(gst)) {
+        // Root response can already report CPA=0 in the breakdown while the
+        // total still includes CPA and its tax.
+        const breakdownTotal = net + gst;
+        if (Number.isFinite(total) && total > breakdownTotal + 1) {
+          premium.totalPremium = Math.round(breakdownTotal * 100) / 100;
+        }
+      }
+      premium.CPACover = 0;
+    };
+
+    if (isLiberty && isCorporate) {
+      const rootCpaPremium = Array.isArray(mappedOutput.addons)
+        ? cpaPremiumFrom(mappedOutput.addons)
+        : 0;
+      if (Array.isArray(mappedOutput.addons)) {
+        markCpaUnavailable(mappedOutput.addons);
+      }
+      if (Array.isArray(subplans)) {
+        let fallbackCpaPremium = 0;
+        for (const subplan of subplans) {
+          const addons = Array.isArray(subplan?.addons) ? subplan.addons : [];
+          const cpaPremium = cpaPremiumFrom(addons);
+          fallbackCpaPremium = Math.max(fallbackCpaPremium, cpaPremium);
+          markCpaUnavailable(addons);
+          reconcileCorporatePremium(subplan?.premium, cpaPremium);
+        }
+        reconcileCorporatePremium(
+          mappedOutput.premium,
+          rootCpaPremium || fallbackCpaPremium,
+        );
+      } else {
+        reconcileCorporatePremium(mappedOutput.premium, rootCpaPremium);
+      }
+    }
+
     let output = mappedOutput;
 
     if (productCategory === "health" && mappings.dataDirection === "response") {

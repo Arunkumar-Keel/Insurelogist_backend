@@ -286,8 +286,8 @@ export class StoreDomainRecordHandler implements OnModuleInit {
       uwDecision: workFlowInput.uwDecision,
       uwRemarks: workFlowInput.uwRemarks,
       premiumAmount: parseFloat(
-        workFlowInput.premiumAmount ||
         workFlowInput.totalPremium ||
+        workFlowInput.premiumAmount ||
         workFlowInput.premium ||
         workFlowInput.amount ||
         "0",
