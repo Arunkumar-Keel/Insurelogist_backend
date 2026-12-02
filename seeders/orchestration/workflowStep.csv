@@ -1451,6 +1451,10 @@ d31e3925-9c1f-4efa-9b48-1ac2c31b52a4,d926f065-f77d-4272-9b3a-072d16a9d475,NATION
       ""from"": ""message"",
       ""regex"": ""Customer Number\\s+(\\d+)"",
       ""to"": ""customerId""
+    },
+    {
+      ""from"": ""data.CustomerNumber"",
+      ""to"": ""customerId""
     }
   ]
 }",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
@@ -1463,6 +1467,10 @@ a3333333-3333-4333-a333-333333333333,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,NATION
     {
       ""from"": ""message"",
       ""regex"": ""Customer Number\\s+(\\d+)"",
+      ""to"": ""customerId""
+    },
+    {
+      ""from"": ""data.CustomerNumber"",
       ""to"": ""customerId""
     }
   ]

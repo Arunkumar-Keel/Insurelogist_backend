@@ -1320,15 +1320,10 @@ a65c723d-463c-440c-a8ed-ec10958ebebd,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283f
 cc981627-e76c-4879-b0ae-223a996aebc9,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,Mobile,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""mobileNo""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,,
 68b80d2b-f561-4c0a-a065-9c4c8686c494,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,Country,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,,
 8e0b92c7-abb0-4dfa-ae1e-47e68d922ba3,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,ConsentData,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""STATIC_VALUE"",""value"":""Y""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,,
-a8e44fb7-719a-46bb-8e6b-68d0ce1529b0,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,f6d3f66d-a74b-437e-9cca-f31e38a757ca,signzyAppId,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,,
+e71a5001-719a-46bb-8e6b-68d0ce1529b0,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,f6d3f66d-a74b-437e-9cca-f31e38a757ca,signzyAppId,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,,
 b19aba9a-9c2a-4818-8c6e-050da925d45a,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,f6d3f66d-a74b-437e-9cca-f31e38a757ca,merchantId,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,,
 6580d2a2-4580-4b80-8242-40a8304fd111,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,responseMessage,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,,
 efecc228-40cc-4790-9b7a-c929a3f25e01,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,d283fa5d-2809-498a-8f13-d92085ff8299,status,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,,
-a8e44fb7-719a-46bb-8e6b-68d0ce1529b0,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,PolicyCustomerList[*].CustomerNumber,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,"{
-  ""iterationType"": ""FLAT"",
-  ""genericArrayPath"": ""__root_array"",
-  ""externalArrayPath"": ""PolicyCustomerList""
-}",1,TRUE,"{""sourceType"":""USER_INPUT"", ""sourcePath"": ""customerId""}","""1.0""",TRUE,FALSE,,,,"""2025-03-09T00:00:00.000Z""","""2025-03-09T00:00:00.000Z""",,TRUE,,
 da94d1f9-ac47-4dba-962f-b2f5fb0fb007,,7c2f1a94-6d83-4b17-92e5-0a71c4d8f236,9ba281ae-45e5-48b4-b93f-dd981461cf7d,message,f964791f-e795-41f2-8ca9-2635bd2b1c80,,,0,TRUE,"{
   ""sourceType"": ""COMPUTED_FIELD"",
   ""formula"": ""buildErrorMessage"",
