@@ -1691,6 +1691,34 @@ export async function resolveBySourceType(
         resolvedValue = total;
         break;
       }
+      // Changes made for Liberty: add unbilled TP coverages (+18% GST) to Quote net/gst/total when Quote TotalTPPremiumValue omits them
+      if (formula === "libertyReconciledPremium") {
+        const num = (path: string) =>
+          Number(resolvePath(contextData, path) ?? getNestedValue(contextData, path) ?? 0) || 0;
+        const baseVal = num(config.sourcePath);
+        const totalTp = num("TotalTPPremiumValue");
+        const itemizedTp =
+          num("BasicTPPremium") +
+          num("FuelKitValueTPpremium") +
+          num("GeographicalExtensionForTPPremium") +
+          num("PAToUnnmaedPassengerValue") +
+          num("PatoPaidDrivervalue") +
+          num("LegalliabilityToPaidDriverValue") +
+          num("LLtoNonFarePayingPassengerValue");
+        const unbilledTp = totalTp > 0 ? Math.max(0, itemizedTp - totalTp) : 0;
+        if (unbilledTp <= 0) {
+          resolvedValue = baseVal;
+        } else if (config.component === "net") {
+          resolvedValue = Math.round(baseVal + unbilledTp);
+        } else if (config.component === "gst") {
+          resolvedValue = Number((baseVal + unbilledTp * 0.18).toFixed(2));
+        } else {
+          resolvedValue = Math.round(
+            num(config.netPath) + unbilledTp + num(config.gstPath) + unbilledTp * 0.18,
+          );
+        }
+        break;
+      }
       if (formula === "generateApplicationNumber") {
         const ts = Date.now().toString(); // 13 digits
         appNumberSequence = (appNumberSequence + 1) % 10000;
