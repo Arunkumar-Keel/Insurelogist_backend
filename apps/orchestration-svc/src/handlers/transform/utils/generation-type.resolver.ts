@@ -1704,6 +1704,7 @@ export async function resolveBySourceType(
           num("PAToUnnmaedPassengerValue") +
           num("PatoPaidDrivervalue") +
           num("LegalliabilityToPaidDriverValue") +
+          num("LegalliabilityToEmployeeValue") +
           num("LLtoNonFarePayingPassengerValue");
         const unbilledTp = totalTp > 0 ? Math.max(0, itemizedTp - totalTp) : 0;
         if (unbilledTp <= 0) {
