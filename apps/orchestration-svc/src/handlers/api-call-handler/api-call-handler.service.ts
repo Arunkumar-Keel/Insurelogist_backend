@@ -1,6 +1,4 @@
 import { Injectable, Logger } from "@nestjs/common";
-import * as fs from "fs";
-import * as path from "path";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import {
   ApiCallExecutionResult,
@@ -328,8 +326,6 @@ export class ApiCallHandler implements IApiCallHandler {
 
       retryCount = response.retryCount || 0;
 
-      this.dumpRawResponse(workflowStep, apiOperation, transformedRequest, response, false);
-
       this.logger.log(`API call completed`, {
         statusCode: response.statusCode,
         duration: response.duration,
@@ -454,12 +450,15 @@ export class ApiCallHandler implements IApiCallHandler {
           ...cleanContextData
         } = contextData || {};
 
-        const stepInputContext = {
+        // WHY: Deep-clone stepInputContext so in-place response-transform mutations
+        // (e.g., buildCanonicalGHIMembers and enrichHealthContext) do not corrupt
+        // transformedRequest before thirdparty audit logging and step metadata return.
+        const stepInputContext = this.deepCloneContext({
           ...cleanContextData,
           ...transformedRequest,
           ...(contextData?.confirmedSumInsured ? { confirmedSumInsured: contextData.confirmedSumInsured } : {}),
           ...(contextData?.covers ? { covers: contextData.covers } : {}),
-        };
+        });
 
         transformedResponse = await this.fieldMappingService.transformResponse(
           mappingResponseBody,
@@ -685,7 +684,6 @@ export class ApiCallHandler implements IApiCallHandler {
         },
       };
     } catch (error) {
-      this.dumpRawResponse(workflowStep, apiOperation, transformedRequest, error, true);
       const validationErrors =
         error.validationErrors || error.error?.errors || error.errors || [];
       this.logger.error(`API call failed`, {
@@ -1302,70 +1300,21 @@ export class ApiCallHandler implements IApiCallHandler {
     return transformedRequest;
   }
 
-  private dumpRawResponse(
-    workflowStep: WorkflowStep,
-    apiOperation: any,
-    transformedRequest: any,
-    responseOrError: any,
-    isError = false,
-  ) {
-    try {
-      const stepCode =
-        workflowStep?.stepCode ||
-        apiOperation?.operationCode ||
-        "UNKNOWN_STEP";
-      const isUltimate =
-        stepCode.toUpperCase().includes("ULTIMATE") ||
-        String(apiOperation?.operationCode || "").toUpperCase().includes("ULTIMATE");
-
-      const rawBody = isError
-        ? responseOrError?.response?.data || responseOrError?.body || responseOrError?.message || responseOrError
-        : responseOrError?.body ?? responseOrError;
-
-      const decryptedBody =
-        rawBody?.decryptedResponse ||
-        responseOrError?.decryptedResponse ||
-        (typeof rawBody?.response === "object" && rawBody?.response !== null ? rawBody.response : undefined);
-
-      const dumpData: any = {
-        timestamp: new Date().toISOString(),
-        stepCode,
-        operationCode: apiOperation?.operationCode,
-        isError,
-        statusCode: isError
-          ? responseOrError?.response?.status || responseOrError?.statusCode || 500
-          : responseOrError?.statusCode,
-        requestPayload: transformedRequest,
-        rawResponseBody: rawBody,
-      };
-
-      if (decryptedBody) {
-        dumpData.decryptedResponseBody = decryptedBody;
-      }
-
-      const jsonStr = JSON.stringify(dumpData, null, 2);
-
-      const safeStepCode = stepCode.replace(/[^a-zA-Z0-9_-]/g, "_").toLowerCase();
-
-      // Save step-specific raw response file
-      fs.writeFileSync(path.resolve(process.cwd(), `${safeStepCode}_raw_response.json`), jsonStr);
-
-      if (decryptedBody) {
-        fs.writeFileSync(
-          path.resolve(process.cwd(), `${safeStepCode}_decrypted_response.json`),
-          JSON.stringify(decryptedBody, null, 2)
-        );
-      }
-
-      if (stepCode.toUpperCase().includes("SBI")) {
-        fs.writeFileSync(path.resolve(process.cwd(), "sbi_ultimate_raw_response.json"), jsonStr);
-      }
-
-      this.logger.log(
-        `[RAW RESPONSE SAVED] ${stepCode} -> ${safeStepCode}_raw_response.json`,
-      );
-    } catch (dumpErr) {
-      this.logger.error("Failed to dump raw response to file", dumpErr);
+  /** Deep-clones plain JSON/object graphs so response transforms cannot mutate request references. */
+  private deepCloneContext<T>(value: T): T {
+    if (value === null || typeof value !== "object") {
+      return value;
     }
+    if (value instanceof Date) {
+      return new Date(value.getTime()) as unknown as T;
+    }
+    if (Array.isArray(value)) {
+      return value.map((item) => this.deepCloneContext(item)) as unknown as T;
+    }
+    const copy: Record<string, any> = {};
+    for (const [k, v] of Object.entries(value as Record<string, any>)) {
+      copy[k] = this.deepCloneContext(v);
+    }
+    return copy as T;
   }
 }

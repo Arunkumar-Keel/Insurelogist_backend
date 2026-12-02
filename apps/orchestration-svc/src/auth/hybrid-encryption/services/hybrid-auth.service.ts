@@ -505,7 +505,6 @@ export class HybridAuthService {
       }
       console.log("=======================================================\n");
 
-      debugger;
 
       this.logger.log("Response decrypted successfully", {
         authConfigId,
