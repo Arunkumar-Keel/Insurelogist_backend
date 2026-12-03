@@ -3117,7 +3117,7 @@ constructor(
     // WHY: Default User-Agent and Accept headers prevent insurer firewalls/WAFs from blocking API requests
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
-      "User-Agent": "PostmanRuntime/7.39.0",
+      // "User-Agent": "PostmanRuntime/7.39.0",
       Accept: "*/*",
       ...parsedHeaders,
     };
