@@ -679,7 +679,7 @@ export class RcService {
                     const items: any[] = siblingRes?.items || [];
                     const matched = items.find(
                       (it: any) => currentVariant.name && it.name?.trim().toLowerCase() === currentVariant.name.trim().toLowerCase()
-                    ) || items[0];
+                    );
                     if (matched?.id) {
                       updatePayload.mVariantId = matched.id;
                       if (matched.motorModel?.make?.id) updatePayload.mMakeId = matched.motorModel.make.id;
@@ -808,7 +808,7 @@ export class RcService {
               const targetName = variantInfo.name?.trim().toLowerCase();
               const matchedSibling = items.find(
                 (it: any) => it.name && it.name.trim().toLowerCase() === targetName
-              ) || items[0];
+              );
 
               if (matchedSibling?.id) {
                 const refreshed = await this.fetchVariantById(matchedSibling.id);
