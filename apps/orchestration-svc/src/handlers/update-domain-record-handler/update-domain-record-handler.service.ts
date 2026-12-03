@@ -644,6 +644,24 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
 
       const paymentCreatorId = await this.resolveCreatorId(workFlowInput, workflowStepInstance, null, primaryOrderId);
 
+      let resolvedEntityId =
+        workFlowInput.entityId ||
+        webhookPayload.entityId ||
+        workflowStepInstance.workflowInstance?.entityId;
+
+      if (!resolvedEntityId && primaryOrderId && primaryOrderId !== "UNKNOWN_ORDER") {
+        try {
+          const proposalTx: any = await firstValueFrom(
+            this.insurelogistService.GetProposalTransaction({ transactionId: primaryOrderId })
+          );
+          if (proposalTx?.entityId) {
+            resolvedEntityId = proposalTx.entityId;
+          }
+        } catch (err) {
+          this.logger.debug(`Proposal lookup for entityId fallback failed (${primaryOrderId}): ${err.message}`);
+        }
+      }
+
       const callbackMetadata = {
         createdFromCallback: true,
         webhookPayload,
@@ -655,7 +673,7 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
 
       const createResult = await firstValueFrom<PaymentTransactionResponse>(
         this.insurelogistService.CreatePaymentTransaction({
-          entityId: workFlowInput.entityId || workflowStepInstance.workflowInstance?.entityId,
+          entityId: resolvedEntityId,
           instanceKey: webhookPayload.refNo || webhookPayload.referenceNo || webhookPayload.transactionNumber || primaryOrderId,
           transactionId: webhookPayload.transactionNumber || webhookPayload.transactionId || webhookPayload.Transaction_ID || primaryOrderId,
           orderId: primaryOrderId,
@@ -1092,18 +1110,26 @@ export class UpdateDomainRecordHandler implements OnModuleInit {
       let paymentLink: string | null = null;
 
       if (outputData && typeof outputData === "object") {
-        if (outputData.paymentLink || outputData.payment_link || outputData.paymentUrl) {
-          paymentLink = outputData.paymentLink || outputData.payment_link || outputData.paymentUrl;
+        const directLink =
+          outputData.paymentLink ||
+          outputData.payment_link ||
+          outputData.paymentUrl ||
+          outputData.responsedetail?.url;
+        if (directLink) {
+          paymentLink = directLink;
           paymentData = outputData;
         } else {
           for (const key of Object.keys(outputData)) {
             const stepVal = outputData[key];
-            if (
-              stepVal &&
-              typeof stepVal === "object" &&
-              (stepVal.paymentLink || stepVal.payment_link || stepVal.paymentUrl)
-            ) {
-              paymentLink = stepVal.paymentLink || stepVal.payment_link || stepVal.paymentUrl;
+            const nestedLink =
+              stepVal && typeof stepVal === "object"
+                ? stepVal.paymentLink ||
+                  stepVal.payment_link ||
+                  stepVal.paymentUrl ||
+                  stepVal.responsedetail?.url
+                : null;
+            if (nestedLink) {
+              paymentLink = nestedLink;
               paymentData = { ...stepVal, ...outputData };
               break;
             }
