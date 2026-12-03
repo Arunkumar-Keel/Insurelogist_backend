@@ -30,11 +30,11 @@ export class HttpClientService {
   private xmlParser: XMLParser;
   private xmlBuilder: XMLBuilder;
 
-constructor(
-  private readonly grpcValidation: DynamicGrpcValidationService,
-  private readonly hybridAuthService: HybridAuthService,
-  private readonly cryptoTransformService: CryptoTransformService,
-) {
+  constructor(
+    private readonly grpcValidation: DynamicGrpcValidationService,
+    private readonly hybridAuthService: HybridAuthService,
+    private readonly cryptoTransformService: CryptoTransformService,
+  ) {
     // Initialize XML parser with optimized settings
     this.xmlParser = new XMLParser({
       ignoreAttributes: false,
@@ -1470,14 +1470,14 @@ constructor(
           (typeof response.data?.response === "string" && response.data.response.includes(":"))
             ? response.data.response
             : response.data?.results?.[0]?.encryptedData ??
-              response.data?.responseData?.encryptedData ??
-              response.data?.encryptedData ??
-              response.data?.data?.encryptedData ??
-              response.data?.response_payload ??
-              response.data?.request_payload ??
-              (typeof response.data === "string" && response.data.length > 30 && response.data.includes(":")
-                ? response.data
-                : null);
+            response.data?.responseData?.encryptedData ??
+            response.data?.encryptedData ??
+            response.data?.data?.encryptedData ??
+            response.data?.response_payload ??
+            response.data?.request_payload ??
+            (typeof response.data === "string" && response.data.length > 30 && response.data.includes(":")
+              ? response.data
+              : null);
 
 
         const responseConfig = this.getEncryptionConfig(operation.encryptionLayers).response;
@@ -1785,8 +1785,8 @@ constructor(
           if (retryResponse.status === 401) {
             throw new Error(
               retryResponse.data?.description ??
-                retryResponse.data?.message ??
-                "Authentication failed after token refresh",
+              retryResponse.data?.message ??
+              "Authentication failed after token refresh",
             );
           }
 
@@ -1806,8 +1806,8 @@ constructor(
         if (response.data?.code === "900901") {
           throw new Error(
             response.data?.description ??
-              response.data?.message ??
-              "Invalid credentials",
+            response.data?.message ??
+            "Invalid credentials",
           );
         }
 
@@ -3385,7 +3385,7 @@ constructor(
         }
 
         const tokenHeaders: Record<string, string> = {
-          "User-Agent": "PostmanRuntime/7.39.0",
+          // "User-Agent": "PostmanRuntime/7.39.0",
           Accept: "*/*",
           ...(authConfig.headers || {}),
         };
