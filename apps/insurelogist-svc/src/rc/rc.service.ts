@@ -444,7 +444,7 @@ export class RcService {
     const mmvResponse = await this.grpcValidator.verify(
       'masters',
       'ParseVehicle',
-      { query: vehicleQuery, top_k: 10, topK: 10 },
+      { query: normalizedQuery, top_k: 10, topK: 10 },
       'ParseVehicle',
       { returnData: true }
     );
