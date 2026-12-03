@@ -1296,6 +1296,7 @@ export class TransformService {
             return {
               id: a.id,
               name: res.name ?? generalAddon?.name ?? a.name ?? null,
+              generalName: generalAddon?.name ?? null,
               code: res.code ?? null,
               isAvailable: true,
             };
@@ -1305,6 +1306,7 @@ export class TransformService {
         return {
           id: a.id,
           name: generalAddon?.name ?? a.name ?? null,
+          generalName: generalAddon?.name ?? null,
           code: null,
           isAvailable: false,
         };
@@ -2211,6 +2213,22 @@ export class TransformService {
     );
 
     // ── Step 13: Apply mappings ────────────────────────────────────────────
+    const isLiberty =
+      (gInsurerId || contextData?.gInsurerId || contextData?.insurerId) ===
+      "6ceb3c30-8d62-41e4-8349-4e595c7c4447";
+
+    const sanitizeSelectedPlan = (plan: any) => {
+      if (!plan || typeof plan !== "object") return plan;
+      const onlyAvailable = (list: any) =>
+        Array.isArray(list) ? list.filter((item) => item?.isAvailable !== false) : list;
+      return {
+        ...plan,
+        addons: onlyAvailable(plan.addons),
+        coverages: onlyAvailable(plan.coverages),
+        discounts: onlyAvailable(plan.discounts),
+      };
+    };
+
     const mappingContext: Record<string, any> = {
       ...resolvedData,
       ...contextData,
@@ -2221,6 +2239,20 @@ export class TransformService {
         contextData?.planVariantId ??
         contextData?.variantId,
     };
+
+    // For Liberty request mappings, strip unavailable (isAvailable: false) items from
+    // selectedPlan so IN_ARRAY checks never send unconfigured/unavailable covers as "Yes".
+    if (isLiberty && mappings.dataDirection === "request") {
+      if (mappingContext.selectedPlan) {
+        mappingContext.selectedPlan = sanitizeSelectedPlan(mappingContext.selectedPlan);
+      }
+      if (mappingContext.workFlowInPut?.selectedPlan) {
+        mappingContext.workFlowInPut = {
+          ...mappingContext.workFlowInPut,
+          selectedPlan: sanitizeSelectedPlan(mappingContext.workFlowInPut.selectedPlan),
+        };
+      }
+    }
 
     const mappedOutput = await this.mappingHandler.applyMappings(
       mappingContext,
@@ -2273,9 +2305,6 @@ export class TransformService {
     // Liberty does not permit Owner Driver CPA for corporate customers. Some
     // quote responses still echo CPA in add-ons and totals, so remove it from
     // corporate quotes and reconcile each plan premium before proposal/payment.
-    const isLiberty =
-      (gInsurerId || contextData?.gInsurerId || contextData?.insurerId) ===
-      "6ceb3c30-8d62-41e4-8349-4e595c7c4447";
     const customerType = String(
       mappingContext.customerType ??
         mappingContext.CustomerType ??
@@ -2483,6 +2512,86 @@ export class TransformService {
         const hasValidAddons = Array.isArray(sp.addons) && sp.addons.some((a: any) => a && (a.name || a.addonName || a.code));
         return hasPlanName || hasPlanId || hasValidAddons;
       });
+    }
+
+    // Reconcile user-selected addons across base plan and subplans for Liberty:
+    // Base plan has no addons (mark unavailable unless already present), while
+    // subplans mark matched selected addons isAvailable: true and missing ones isAvailable: false.
+    if (isLiberty && mappings.dataDirection === "response") {
+      const selectedAddons = (
+        Array.isArray(contextData?.resolvedAddonMeta)
+          ? contextData.resolvedAddonMeta
+          : []
+      ).filter(Boolean);
+
+      if (selectedAddons.length > 0) {
+        const norm = (val: unknown) =>
+          String(val ?? "")
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "");
+
+        const matchesAddon = (addonObj: any, sel: any) => {
+          if (!addonObj || !sel) return false;
+          if (addonObj.id && sel.id && String(addonObj.id) === String(sel.id)) {
+            return true;
+          }
+          const targetName = norm(addonObj.name ?? addonObj.addonName);
+          if (!targetName) return false;
+          return (
+            (sel.name && targetName === norm(sel.name)) ||
+            (sel.generalName && targetName === norm(sel.generalName)) ||
+            (sel.code && targetName === norm(sel.code))
+          );
+        };
+
+        const syncSelectedAddons = (addonsList: any[]) => {
+          for (const sel of selectedAddons) {
+            const existing = addonsList.find((a) => matchesAddon(a, sel));
+            if (existing) {
+              if (!existing.id && sel.id) existing.id = sel.id;
+              if (existing.isAvailable === undefined) {
+                existing.isAvailable = true;
+              }
+            } else {
+              addonsList.push({
+                id: sel.id,
+                name: sel.name,
+                premium: 0,
+                isAvailable: false,
+              });
+            }
+          }
+        };
+
+        if (!Array.isArray(output.addons)) {
+          output.addons = [];
+        }
+        syncSelectedAddons(output.addons);
+
+        if (Array.isArray(output.subplans)) {
+          for (const subplan of output.subplans) {
+            if (!Array.isArray(subplan.addons)) {
+              subplan.addons = [];
+            }
+            for (const sel of selectedAddons) {
+              const existing = subplan.addons.find((a: any) =>
+                matchesAddon(a, sel),
+              );
+              if (existing) {
+                if (!existing.id && sel.id) existing.id = sel.id;
+                existing.isAvailable = true;
+              } else {
+                subplan.addons.push({
+                  id: sel.id,
+                  name: sel.name,
+                  premium: 0,
+                  isAvailable: false,
+                });
+              }
+            }
+          }
+        }
+      }
     }
 
     console.log(JSON.stringify(output, null, 2), "Final Outputs");
