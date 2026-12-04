@@ -16,3 +16,34 @@ export enum ContactType {
   website = 'website',
   other = 'other',
 }
+
+export enum QuestionCategory {
+  MEDICAL = 'MEDICAL',
+  HABIT = 'HABIT',
+  LIFESTYLE = 'LIFESTYLE',
+  FAMILY_HISTORY = 'FAMILY_HISTORY',
+  OCCUPATION = 'OCCUPATION',
+}
+
+export enum QuestionScope {
+  INSURED = 'INSURED',
+  PROPOSAL = 'PROPOSAL',
+}
+
+export enum QuestionType {
+  SINGLE_CHOICE = 'SINGLE_CHOICE',
+  MULTI_CHOICE = 'MULTI_CHOICE',
+  BOOLEAN = 'BOOLEAN',
+  TEXT = 'TEXT',
+  NUMBER = 'NUMBER',
+  DATE = 'DATE',
+  GROUP = 'GROUP',
+}
+
+export enum DataType {
+  STRING = 'STRING',
+  NUMBER = 'NUMBER',
+  BOOLEAN = 'BOOLEAN',
+  DATE = 'DATE',
+  JSON = 'JSON',
+}
