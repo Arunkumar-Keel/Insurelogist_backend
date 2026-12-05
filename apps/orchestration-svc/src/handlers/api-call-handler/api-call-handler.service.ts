@@ -1,6 +1,4 @@
 import { Injectable, Logger } from "@nestjs/common";
-import * as fs from "fs";
-import * as path from "path";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import {
   ApiCallExecutionResult,
@@ -17,6 +15,7 @@ import { FieldMappingService } from "./field-mapping.service";
 import { HttpClientService } from "./http-client.service";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { AuditPublisher } from "@app/shared/audit-log/audit-publisher";
+import { RedisService } from "@app/shared/redis/redis.service";
 
 @Injectable()
 export class ApiCallHandler implements IApiCallHandler {
@@ -28,6 +27,7 @@ export class ApiCallHandler implements IApiCallHandler {
     private readonly httpClient: HttpClientService,
     private readonly grpcValidation: DynamicGrpcValidationService,
     private readonly auditHelper: AuditPublisher,
+    private readonly redis: RedisService,
   ) { }
 
   async execute(
@@ -150,8 +150,11 @@ export class ApiCallHandler implements IApiCallHandler {
           apiRegistryData?.gSubProductId,
           apiRegistryData?.gProductId,
           apiRegistryData?.variantId,
+          apiOperation?.operationCode,
+          workflowStep?.stepCode,
         );
       }
+      
 
       this.logger.debug("Transformed request", {
         inputKeys: Object.keys(workFlowInPut),
@@ -191,10 +194,14 @@ export class ApiCallHandler implements IApiCallHandler {
         )
         : null;
 
-      const contextData =
-        typeof instance?.contextData === "string"
+      // WHY: Merge workFlowInPut into contextData so root request parameters (e.g., proposerPinCode,
+      // basicDetails, coverType) are accessible throughout headers building, url interpolation, and step execution
+      const contextData = {
+        ...(typeof instance?.contextData === "string"
           ? JSON.parse(instance.contextData)
-          : instance?.contextData || {};
+          : instance?.contextData || {}),
+        ...workFlowInPut,
+      };
 
       // Changes made for Liberty: handle double-stringified step config JSON safely
       let stepConfig =
@@ -319,8 +326,6 @@ export class ApiCallHandler implements IApiCallHandler {
 
       retryCount = response.retryCount || 0;
 
-      this.dumpRawResponse(workflowStep, apiOperation, transformedRequest, response, false);
-
       this.logger.log(`API call completed`, {
         statusCode: response.statusCode,
         duration: response.duration,
@@ -358,6 +363,28 @@ export class ApiCallHandler implements IApiCallHandler {
               ? JSON.parse(response.body)
               : response.body;
 
+          // ─────────────────────────────────────────────────────────────────────────────
+          // WHY: Nested Path Resolution and Token Propagation in persistFields
+          // - Many insurer auth endpoints (e.g. Care Rule Engine Token) return tokens inside nested paths
+          //   like `response.token`. resolveDeep and setDeep support dot-notation in persistFields (e.g. from: "response.token").
+          // - Auto-populating `token` and `tokenResponse` ensures downstream workflow steps can access
+          //   the auth token seamlessly without requiring fragile custom script overrides in step configs.
+          // ─────────────────────────────────────────────────────────────────────────────
+          // Helper for deep path lookup (e.g. 'response.token')
+          const resolveDeep = (obj: any, path: string) =>
+            path.split(".").reduce((acc, part) => (acc != null ? acc[part] : undefined), obj);
+
+          // Helper for deep path setting (e.g. 'tokenResponse.response')
+          const setDeep = (obj: any, path: string, value: any) => {
+            const parts = path.split(".");
+            let curr = obj;
+            for (let i = 0; i < parts.length - 1; i++) {
+              if (!curr[parts[i]]) curr[parts[i]] = {};
+              curr = curr[parts[i]];
+            }
+            curr[parts[parts.length - 1]] = value;
+          };
+
           // Manually process persistFields when skipping response mapping
           if (
             stepConfig?.persistFields &&
@@ -365,19 +392,48 @@ export class ApiCallHandler implements IApiCallHandler {
           ) {
             for (const field of stepConfig.persistFields) {
               if (typeof field === "object" && field.from && field.to) {
-                let val = transformedResponse?.[field.from];
+                let val = field.from.includes(".")
+                  ? resolveDeep(transformedResponse, field.from)
+                  : transformedResponse?.[field.from];
+
                 if (field.regex && typeof val === "string") {
                   const match = val.match(new RegExp(field.regex, "i"));
                   if (match && match[1]) {
-                    transformedResponse[field.to] = match[1];
+                    if (field.to.includes(".")) {
+                      setDeep(transformedResponse, field.to, match[1]);
+                    } else {
+                      transformedResponse[field.to] = match[1];
+                    }
                   }
                 } else if (!field.regex && val !== undefined) {
-                  transformedResponse[field.to] = val;
+                  if (field.to.includes(".")) {
+                    setDeep(transformedResponse, field.to, val);
+                  } else {
+                    transformedResponse[field.to] = val;
+                  }
                 }
               } else if (typeof field === "string") {
-                // If it's just a string, we don't strictly need to do anything
-                // because it's already in transformedResponse at that key.
+                if (transformedResponse?.[field] === undefined && field === "tokenResponse") {
+                  transformedResponse[field] = {
+                    ...transformedResponse,
+                    response: transformedResponse?.response,
+                  };
+                }
               }
+            }
+          }
+
+          // If response has response.token, ensure both token and tokenResponse are readily available
+          if (transformedResponse?.response?.token) {
+            if (!transformedResponse.token) {
+              transformedResponse.token = transformedResponse.response.token;
+            }
+            if (!transformedResponse.tokenResponse) {
+              transformedResponse.tokenResponse = {
+                status: transformedResponse.status,
+                token: transformedResponse.response.token,
+                response: transformedResponse.response,
+              };
             }
           }
         } catch (e) {
@@ -385,6 +441,25 @@ export class ApiCallHandler implements IApiCallHandler {
         }
       } else {
         // Step 9: Transform Response
+        const {
+          message: _staleMsg,
+          errorMessage: _staleErrMsg,
+          ErrorMessage: _staleCapErrMsg,
+          ErrorText: _staleErrText,
+          error: _staleErr,
+          ...cleanContextData
+        } = contextData || {};
+
+        // WHY: Deep-clone stepInputContext so in-place response-transform mutations
+        // (e.g., buildCanonicalGHIMembers and enrichHealthContext) do not corrupt
+        // transformedRequest before thirdparty audit logging and step metadata return.
+        const stepInputContext = this.deepCloneContext({
+          ...cleanContextData,
+          ...transformedRequest,
+          ...(contextData?.confirmedSumInsured ? { confirmedSumInsured: contextData.confirmedSumInsured } : {}),
+          ...(contextData?.covers ? { covers: contextData.covers } : {}),
+        });
+
         transformedResponse = await this.fieldMappingService.transformResponse(
           mappingResponseBody,
           insurerRegistryId,
@@ -395,7 +470,7 @@ export class ApiCallHandler implements IApiCallHandler {
           apiRegistryData?.gProductId,
           apiRegistryData?.variantId,
           stepConfig?.persistFields ?? [],
-          transformedRequest,
+          stepInputContext,
         );
       }
 
@@ -501,6 +576,76 @@ export class ApiCallHandler implements IApiCallHandler {
         transformedResponse.instanceKey = responseInstanceKey;
       }
 
+      if (
+        String(apiOperation?.operationCode || "").toUpperCase().includes("PRODUCT_SOURCING") ||
+        String(workflowStep?.stepCode || "").toUpperCase().includes("PRODUCT_SOURCING")
+      ) {
+        if (!transformedResponse || typeof transformedResponse !== "object") {
+          transformedResponse = {};
+        }
+        if (!transformedResponse.productSourcingResponse) {
+          transformedResponse.productSourcingResponse = mappingResponseBody?.response ?? mappingResponseBody;
+        }
+        if (!transformedResponse.plans) {
+          transformedResponse.plans = mappingResponseBody?.response?.plans ?? mappingResponseBody?.plans;
+        }
+
+        // ── Auto-cache dynamic plan addon rules to Redis for the finalized plans ──
+        if (workflowInstanceId) {
+          try {
+            const rawPlans = transformedResponse.plans || mappingResponseBody?.response?.plans || mappingResponseBody?.plans || [];
+            const plansList = Array.isArray(rawPlans) ? rawPlans : (rawPlans ? [rawPlans] : []);
+            const dynamicSourcingData: Record<string, any> = {};
+
+            for (const plan of plansList) {
+              const planKey = String(plan?.gSubProductId || plan?.planId || plan?.productCode || apiRegistryData?.gSubProductId || "").trim();
+              if (!planKey) continue;
+
+              dynamicSourcingData[planKey] = dynamicSourcingData[planKey] || {};
+              const planAddons = Array.isArray(plan?.addons) ? plan.addons : (Array.isArray(plan?.covers) ? plan.covers : []);
+
+              for (const addon of planAddons) {
+                const addonCode = String(addon?.addonCode ?? addon?.code ?? addon?.shortCode ?? "").trim();
+                const gAddonId = String(addon?.gAddonId ?? addon?.addonId ?? "").trim();
+                const isMandatory = addon?.isMandatory === true || addon?.mandatory === true || addon?.selectionType === "MANDATORY";
+                const rule = {
+                  mandatory: isMandatory,
+                  selectionType: isMandatory ? "MANDATORY" : (addon?.selectionType || "OPTIONAL"),
+                  premium: addon?.premium ?? null,
+                  isAutoApplied: addon?.isAutoApplied ?? isMandatory,
+                  defaultVariantId: addon?.defaultVariantId ?? addon?.variantId ?? null,
+                };
+
+                if (addonCode) dynamicSourcingData[planKey][addonCode] = rule;
+                if (gAddonId) dynamicSourcingData[planKey][gAddonId] = rule;
+              }
+            }
+
+            if (Object.keys(dynamicSourcingData).length > 0) {
+              let mergedData = dynamicSourcingData;
+              try {
+                const existing = await this.redis.get(`quote:${workflowInstanceId}:subproducts`);
+                if (existing) {
+                  const parsed = JSON.parse(existing);
+                  if (parsed && typeof parsed === "object") {
+                    mergedData = { ...parsed, ...dynamicSourcingData };
+                  }
+                }
+              } catch (_) {}
+
+              await this.redis.set(
+                `quote:${workflowInstanceId}:subproducts`,
+                JSON.stringify(mergedData),
+                3600
+              );
+              this.logger.log(`[Product Sourcing] Auto-cached dynamic addon rules to Redis for workflow: ${workflowInstanceId}`);
+            }
+          } catch (err) {
+            this.logger.warn({ action: "CACHE_SOURCING_ADDONS_REDIS_FAILED", error: err.message });
+          }
+        }
+      }
+
       const actualEndpointUrl =
         response.metadata?.url ||
         endpointToExecute?.endpointUrl ||
@@ -539,7 +684,6 @@ export class ApiCallHandler implements IApiCallHandler {
         },
       };
     } catch (error) {
-      this.dumpRawResponse(workflowStep, apiOperation, transformedRequest, error, true);
       const validationErrors =
         error.validationErrors || error.error?.errors || error.errors || [];
       this.logger.error(`API call failed`, {
@@ -1146,64 +1290,31 @@ export class ApiCallHandler implements IApiCallHandler {
         apiOperation.requestSchemaId as string,
         workflowInstanceId as string,
         apiRegistryData?.gSubProductId,
+        apiRegistryData?.gProductId,
+        apiRegistryData?.variantId,
+        apiOperation?.operationCode,
+        workflowStep?.stepCode,
       );
     }
 
     return transformedRequest;
   }
 
-  private dumpRawResponse(
-    workflowStep: WorkflowStep,
-    apiOperation: any,
-    transformedRequest: any,
-    responseOrError: any,
-    isError = false,
-  ) {
-    try {
-      const stepCode =
-        workflowStep?.stepCode ||
-        apiOperation?.operationCode ||
-        "UNKNOWN_STEP";
-      const isUltimate =
-        stepCode.toUpperCase().includes("ULTIMATE") ||
-        String(apiOperation?.operationCode || "").toUpperCase().includes("ULTIMATE");
-
-      const dumpData = {
-        timestamp: new Date().toISOString(),
-        stepCode,
-        operationCode: apiOperation?.operationCode,
-        isError,
-        statusCode: isError
-          ? responseOrError?.response?.status || responseOrError?.statusCode || 500
-          : responseOrError?.statusCode,
-        requestPayload: transformedRequest,
-        rawResponseBody: isError
-          ? responseOrError?.response?.data || responseOrError?.body || responseOrError?.message || responseOrError
-          : responseOrError?.body ?? responseOrError,
-      };
-
-      const jsonStr = JSON.stringify(dumpData, null, 2);
-
-      // Save to project root file if Ultimate
-      if (isUltimate) {
-        fs.writeFileSync(path.resolve(process.cwd(), "sbi_ultimate_raw_response.json"), jsonStr); // Disabled raw response file write
-        try {
-          fs.writeFileSync("c:/Users/SachinHS/Documents/Insurologist_Backend/sbi_ultimate_raw_response.json", jsonStr); // Disabled raw response file write
-        } catch (_) { }
-      }
-
-      // Always save step-specific raw response file
-      const safeStepCode = stepCode.replace(/[^a-zA-Z0-9_-]/g, "_").toLowerCase();
-      // fs.writeFileSync(path.resolve(process.cwd(), `${safeStepCode}_raw_response.json`), jsonStr); // Disabled raw response file write
-      try {
-        // fs.writeFileSync(`c:/Users/SachinHS/Documents/Insurologist_Backend/${safeStepCode}_raw_response.json`, jsonStr); // Disabled raw response file write
-      } catch (_) { }
-
-      this.logger.log(
-        `[RAW RESPONSE SAVED] ${stepCode} -> ${isUltimate ? "sbi_ultimate_raw_response.json" : `${safeStepCode}_raw_response.json`}`,
-      );
-    } catch (dumpErr) {
-      this.logger.error("Failed to dump raw response to file", dumpErr);
+  /** Deep-clones plain JSON/object graphs so response transforms cannot mutate request references. */
+  private deepCloneContext<T>(value: T): T {
+    if (value === null || typeof value !== "object") {
+      return value;
     }
+    if (value instanceof Date) {
+      return new Date(value.getTime()) as unknown as T;
+    }
+    if (Array.isArray(value)) {
+      return value.map((item) => this.deepCloneContext(item)) as unknown as T;
+    }
+    const copy: Record<string, any> = {};
+    for (const [k, v] of Object.entries(value as Record<string, any>)) {
+      copy[k] = this.deepCloneContext(v);
+    }
+    return copy as T;
   }
 }
