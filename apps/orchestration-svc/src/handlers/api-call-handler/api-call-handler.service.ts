@@ -553,10 +553,21 @@ export class ApiCallHandler implements IApiCallHandler {
           }
         }
 
-        const errorText = transformedResponse?.ErrorText || transformedResponse?.ErrorMessage || transformedResponse?.errorMessage;
+        const faultErrorText =
+          mappingResponseBody?.success === false
+            ? mappingResponseBody?.error?.message || mappingResponseBody?.error?.code
+            : undefined;
+        const errorText =
+          transformedResponse?.ErrorText ||
+          transformedResponse?.ErrorMessage ||
+          transformedResponse?.errorMessage ||
+          faultErrorText;
         if (errorText && typeof errorText === "string" && errorText.trim()) {
           transformedResponse.ErrorMessage = errorText.trim();
           transformedResponse.errorMessage = errorText.trim();
+        }
+        if (mappingResponseBody?.success === false) {
+          transformedResponse.Status = "Failed";
         }
       }
 
