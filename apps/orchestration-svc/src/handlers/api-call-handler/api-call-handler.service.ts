@@ -1,6 +1,4 @@
 import { Injectable, Logger } from "@nestjs/common";
-import * as fs from "fs";
-import * as path from "path";
 import { RepositoryService } from "@app/shared/repositories/prisma.respository";
 import {
   ApiCallExecutionResult,
@@ -666,21 +664,6 @@ export class ApiCallHandler implements IApiCallHandler {
           this.logger.error({ action: "THIRDPARTY_AUDIT_LOG_FAILED", error: err.message }),
         );
 
-      // Temporary dev log for SBI APIs
-      this.saveSbiDevLog({
-        stepCode: workflowStep?.stepCode,
-        operationCode: apiOperation?.operationCode,
-        partner: apiRegistryData?.name || apiRegistryData?.insurerName || apiRegistryData?.insurerRegistry?.name,
-        endpointUrl: actualEndpointUrl,
-        method: apiEndpoint?.method || "POST",
-        statusCode: response.statusCode,
-        durationMs: Date.now() - startTime,
-        requestPayload: transformedRequest,
-        rawResponseBody: response.body,
-        transformedResponse,
-        isError: false,
-      });
-
       return {
         success: true,
         outputData: transformedResponse,
@@ -693,25 +676,6 @@ export class ApiCallHandler implements IApiCallHandler {
         },
       };
     } catch (error) {
-      // Temporary dev log for SBI API failures
-      this.saveSbiDevLog({
-        stepCode: workflowStep?.stepCode,
-        operationCode: apiOperation?.operationCode,
-        partner: apiRegistryData?.name || apiRegistryData?.insurerName || apiRegistryData?.insurerRegistry?.name,
-        endpointUrl:
-          error?.response?.config?.url ||
-          error?.config?.url ||
-          endpointToExecute?.endpointUrl ||
-          apiEndpoint?.endpointUrl,
-        method: apiEndpoint?.method || "POST",
-        statusCode: error.response?.status || error.statusCode || 500,
-        durationMs: Date.now() - startTime,
-        requestPayload: transformedRequest,
-        rawResponseBody: error.response?.data || error.body || error.message,
-        errorMessage: error.message,
-        isError: true,
-      });
-
       const validationErrors =
         error.validationErrors || error.error?.errors || error.errors || [];
       this.logger.error(`API call failed`, {
@@ -1040,7 +1004,6 @@ export class ApiCallHandler implements IApiCallHandler {
       if (error.name === "RpcException") {
         throw error;
       }
-      console.log("error.messageerror.message", error.message);
 
       this.logger.error(`Failed to load workflow binding`, {
         workflowStepId,
@@ -1097,8 +1060,6 @@ export class ApiCallHandler implements IApiCallHandler {
 
       return result;
     } catch (error) {
-      console.log("i came inside errorrrrrrrrrrrrrrrrrrrrrrr", error);
-
       if (error.name === "RpcException") {
         throw error;
       }
@@ -1344,70 +1305,5 @@ export class ApiCallHandler implements IApiCallHandler {
       copy[k] = this.deepCloneContext(v);
     }
     return copy as T;
-  }
-
-  /**
-   * Temporary development file logger for SBI API requests/responses.
-   * Updates `<cwd>/logs/sbi/sbi_api_log.json` keyed by step.
-   */
-  private saveSbiDevLog(entry: {
-    stepCode?: string;
-    operationCode?: string;
-    partner?: string;
-    endpointUrl?: string;
-    method?: string;
-    statusCode?: number;
-    durationMs?: number;
-    requestPayload?: any;
-    rawResponseBody?: any;
-    transformedResponse?: any;
-    errorMessage?: string;
-    isError: boolean;
-  }): void {
-    try {
-      const candidates = [
-        entry.stepCode,
-        entry.operationCode,
-        entry.partner,
-        entry.endpointUrl,
-      ]
-        .filter(Boolean)
-        .join(" ");
-      if (!/(?:^|[^a-z])sbi|sbigeneral/i.test(candidates)) {
-        return;
-      }
-
-      const logDir = path.resolve(process.cwd(), "logs", "sbi");
-      fs.mkdirSync(logDir, { recursive: true });
-
-      const stepLabel = entry.stepCode || entry.operationCode || "sbi_api_call";
-      const isKycStep = /c?kyc/i.test(
-        [entry.stepCode, entry.operationCode, entry.endpointUrl]
-          .filter(Boolean)
-          .join(" "),
-      );
-      const logFileName = isKycStep ? "sbi_kyc_log.json" : "sbi_api_log.json";
-      const logFilePath = path.join(logDir, logFileName);
-
-      let existing: Record<string, any> = {};
-      if (fs.existsSync(logFilePath)) {
-        try {
-          const parsed = JSON.parse(fs.readFileSync(logFilePath, "utf8"));
-          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-            existing = parsed;
-          }
-        } catch (_) {}
-      }
-
-      existing[stepLabel] = {
-        timestamp: new Date().toISOString(),
-        ...entry,
-      };
-
-      fs.writeFileSync(logFilePath, JSON.stringify(existing, null, 2));
-      this.logger.log(`[SBI DEV LOG SAVED] ${stepLabel} -> ${logFilePath}`);
-    } catch (logErr) {
-      this.logger.warn(`Failed to write SBI dev log: ${logErr?.message || logErr}`);
-    }
   }
 }
