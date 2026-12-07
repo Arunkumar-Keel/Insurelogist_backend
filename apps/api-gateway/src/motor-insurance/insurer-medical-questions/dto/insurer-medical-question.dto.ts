@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsBoolean, IsNumber, IsInt } from 'class-validator';
+import { IsString, IsOptional, IsBoolean, IsNumber, IsInt, IsArray } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CreateInsurerMedicalQuestionDto {
@@ -7,9 +7,16 @@ export class CreateInsurerMedicalQuestionDto {
   @IsString()
   gInsurerId: string;
 
-  @ApiProperty({ example: 'b1010000-0000-0000-0000-000000000001', description: 'General Medical Question UUID' })
+  @ApiPropertyOptional({ example: 'b1010000-0000-0000-0000-000000000001', description: 'Primary General Medical Question UUID' })
+  @IsOptional()
   @IsString()
-  gQuestionId: string;
+  gQuestionId?: string;
+
+  @ApiPropertyOptional({ type: [String], description: 'Multiple canonical General Medical Question UUIDs (for M:N consolidated insurer questions)' })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  gQuestionIds?: string[];
 
   @ApiProperty({ example: 'Q1', description: 'Insurer specific question code (e.g. Q1, HBA1C_LEVEL, TOBACCO_QUESTION)' })
   @IsString()
@@ -25,9 +32,23 @@ export class CreateInsurerMedicalQuestionDto {
   @IsBoolean()
   isMandatory?: boolean;
 
+  @ApiPropertyOptional({ example: false, default: false, description: 'Whether insurer allows repeatable sub-entries' })
+  @IsOptional()
+  @IsBoolean()
+  isRepeatable?: boolean;
+
+  @ApiPropertyOptional({ example: '{"min": 4.0, "max": 18.0}', description: 'Insurer-specific validation rules' })
+  @IsOptional()
+  validation?: any;
+
   @ApiPropertyOptional({ example: null, description: 'Insurer specific question config / options' })
   @IsOptional()
   config?: any;
+
+  @ApiPropertyOptional({ example: '1', default: '1', description: 'Question version' })
+  @IsOptional()
+  @IsString()
+  version?: string;
 
   @ApiPropertyOptional({ example: true, default: true, description: 'Is question active' })
   @IsOptional()
@@ -50,11 +71,20 @@ export class CreateInsurerMedicalQuestionDto {
   @IsString()
   iPlanVariantId?: string;
 
+  @ApiPropertyOptional({ example: 'INSURED', default: 'PROPOSAL', description: 'Answer scope key (INSURED or PROPOSAL)' })
+  @IsOptional()
+  @IsString()
+  scopeKey?: string;
+
   @ApiPropertyOptional({ example: 1, default: 0, description: 'Sort order in proposal questionnaire' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   sortOrder?: number;
+
+  @ApiPropertyOptional({ example: null, description: 'Product applicability rule JSON' })
+  @IsOptional()
+  applicabilityRule?: any;
 }
 
 export class UpdateInsurerMedicalQuestionDto {
@@ -67,6 +97,12 @@ export class UpdateInsurerMedicalQuestionDto {
   @IsOptional()
   @IsString()
   gQuestionId?: string;
+
+  @ApiPropertyOptional({ type: [String], description: 'Multiple canonical General Question UUIDs' })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  gQuestionIds?: string[];
 
   @ApiPropertyOptional({ example: 'Q1', description: 'Insurer question code' })
   @IsOptional()
@@ -83,9 +119,23 @@ export class UpdateInsurerMedicalQuestionDto {
   @IsBoolean()
   isMandatory?: boolean;
 
+  @ApiPropertyOptional({ example: false, description: 'Is repeatable' })
+  @IsOptional()
+  @IsBoolean()
+  isRepeatable?: boolean;
+
+  @ApiPropertyOptional({ example: null, description: 'Validation rules JSON' })
+  @IsOptional()
+  validation?: any;
+
   @ApiPropertyOptional({ example: null, description: 'Config' })
   @IsOptional()
   config?: any;
+
+  @ApiPropertyOptional({ example: '1', description: 'Version' })
+  @IsOptional()
+  @IsString()
+  version?: string;
 
   @ApiPropertyOptional({ example: true, description: 'Is active' })
   @IsOptional()
@@ -111,6 +161,11 @@ export class ListInsurerMedicalQuestionsQueryDto {
   @IsString()
   gInsurerId?: string;
 
+  @ApiPropertyOptional({ example: 'b1010000-0000-0000-0000-000000000003', description: 'Filter by canonical General Medical Question ID' })
+  @IsOptional()
+  @IsString()
+  gQuestionId?: string;
+
   @ApiPropertyOptional({ example: '286e0c4f-47b5-41e6-a841-d780cf7c1edd', description: 'Filter by Product ID' })
   @IsOptional()
   @IsString()
@@ -120,6 +175,11 @@ export class ListInsurerMedicalQuestionsQueryDto {
   @IsOptional()
   @IsString()
   gSubProductId?: string;
+
+  @ApiPropertyOptional({ example: 'INSURED', description: 'Filter by Scope Key (INSURED or PROPOSAL)' })
+  @IsOptional()
+  @IsString()
+  scopeKey?: string;
 
   @ApiPropertyOptional({ example: true })
   @IsOptional()

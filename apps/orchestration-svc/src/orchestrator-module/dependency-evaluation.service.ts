@@ -277,8 +277,8 @@ export class DependencyEvaluationService {
   }
 
   /**
-   * Evaluate condition expression
-   * Supports: status===approved, premium > 1000, status==="approved" && premium > 1000, etc.
+   * Evaluate condition expression safely by binding valid identifier keys directly
+   * instead of interpolating serialized JSON values into the expression string.
    */
   private evaluateConditionExpression(
     expression: string,
@@ -290,36 +290,26 @@ export class DependencyEvaluationService {
         contextKeys: Object.keys(context)
       });
 
-      // Replace context variables with their actual values
-      let evaluableExpression = expression;
-
-      // Sort keys by length (longest first) to avoid partial replacements
-      const sortedKeys = Object.keys(context).sort((a, b) => b.length - a.length);
-
-      for (const key of sortedKeys) {
-        const value = context[key];
-        const regex = new RegExp(`\\b${this.escapeRegex(key)}\\b`, 'g');
-
-        // Handle different value types
-        let replacement: string;
-        if (typeof value === 'string') {
-          replacement = `"${value}"`;
-        } else if (typeof value === 'object' && value !== null) {
-          replacement = JSON.stringify(value);
-        } else {
-          replacement = String(value);
-        }
-
-        evaluableExpression = evaluableExpression.replace(regex, replacement);
+      const trimmed = String(expression || '').trim();
+      if (!trimmed) {
+        return true;
       }
 
-      this.logger.debug('Evaluating transformed expression', {
-        original: expression,
-        transformed: evaluableExpression
-      });
+      if (!this.isSafeConditionExpression(trimmed)) {
+        throw new Error(`Unsafe or unsupported condition expression: ${trimmed}`);
+      }
 
-      // Use safer evaluation
-      const result = this.safeEvaluate(evaluableExpression);
+      const validIdentifierRegex = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/;
+      const validKeys = Object.keys(context).filter((key) =>
+        validIdentifierRegex.test(key)
+      );
+      const validValues = validKeys.map((key) => context[key]);
+
+      const evaluator = new Function(
+        ...validKeys,
+        `"use strict"; return Boolean(${trimmed});`
+      );
+      const result = evaluator(...validValues);
 
       this.logger.debug('Condition evaluation result', {
         expression,
@@ -340,34 +330,25 @@ export class DependencyEvaluationService {
   }
 
   /**
-   * Safely evaluate expression
-   * In production, consider using a library like: expr-eval, jexl, or json-logic-js
+   * Validate condition expression structure before passing to Function constructor.
    */
-  private safeEvaluate(expression: string): any {
-    // Whitelist allowed operators and functions
-    const allowedPattern = /^[\w\s"'.,><=!&|()[\]{}+-/*%]+$/;
-
+  private isSafeConditionExpression(expression: string): boolean {
+    const allowedPattern = /^[\w\s"'.,><=!&|()[\]+-/*%?:]+$/;
     if (!allowedPattern.test(expression)) {
-      throw new Error('Expression contains disallowed characters');
-    }
-
-    // Use Function constructor (safer than eval)
-    // Still not 100% safe - consider using a proper expression library
-    try {
-      return new Function(`"use strict"; return (${expression})`)();
-    } catch (error) {
-      this.logger.error('Expression evaluation failed', {
-        expression,
-        error: error.message
-      });
       return false;
     }
-  }
 
-  /**
-   * Escape special regex characters
-   */
-  private escapeRegex(str: string): string {
-    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // Disallow assignment operators (= that is not ==, ===, !=, !==, <=, >=)
+    if (/(?<![=!<>])=(?!=)/.test(expression)) {
+      return false;
+    }
+
+    // Disallow code execution keywords and prototype tampering
+    const forbiddenKeywords = /\b(eval|Function|require|process|global|globalThis|window|import|return|new|delete|while|for|do|class|function|__proto__|constructor|prototype)\b/;
+    if (forbiddenKeywords.test(expression)) {
+      return false;
+    }
+
+    return true;
   }
 }

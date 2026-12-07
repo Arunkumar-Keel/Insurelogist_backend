@@ -1835,6 +1835,27 @@ message DeleteGeneralDocumentRequest {
 }
 
 // ---------------- General Medical Question Messages ----------------
+message GeneralQuestionOption {
+  string id = 1;
+  string questionId = 2;
+  string code = 3;
+  string label = 4;
+  int32 sortOrder = 5;
+  bool isActive = 6;
+}
+
+message GeneralMedicalQuestionMap {
+  string id = 1;
+  string parentId = 2;
+  string childId = 3;
+  int32 sortOrder = 4;
+  bool isMandatory = 5;
+  optional string condition = 6;
+  bool isActive = 7;
+  optional GeneralMedicalQuestion child = 8;
+  optional GeneralMedicalQuestion parent = 9;
+}
+
 message GeneralMedicalQuestion {
   string id = 1;
   optional string parentId = 2;
@@ -1848,6 +1869,16 @@ message GeneralMedicalQuestion {
   repeated GeneralMedicalQuestion children = 10;
   optional string createdAt = 11;
   optional string updatedAt = 12;
+  optional string code = 13;
+  optional string category = 14;
+  optional string scope = 15;
+  optional bool isRepeatable = 16;
+  optional string validation = 17;
+  optional string applicabilityRule = 18;
+  optional string version = 19;
+  repeated GeneralQuestionOption options = 20;
+  repeated GeneralMedicalQuestionMap childMaps = 21;
+  repeated GeneralMedicalQuestionMap parentMaps = 22;
 }
 
 message CreateGeneralMedicalQuestionRequest {
@@ -1858,6 +1889,14 @@ message CreateGeneralMedicalQuestionRequest {
   string dataType = 5;
   optional string config = 6;
   optional bool isActive = 7;
+  optional string code = 8;
+  optional string category = 9;
+  optional string scope = 10;
+  optional bool isRepeatable = 11;
+  optional string validation = 12;
+  optional string applicabilityRule = 13;
+  optional string version = 14;
+  repeated string parentIds = 15;
 }
 
 message GetGeneralMedicalQuestionRequest {
@@ -1871,6 +1910,8 @@ message ListGeneralMedicalQuestionsRequest {
   optional bool rootOnly = 4;
   optional bool isActive = 5;
   optional string searchTerm = 6;
+  optional string category = 7;
+  optional string scope = 8;
 }
 
 message ListGeneralMedicalQuestionsResponse {
@@ -1889,6 +1930,13 @@ message UpdateGeneralMedicalQuestionRequest {
   optional string dataType = 6;
   optional string config = 7;
   optional bool isActive = 8;
+  optional string code = 9;
+  optional string category = 10;
+  optional string scope = 11;
+  optional bool isRepeatable = 12;
+  optional string validation = 13;
+  optional string applicabilityRule = 14;
+  optional string version = 15;
 }
 
 message DeleteGeneralMedicalQuestionRequest {

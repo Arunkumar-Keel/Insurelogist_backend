@@ -390,12 +390,11 @@ export class PaymentsController {
    */
   @All(":insurerCode/callback")
   @ApiOperation({
-    summary: "Payment Gateway browser redirect handler",
+    summary: "Payment Gateway browser redirect & frontend SDK callback handler",
     description:
-      "Insurer payment gateway redirects the customer browser here after payment completion. " +
-      "Supports both GET and POST redirects for any insurer (GHI, STAR, SBI, etc.). " +
-      "Triggers payment workflow as fallback, verifies status from DB, " +
-      "then redirects customer to frontend success/failed/pending page.",
+      "Insurer payment gateway redirects the customer browser here after payment completion, " +
+      "or frontend posts SDK checkout response ({ orderId/razorpayOrderId, paymentId/razorpayPaymentId, signature/razorpaySignature, gateway }) here for DB-driven server-side verification. " +
+      "Supports both GET/POST browser redirects (302) and JSON API calls.",
   })
   @ApiParam({
     name: "insurerCode",
@@ -455,14 +454,66 @@ export class PaymentsController {
   })
   @ApiResponse({
     status: 302,
-    description: "Redirects browser to frontend payment result page",
+    description: "Redirects browser to frontend payment result page (or returns 200 JSON for AJAX/fetch calls)",
   })
   async handleRedirect(
     @Param("insurerCode") insurerCode: string,
     @Query() query: Record<string, string>,
     @Body() body: Record<string, any>,
     @Res() res: Response,
+    @Req() req?: any,
   ) {
+    return this.processPaymentCallback({
+      insurerCode,
+      query,
+      body,
+      res,
+      req,
+      forceJson: false,
+    });
+  }
+
+  /**
+   * Dedicated JSON verification endpoint for frontend SDK checkouts:
+   * POST /api/v1/payments/:insurerCode/verify
+   */
+  @Post(":insurerCode/verify")
+  @ApiOperation({
+    summary: "Verify frontend SDK payment and process callback",
+    description:
+      "Accepts gateway SDK response fields (orderId/razorpayOrderId/razorpay_order_id, paymentId/razorpayPaymentId/razorpay_payment_id, signature/razorpaySignature/razorpay_signature, optional gateway) from the frontend, verifies signature & live gateway status using DB-configured API Engine endpoints, triggers PAYMENT_CALLBACK_WF, and returns JSON with verified status and redirectUrl.",
+  })
+  @ApiParam({
+    name: "insurerCode",
+    description: "Insurer code from GeneralInsurer master (e.g. ghi, sbi)",
+    example: "sbi",
+  })
+  async verifyPayment(
+    @Param("insurerCode") insurerCode: string,
+    @Query() query: Record<string, string>,
+    @Body() body: Record<string, any>,
+    @Res() res: Response,
+    @Req() req?: any,
+  ) {
+    return this.processPaymentCallback({
+      insurerCode,
+      query,
+      body,
+      res,
+      req,
+      forceJson: true,
+    });
+  }
+
+  private async processPaymentCallback(params: {
+    insurerCode: string;
+    query: Record<string, string>;
+    body: Record<string, any>;
+    res: Response;
+    req?: any;
+    forceJson: boolean;
+  }) {
+    const { insurerCode, query, body, res, req, forceJson } = params;
     const frontendBase =
       this.configService.get<string>("FRONTEND_REDIRECT_URL") ||
       "https://keelisuat.in";
@@ -472,6 +523,49 @@ export class PaymentsController {
       ...(body || {}),
       ...(query || {}),
     };
+
+    const explicitRazorpayFields = Boolean(
+      incomingData.razorpayOrderId ||
+        incomingData.razorpay_order_id ||
+        incomingData.razorpayPaymentId ||
+        incomingData.razorpay_payment_id ||
+        incomingData.razorpaySignature ||
+        incomingData.razorpay_signature,
+    );
+    const sdkGateway = String(
+      incomingData.gateway ||
+        incomingData.pgName ||
+        (explicitRazorpayFields ? "RAZORPAY" : ""),
+    ).trim();
+    const sdkSignature = String(
+      incomingData.razorpaySignature ||
+        incomingData.razorpay_signature ||
+        incomingData.signature ||
+        "",
+    ).trim();
+    const requiresGatewayVerification = Boolean(
+      forceJson || sdkSignature || explicitRazorpayFields,
+    );
+    const sdkOrderId = requiresGatewayVerification
+      ? String(
+          incomingData.razorpayOrderId ||
+            incomingData.razorpay_order_id ||
+            incomingData.orderId ||
+            incomingData.order_id ||
+            incomingData.OrderId ||
+            incomingData.orderid ||
+            "",
+        ).trim()
+      : "";
+    const sdkPaymentId = requiresGatewayVerification
+      ? String(
+          incomingData.razorpayPaymentId ||
+            incomingData.razorpay_payment_id ||
+            incomingData.paymentId ||
+            incomingData.payment_id ||
+            "",
+        ).trim()
+      : "";
 
     let rawStatus = incomingData.status || incomingData.paymentStatus || "";
     let rawRefNo =
@@ -486,8 +580,10 @@ export class PaymentsController {
       incomingData.target ||
       incomingData.proposalNo ||
       incomingData.merchantTxnNo ||
+      sdkOrderId ||
       "";
     let rawOrderId =
+      sdkOrderId ||
       incomingData.orderId ||
       incomingData.orderid ||
       incomingData.OrderId ||
@@ -497,10 +593,15 @@ export class PaymentsController {
       "";
     let rawAmount = incomingData.amount || "";
     let rawCurrency = incomingData.currency || "INR";
-    let rawBankRefNo = incomingData.bankReferenceNo || incomingData.bank_ref_no || incomingData.bankRefNo || "";
+    let rawBankRefNo =
+      incomingData.bankReferenceNo ||
+      incomingData.bank_ref_no ||
+      incomingData.bankRefNo ||
+      sdkPaymentId ||
+      "";
     let paymentDate = incomingData.paymentDate || incomingData.datetime || "";
-    const paymentType = incomingData.paymentType || "";
-    const pgName = incomingData.pgName || "";
+    let paymentType = incomingData.paymentType || "";
+    let pgName = incomingData.pgName || "";
     const functionCode = incomingData.functionCode || "";
     const channelId = incomingData.channelId || "";
 
@@ -514,63 +615,112 @@ export class PaymentsController {
       if (paymentDate) paymentDate = this.decryptGhiParam(paymentDate);
     }
 
-    // Map insurer status to standard status (CHARGED / CAPTURED / PAID -> SUCCESS, PENDING_VBV -> PENDING, etc.)
+    // Map insurer status to standard status using canonical status normalizer
     let pgStatus = rawStatus;
-    const upperRawStatus = (rawStatus || "").toUpperCase();
-    if (
-      upperRawStatus === "CHARGED" ||
-      upperRawStatus === "CAPTURED" ||
-      upperRawStatus === "PAID" ||
-      upperRawStatus === "0300" ||
-      upperRawStatus === "300"
-    ) {
-      pgStatus = "SUCCESS";
-    } else if (upperRawStatus === "PENDING_VBV") {
-      pgStatus = "PENDING";
-    } else if (
-      upperRawStatus === "AUTHENTICATION_FAILED" ||
-      upperRawStatus === "AUTHORIZATION_FAILED" ||
-      upperRawStatus === "AUTHORIZED" ||
-      upperRawStatus === "DECLINED" ||
-      upperRawStatus === "JUSPAY_DECLINED" ||
-      upperRawStatus.includes("DECLINED") ||
-      upperRawStatus.includes("FAIL") ||
-      upperRawStatus === "CANCELLED" ||
-      upperRawStatus === "ABORTED" ||
-      upperRawStatus === "USER_DROPPED"
-    ) {
-      pgStatus = "FAILED";
+    let verifyReason: string | undefined;
+    let resolvedGatewayPaymentId = sdkPaymentId;
+    let gatewaySignatureValid: boolean | null = null;
+    let gatewayConfigMissing = false;
+
+    if (requiresGatewayVerification) {
+      const verifyResult = await this.paymentsService.verifyPaymentWithGateway({
+        insurerCode,
+        gateway: sdkGateway || undefined,
+        orderId: sdkOrderId || rawOrderId,
+        paymentId: sdkPaymentId,
+        signature: sdkSignature,
+      });
+      pgStatus = verifyResult.status;
+      verifyReason = verifyResult.reason;
+      gatewaySignatureValid = verifyResult.signatureValid;
+      gatewayConfigMissing = Boolean(verifyResult.configMissing);
+      resolvedGatewayPaymentId = verifyResult.paymentId || sdkPaymentId;
+      if (verifyResult.orderId) {
+        rawOrderId = verifyResult.orderId;
+        rawRefNo = verifyResult.orderId;
+      }
+      if (verifyResult.amount != null) rawAmount = verifyResult.amount;
+      if (verifyResult.currency) rawCurrency = verifyResult.currency;
+      if (verifyResult.bankReferenceNo) rawBankRefNo = verifyResult.bankReferenceNo;
+      if (verifyResult.paymentType != null) paymentType = verifyResult.paymentType;
+      if (verifyResult.paymentDate != null) paymentDate = verifyResult.paymentDate;
+      if (verifyResult.gateway && verifyResult.gateway !== "GATEWAY") {
+        pgName = verifyResult.gateway;
+      }
+    } else {
+      pgStatus = this.paymentsService.normalizePaymentStatus(
+        rawStatus,
+        pgName || incomingData.gateway || "",
+      );
     }
 
     const refNo = rawRefNo;
     const orderId = rawOrderId;
+
+    const candidateLookupKeys = Array.from(
+      new Set(
+        [
+          refNo,
+          orderId,
+          sdkOrderId,
+          resolvedGatewayPaymentId,
+          rawRefNo,
+          rawOrderId,
+          incomingData.refNo,
+          incomingData.referenceNo,
+          incomingData.orderId,
+          incomingData.collectionRefNo,
+          incomingData.transactionId,
+          incomingData.transactionNumber,
+          incomingData.transactionNo,
+          incomingData.Transaction_ID,
+          incomingData.target,
+        ].filter(Boolean) as string[],
+      ),
+    );
+
+    // Pre-check existing DB payment record for amount validation and replay detection
+    let preCheckDbRecord: any = null;
+    for (const key of candidateLookupKeys) {
+      preCheckDbRecord = await this.paymentsService.getPaymentByRef(key);
+      if (preCheckDbRecord) break;
+    }
+    const wasAlreadySuccessInDb = Boolean(
+      preCheckDbRecord &&
+        this.paymentsService.normalizePaymentStatus(
+          preCheckDbRecord.paymentStatus,
+          pgName || sdkGateway || (preCheckDbRecord as any)?.pgName,
+        ) === "SUCCESS",
+    );
+
+    if (
+      requiresGatewayVerification &&
+      pgStatus === "SUCCESS" &&
+      !gatewayConfigMissing &&
+      preCheckDbRecord?.amount != null &&
+      Number(preCheckDbRecord.amount) > 0 &&
+      rawAmount !== "" &&
+      Number.isFinite(Number(rawAmount)) &&
+      Math.abs(Number(rawAmount) - Number(preCheckDbRecord.amount)) > 0.01
+    ) {
+      this.logger.error(
+        `Verified payment amount mismatch for orderId=${orderId}: verified=${rawAmount} expected=${preCheckDbRecord.amount}`,
+      );
+      pgStatus = "FAILED";
+      verifyReason = `Verified payment amount (${rawAmount}) does not match expected amount (${preCheckDbRecord.amount})`;
+    }
+
     const amount = rawAmount;
     const currency = rawCurrency;
     const bankRefNo = rawBankRefNo;
 
-    const candidateLookupKeys = [
-      refNo,
-      orderId,
-      rawRefNo,
-      rawOrderId,
-      incomingData.refNo,
-      incomingData.referenceNo,
-      incomingData.orderId,
-      incomingData.collectionRefNo,
-      incomingData.transactionId,
-      incomingData.transactionNumber,
-      incomingData.transactionNo,
-      incomingData.Transaction_ID,
-      incomingData.target,
-    ].filter(Boolean) as string[];
-
     this.logger.log(
-      `Payment redirect received | insurer: ${insurerCode} | rawStatus: ${rawStatus} | pgStatus: ${pgStatus} | refNo: ${refNo} | orderId: ${orderId} | amount: ${amount} | lookupKeys: ${candidateLookupKeys.join(", ")}`,
+      `Payment redirect received | insurer: ${insurerCode} | sdkVerify: ${requiresGatewayVerification} | pgName: ${pgName} | rawStatus: ${rawStatus} | pgStatus: ${pgStatus} | refNo: ${refNo} | orderId: ${orderId} | amount: ${amount} | lookupKeys: ${candidateLookupKeys.join(", ")}`,
     );
 
     // ── Step 2: Trigger callback workflow (also resolves isSharedPayment from WorkflowInstance.contextData) ──
     let callbackResult: { isSharedPayment?: boolean } | null = null;
-    if (refNo || orderId) {
+    if ((refNo || orderId) && gatewaySignatureValid !== false && !gatewayConfigMissing) {
       callbackResult = await this.paymentsService
         .triggerCallbackWorkflow(insurerCode, {
           status: pgStatus,
@@ -584,6 +734,29 @@ export class PaymentsController {
           paymentDate,
           functionCode,
           channelId,
+          ...(requiresGatewayVerification &&
+            resolvedGatewayPaymentId && {
+              paymentId: resolvedGatewayPaymentId,
+              payment_id: resolvedGatewayPaymentId,
+              transactionId: resolvedGatewayPaymentId,
+              ...(pgName === "RAZORPAY" || explicitRazorpayFields
+                ? { razorpayPaymentId: resolvedGatewayPaymentId }
+                : {}),
+            }),
+          ...(requiresGatewayVerification &&
+            sdkOrderId && {
+              gatewayOrderId: sdkOrderId,
+              ...(pgName === "RAZORPAY" || explicitRazorpayFields
+                ? { razorpayOrderId: sdkOrderId }
+                : {}),
+            }),
+          ...(requiresGatewayVerification &&
+            sdkSignature && {
+              gatewaySignature: sdkSignature,
+              ...(pgName === "RAZORPAY" || explicitRazorpayFields
+                ? { razorpaySignature: sdkSignature }
+                : {}),
+            }),
         })
         .catch((err) => {
           this.logger.warn(
@@ -594,6 +767,10 @@ export class PaymentsController {
       this.logger.log(
         `Callback workflow result | refNo=${refNo} | orderId=${orderId} | callbackResult=${JSON.stringify(callbackResult)}`,
       );
+    } else if (gatewayConfigMissing) {
+      this.logger.warn(
+        `Skipping callback workflow for insurer=${insurerCode} orderId=${orderId || refNo}: payment verification config is missing`,
+      );
     }
 
     // ── Step 3: Verify payment status from DB ──────────────────────────────
@@ -602,22 +779,16 @@ export class PaymentsController {
     for (const key of candidateLookupKeys) {
       dbRecord = await this.paymentsService.getPaymentByRef(key);
       if (dbRecord) {
-        const dbStatus = String(dbRecord.paymentStatus || "").toUpperCase();
-        this.logger.log(
-          `DB payment record matched for key=${key} | dbStatus=${dbStatus} | PG status=${verifiedStatus} | entityId=${dbRecord.entityId} | orderId=${dbRecord.orderId} | transactionId=${dbRecord.transactionId}`,
+        const dbNorm = this.paymentsService.normalizePaymentStatus(
+          dbRecord.paymentStatus,
+          pgName || sdkGateway || (dbRecord as any)?.pgName,
         );
-        if (dbStatus === "SUCCESS" || dbStatus === "COMPLETED") {
+        this.logger.log(
+          `DB payment record matched for key=${key} | dbStatus=${String(dbRecord.paymentStatus || "").toUpperCase()} | dbNorm=${dbNorm} | PG status=${verifiedStatus} | entityId=${dbRecord.entityId} | orderId=${dbRecord.orderId} | transactionId=${dbRecord.transactionId}`,
+        );
+        if (gatewaySignatureValid !== false && dbNorm === "SUCCESS") {
           verifiedStatus = "SUCCESS";
-        } else if (
-          (dbStatus === "FAILED" ||
-            dbStatus === "FAILURE" ||
-            dbStatus === "DECLINED" ||
-            dbStatus === "JUSPAY_DECLINED" ||
-            dbStatus === "AUTHORIZED" ||
-            dbStatus.includes("DECLINED") ||
-            dbStatus.includes("FAIL")) &&
-          verifiedStatus !== "SUCCESS"
-        ) {
+        } else if (dbNorm === "FAILED" && verifiedStatus !== "SUCCESS") {
           verifiedStatus = "FAILED";
         }
         break;
@@ -625,8 +796,12 @@ export class PaymentsController {
     }
 
     if (!dbRecord) {
+      dbRecord = preCheckDbRecord;
+    }
+
+    if (!dbRecord) {
       this.logger.warn(
-        `No DB record found for lookup keys: [${candidateLookupKeys.join(", ")}] — trusting PG status: ${verifiedStatus}`,
+        `No DB record found for lookup keys: [${candidateLookupKeys.join(", ")}] — using status: ${verifiedStatus}`,
       );
     }
 
@@ -678,35 +853,25 @@ export class PaymentsController {
     );
 
     let frontendPath: string;
-    const upperVerified = (verifiedStatus || "").toUpperCase();
-    const isSuccess =
-      upperVerified === "SUCCESS" ||
-      upperVerified === "COMPLETED" ||
-      upperVerified === "0300" ||
-      upperVerified === "300";
-    const isFailed =
-      upperVerified === "FAILED" ||
-      upperVerified === "FAILURE" ||
-      upperVerified === "DECLINED" ||
-      upperVerified === "JUSPAY_DECLINED" ||
-      upperVerified === "AUTHENTICATION_FAILED" ||
-      upperVerified === "AUTHORIZATION_FAILED" ||
-      upperVerified === "AUTHORIZED" ||
-      upperVerified.includes("DECLINED") ||
-      upperVerified.includes("FAIL") ||
-      upperVerified.includes("CANCEL") ||
-      upperVerified.includes("ABORT") ||
-      upperVerified.includes("DROP");
+    const normalizedFinal = this.paymentsService.normalizePaymentStatus(
+      verifiedStatus,
+      pgName || sdkGateway || (dbRecord as any)?.pgName,
+    );
+    const isSuccess = normalizedFinal === "SUCCESS";
+    const isFailed = normalizedFinal === "FAILED";
 
     if (isSuccess) {
-      this.paymentsService.notifyPolicyIssued({
-        type: "POLICY_ISSUED",
-        refNo: refNo || orderId,
-        amount,
-        status: verifiedStatus,
-        userId: (dbRecord as any)?.createdBy,
-        createdBy: (dbRecord as any)?.createdBy,
-      });
+      if (!wasAlreadySuccessInDb) {
+        this.paymentsService.notifyPolicyIssued({
+          type: "POLICY_ISSUED",
+          refNo: refNo || orderId,
+          entityId: dbRecord?.entityId,
+          amount,
+          status: verifiedStatus,
+          userId: (dbRecord as any)?.createdBy,
+          createdBy: (dbRecord as any)?.createdBy,
+        });
+      }
       frontendPath = "/payment-success";
     } else if (isFailed) {
       frontendPath = "/payment-failed";
@@ -717,6 +882,7 @@ export class PaymentsController {
     // ── Step 5: Build redirect URL ─────────────────────────────────────────
     const resolvedTxnId =
       dbRecord?.transactionId ||
+      resolvedGatewayPaymentId ||
       incomingData.transactionId ||
       incomingData.transactionNumber ||
       incomingData.transactionNo ||
@@ -737,7 +903,8 @@ export class PaymentsController {
       "";
 
     const resolvedReason = !isSuccess
-      ? incomingData.reason ||
+      ? verifyReason ||
+        incomingData.reason ||
         incomingData.errorDescription ||
         incomingData.message ||
         incomingData.error ||
@@ -762,6 +929,7 @@ export class PaymentsController {
       ...(pgName && { pgName }),
       ...(paymentDate && { paymentDate }),
       ...(isCustomerShare && { isShare: "true" }),
+      ...(gatewayConfigMissing && !isSuccess && !isFailed && { configMissing: "true" }),
       ...(resolvedReason && { reason: resolvedReason }),
     });
 
@@ -813,6 +981,72 @@ export class PaymentsController {
         const sep = targetBase.includes("?") ? "&" : "?";
         redirectUrl = `${targetBase}${sep}${queryParams.toString()}`;
       }
+    }
+
+    const contentType = String(req?.headers?.["content-type"] || "").toLowerCase();
+    const acceptHeader = String(req?.headers?.["accept"] || "").toLowerCase();
+    const requestedWith = String(req?.headers?.["x-requested-with"] || "").toLowerCase();
+    const responseMode = String(incomingData.responseMode || incomingData.mode || "").toLowerCase();
+    const wantsJson =
+      forceJson ||
+      responseMode === "json" ||
+      contentType.includes("application/json") ||
+      requestedWith === "xmlhttprequest" ||
+      (acceptHeader.includes("application/json") && !acceptHeader.includes("text/html"));
+
+    if (wantsJson) {
+      if (gatewayConfigMissing && !isSuccess && !isFailed) {
+        this.logger.warn(
+          `Returning 503 CONFIG_MISSING payment verify response | insurer=${insurerCode} | orderId=${orderId || refNo}`,
+        );
+        return res.status(503).json({
+          success: false,
+          configMissing: true,
+          status: "CONFIG_MISSING",
+          paymentStatus: "CONFIG_MISSING",
+          isSuccess: false,
+          isFailed: false,
+          isPending: false,
+          insurer: insurerCode.toUpperCase(),
+          orderId: orderId || refNo,
+          paymentId: resolvedGatewayPaymentId || resolvedTxnId || "",
+          transactionId: resolvedTxnId,
+          refNo: refNo || orderId,
+          entityId: resolvedEntityId,
+          proposalNo: resolvedProposalNo,
+          amount: String(amount || ""),
+          currency: currency || "INR",
+          isShare: isCustomerShare,
+          redirectUrl,
+          reason:
+            resolvedReason ||
+            "Payment verification configuration is missing on server",
+        });
+      }
+
+      this.logger.log(
+        `Returning JSON payment callback response | insurer=${insurerCode} | status=${verifiedStatus} | orderId=${orderId || refNo}`,
+      );
+      return res.status(200).json({
+        success: isSuccess,
+        status: verifiedStatus,
+        paymentStatus: verifiedStatus,
+        isSuccess,
+        isFailed,
+        isPending: !isSuccess && !isFailed,
+        insurer: insurerCode.toUpperCase(),
+        orderId: orderId || refNo,
+        paymentId: resolvedGatewayPaymentId || resolvedTxnId || "",
+        transactionId: resolvedTxnId,
+        refNo: refNo || orderId,
+        entityId: resolvedEntityId,
+        proposalNo: resolvedProposalNo,
+        amount: String(amount || ""),
+        currency: currency || "INR",
+        isShare: isCustomerShare,
+        redirectUrl,
+        ...(resolvedReason && { reason: resolvedReason }),
+      });
     }
 
     this.logger.log(`Redirecting browser to: ${redirectUrl}`);

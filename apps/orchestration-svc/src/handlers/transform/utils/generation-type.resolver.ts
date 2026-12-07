@@ -2431,12 +2431,18 @@ export async function resolveBySourceType(
           Array.isArray(structuredMessages) &&
           structuredMessages.length > 0
         ) {
-          const joined = structuredMessages
-            .map((m: any) => (typeof m === "string" ? m : m?.message))
-            .filter((m: any) => typeof m === "string" && m.trim() !== "")
-            .join("; ");
-          if (joined) {
-            resolvedValue = joined;
+          const extractedMsgs = structuredMessages
+            .map((m: any) => {
+              const raw = typeof m === "string" ? m : m?.message ?? m?.Message;
+              return typeof raw === "string" ? raw.trim() : "";
+            })
+            .filter((m: string) => m !== "");
+          const finalMsgs =
+            config.deduplicate === true
+              ? Array.from(new Set(extractedMsgs))
+              : extractedMsgs;
+          if (finalMsgs.length > 0) {
+            resolvedValue = finalMsgs.join("; ");
             break;
           }
         }

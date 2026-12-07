@@ -1,27 +1,142 @@
 import { Injectable } from '@nestjs/common';
+import { ResponseFactory } from '@app/shared';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CreateInsurerMedicalQuestionDto, UpdateInsurerMedicalQuestionDto, ListInsurerMedicalQuestionsDto } from './dto/insurer-medical-question.dto';
-import { InsurerMedicalQuestion } from './interface/insurer-medical-question.interface';
+import {
+  CreateInsurerMedicalQuestionDto,
+  UpdateInsurerMedicalQuestionDto,
+  ListInsurerMedicalQuestionsDto,
+  LookupInsurerMedicalQuestionDto,
+  LookupInsurerMedicalOptionDto,
+} from './dto/insurer-medical-question.dto';
+
+const INSURER_QUESTION_INCLUDE = {
+  generalMaps: {
+    where: { isDeleted: false },
+    orderBy: { sortOrder: 'asc' as const },
+  },
+  optionMaps: {
+    where: { isDeleted: false },
+    orderBy: { sortOrder: 'asc' as const },
+  },
+  childLinks: {
+    where: { isDeleted: false },
+    orderBy: { sortOrder: 'asc' as const },
+    include: { child: true },
+  },
+  parentLinks: {
+    where: { isDeleted: false },
+    include: { parent: true },
+  },
+  mappings: {
+    where: { isDeleted: false },
+    orderBy: { sortOrder: 'asc' as const },
+  },
+};
+
+function parseJsonField(value: any) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value === 'string') {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value;
+    }
+  }
+  return value;
+}
+
+function toJsonString(value: any): string | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  return typeof value === 'string' ? value : JSON.stringify(value);
+}
+
+function toIsoString(value: any): string | undefined {
+  if (!value) return undefined;
+  return value instanceof Date ? value.toISOString() : String(value);
+}
+
+function formatLink(link: any) {
+  if (!link) return link;
+  return {
+    ...link,
+    condition: toJsonString(link.condition),
+  };
+}
+
+function formatInsurerQuestion(question: any) {
+  if (!question) return question;
+  const primaryGeneral = question.generalMaps?.find((m: any) => m.isPrimary) || question.generalMaps?.[0];
+  return {
+    ...question,
+    gQuestionId: primaryGeneral?.gQuestionId ?? '',
+    config: toJsonString(question.config),
+    validation: toJsonString(question.validation),
+    createdAt: toIsoString(question.createdAt),
+    updatedAt: toIsoString(question.updatedAt),
+    effectiveFrom: toIsoString(question.effectiveFrom),
+    effectiveTo: toIsoString(question.effectiveTo),
+    generalMaps: (question.generalMaps || []).map((m: any) => ({
+      ...m,
+      transformRule: toJsonString(m.transformRule),
+    })),
+    childLinks: (question.childLinks || []).map(formatLink),
+    parentLinks: (question.parentLinks || []).map(formatLink),
+    mappings: (question.mappings || []).map((m: any) => ({
+      ...m,
+      applicabilityRule: toJsonString(m.applicabilityRule),
+      createdAt: toIsoString(m.createdAt),
+      updatedAt: toIsoString(m.updatedAt),
+    })),
+  };
+}
 
 @Injectable()
 export class InsurerMedicalQuestionsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateInsurerMedicalQuestionDto) {
-    const { gProductId, gSubProductId, iPlanVariantId, sortOrder = 0, ...questionData } = dto;
+    const {
+      gProductId,
+      gSubProductId,
+      iPlanVariantId,
+      sortOrder = 0,
+      scopeKey = 'PROPOSAL',
+      applicabilityRule,
+      gQuestionId,
+      gQuestionIds,
+      ...questionData
+    } = dto;
 
-    return this.prisma.$transaction(async (tx) => {
+    const canonicalIds = Array.from(
+      new Set([...(gQuestionIds || []), ...(gQuestionId ? [gQuestionId] : [])].filter(Boolean))
+    );
+
+    const created = await this.prisma.$transaction(async (tx) => {
       const question = await tx.insurerMedicalQuestion.create({
         data: {
           gInsurerId: questionData.gInsurerId,
-          gQuestionId: questionData.gQuestionId,
           insurerQuestionCode: questionData.insurerQuestionCode,
           insurerQuestionText: questionData.insurerQuestionText || null,
           isMandatory: questionData.isMandatory ?? false,
-          config: questionData.config ? (typeof questionData.config === 'string' ? JSON.parse(questionData.config) : questionData.config) : null,
+          isRepeatable: questionData.isRepeatable ?? false,
+          validation: parseJsonField(questionData.validation),
+          config: parseJsonField(questionData.config),
+          version: questionData.version || '1',
           isActive: questionData.isActive ?? true,
         },
       });
+
+      if (canonicalIds.length > 0) {
+        await tx.insurerQuestionGeneralMap.createMany({
+          data: canonicalIds.map((gid, idx) => ({
+            iQuestionId: question.id,
+            gQuestionId: gid,
+            isPrimary: idx === 0,
+            sortOrder: idx + 1,
+            isActive: questionData.isActive ?? true,
+          })),
+        });
+      }
 
       if (gProductId) {
         await tx.insurerMedicalQuestionMap.create({
@@ -30,43 +145,53 @@ export class InsurerMedicalQuestionsService {
             gSubProductId: gSubProductId || null,
             iPlanVariantId: iPlanVariantId || null,
             iQuestionId: question.id,
+            scopeKey,
             sortOrder,
+            applicabilityRule: parseJsonField(applicabilityRule),
             isActive: questionData.isActive ?? true,
           },
         });
       }
 
-      return question;
+      return tx.insurerMedicalQuestion.findFirst({
+        where: { id: question.id },
+        include: INSURER_QUESTION_INCLUDE,
+      });
     });
+
+    return formatInsurerQuestion(created);
   }
 
   async getById(id: string) {
-    return this.prisma.insurerMedicalQuestion.findFirst({
+    const question = await this.prisma.insurerMedicalQuestion.findFirst({
       where: { id, isDeleted: false },
-      include: {
-        mappings: {
-          where: { isDeleted: false },
-        },
-      },
+      include: INSURER_QUESTION_INCLUDE,
     });
+    return formatInsurerQuestion(question);
   }
 
   async list(filters: ListInsurerMedicalQuestionsDto) {
     const where: any = { isDeleted: false };
     if (filters.isActive !== undefined) where.isActive = filters.isActive;
     if (filters.gInsurerId) where.gInsurerId = filters.gInsurerId;
-    if (filters.gQuestionId) {
-      where.gQuestionId = filters.gQuestionId;
-    } else if (filters.baseKvsId) {
-      where.gQuestionId = filters.baseKvsId;
+
+    const targetGQuestionId = filters.gQuestionId || filters.baseKvsId;
+    if (targetGQuestionId) {
+      where.generalMaps = {
+        some: {
+          gQuestionId: targetGQuestionId,
+          isDeleted: false,
+        },
+      };
     }
 
-    if (filters.gProductId) {
+    if (filters.gProductId || filters.scopeKey) {
       where.mappings = {
         some: {
-          gProductId: filters.gProductId,
           isDeleted: false,
+          ...(filters.gProductId ? { gProductId: filters.gProductId } : {}),
           ...(filters.gSubProductId ? { gSubProductId: filters.gSubProductId } : {}),
+          ...(filters.scopeKey ? { scopeKey: filters.scopeKey } : {}),
         },
       };
     }
@@ -78,21 +203,22 @@ export class InsurerMedicalQuestionsService {
     const [items, total] = await Promise.all([
       this.prisma.insurerMedicalQuestion.findMany({
         where,
-        include: {
-          mappings: {
-            where: { isDeleted: false },
-            orderBy: { sortOrder: 'asc' },
-          },
-        },
+        include: INSURER_QUESTION_INCLUDE,
         skip,
         take: limit,
-        orderBy: { createdAt: 'asc' },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       }),
       this.prisma.insurerMedicalQuestion.count({ where }),
     ]);
 
+    const formatted = items.map(formatInsurerQuestion).sort((a, b) => {
+      const sa = a.mappings?.[0]?.sortOrder ?? Number.MAX_SAFE_INTEGER;
+      const sb = b.mappings?.[0]?.sortOrder ?? Number.MAX_SAFE_INTEGER;
+      return sa - sb;
+    });
+
     return {
-      items,
+      items: formatted,
       total,
       currentPage: page,
       totalPages: Math.ceil(total / limit),
@@ -100,16 +226,53 @@ export class InsurerMedicalQuestionsService {
   }
 
   async update(id: string, dto: UpdateInsurerMedicalQuestionDto) {
-    const { gProductId, gSubProductId, iPlanVariantId, sortOrder, id: _id, ...updateData } = dto;
+    const {
+      gProductId,
+      gSubProductId,
+      iPlanVariantId,
+      sortOrder,
+      scopeKey,
+      gQuestionId,
+      gQuestionIds,
+      id: _id,
+      ...rest
+    } = dto;
 
-    if (updateData.config && typeof updateData.config === 'string') {
-      updateData.config = JSON.parse(updateData.config);
-    }
+    const updateData: any = { ...rest };
+    if (updateData.config !== undefined) updateData.config = parseJsonField(updateData.config);
+    if (updateData.validation !== undefined) updateData.validation = parseJsonField(updateData.validation);
 
-    return this.prisma.insurerMedicalQuestion.update({
-      where: { id },
-      data: updateData,
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.insurerMedicalQuestion.update({
+        where: { id },
+        data: updateData,
+      });
+
+      if (gQuestionId !== undefined || gQuestionIds !== undefined) {
+        const canonicalIds = Array.from(
+          new Set([...(gQuestionIds || []), ...(gQuestionId ? [gQuestionId] : [])].filter(Boolean))
+        );
+        await tx.insurerQuestionGeneralMap.updateMany({
+          where: { iQuestionId: id },
+          data: { isDeleted: true, isActive: false },
+        });
+        for (let idx = 0; idx < canonicalIds.length; idx++) {
+          const gid = canonicalIds[idx];
+          await tx.insurerQuestionGeneralMap.upsert({
+            where: { iQuestionId_gQuestionId: { iQuestionId: id, gQuestionId: gid } },
+            create: { iQuestionId: id, gQuestionId: gid, isPrimary: idx === 0, sortOrder: idx + 1 },
+            update: { isDeleted: false, isActive: true, isPrimary: idx === 0, sortOrder: idx + 1 },
+          });
+        }
+      }
+
+      return tx.insurerMedicalQuestion.findFirst({
+        where: { id },
+        include: INSURER_QUESTION_INCLUDE,
+      });
     });
+
+    return formatInsurerQuestion(updated);
   }
 
   async delete(id: string) {
@@ -117,5 +280,158 @@ export class InsurerMedicalQuestionsService {
       where: { id },
       data: { isDeleted: true, isActive: false },
     });
+  }
+
+  /**
+   * Flat lookup for orchestration field mapping (MASTER_TABLE_LOOKUP / buildDiseaseList).
+   * Resolves a canonical gQuestionId (or baseKvsId) to its insurerQuestionCode.
+   */
+  async lookupQuestionByGeneralId(filters: LookupInsurerMedicalQuestionDto) {
+    const targetGQuestionId = filters.gQuestionId || filters.baseKvsId;
+    if (!targetGQuestionId && !filters.iQuestionId && !filters.insurerQuestionCode) {
+      ResponseFactory.notFound('Missing gQuestionId, iQuestionId, or insurerQuestionCode for medical question lookup');
+    }
+
+    const where: any = {
+      isDeleted: false,
+      isActive: filters.isActive ?? true,
+    };
+    if (filters.gInsurerId) where.gInsurerId = filters.gInsurerId;
+    if (filters.iQuestionId) where.id = filters.iQuestionId;
+    if (filters.insurerQuestionCode) where.insurerQuestionCode = filters.insurerQuestionCode;
+
+    if (targetGQuestionId) {
+      where.OR = [
+        { id: targetGQuestionId },
+        { generalMaps: { some: { gQuestionId: targetGQuestionId, isDeleted: false, isActive: true } } },
+      ];
+    }
+
+    if (filters.gProductId || filters.gSubProductId || filters.iPlanVariantId || filters.scopeKey) {
+      where.mappings = {
+        some: {
+          isDeleted: false,
+          isActive: true,
+          ...(filters.gProductId ? { gProductId: filters.gProductId } : {}),
+          ...(filters.gSubProductId ? { gSubProductId: filters.gSubProductId } : {}),
+          ...(filters.iPlanVariantId ? { iPlanVariantId: filters.iPlanVariantId } : {}),
+          ...(filters.scopeKey ? { scopeKey: filters.scopeKey } : {}),
+        },
+      };
+    }
+
+    const candidates = await this.prisma.insurerMedicalQuestion.findMany({
+      where,
+      include: {
+        generalMaps: {
+          where: { isDeleted: false, isActive: true },
+          orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+      take: 20,
+    });
+
+    if (candidates.length === 0) {
+      ResponseFactory.notFound(
+        `Insurer medical question not found for gInsurerId=${filters.gInsurerId ?? '*'}, gQuestionId=${targetGQuestionId ?? '*'}`
+      );
+    }
+
+    const getMatchingMap = (q: (typeof candidates)[number]) =>
+      (targetGQuestionId ? q.generalMaps.find((m) => m.gQuestionId === targetGQuestionId) : undefined) ||
+      q.generalMaps[0];
+
+    candidates.sort((a, b) => {
+      const ma = getMatchingMap(a);
+      const mb = getMatchingMap(b);
+      const pa = ma?.isPrimary ? 0 : 1;
+      const pb = mb?.isPrimary ? 0 : 1;
+      if (pa !== pb) return pa - pb;
+      return (ma?.sortOrder ?? 0) - (mb?.sortOrder ?? 0);
+    });
+
+    const best = candidates[0];
+    const matchedMap = getMatchingMap(best);
+
+    return {
+      id: best.id,
+      iQuestionId: best.id,
+      gInsurerId: best.gInsurerId,
+      gQuestionId: matchedMap?.gQuestionId ?? '',
+      code: best.insurerQuestionCode,
+      insurerQuestionCode: best.insurerQuestionCode,
+      insurerQuestionText: best.insurerQuestionText ?? '',
+      isMandatory: best.isMandatory,
+      isRepeatable: best.isRepeatable,
+      version: best.version,
+    };
+  }
+
+  /**
+   * Flat lookup for orchestration field mapping (MASTER_TABLE_LOOKUP).
+   * Resolves a canonical gOptionId (or option UUID) to its insurerOptionCode.
+   */
+  async lookupOptionByGeneralId(filters: LookupInsurerMedicalOptionDto) {
+    const targetOptionId = filters.gOptionId || filters.baseKvsId;
+    if (!targetOptionId) {
+      ResponseFactory.notFound('Missing gOptionId or baseKvsId for medical option lookup');
+    }
+
+    const questionWhere: any = {
+      isDeleted: false,
+      isActive: true,
+    };
+    if (filters.gInsurerId) questionWhere.gInsurerId = filters.gInsurerId;
+    if (filters.insurerQuestionCode) questionWhere.insurerQuestionCode = filters.insurerQuestionCode;
+    if (filters.gQuestionId) {
+      questionWhere.generalMaps = {
+        some: { gQuestionId: filters.gQuestionId, isDeleted: false, isActive: true },
+      };
+    }
+    if (filters.gProductId || filters.gSubProductId) {
+      questionWhere.mappings = {
+        some: {
+          isDeleted: false,
+          isActive: true,
+          ...(filters.gProductId ? { gProductId: filters.gProductId } : {}),
+          ...(filters.gSubProductId ? { gSubProductId: filters.gSubProductId } : {}),
+        },
+      };
+    }
+
+    const option = await this.prisma.insurerOptionMap.findFirst({
+      where: {
+        isDeleted: false,
+        isActive: filters.isActive ?? true,
+        OR: [{ gOptionId: targetOptionId }, { id: targetOptionId }],
+        ...(filters.iQuestionId ? { iQuestionId: filters.iQuestionId } : {}),
+        insurerQuestion: questionWhere,
+      },
+      include: {
+        insurerQuestion: {
+          select: { id: true, gInsurerId: true, insurerQuestionCode: true },
+        },
+      },
+      orderBy: { sortOrder: 'asc' },
+    });
+
+    if (!option) {
+      ResponseFactory.notFound(
+        `Insurer medical option not found for gInsurerId=${filters.gInsurerId ?? '*'}, gOptionId=${targetOptionId}`
+      );
+    }
+
+    return {
+      id: option.id,
+      iQuestionId: option.iQuestionId,
+      gInsurerId: option.insurerQuestion.gInsurerId,
+      gOptionId: option.gOptionId ?? '',
+      code: option.insurerOptionCode,
+      insurerOptionCode: option.insurerOptionCode,
+      insurerOptionLabel: option.insurerOptionLabel ?? '',
+      isDefault: option.isDefault,
+      insurerQuestionCode: option.insurerQuestion.insurerQuestionCode,
+    };
   }
 }

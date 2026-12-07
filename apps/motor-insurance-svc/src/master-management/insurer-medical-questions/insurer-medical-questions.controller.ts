@@ -28,6 +28,16 @@ export class InsurerMedicalQuestionsController {
     return this.service.list(payload);
   }
 
+  @GrpcMethod('MotorInsuranceService', 'GetInsurerMedicalQuestionByGeneralId')
+  async lookupQuestionByGeneralId(payload: any) {
+    return this.service.lookupQuestionByGeneralId(payload);
+  }
+
+  @GrpcMethod('MotorInsuranceService', 'GetInsurerMedicalOptionByGeneralId')
+  async lookupOptionByGeneralId(payload: any) {
+    return this.service.lookupOptionByGeneralId(payload);
+  }
+
   @GrpcMethod('MotorInsuranceService', 'UpdateInsurerMedicalQuestion')
   async update(data: any) {
     const { id, ...dto } = data;

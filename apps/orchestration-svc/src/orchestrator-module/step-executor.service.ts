@@ -11,6 +11,7 @@ import { FieldMappingService } from "../handlers/api-call-handler/field-mapping.
 import { QuoteComparisonHandler } from "../handlers/quote-comparison-handler/quote-comparison.handler";
 import { HtmlFormGeneratorHandler } from "../handlers/html-form-handler/html-form-handler.service";
 import { PdfGeneratorHandler } from "../handlers/pdf-generator-handler/pdf-generator-handler.service";
+import { NotificationHandler } from "../handlers/notification-handler/notification-handler.service";
 
 @Injectable()
 export class StepExecutorService {
@@ -29,6 +30,7 @@ export class StepExecutorService {
     private readonly quoteComparisonHandler: QuoteComparisonHandler,
     private readonly htmlFormGeneratorHandler: HtmlFormGeneratorHandler,
     private readonly pdfGeneratorHandler: PdfGeneratorHandler,
+    private readonly notificationHandler: NotificationHandler,
   ) {}
 
   private async markStepInstanceSkipped(stepInstanceId: string) {
@@ -184,6 +186,13 @@ export class StepExecutorService {
 
         case "PDF_GENERATION":
           return await this.pdfGeneratorHandler.execute(
+            stepInstance,
+            step,
+            workFlowInPut,
+          );
+
+        case "NOTIFICATION":
+          return await this.notificationHandler.execute(
             stepInstance,
             step,
             workFlowInPut,
