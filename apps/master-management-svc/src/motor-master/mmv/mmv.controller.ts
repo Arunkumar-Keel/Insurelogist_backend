@@ -208,8 +208,8 @@ async listVariants(payload: ListVariantsDto) {
   }
 
   @GrpcMethod("MasterManagementService", "ParseVehicle")
-  async parseVehicle(data: { query: string; top_k?: number }) {
-    const topK = data.top_k || 1;
+  async parseVehicle(data: { query: string; top_k?: number; topK?: number }) {
+    const topK = data.top_k || data.topK || 1;
 
     const mmvs = await this.vehicleService.parseVehicle(data.query, topK);
     return mmvs;

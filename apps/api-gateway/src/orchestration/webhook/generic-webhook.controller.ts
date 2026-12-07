@@ -13,6 +13,7 @@ import {
   HttpCode,
   SetMetadata,
   Res,
+  Req,
 } from "@nestjs/common";
 import { ApiOperation, ApiTags, ApiParam, ApiResponse } from "@nestjs/swagger";
 import { WebhookService } from "./webhook.service";
@@ -84,6 +85,7 @@ export class GenericWebhookController {
     @Param("eventType") eventType: string,
     @Query() query: any,
     @Body() body: any,
+    @Req() req: express.Request,
     @Res() res: express.Response,
   ) {
     try {
@@ -94,8 +96,15 @@ export class GenericWebhookController {
           ? "CM"
           : insurerCode.toUpperCase();
 
+      console.log(`\n================= [INCOMING WEBHOOK] =================`);
+      console.log(`Method: ${req.method} | URL: ${req.originalUrl}`);
+      console.log(`Headers:`, req.headers);
+      console.log(`Query:`, query);
+      console.log(`Body:`, body);
+      console.log(`======================================================\n`);
+
       this.logger.log(
-        `Received ${normalizedEvent} callback for provider: ${normalizedInsurer}`,
+        `Received [${req.method}] ${normalizedEvent} callback for provider: ${normalizedInsurer} | url: ${req.originalUrl}`,
       );
 
       // BillDesk PGI sends x-www-form-urlencoded POST with 'msg' field.
@@ -207,22 +216,40 @@ export class GenericWebhookController {
             );
           }
         } else {
-          // Case B: Direct JSON / URL params Payment callback
+          // Case B: Direct JSON / Form / URL params / Redirect Payment callback
           this.logger.log(
-            `Processing JSON Payment callback for ${normalizedInsurer}`,
+            `Processing Payment callback for ${normalizedInsurer}`,
           );
-          const rawStatusParam = rawPayload.status || query.status || rawPayload.Status;
-          if (rawStatusParam) {
-            const s = String(rawStatusParam).toUpperCase();
-            parsedStatus =
-              s === "0300" || s === "300" || s === "SUCCESS"
-                ? "SUCCESS"
-                : s;
+          const incomingStatus =
+            rawPayload.status ??
+            query.status ??
+            rawPayload.ReturnVal ??
+            rawPayload.returnVal ??
+            rawPayload.transStatus ??
+            rawPayload.paymentStatus ??
+            rawPayload.payment_status ??
+            rawPayload.StatusCode ??
+            rawPayload.statusCode ??
+            rawPayload.txnStatus ??
+            rawPayload.STATUS ??
+            rawPayload.Status;
+
+          if (incomingStatus !== undefined && incomingStatus !== null && incomingStatus !== "") {
+            const s = String(incomingStatus).toUpperCase();
+            if (["FAILED", "FAILURE", "FAIL", "CANCEL", "CANCELLED", "DECLINED", "0", "FALSE"].includes(s)) {
+              parsedStatus = "FAILED";
+            } else if (["0300", "300", "SUCCESS", "TRUE", "1"].includes(s)) {
+              parsedStatus = "SUCCESS";
+            } else {
+              parsedStatus = s;
+            }
           } else if (rawPayload.transactionNumber || rawPayload.target || rawPayload.transactionId || rawPayload.Txnid || rawPayload.txnid) {
             // When callback is received at successReturnUrl / callback with a transactionNumber without failure indication
             parsedStatus = "SUCCESS";
           } else {
-            parsedStatus = "FAILED";
+            // Default to SUCCESS for payment callbacks (including RS callback)
+            this.logger.log(`No explicit failure status received for ${normalizedInsurer}. Passing status as SUCCESS.`);
+            parsedStatus = "SUCCESS";
           }
 
           callbackPayload = {
@@ -232,14 +259,15 @@ export class GenericWebhookController {
             transactionNumber: rawPayload.transactionNumber || rawPayload.transactionNo,
             status: parsedStatus,
             amount: rawPayload.amount || rawPayload.Amount || rawPayload.premium || "",
-            bankRefNo: rawPayload.bankRefNo || rawPayload.bank_ref_num || rawPayload.Mihpayid || "",
+            bankRefNo: rawPayload.bankRefNo || rawPayload.bankReferenceNo || rawPayload.bank_ref_num || rawPayload.Mihpayid || "",
             errorStatus: parsedStatus === "SUCCESS" ? "" : "ERROR",
-            errorDescription: rawPayload.reason || rawPayload.message || "",
+            errorDescription: rawPayload.reason || rawPayload.message || rawPayload.errorDescription || "",
             TxnReferenceNo:
               rawPayload.TxnReferenceNo ||
               rawPayload.txnReferenceNo ||
               rawPayload.billdeskTxnRef ||
               rawPayload.transactionNumber ||
+              rawPayload.transactionId ||
               "",
             merchantId: rawPayload.merchantId || "",
           };

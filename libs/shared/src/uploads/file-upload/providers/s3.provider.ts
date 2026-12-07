@@ -65,7 +65,7 @@ export class S3Provider implements FileStorageProvider {
         uploadedAt: new Date(),
       };
     } catch (error) {
-      this.logger.error(`S3 upload failed: ${error.message}`);
+      this.logger.error(`S3 upload failed (accessKeyId=${this.accessKeyId}): ${error.message}`);
       throw new FileUploadError(
         `S3 upload failed: ${error.message}`,
         FileUploadErrorCode.UPLOAD_FAILED,

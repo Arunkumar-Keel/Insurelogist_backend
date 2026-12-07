@@ -906,11 +906,14 @@ export class InsuranceKeyValueStoreService {
     isDeleted?: boolean;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
+    id?: string;
   }) {
     const page = filters.page && filters.page > 0 ? filters.page : 1;
     const limit = filters.limit && filters.limit > 0 ? filters.limit : 100;
     
+    const isIdUuid = filters.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(filters.id);
     const where: any = {
+      ...(isIdUuid ? { id: filters.id } : {}),
       ...(filters.gInsurerId ? { gInsurerId: filters.gInsurerId } : {}),
       ...(filters.gSubProductId ? { gSubProductId: filters.gSubProductId } : {}),
       ...(filters.isActive !== undefined ? { isActive: filters.isActive } : { isActive: true }),
@@ -927,8 +930,7 @@ export class InsuranceKeyValueStoreService {
       take: limit,
     });
 
-    const totalItems = await this.repo.count('insurerSubProductVariant', { where });
-
+const totalItems = await this.repo.count('insurerSubProductVariant', where);
     return {
       items: items.map((f: any) => ({
         id: f.id,

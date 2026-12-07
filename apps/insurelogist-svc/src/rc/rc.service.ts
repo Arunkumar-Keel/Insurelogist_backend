@@ -374,7 +374,8 @@ export class RcService {
   private normalizeForSearch(s: string): string {
     return (s || "")
       .toLowerCase()
-      .replace(/[^a-z0-9 ]/g, "")
+      .replace(/\+/g, " plus ")
+      .replace(/[^a-z0-9 ]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
   }
@@ -402,7 +403,12 @@ export class RcService {
     }
   }
 
-  private async resolveAlias(vehicleQuery?: string) {
+  private async resolveAlias(vehicleQuery?: string, makerDescription?: string): Promise<{
+    mVariantId?: string;
+    mMakeId?: string;
+    mModelId?: string;
+    ambiguous?: boolean;
+  } | null> {
     if (!vehicleQuery) return null;
 
     const normalizedQuery = this.normalizeForSearch(vehicleQuery);
@@ -421,7 +427,12 @@ export class RcService {
     if (alias?.mVariantId) {
       const activeVariant = await this.fetchVariantById(alias.mVariantId);
       if (activeVariant) {
-        return alias;
+        return {
+          mVariantId: alias.mVariantId,
+          mMakeId: activeVariant.motorModel?.make?.id,
+          mModelId: activeVariant.motorModel?.id,
+          ambiguous: false,
+        };
       }
       this.logger.warn({
         action: 'ALIAS_VARIANT_STALE_REPARSING',
@@ -433,30 +444,73 @@ export class RcService {
     const mmvResponse = await this.grpcValidator.verify(
       'masters',
       'ParseVehicle',
-      { query: vehicleQuery, top_k: 1 },
+      { query: normalizedQuery, top_k: 10, topK: 10 },
       'ParseVehicle',
       { returnData: true }
     );
-    const best = mmvResponse?.mmvs?.[0];
-    const confidence = Number(best?.confidence) || 0;
+    const candidates: any[] = mmvResponse?.mmvs ?? [];
+    if (candidates.length === 0) return null;
 
+    const normalizedMakerDesc = this.normalizeForSearch(makerDescription || '');
+    const makeMatched = normalizedMakerDesc
+      ? candidates.filter((c) => {
+          const makeNorm = this.normalizeForSearch(c?.make || '');
+          return makeNorm && normalizedMakerDesc.includes(makeNorm);
+        })
+      : [];
+    const pool = makeMatched.length > 0 ? makeMatched : candidates;
+
+    const best = pool[0];
+    const topScore = Number(best?.confidence) || 0;
     if (!best?.variantId) return null;
 
+    // Detect ambiguity: multiple distinct variant names tied at top score (within epsilon) or very low confidence
+    const topTied = pool.filter((c) => (Number(c?.confidence) || 0) >= topScore - 0.001);
+    const distinctVariantNames = new Set(
+      topTied.map((c) => this.normalizeForSearch(c?.variant || '')).filter(Boolean)
+    );
+    const isLowConfidence = topScore < 0.3;
+    const isAmbiguous = distinctVariantNames.size > 1 || isLowConfidence;
+
+    if (isAmbiguous) {
+      const distinctMakeIds = new Set(topTied.map((c) => c?.makeId).filter(Boolean));
+      const distinctModelIds = new Set(topTied.map((c) => c?.modelId).filter(Boolean));
+      this.logger.warn({
+        action: 'VARIANT_AMBIGUOUS_LEFT_NULL',
+        vehicleQuery,
+        topScore,
+        tiedVariants: Array.from(distinctVariantNames),
+      });
+      return {
+        mMakeId: distinctMakeIds.size === 1 ? best.makeId : undefined,
+        mModelId: distinctModelIds.size === 1 ? best.modelId : undefined,
+        mVariantId: undefined,
+        ambiguous: true,
+      };
+    }
+
     if (alias) {
-      return this.repo.update('MmvVariantAlias', { id: alias.id }, {
+      await this.repo.update('MmvVariantAlias', { id: alias.id }, {
         mVariantId: best.variantId,
-        confidence,
+        confidence: topScore,
+      });
+    } else {
+      await this.repo.create('MmvVariantAlias', {
+        aliasText: normalizedQuery,
+        mVariantId: best.variantId,
+        confidence: topScore,
+        source: 'AZLOGICS',
+        isActive: true,
+        isDeleted: false,
       });
     }
 
-    return this.repo.create('MmvVariantAlias', {
-      aliasText: normalizedQuery,
+    return {
       mVariantId: best.variantId,
-      confidence,
-      source: 'AZLOGICS',
-      isActive: true,
-      isDeleted: false,
-    });
+      mMakeId: best.makeId,
+      mModelId: best.modelId,
+      ambiguous: false,
+    };
   }
 
   private async resolveRtoIdByCode(rtoCode?: string): Promise<string | undefined> {
@@ -618,14 +672,14 @@ export class RcService {
                     const siblingRes: any = await this.grpcValidator.verify(
                       'masters',
                       'ListVariants',
-                      { motorModelId: modelId, fuelTypeId: resolvedFuelId, limit: 10 },
+                      { motorModelId: modelId, fuelTypeId: resolvedFuelId, limit: 100 },
                       'sibling variant lookup on existing vehicle',
                       { returnData: true }
                     );
                     const items: any[] = siblingRes?.items || [];
                     const matched = items.find(
                       (it: any) => currentVariant.name && it.name?.trim().toLowerCase() === currentVariant.name.trim().toLowerCase()
-                    ) || items[0];
+                    );
                     if (matched?.id) {
                       updatePayload.mVariantId = matched.id;
                       if (matched.motorModel?.make?.id) updatePayload.mMakeId = matched.motorModel.make.id;
@@ -728,8 +782,10 @@ export class RcService {
       let gPrevInsuranceId = await this.resolveInsurerId(rcData.insurance_company);
       let gFincancerId = await this.resolveFinancerId(rcData.financer);
       const fuelTypeId = await this.resolveFuelTypeId(rcData.fuel_type);
-      const alias = await this.resolveAlias(rcData.maker_model);
-      let variantInfo = await this.fetchVariantById(alias?.mVariantId);
+      const resolvedMmv = await this.resolveAlias(rcData.maker_model, rcData.maker_description);
+      let variantInfo = resolvedMmv?.mVariantId
+        ? await this.fetchVariantById(resolvedMmv.mVariantId)
+        : null;
 
       // Verify fuel type: if alias variant's fuel type does not match RC fuel type, locate sibling variant under the same model
       if (variantInfo && fuelTypeId && variantInfo.fuelTypeId && variantInfo.fuelTypeId !== fuelTypeId) {
@@ -742,7 +798,7 @@ export class RcService {
               {
                 motorModelId: modelId,
                 fuelTypeId: fuelTypeId,
-                limit: 10,
+                limit: 100,
               },
               'sibling variant lookup by fuel',
               { returnData: true }
@@ -752,7 +808,7 @@ export class RcService {
               const targetName = variantInfo.name?.trim().toLowerCase();
               const matchedSibling = items.find(
                 (it: any) => it.name && it.name.trim().toLowerCase() === targetName
-              ) || items[0];
+              );
 
               if (matchedSibling?.id) {
                 const refreshed = await this.fetchVariantById(matchedSibling.id);
@@ -779,7 +835,7 @@ export class RcService {
         }
       }
 
-      if (!alias) {
+      if (!resolvedMmv) {
         this.logger.warn({ msg: 'Vehicle alias not found', vehicle: rcData.maker_model });
       }
 
@@ -850,8 +906,8 @@ export class RcService {
         // Make / Model - REMOVED mMakeName, mModelName, mVariantName
         makeNameVahan: rcData.maker_description,
         modelNameVahan: rcData.maker_model,
-        mMakeId: variantInfo?.motorModel?.make?.id,
-        mModelId: variantInfo?.motorModel?.id,
+        mMakeId: variantInfo?.motorModel?.make?.id ?? resolvedMmv?.mMakeId,
+        mModelId: variantInfo?.motorModel?.id ?? resolvedMmv?.mModelId,
         mVariantId: variantInfo?.id,
         fuelTypeId: fuelTypeId ?? variantInfo?.fuelTypeId,
         bodyTypeDescription: rcData.body_type,

@@ -28,6 +28,7 @@ import { AuditModule } from "@app/shared/audit-log/audit.module";
 
 import { HtmlFormGeneratorHandler } from "../handlers/html-form-handler/html-form-handler.service";
 import { PdfGeneratorHandler } from "../handlers/pdf-generator-handler/pdf-generator-handler.service";
+import { HealthPdfService } from "../handlers/pdf-generator-handler/health-pdf.service";
 
 @Module({
   imports: [
@@ -85,6 +86,7 @@ import { PdfGeneratorHandler } from "../handlers/pdf-generator-handler/pdf-gener
     FormLoaderHandler,
     QuoteComparisonHandler,
     HtmlFormGeneratorHandler,
+    HealthPdfService,
     PdfGeneratorHandler,
   ],
   exports: [
@@ -93,6 +95,7 @@ import { PdfGeneratorHandler } from "../handlers/pdf-generator-handler/pdf-gener
     WorkflowExecutorService,
     QuoteComparisonHandler,
     StepExecutorService,
+    WebhookHandlerService,
   ],
 })
 export class WorkflowOrchestratorModule { }

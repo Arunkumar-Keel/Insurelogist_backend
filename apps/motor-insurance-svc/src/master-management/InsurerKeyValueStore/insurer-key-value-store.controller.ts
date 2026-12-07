@@ -100,6 +100,7 @@ export class InsuranceKeyValueStoreController {
     isDeleted?: boolean;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
+    id?: string;
   }) {
     return this.storeService.listInsurerSubProductVariants(data);
   }

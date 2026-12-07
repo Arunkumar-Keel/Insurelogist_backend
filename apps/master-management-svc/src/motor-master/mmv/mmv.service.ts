@@ -317,10 +317,14 @@ export class MmvService {
       } = payload;
 
       const where: Record<string, any> = { isDeleted: false };
-      if (filters.isActive === true || filters.isActive === "true")
-        where.isActive = true;
-      else if (filters.isActive === false || filters.isActive === "false")
+      if (filters.isActive === false || filters.isActive === "false") {
         where.isActive = false;
+      } else if (filters.isActive === "all" || filters.all === true || filters.all === "true") {
+        // Return both active and inactive
+      } else {
+        // Default to active only
+        where.isActive = true;
+      }
 
       if (filters.createdBy) where.createdBy = filters.createdBy;
       if (filters.updatedBy) where.updatedBy = filters.updatedBy;
@@ -874,10 +878,14 @@ export class MmvService {
       const where: Record<string, any> = { isDeleted: false };
 
       // --- Filters ---
-      if (filters.isActive === true || filters.isActive === "true")
-        where.isActive = true;
-      else if (filters.isActive === false || filters.isActive === "false")
+      if (filters.isActive === false || filters.isActive === "false") {
         where.isActive = false;
+      } else if (filters.isActive === "all" || filters.all === true || filters.all === "true") {
+        // Return both active and inactive
+      } else {
+        // Default to active only
+        where.isActive = true;
+      }
 
       if (filters.createdBy) where.createdBy = filters.createdBy;
       if (filters.updatedBy) where.updatedBy = filters.updatedBy;
@@ -1116,7 +1124,8 @@ export class MmvService {
   private normalizeForSearch(s: string): string {
     return (s || "")
       .toLowerCase()
-      .replace(/[^a-z0-9 ]/g, "")
+      .replace(/\+/g, " plus ")
+      .replace(/[^a-z0-9 ]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
   }
@@ -1576,6 +1585,15 @@ export class MmvService {
         filters;
       const where: Record<string, any> = { ...otherFilters, isDeleted: false };
 
+      if (filters.isActive === false || filters.isActive === "false") {
+        where.isActive = false;
+      } else if (filters.isActive === "all" || filters.all === true || filters.all === "true") {
+        // Return both active and inactive
+      } else {
+        // Default to active only
+        where.isActive = true;
+      }
+
       if (motorModelId) where.motorModelId = motorModelId;
       if (motorCategoryId) where.motorCategoryId = motorCategoryId;
       if (fuelTypeId) where.fuelTypeId = fuelTypeId;
@@ -1754,15 +1772,7 @@ export class MmvService {
   }
 
   async parseVehicle(query: string, topK = 1) {
-    function normalizeForSearch(s: string): string {
-      return (s || "")
-        .toLowerCase()
-        .replace(/[^a-z0-9 ]/g, "")
-        .replace(/\s+/g, " ")
-        .trim();
-    }
-
-    const normalized = normalizeForSearch(query);
+    const normalized = this.normalizeForSearch(query);
 
     const sql = `
   SELECT 

@@ -25,7 +25,11 @@ export class GeneralInsurerService {
 
     if (logo) {
       if (/^https?:\/\//i.test(logo)) {
-        logoUrl = logo;
+        if (!logo.includes('/master-management/insurer/')) {
+          logoUrl = `${logo.replace(/\/+$/, '').replace(/\/[^/]*$/, '')}/master-management/insurer/${logo.split('/').pop()}`;
+        } else {
+          logoUrl = logo;
+        }
       } else {
         const cdnUrl = this.configService
           .get<string>('AWS_CLOUDFRONT_URL')
@@ -43,11 +47,19 @@ export class GeneralInsurerService {
             ? `https://${bucket}.s3.${region}.amazonaws.com`
             : '');
 
+        const uploadPath = (
+          this.configService.get<string>('UPLOAD_PATH_GENERAL_INSURER') ||
+          'master-management/insurer'
+        ).replace(/^\/+|\/+$/g, '');
+
         const cleanLogo = logo.replace(/^\/+/, '');
+        const fullPath = cleanLogo.includes(uploadPath)
+          ? cleanLogo
+          : `${uploadPath}/${cleanLogo}`;
 
         logoUrl = baseUrl
-          ? `${baseUrl}/${cleanLogo}`
-          : `/${cleanLogo}`;
+          ? `${baseUrl}/${fullPath}`
+          : `/${fullPath}`;
       }
     }
 
