@@ -21,6 +21,40 @@ interface IMotorInsuranceGrpc {
   DeleteInsurerMedicalQuestion(data: { id: string }): Observable<any>;
 }
 
+function tryParseJson(value: any) {
+  if (typeof value !== 'string' || !value.trim()) return value === '' ? null : value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+}
+
+function deserializeInsurerQuestion(q: any) {
+  if (!q) return q;
+  return {
+    ...q,
+    config: tryParseJson(q.config),
+    validation: tryParseJson(q.validation),
+    generalMaps: (q.generalMaps || []).map((m: any) => ({
+      ...m,
+      transformRule: tryParseJson(m.transformRule),
+    })),
+    childLinks: (q.childLinks || []).map((l: any) => ({
+      ...l,
+      condition: tryParseJson(l.condition),
+    })),
+    parentLinks: (q.parentLinks || []).map((l: any) => ({
+      ...l,
+      condition: tryParseJson(l.condition),
+    })),
+    mappings: (q.mappings || []).map((m: any) => ({
+      ...m,
+      applicabilityRule: tryParseJson(m.applicabilityRule),
+    })),
+  };
+}
+
 @Injectable()
 export class InsurerMedicalQuestionsGatewayService implements OnModuleInit {
   private readonly logger = new Logger(InsurerMedicalQuestionsGatewayService.name);
@@ -34,26 +68,37 @@ export class InsurerMedicalQuestionsGatewayService implements OnModuleInit {
 
   async create(dto: CreateInsurerMedicalQuestionDto) {
     const payload: any = { ...dto };
-    if (payload.config && typeof payload.config === 'object') {
-      payload.config = JSON.stringify(payload.config);
+    for (const key of ['config', 'validation', 'applicabilityRule']) {
+      if (payload[key] && typeof payload[key] === 'object') {
+        payload[key] = JSON.stringify(payload[key]);
+      }
     }
-    return firstValueFrom(this.grpcService.CreateInsurerMedicalQuestion(payload));
+    const res = await firstValueFrom(this.grpcService.CreateInsurerMedicalQuestion(payload));
+    return { ...res, question: deserializeInsurerQuestion(res?.question) };
   }
 
   async getById(id: string) {
-    return firstValueFrom(this.grpcService.GetInsurerMedicalQuestion({ id }));
+    const res = await firstValueFrom(this.grpcService.GetInsurerMedicalQuestion({ id }));
+    return { ...res, question: deserializeInsurerQuestion(res?.question) };
   }
 
   async list(query: ListInsurerMedicalQuestionsQueryDto) {
-    return firstValueFrom(this.grpcService.ListInsurerMedicalQuestions(query));
+    const res = await firstValueFrom(this.grpcService.ListInsurerMedicalQuestions(query));
+    return {
+      ...res,
+      items: (res?.items || []).map(deserializeInsurerQuestion),
+    };
   }
 
   async update(id: string, dto: UpdateInsurerMedicalQuestionDto) {
     const payload: any = { id, ...dto };
-    if (payload.config && typeof payload.config === 'object') {
-      payload.config = JSON.stringify(payload.config);
+    for (const key of ['config', 'validation', 'applicabilityRule']) {
+      if (payload[key] && typeof payload[key] === 'object') {
+        payload[key] = JSON.stringify(payload[key]);
+      }
     }
-    return firstValueFrom(this.grpcService.UpdateInsurerMedicalQuestion(payload));
+    const res = await firstValueFrom(this.grpcService.UpdateInsurerMedicalQuestion(payload));
+    return { ...res, question: deserializeInsurerQuestion(res?.question) };
   }
 
   async delete(id: string) {

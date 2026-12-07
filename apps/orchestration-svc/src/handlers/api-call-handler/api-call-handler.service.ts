@@ -106,7 +106,6 @@ export class ApiCallHandler implements IApiCallHandler {
           { returnData: true },
         );
       }
-      console.log("apiRegistryDataapiRegistryData", apiRegistryData);
 
       // Step 4: Resolve protocol and auth type
       const protocolName = await this.resolveKeyValueName(
@@ -162,16 +161,6 @@ export class ApiCallHandler implements IApiCallHandler {
         workflowInstanceId,
         skippedMapping: !hasRequestSchema,
       });
-      this.logger.debug(
-        `TransformeddddddddddddddddReqqqqqqqqqqqqqqqq`,
-        transformedRequest,
-      );
-      debugger;
-      console.log(
-        "Request After Transformation – Insurer Side",
-        JSON.stringify(transformedRequest, null, 2),
-      );
-
       this.logger.debug(`Transformed request`, {
         inputKeys: Object.keys(workFlowInPut),
         transformedKeys: Object.keys(transformedRequest),
@@ -247,15 +236,18 @@ export class ApiCallHandler implements IApiCallHandler {
           let resolvedVal: string | undefined = undefined;
           if (varDef?.mappings && typeof varDef.mappings === "object") {
             const upperRaw = rawValue.toUpperCase();
-            for (const [mapKey, mapVal] of Object.entries(
+            const entries = Object.entries(
               varDef.mappings as Record<string, string>,
-            )) {
-              const upperKey = mapKey.toUpperCase();
-              if (upperRaw === upperKey || upperRaw.includes(upperKey)) {
-                resolvedVal = mapVal;
-                break;
-              }
-            }
+            );
+            const exactMatch = entries.find(
+              ([mapKey]) => mapKey.toUpperCase() === upperRaw,
+            );
+            const substringMatch = !exactMatch
+              ? entries.find(([mapKey]) =>
+                  upperRaw.includes(mapKey.toUpperCase()),
+                )
+              : undefined;
+            resolvedVal = (exactMatch ?? substringMatch)?.[1];
           }
 
           const finalVal =
@@ -1023,7 +1015,6 @@ export class ApiCallHandler implements IApiCallHandler {
       if (error.name === "RpcException") {
         throw error;
       }
-      console.log("error.messageerror.message", error.message);
 
       this.logger.error(`Failed to load workflow binding`, {
         workflowStepId,
@@ -1080,8 +1071,6 @@ export class ApiCallHandler implements IApiCallHandler {
 
       return result;
     } catch (error) {
-      console.log("i came inside errorrrrrrrrrrrrrrrrrrrrrrr", error);
-
       if (error.name === "RpcException") {
         throw error;
       }

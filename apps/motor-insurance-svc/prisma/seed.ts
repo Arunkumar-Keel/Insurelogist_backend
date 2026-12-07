@@ -47,7 +47,12 @@ async function main() {
         // Retained modules
         'insurerBank',
         'insurerBankBranch',
-        'insurerCategoryRelation'
+        'insurerCategoryRelation',
+        'insurerMedicalQuestion',
+        'insurerQuestionGeneralMap',
+        'insurerMedicalQuestionLink',
+        'insurerOptionMap',
+        'insurerMedicalQuestionMap'
     ];
 
     const excelDir = path.join(__dirname, "..", "..", "..", "seeders", "motor-insurance");

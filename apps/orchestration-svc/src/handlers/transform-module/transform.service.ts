@@ -1052,7 +1052,16 @@ async function processMotorNestedLoopGroup(
         childArray = [{}];
       }
 
-      parentOutput[childKey] = [];
+      // Changes made for Liberty: preserve accumulated child items and skip empty placeholder addons
+      const isLiberty =
+        (globalContext._insurerCode || globalContext.insurerCode) === "LGI" ||
+        (globalContext.gInsurerId || globalContext.insurerId) ===
+          "6ceb3c30-8d62-41e4-8349-4e595c7c4447";
+
+      parentOutput[childKey] =
+        isLiberty && Array.isArray(parentOutput[childKey])
+          ? parentOutput[childKey]
+          : [];
 
       for (let cIdx = 0; cIdx < childArray.length; cIdx++) {
         const childItem = childArray[cIdx];
@@ -1079,6 +1088,16 @@ async function processMotorNestedLoopGroup(
             mappingHandler,
           );
           setPath(childOutput, itemPath, value);
+        }
+
+        if (
+          isLiberty &&
+          childKey === "addons" &&
+          !childOutput.name &&
+          !childOutput.coverName &&
+          !childOutput.code
+        ) {
+          continue;
         }
 
         parentOutput[childKey].push(childOutput);
@@ -1334,6 +1353,7 @@ export class TransformService {
             return {
               id: a.id,
               name: res.name ?? generalAddon?.name ?? a.name ?? null,
+              generalName: generalAddon?.name ?? null,
               code: res.code ?? null,
               isAvailable: true,
             };
@@ -1343,6 +1363,7 @@ export class TransformService {
         return {
           id: a.id,
           name: generalAddon?.name ?? a.name ?? null,
+          generalName: generalAddon?.name ?? null,
           code: null,
           isAvailable: false,
         };
@@ -1515,6 +1536,7 @@ export class TransformService {
         "insurer",
         { returnData: true },
       );
+      contextData._insurerCode = motorInsurerRes?.code;
       contextData.insurerLogoPath = motorInsurerRes?.logo
         ? (/^https?:\/\//i.test(motorInsurerRes.logo)
           ? (motorInsurerRes.logo.includes("/master-management/insurer/")
@@ -2380,6 +2402,22 @@ export class TransformService {
     );
 
     // ── Step 13: Apply mappings ────────────────────────────────────────────
+    const isLiberty =
+      (gInsurerId || contextData?.gInsurerId || contextData?.insurerId) ===
+      "6ceb3c30-8d62-41e4-8349-4e595c7c4447";
+
+    const sanitizeSelectedPlan = (plan: any) => {
+      if (!plan || typeof plan !== "object") return plan;
+      const onlyAvailable = (list: any) =>
+        Array.isArray(list) ? list.filter((item) => item?.isAvailable !== false) : list;
+      return {
+        ...plan,
+        addons: onlyAvailable(plan.addons),
+        coverages: onlyAvailable(plan.coverages),
+        discounts: onlyAvailable(plan.discounts),
+      };
+    };
+
     const mappingContext: Record<string, any> = {
       ...resolvedData,
       ...contextData,
@@ -2395,6 +2433,20 @@ export class TransformService {
         contextData?.planVariantId ??
         contextData?.variantId,
     };
+
+    // For Liberty request mappings, strip unavailable (isAvailable: false) items from
+    // selectedPlan so IN_ARRAY checks never send unconfigured/unavailable covers as "Yes".
+    if (isLiberty && mappings.dataDirection === "request") {
+      if (mappingContext.selectedPlan) {
+        mappingContext.selectedPlan = sanitizeSelectedPlan(mappingContext.selectedPlan);
+      }
+      if (mappingContext.workFlowInPut?.selectedPlan) {
+        mappingContext.workFlowInPut = {
+          ...mappingContext.workFlowInPut,
+          selectedPlan: sanitizeSelectedPlan(mappingContext.workFlowInPut.selectedPlan),
+        };
+      }
+    }
 
     const mappedOutput = await this.mappingHandler.applyMappings(
       mappingContext,
@@ -2444,6 +2496,93 @@ export class TransformService {
     }
 
     // ── Step 14: Health output fallback ───────────────────────────────────
+    // Liberty does not permit Owner Driver CPA for corporate customers. Some
+    // quote responses still echo CPA in add-ons and totals, so remove it from
+    // corporate quotes and reconcile each plan premium before proposal/payment.
+    const customerType = String(
+      mappingContext.customerType ??
+        mappingContext.CustomerType ??
+        mappingContext.workFlowInPut?.customerType ??
+        mappingContext.workFlowInPut?.CustomerType ??
+        "",
+    ).trim().toLowerCase();
+    const isCorporate =
+      customerType === "corporate" ||
+      customerType === "c" ||
+      mappingContext.isCorporate === true;
+
+    const subplans = mappedOutput.subplans;
+    const cpaName = "compulsory personal accident";
+    const cpaPremiumFrom = (addons: any[]) => {
+      const addon = addons.find(
+        (item: any) => String(item?.name ?? "").trim().toLowerCase() === cpaName,
+      );
+      const premium = Number(addon?.premium);
+      return Number.isFinite(premium) && premium > 0 ? premium : 0;
+    };
+    const markCpaUnavailable = (addons: any[]) => {
+      for (const addon of addons) {
+        if (String(addon?.name ?? "").trim().toLowerCase() === cpaName) {
+          addon.premium = 0;
+          addon.isAvailable = false;
+        }
+      }
+    };
+    const reconcileCorporatePremium = (premium: any, addonPremium: number) => {
+      if (!premium || typeof premium !== "object") return;
+      const net = Number(premium.netPremium);
+      const gst = Number(premium.gst);
+      const total = Number(premium.totalPremium);
+      const cpa = Number(premium.CPACover) > 0 ? Number(premium.CPACover) : addonPremium;
+
+      if (cpa > 0 && Number.isFinite(net) && Number.isFinite(gst)) {
+        const taxRate = net > 0 ? gst / net : 0;
+        const cpaTax = Math.round(cpa * taxRate * 100) / 100;
+        // When CPA is embedded in the breakdown, remove its premium and tax.
+        if (Number.isFinite(total) && Math.abs(total - (net + gst)) <= 2) {
+          premium.netPremium = Math.max(0, Math.round((net - cpa) * 100) / 100);
+          premium.gst = Math.max(0, Math.round((gst - cpaTax) * 100) / 100);
+          premium.totalPremium = Math.round((premium.netPremium + premium.gst) * 100) / 100;
+        } else if (Number.isFinite(total) && total > net + gst) {
+          // Liberty may report CPA outside netPremium and GST (root quote case).
+          premium.totalPremium = Math.round((net + gst) * 100) / 100;
+        }
+      } else if (Number.isFinite(net) && Number.isFinite(gst)) {
+        // Root response can already report CPA=0 in the breakdown while the
+        // total still includes CPA and its tax.
+        const breakdownTotal = net + gst;
+        if (Number.isFinite(total) && total > breakdownTotal + 1) {
+          premium.totalPremium = Math.round(breakdownTotal * 100) / 100;
+        }
+      }
+      premium.CPACover = 0;
+    };
+
+    if (isLiberty && isCorporate) {
+      const rootCpaPremium = Array.isArray(mappedOutput.addons)
+        ? cpaPremiumFrom(mappedOutput.addons)
+        : 0;
+      if (Array.isArray(mappedOutput.addons)) {
+        markCpaUnavailable(mappedOutput.addons);
+      }
+      if (Array.isArray(subplans)) {
+        let fallbackCpaPremium = 0;
+        for (const subplan of subplans) {
+          const addons = Array.isArray(subplan?.addons) ? subplan.addons : [];
+          const cpaPremium = cpaPremiumFrom(addons);
+          fallbackCpaPremium = Math.max(fallbackCpaPremium, cpaPremium);
+          markCpaUnavailable(addons);
+          reconcileCorporatePremium(subplan?.premium, cpaPremium);
+        }
+        reconcileCorporatePremium(
+          mappedOutput.premium,
+          rootCpaPremium || fallbackCpaPremium,
+        );
+      } else {
+        reconcileCorporatePremium(mappedOutput.premium, rootCpaPremium);
+      }
+    }
+
     let output = mappedOutput;
 
     if (productCategory === "health" && mappings.dataDirection === "response") {
@@ -2666,6 +2805,86 @@ export class TransformService {
         const hasValidAddons = Array.isArray(sp.addons) && sp.addons.some((a: any) => a && (a.name || a.addonName || a.code));
         return hasPlanName || hasPlanId || hasValidAddons;
       });
+    }
+
+    // Reconcile user-selected addons across base plan and subplans for Liberty:
+    // Base plan has no addons (mark unavailable unless already present), while
+    // subplans mark matched selected addons isAvailable: true and missing ones isAvailable: false.
+    if (isLiberty && mappings.dataDirection === "response") {
+      const selectedAddons = (
+        Array.isArray(contextData?.resolvedAddonMeta)
+          ? contextData.resolvedAddonMeta
+          : []
+      ).filter(Boolean);
+
+      if (selectedAddons.length > 0) {
+        const norm = (val: unknown) =>
+          String(val ?? "")
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "");
+
+        const matchesAddon = (addonObj: any, sel: any) => {
+          if (!addonObj || !sel) return false;
+          if (addonObj.id && sel.id && String(addonObj.id) === String(sel.id)) {
+            return true;
+          }
+          const targetName = norm(addonObj.name ?? addonObj.addonName);
+          if (!targetName) return false;
+          return (
+            (sel.name && targetName === norm(sel.name)) ||
+            (sel.generalName && targetName === norm(sel.generalName)) ||
+            (sel.code && targetName === norm(sel.code))
+          );
+        };
+
+        const syncSelectedAddons = (addonsList: any[]) => {
+          for (const sel of selectedAddons) {
+            const existing = addonsList.find((a) => matchesAddon(a, sel));
+            if (existing) {
+              if (!existing.id && sel.id) existing.id = sel.id;
+              if (existing.isAvailable === undefined) {
+                existing.isAvailable = true;
+              }
+            } else {
+              addonsList.push({
+                id: sel.id,
+                name: sel.name,
+                premium: 0,
+                isAvailable: false,
+              });
+            }
+          }
+        };
+
+        if (!Array.isArray(output.addons)) {
+          output.addons = [];
+        }
+        syncSelectedAddons(output.addons);
+
+        if (Array.isArray(output.subplans)) {
+          for (const subplan of output.subplans) {
+            if (!Array.isArray(subplan.addons)) {
+              subplan.addons = [];
+            }
+            for (const sel of selectedAddons) {
+              const existing = subplan.addons.find((a: any) =>
+                matchesAddon(a, sel),
+              );
+              if (existing) {
+                if (!existing.id && sel.id) existing.id = sel.id;
+                existing.isAvailable = true;
+              } else {
+                subplan.addons.push({
+                  id: sel.id,
+                  name: sel.name,
+                  premium: 0,
+                  isAvailable: false,
+                });
+              }
+            }
+          }
+        }
+      }
     }
 
     console.log(JSON.stringify(output, null, 2), "Final Outputs");
