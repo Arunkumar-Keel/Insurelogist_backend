@@ -187,4 +187,10 @@ export class ListGeneralMedicalQuestionsQueryDto {
   @Type(() => Boolean)
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({ example: true, description: 'Return all matching questions without pagination' })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  fetchAll?: boolean;
 }

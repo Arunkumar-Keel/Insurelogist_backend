@@ -30,6 +30,19 @@ function tryParseJson(value: any) {
   }
 }
 
+function serializeLinkInputs(links: any[]) {
+  if (!Array.isArray(links)) return links;
+  return links.map((l) => {
+    const out = { ...l };
+    for (const key of ['condition', 'config']) {
+      if (out[key] && typeof out[key] === 'object') {
+        out[key] = JSON.stringify(out[key]);
+      }
+    }
+    return out;
+  });
+}
+
 function deserializeInsurerQuestion(q: any) {
   if (!q) return q;
   return {
@@ -43,10 +56,12 @@ function deserializeInsurerQuestion(q: any) {
     childLinks: (q.childLinks || []).map((l: any) => ({
       ...l,
       condition: tryParseJson(l.condition),
+      config: tryParseJson(l.config),
     })),
     parentLinks: (q.parentLinks || []).map((l: any) => ({
       ...l,
       condition: tryParseJson(l.condition),
+      config: tryParseJson(l.config),
     })),
     mappings: (q.mappings || []).map((m: any) => ({
       ...m,
@@ -73,6 +88,8 @@ export class InsurerMedicalQuestionsGatewayService implements OnModuleInit {
         payload[key] = JSON.stringify(payload[key]);
       }
     }
+    if (payload.parentLinks) payload.parentLinks = serializeLinkInputs(payload.parentLinks);
+    if (payload.childLinks) payload.childLinks = serializeLinkInputs(payload.childLinks);
     const res = await firstValueFrom(this.grpcService.CreateInsurerMedicalQuestion(payload));
     return { ...res, question: deserializeInsurerQuestion(res?.question) };
   }
@@ -97,6 +114,8 @@ export class InsurerMedicalQuestionsGatewayService implements OnModuleInit {
         payload[key] = JSON.stringify(payload[key]);
       }
     }
+    if (payload.parentLinks) payload.parentLinks = serializeLinkInputs(payload.parentLinks);
+    if (payload.childLinks) payload.childLinks = serializeLinkInputs(payload.childLinks);
     const res = await firstValueFrom(this.grpcService.UpdateInsurerMedicalQuestion(payload));
     return { ...res, question: deserializeInsurerQuestion(res?.question) };
   }

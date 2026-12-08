@@ -1700,6 +1700,32 @@ message InsurerMedicalQuestionLink {
   bool isMandatory = 5;
   optional string condition = 6;
   bool isActive = 7;
+  optional string config = 8;
+  optional string scopeOverride = 9;
+  optional string repeatMode = 10;
+}
+
+message InsurerMedicalQuestionLinkInput {
+  optional string id = 1;
+  optional string parentId = 2;
+  optional string childId = 3;
+  optional int32 sortOrder = 4;
+  optional bool isMandatory = 5;
+  optional string condition = 6;
+  optional string config = 7;
+  optional string scopeOverride = 8;
+  optional string repeatMode = 9;
+  optional bool isActive = 10;
+}
+
+message InsurerOptionMapInput {
+  optional string id = 1;
+  optional string gOptionId = 2;
+  string insurerOptionCode = 3;
+  optional string insurerOptionLabel = 4;
+  optional int32 sortOrder = 5;
+  optional bool isDefault = 6;
+  optional bool isActive = 7;
 }
 
 message InsurerOptionMap {
@@ -1771,6 +1797,9 @@ message CreateInsurerMedicalQuestionRequest {
   optional string version = 15;
   optional string scopeKey = 16;
   optional string applicabilityRule = 17;
+  repeated InsurerMedicalQuestionLinkInput parentLinks = 18;
+  repeated InsurerMedicalQuestionLinkInput childLinks = 19;
+  repeated InsurerOptionMapInput optionMaps = 20;
 }
 
 message GetInsurerMedicalQuestionRequest {
@@ -1787,6 +1816,8 @@ message GetInsurerMedicalQuestionsRequest {
   optional string scopeKey = 7;
   optional string gQuestionId = 8;
   optional string baseKvsId = 9;
+  optional string iPlanVariantId = 10;
+  optional bool fetchAll = 11;
 }
 
 message ListInsurerMedicalQuestionsRequest {
@@ -1799,6 +1830,8 @@ message ListInsurerMedicalQuestionsRequest {
   optional string scopeKey = 7;
   optional string gQuestionId = 8;
   optional string baseKvsId = 9;
+  optional string iPlanVariantId = 10;
+  optional bool fetchAll = 11;
 }
 
 message GetInsurerMedicalQuestionByGeneralIdRequest {
@@ -1825,6 +1858,7 @@ message InsurerMedicalQuestionLookupResponse {
   bool isMandatory = 8;
   bool isRepeatable = 9;
   string version = 10;
+  optional string config = 11;
 }
 
 message GetInsurerMedicalOptionByGeneralIdRequest {
@@ -1837,6 +1871,7 @@ message GetInsurerMedicalOptionByGeneralIdRequest {
   optional string gProductId = 7;
   optional string gSubProductId = 8;
   optional bool isActive = 9;
+  optional string iPlanVariantId = 10;
 }
 
 message InsurerMedicalOptionLookupResponse {
@@ -1876,6 +1911,10 @@ message UpdateInsurerMedicalQuestionRequest {
   optional string validation = 15;
   optional string version = 16;
   optional string scopeKey = 17;
+  optional string applicabilityRule = 18;
+  repeated InsurerMedicalQuestionLinkInput parentLinks = 19;
+  repeated InsurerMedicalQuestionLinkInput childLinks = 20;
+  repeated InsurerOptionMapInput optionMaps = 21;
 }
 
 message DeleteInsurerMedicalQuestionRequest {
