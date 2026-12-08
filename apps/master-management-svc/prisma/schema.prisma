@@ -1000,28 +1000,118 @@ model HealthKeyValueStore {
   @@index([sortOrder])
   @@map("health_key_value_store")
 }
+enum QuestionCategory {
+  MEDICAL
+  HABIT
+  LIFESTYLE
+  FAMILY_HISTORY
+  OCCUPATION
+}
+
+enum QuestionScope {
+  INSURED
+  PROPOSAL
+}
+
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTI_CHOICE
+  BOOLEAN
+  TEXT
+  NUMBER
+  DATE
+  GROUP
+}
+
+enum DataType {
+  STRING
+  NUMBER
+  BOOLEAN
+  DATE
+  JSON
+}
+
 model GeneralMedicalQuestion {
-  id           String    @id @default(uuid())
-  parentId     String?   @map("parent_id")
-  title        String    @map("title")
-  description  String?   @map("description")
-  questionType String    @map("question_type")
-  dataType     String    @map("data_type")
-  config       Json?     @map("config")
-  isActive     Boolean   @default(true) @map("is_active")
-  isDeleted    Boolean   @default(false) @map("is_deleted")
-  createdBy    String?   @map("created_by")
-  updatedBy    String?   @map("updated_by")
-  deletedBy    String?   @map("deleted_by")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
-  deletedAt    DateTime? @map("deleted_at")
+  id                String           @id @default(uuid())
+  code              String           @unique @map("code")
+  title             String           @map("title")
+  description       String?          @map("description")
+  category          QuestionCategory @default(MEDICAL) @map("category")
+  scope             QuestionScope    @default(INSURED) @map("scope")
+  questionType      QuestionType     @map("question_type")
+  dataType          DataType         @map("data_type")
+  isRepeatable      Boolean          @default(false) @map("is_repeatable")
+  validation        Json?            @map("validation")
+  applicabilityRule Json?            @map("applicability_rule")
+  config            Json?            @map("config")
+  version           String           @default("1") @map("version")
+  isActive          Boolean          @default(true) @map("is_active")
+  isDeleted         Boolean          @default(false) @map("is_deleted")
+  createdBy         String?          @map("created_by")
+  updatedBy         String?          @map("updated_by")
+  deletedBy         String?          @map("deleted_by")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  deletedAt         DateTime?        @map("deleted_at")
 
-  parent   GeneralMedicalQuestion?  @relation("ParentChildQuestion", fields: [parentId], references: [id])
-  children GeneralMedicalQuestion[] @relation("ParentChildQuestion")
+  options    GeneralQuestionOption[]
+  childMaps  GeneralMedicalQuestionMap[] @relation("GParentQuestion")
+  parentMaps GeneralMedicalQuestionMap[] @relation("GChildQuestion")
 
-  @@index([parentId])
+  @@index([category, scope, isActive, isDeleted])
   @@index([isActive])
   @@index([isDeleted])
   @@map("general_medical_question")
+}
+
+model GeneralQuestionOption {
+  id         String    @id @default(uuid())
+  questionId String    @map("question_id")
+  code       String    @map("code")
+  label      String    @map("label")
+  sortOrder  Int       @default(0) @map("sort_order")
+  isActive   Boolean   @default(true) @map("is_active")
+  isDeleted  Boolean   @default(false) @map("is_deleted")
+  createdBy  String?   @map("created_by")
+  updatedBy  String?   @map("updated_by")
+  deletedBy  String?   @map("deleted_by")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
+
+  question GeneralMedicalQuestion @relation(fields: [questionId], references: [id])
+
+  @@unique([questionId, code])
+  @@index([questionId, sortOrder])
+  @@index([isActive, isDeleted])
+  @@map("general_question_option")
+}
+
+model GeneralMedicalQuestionMap {
+  id          String    @id @default(uuid())
+  parentId    String    @map("parent_id")
+  childId     String    @map("child_id")
+  sortOrder     Int       @default(0) @map("sort_order")
+  isMandatory   Boolean   @default(false) @map("is_mandatory")
+  condition     Json?     @map("condition")
+  config        Json?     @map("config")
+  scopeOverride String?   @map("scope_override")
+  repeatMode    String?   @map("repeat_mode")
+  isActive      Boolean   @default(true) @map("is_active")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  createdBy   String?   @map("created_by")
+  updatedBy   String?   @map("updated_by")
+  deletedBy   String?   @map("deleted_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  parent GeneralMedicalQuestion @relation("GParentQuestion", fields: [parentId], references: [id])
+  child  GeneralMedicalQuestion @relation("GChildQuestion", fields: [childId], references: [id])
+
+  @@unique([parentId, childId])
+  @@index([parentId, sortOrder])
+  @@index([childId])
+  @@index([isActive, isDeleted])
+  @@map("general_medical_question_map")
 }

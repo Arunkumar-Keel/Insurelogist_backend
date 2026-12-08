@@ -1,9 +1,18 @@
-import { IsString, IsOptional, IsBoolean, IsObject } from 'class-validator';
+import { IsString, IsOptional, IsBoolean, IsArray } from 'class-validator';
 
 export class CreateGeneralMedicalQuestionDto {
   @IsOptional()
   @IsString()
+  code?: string;
+
+  @IsOptional()
+  @IsString()
   parentId?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  parentIds?: string[];
 
   @IsString()
   title: string;
@@ -12,6 +21,14 @@ export class CreateGeneralMedicalQuestionDto {
   @IsString()
   description?: string;
 
+  @IsOptional()
+  @IsString()
+  category?: string;
+
+  @IsOptional()
+  @IsString()
+  scope?: string;
+
   @IsString()
   questionType: string;
 
@@ -19,17 +36,88 @@ export class CreateGeneralMedicalQuestionDto {
   dataType: string;
 
   @IsOptional()
-  @IsObject()
+  @IsBoolean()
+  isRepeatable?: boolean;
+
+  @IsOptional()
+  validation?: any;
+
+  @IsOptional()
+  applicabilityRule?: any;
+
+  @IsOptional()
   config?: any;
+
+  @IsOptional()
+  @IsString()
+  version?: string;
 
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
 }
 
-export class UpdateGeneralMedicalQuestionDto extends CreateGeneralMedicalQuestionDto {
+export class UpdateGeneralMedicalQuestionDto {
   @IsString()
   id: string;
+
+  @IsOptional()
+  @IsString()
+  code?: string;
+
+  @IsOptional()
+  @IsString()
+  parentId?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  parentIds?: string[];
+
+  @IsOptional()
+  @IsString()
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsString()
+  category?: string;
+
+  @IsOptional()
+  @IsString()
+  scope?: string;
+
+  @IsOptional()
+  @IsString()
+  questionType?: string;
+
+  @IsOptional()
+  @IsString()
+  dataType?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isRepeatable?: boolean;
+
+  @IsOptional()
+  validation?: any;
+
+  @IsOptional()
+  applicabilityRule?: any;
+
+  @IsOptional()
+  config?: any;
+
+  @IsOptional()
+  @IsString()
+  version?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
 
 export class ListGeneralMedicalQuestionsDto {
@@ -52,5 +140,13 @@ export class ListGeneralMedicalQuestionsDto {
   parentId?: string;
 
   @IsOptional()
-  rootOnly?: boolean; // When true, returns only parent questions (parentId === null)
+  rootOnly?: boolean; // When true, returns only root questions (no active parentLinks)
+
+  @IsOptional()
+  @IsString()
+  category?: string;
+
+  @IsOptional()
+  @IsString()
+  scope?: string;
 }

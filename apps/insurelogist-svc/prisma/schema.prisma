@@ -553,6 +553,8 @@ model ProposalTransaction {
   updatedAt          DateTime  @updatedAt @map("updated_at")
   deletedAt          DateTime? @map("deleted_at")
 
+  medicalAnswers     ProposalMedicalAnswer[]
+
   @@index([entityId])
   @@index([instanceKey])
   @@index([transactionId])
@@ -562,5 +564,50 @@ model ProposalTransaction {
   @@index([variantId])
   @@index([policyUploadStatus])
   @@map("proposal_transactions")
+}
+
+model ProposalMedicalAnswer {
+  id                    String    @id @default(uuid())
+  proposalTransactionId String    @map("proposal_transaction_id")
+  memberKey             String    @map("member_key")
+  gQuestionId           String    @map("g_question_id")
+  iQuestionId           String?   @map("i_question_id")
+  parentAnswerId        String?   @map("parent_answer_id")
+  repeatIndex           Int       @default(0) @map("repeat_index")
+  answerScopeKey        String    @default("PROPOSAL") @map("answer_scope_key")
+
+  // Typed answer storage
+  valueBoolean          Boolean?  @map("value_boolean")
+  valueText             String?   @map("value_text")
+  valueNumber           Decimal?  @map("value_number") @db.Decimal(14, 4)
+  valueDate             DateTime? @map("value_date")
+  valueJson             Json?     @map("value_json")
+  selectedOptionCodes   String[]  @default([]) @map("selected_option_codes")
+
+  // Snapshot for audit trail even if master wording changes later
+  questionCode          String    @map("question_code")
+  questionTitle         String?   @map("question_title")
+  insurerQuestionCode   String?   @map("insurer_question_code")
+
+  isActive              Boolean   @default(true) @map("is_active")
+  isDeleted             Boolean   @default(false) @map("is_deleted")
+  createdBy             String?   @map("created_by")
+  updatedBy             String?   @map("updated_by")
+  deletedBy             String?   @map("deleted_by")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  deletedAt             DateTime? @map("deleted_at")
+
+  proposalTransaction   ProposalTransaction     @relation(fields: [proposalTransactionId], references: [id], onDelete: Cascade)
+  parentAnswer          ProposalMedicalAnswer?  @relation("MedicalAnswerHierarchy", fields: [parentAnswerId], references: [id])
+  childAnswers          ProposalMedicalAnswer[] @relation("MedicalAnswerHierarchy")
+
+  @@index([proposalTransactionId, memberKey])
+  @@index([gQuestionId])
+  @@index([iQuestionId])
+  @@index([parentAnswerId])
+  @@index([proposalTransactionId, gQuestionId, memberKey, repeatIndex])
+  @@index([isActive, isDeleted])
+  @@map("proposal_medical_answers")
 }
 

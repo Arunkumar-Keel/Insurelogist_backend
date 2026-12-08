@@ -223,7 +223,13 @@ export abstract class BaseSeederService {
         "featureText",
         "crispValue",
         "normalizedMmv",
-        "rtoName"
+        "rtoName",
+        "insurerQuestionCode",
+        "insurerOptionCode",
+        "insurerOptionLabel",
+        "scopeKey",
+        "questionCode",
+        "variantCode"
       ];
 
       if (forceStringFields.includes(key)) {

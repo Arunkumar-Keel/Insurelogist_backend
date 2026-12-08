@@ -29,6 +29,8 @@ import { AuditModule } from "@app/shared/audit-log/audit.module";
 import { HtmlFormGeneratorHandler } from "../handlers/html-form-handler/html-form-handler.service";
 import { PdfGeneratorHandler } from "../handlers/pdf-generator-handler/pdf-generator-handler.service";
 import { HealthPdfService } from "../handlers/pdf-generator-handler/health-pdf.service";
+import { NotificationHandler } from "../handlers/notification-handler/notification-handler.service";
+import { EmailModule } from "@app/shared/email/email.module";
 
 @Module({
   imports: [
@@ -39,6 +41,7 @@ import { HealthPdfService } from "../handlers/pdf-generator-handler/health-pdf.s
     VaahanModule,
     TransformerModule,
     GrpcModule,
+    EmailModule,
     ClientsModule.registerAsync([
       {
         name: "WORKFLOW_QUEUE",
@@ -88,6 +91,7 @@ import { HealthPdfService } from "../handlers/pdf-generator-handler/health-pdf.s
     HtmlFormGeneratorHandler,
     HealthPdfService,
     PdfGeneratorHandler,
+    NotificationHandler,
   ],
   exports: [
     WorkflowOrchestratorService,

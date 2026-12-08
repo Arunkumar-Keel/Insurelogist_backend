@@ -7,6 +7,7 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 import { ValidationHandler } from "../../validation-handler/validation.handler";
 import { ValidationStage } from "../../validation-handler/validation.types";
 import { getValue as getNestedValue } from "../utils/path-utils";
+import { resolveMedicalQuestionnaireTree } from "./medical-questionnaire-tree.resolver";
 import moment from "moment";
 import { randomUUID } from "crypto";
 
@@ -1206,6 +1207,18 @@ export async function resolveBySourceType(
         break;
       }
 
+      if (formula === "buildMedicalQuestionnaireTree") {
+        resolvedValue = await resolveMedicalQuestionnaireTree({
+          config,
+          contextData: contextData ?? {},
+          inputValue,
+          grpc,
+          validator,
+          fieldPath,
+        });
+        break;
+      }
+
       if (formula === "buildDiseaseList") {
         const diseaseMap: Array<{ field: string }> = config.diseaseMap ?? [];
         const resolver = config.resolver;
@@ -1714,6 +1727,35 @@ export async function resolveBySourceType(
         resolvedValue = total;
         break;
       }
+      // Changes made for Liberty: add unbilled TP coverages (+18% GST) to Quote net/gst/total when Quote TotalTPPremiumValue omits them
+      if (formula === "libertyReconciledPremium") {
+        const num = (path: string) =>
+          Number(resolvePath(contextData, path) ?? getNestedValue(contextData, path) ?? 0) || 0;
+        const baseVal = num(config.sourcePath);
+        const totalTp = num("TotalTPPremiumValue");
+        const itemizedTp =
+          num("BasicTPPremium") +
+          num("FuelKitValueTPpremium") +
+          num("GeographicalExtensionForTPPremium") +
+          num("PAToUnnmaedPassengerValue") +
+          num("PatoPaidDrivervalue") +
+          num("LegalliabilityToPaidDriverValue") +
+          num("LegalliabilityToEmployeeValue") +
+          num("LLtoNonFarePayingPassengerValue");
+        const unbilledTp = totalTp > 0 ? Math.max(0, itemizedTp - totalTp) : 0;
+        if (unbilledTp <= 0) {
+          resolvedValue = baseVal;
+        } else if (config.component === "net") {
+          resolvedValue = Math.round(baseVal + unbilledTp);
+        } else if (config.component === "gst") {
+          resolvedValue = Number((baseVal + unbilledTp * 0.18).toFixed(2));
+        } else {
+          resolvedValue = Math.round(
+            num(config.netPath) + unbilledTp + num(config.gstPath) + unbilledTp * 0.18,
+          );
+        }
+        break;
+      }
       if (formula === "generateApplicationNumber") {
         const ts = Date.now().toString(); // 13 digits
         appNumberSequence = (appNumberSequence + 1) % 10000;
@@ -2177,15 +2219,15 @@ export async function resolveBySourceType(
             : "";
           const resolvedMerchantId = isNic
             ? envMerchantId ||
-              (configuredMerchantId && configuredMerchantId !== "NA"
-                ? configuredMerchantId
-                : "NTLINBKAGR")
+            (configuredMerchantId && configuredMerchantId !== "NA"
+              ? configuredMerchantId
+              : "NTLINBKAGR")
             : envMerchantId ||
-              (configuredMerchantId &&
+            (configuredMerchantId &&
               configuredMerchantId !== "NA" &&
               configuredMerchantId !== "CHMSGIUAT1"
-                ? configuredMerchantId
-                : envMerchantId || configuredMerchantId || "CHOLABKAGR");
+              ? configuredMerchantId
+              : envMerchantId || configuredMerchantId || "CHOLABKAGR");
 
           const envSecurityId = (
             isNic
@@ -2195,25 +2237,25 @@ export async function resolveBySourceType(
           const configuredSecurityId = f.securityId ?? f.merchantIdLower;
           const resolvedSecurityId = isNic
             ? envSecurityId ||
-              (configuredSecurityId && configuredSecurityId !== "NA"
-                ? resolveField(configuredSecurityId)
-                : "NTLINEVGRD-NA")
+            (configuredSecurityId && configuredSecurityId !== "NA"
+              ? resolveField(configuredSecurityId)
+              : "NTLINEVGRD-NA")
             : envSecurityId ||
-              (configuredSecurityId &&
+            (configuredSecurityId &&
               configuredSecurityId !== "NA" &&
               configuredSecurityId !== "chmsgiuat1"
-                ? resolveField(configuredSecurityId)
-                : resolvedMerchantId.toLowerCase());
+              ? resolveField(configuredSecurityId)
+              : resolvedMerchantId.toLowerCase());
 
           // ── Resolve Additional Info 1 & 2 ─────────────────────────────
           const configuredAdditionalInfo1 =
             f.additionalInfo1 ?? f.txtadditional1 ?? f.na7;
           const resolvedAdditionalInfo1 = isNic
             ? (configuredAdditionalInfo1 && configuredAdditionalInfo1 !== "NA"
-                ? resolveField(configuredAdditionalInfo1)
-                : undefined) ||
-              process.env.NIC_BILLDESK_ADDITIONAL_INFO1?.trim() ||
-              "6723211"
+              ? resolveField(configuredAdditionalInfo1)
+              : undefined) ||
+            process.env.NIC_BILLDESK_ADDITIONAL_INFO1?.trim() ||
+            "6723211"
             : resolveField(configuredAdditionalInfo1 ?? "NA");
 
           const envSubBillerId = (
@@ -2402,12 +2444,18 @@ export async function resolveBySourceType(
           Array.isArray(structuredMessages) &&
           structuredMessages.length > 0
         ) {
-          const joined = structuredMessages
-            .map((m: any) => (typeof m === "string" ? m : m?.message))
-            .filter((m: any) => typeof m === "string" && m.trim() !== "")
-            .join("; ");
-          if (joined) {
-            resolvedValue = joined;
+          const extractedMsgs = structuredMessages
+            .map((m: any) => {
+              const raw = typeof m === "string" ? m : m?.message ?? m?.Message;
+              return typeof raw === "string" ? raw.trim() : "";
+            })
+            .filter((m: string) => m !== "");
+          const finalMsgs =
+            config.deduplicate === true
+              ? Array.from(new Set(extractedMsgs))
+              : extractedMsgs;
+          if (finalMsgs.length > 0) {
+            resolvedValue = finalMsgs.join("; ");
             break;
           }
         }
@@ -4480,8 +4528,6 @@ console.log("[DEBUG 2 - buildCareSelectedAddons OUTPUT]", {
             let isAvailable = hasId ? getAvailability(entry.id) : true;
 
             const premium = isAvailable ? await getPremium(entry) : null;
-
-            // If premium is 0 or null, mark as not available
             if (premium === null || premium === 0) {
               isAvailable = false;
             }
@@ -4736,6 +4782,22 @@ console.log("[DEBUG 2 - buildCareSelectedAddons OUTPUT]", {
                   ProductElementCode: "B00817",
                   CountCCC: seatingCapacityCount,
                 });
+              }
+            }
+
+            if (parentCode === "C0003007") {
+              const llEmployee = benefits.find(
+                (b) => b.ProductElementCode === "B00817",
+              );
+              const llPaidDriver = benefits.find(
+                (b) => b.ProductElementCode === "B00818",
+              );
+              if (llEmployee && llPaidDriver) {
+                const driverCount = Number(llPaidDriver.CountCCC) || 1;
+                llEmployee.CountCCC = Math.max(
+                  0,
+                  seatingCapacityCount - driverCount,
+                );
               }
             }
 
@@ -5827,6 +5889,18 @@ console.log("[DEBUG 2 - buildCareSelectedAddons OUTPUT]", {
       return `${prefix} ${randomUUID()}`;
     }
 
+    case "MEDICAL_QUESTIONNAIRE_TREE": {
+      resolvedValue = await resolveMedicalQuestionnaireTree({
+        config,
+        contextData: contextData ?? {},
+        inputValue,
+        grpc,
+        validator,
+        fieldPath,
+      });
+      break;
+    }
+
     /* =========================
        UNKNOWN SOURCE TYPE
     ========================== */
@@ -6257,6 +6331,23 @@ function applyTransformFn(
       const start = transformFn.start ?? 0;
       const end = transformFn.end ?? transformFn.limit ?? transformFn.length;
       return end !== undefined ? strVal.slice(start, end) : strVal.slice(start);
+    }
+    // Changes made for Liberty: preserve complete words when truncating long corporate names for Liberty payment form
+    case "liberty_word_slice": {
+      if (value === undefined || value === null) return value;
+      const strVal = String(value);
+      const start = transformFn.start ?? 0;
+      const end = transformFn.end ?? transformFn.limit ?? transformFn.length ?? 30;
+      const sliced = strVal.slice(start, end);
+      if (strVal.length > end) {
+        const nextChar = strVal[end];
+        if (nextChar && !/\s/.test(nextChar)) {
+          const lastSpace = sliced.lastIndexOf(" ");
+          if (lastSpace > 0) return sliced.slice(0, lastSpace).trim();
+        }
+        return sliced.trim();
+      }
+      return sliced;
     }
     case "number":
       return Number(value);
