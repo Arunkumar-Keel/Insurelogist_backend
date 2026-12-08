@@ -85,6 +85,21 @@ export class CreateInsurerMedicalQuestionDto {
   @ApiPropertyOptional({ example: null, description: 'Product applicability rule JSON' })
   @IsOptional()
   applicabilityRule?: any;
+
+  @ApiPropertyOptional({ type: [Object], description: 'Optional parent question links (with condition, config, scopeOverride, repeatMode)' })
+  @IsOptional()
+  @IsArray()
+  parentLinks?: any[];
+
+  @ApiPropertyOptional({ type: [Object], description: 'Optional child question links (with condition, config, scopeOverride, repeatMode)' })
+  @IsOptional()
+  @IsArray()
+  childLinks?: any[];
+
+  @ApiPropertyOptional({ type: [Object], description: 'Optional insurer option mappings' })
+  @IsOptional()
+  @IsArray()
+  optionMaps?: any[];
 }
 
 export class UpdateInsurerMedicalQuestionDto {
@@ -141,6 +156,21 @@ export class UpdateInsurerMedicalQuestionDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({ type: [Object], description: 'Optional parent question links (with condition, config, scopeOverride, repeatMode)' })
+  @IsOptional()
+  @IsArray()
+  parentLinks?: any[];
+
+  @ApiPropertyOptional({ type: [Object], description: 'Optional child question links (with condition, config, scopeOverride, repeatMode)' })
+  @IsOptional()
+  @IsArray()
+  childLinks?: any[];
+
+  @ApiPropertyOptional({ type: [Object], description: 'Optional insurer option mappings' })
+  @IsOptional()
+  @IsArray()
+  optionMaps?: any[];
 }
 
 export class ListInsurerMedicalQuestionsQueryDto {
@@ -176,6 +206,11 @@ export class ListInsurerMedicalQuestionsQueryDto {
   @IsString()
   gSubProductId?: string;
 
+  @ApiPropertyOptional({ example: '8b43aba6-8961-4058-a323-b07f65287c6f', description: 'Filter by Plan Variant ID' })
+  @IsOptional()
+  @IsString()
+  iPlanVariantId?: string;
+
   @ApiPropertyOptional({ example: 'INSURED', description: 'Filter by Scope Key (INSURED or PROPOSAL)' })
   @IsOptional()
   @IsString()
@@ -186,4 +221,10 @@ export class ListInsurerMedicalQuestionsQueryDto {
   @Type(() => Boolean)
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({ example: true, description: 'Return all questions without pagination for full tree construction' })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  fetchAll?: boolean;
 }

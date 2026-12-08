@@ -228,7 +228,8 @@ export abstract class BaseSeederService {
         "insurerOptionCode",
         "insurerOptionLabel",
         "scopeKey",
-        "questionCode"
+        "questionCode",
+        "variantCode"
       ];
 
       if (forceStringFields.includes(key)) {

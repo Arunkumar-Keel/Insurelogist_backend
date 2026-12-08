@@ -60,6 +60,7 @@ function formatLink(link: any) {
   return {
     ...link,
     condition: toJsonString(link.condition),
+    config: toJsonString(link.config),
   };
 }
 
@@ -94,6 +95,99 @@ function formatInsurerQuestion(question: any) {
 export class InsurerMedicalQuestionsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private async syncLinks(
+    tx: any,
+    questionId: string,
+    parentLinks?: any[],
+    childLinks?: any[],
+  ) {
+    if (Array.isArray(parentLinks)) {
+      await tx.insurerMedicalQuestionLink.updateMany({
+        where: { childId: questionId },
+        data: { isDeleted: true, isActive: false },
+      });
+      for (let idx = 0; idx < parentLinks.length; idx++) {
+        const l = parentLinks[idx];
+        if (!l?.parentId) continue;
+        const payload = {
+          sortOrder: l.sortOrder ?? idx + 1,
+          isMandatory: l.isMandatory ?? false,
+          condition: parseJsonField(l.condition),
+          config: parseJsonField(l.config),
+          scopeOverride: l.scopeOverride || null,
+          repeatMode: l.repeatMode || null,
+          isActive: l.isActive ?? true,
+          isDeleted: false,
+        };
+        await tx.insurerMedicalQuestionLink.upsert({
+          where: { parentId_childId: { parentId: l.parentId, childId: questionId } },
+          create: { parentId: l.parentId, childId: questionId, ...payload },
+          update: payload,
+        });
+      }
+    }
+
+    if (Array.isArray(childLinks)) {
+      await tx.insurerMedicalQuestionLink.updateMany({
+        where: { parentId: questionId },
+        data: { isDeleted: true, isActive: false },
+      });
+      for (let idx = 0; idx < childLinks.length; idx++) {
+        const l = childLinks[idx];
+        if (!l?.childId) continue;
+        const payload = {
+          sortOrder: l.sortOrder ?? idx + 1,
+          isMandatory: l.isMandatory ?? false,
+          condition: parseJsonField(l.condition),
+          config: parseJsonField(l.config),
+          scopeOverride: l.scopeOverride || null,
+          repeatMode: l.repeatMode || null,
+          isActive: l.isActive ?? true,
+          isDeleted: false,
+        };
+        await tx.insurerMedicalQuestionLink.upsert({
+          where: { parentId_childId: { parentId: questionId, childId: l.childId } },
+          create: { parentId: questionId, childId: l.childId, ...payload },
+          update: payload,
+        });
+      }
+    }
+  }
+
+  private async syncOptionMaps(tx: any, questionId: string, optionMaps?: any[]) {
+    if (!Array.isArray(optionMaps)) return;
+    await tx.insurerOptionMap.updateMany({
+      where: { iQuestionId: questionId },
+      data: { isDeleted: true, isActive: false },
+    });
+    for (let idx = 0; idx < optionMaps.length; idx++) {
+      const opt = optionMaps[idx];
+      if (!opt?.insurerOptionCode) continue;
+      const payload = {
+        gOptionId: opt.gOptionId || null,
+        insurerOptionLabel: opt.insurerOptionLabel || null,
+        sortOrder: opt.sortOrder ?? idx + 1,
+        isDefault: opt.isDefault ?? false,
+        isActive: opt.isActive ?? true,
+        isDeleted: false,
+      };
+      await tx.insurerOptionMap.upsert({
+        where: {
+          iQuestionId_insurerOptionCode: {
+            iQuestionId: questionId,
+            insurerOptionCode: opt.insurerOptionCode,
+          },
+        },
+        create: {
+          iQuestionId: questionId,
+          insurerOptionCode: opt.insurerOptionCode,
+          ...payload,
+        },
+        update: payload,
+      });
+    }
+  }
+
   async create(dto: CreateInsurerMedicalQuestionDto) {
     const {
       gProductId,
@@ -104,6 +198,9 @@ export class InsurerMedicalQuestionsService {
       applicabilityRule,
       gQuestionId,
       gQuestionIds,
+      parentLinks,
+      childLinks,
+      optionMaps,
       ...questionData
     } = dto;
 
@@ -153,6 +250,9 @@ export class InsurerMedicalQuestionsService {
         });
       }
 
+      await this.syncLinks(tx, question.id, parentLinks, childLinks);
+      await this.syncOptionMaps(tx, question.id, optionMaps);
+
       return tx.insurerMedicalQuestion.findFirst({
         where: { id: question.id },
         include: INSURER_QUESTION_INCLUDE,
@@ -185,17 +285,22 @@ export class InsurerMedicalQuestionsService {
       };
     }
 
-    if (filters.gProductId || filters.scopeKey) {
+    if (filters.gProductId || filters.gSubProductId || filters.iPlanVariantId || filters.scopeKey) {
       where.mappings = {
         some: {
           isDeleted: false,
+          ...(filters.isActive !== undefined ? { isActive: filters.isActive } : {}),
           ...(filters.gProductId ? { gProductId: filters.gProductId } : {}),
           ...(filters.gSubProductId ? { gSubProductId: filters.gSubProductId } : {}),
+          ...(filters.iPlanVariantId
+            ? { OR: [{ iPlanVariantId: filters.iPlanVariantId }, { iPlanVariantId: null }] }
+            : {}),
           ...(filters.scopeKey ? { scopeKey: filters.scopeKey } : {}),
         },
       };
     }
 
+    const fetchAll = filters.fetchAll === true || (filters.fetchAll as any) === 'true';
     const page = filters.page || 1;
     const limit = filters.limit || 50;
     const skip = (page - 1) * limit;
@@ -204,8 +309,7 @@ export class InsurerMedicalQuestionsService {
       this.prisma.insurerMedicalQuestion.findMany({
         where,
         include: INSURER_QUESTION_INCLUDE,
-        skip,
-        take: limit,
+        ...(fetchAll ? {} : { skip, take: limit }),
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       }),
       this.prisma.insurerMedicalQuestion.count({ where }),
@@ -220,8 +324,8 @@ export class InsurerMedicalQuestionsService {
     return {
       items: formatted,
       total,
-      currentPage: page,
-      totalPages: Math.ceil(total / limit),
+      currentPage: fetchAll ? 1 : page,
+      totalPages: fetchAll ? 1 : Math.ceil(total / limit),
     };
   }
 
@@ -232,8 +336,12 @@ export class InsurerMedicalQuestionsService {
       iPlanVariantId,
       sortOrder,
       scopeKey,
+      applicabilityRule,
       gQuestionId,
       gQuestionIds,
+      parentLinks,
+      childLinks,
+      optionMaps,
       id: _id,
       ...rest
     } = dto;
@@ -265,6 +373,9 @@ export class InsurerMedicalQuestionsService {
           });
         }
       }
+
+      await this.syncLinks(tx, id, parentLinks, childLinks);
+      await this.syncOptionMaps(tx, id, optionMaps);
 
       return tx.insurerMedicalQuestion.findFirst({
         where: { id },
@@ -365,6 +476,7 @@ export class InsurerMedicalQuestionsService {
       isMandatory: best.isMandatory,
       isRepeatable: best.isRepeatable,
       version: best.version,
+      config: toJsonString(best.config) ?? '',
     };
   }
 
@@ -389,13 +501,16 @@ export class InsurerMedicalQuestionsService {
         some: { gQuestionId: filters.gQuestionId, isDeleted: false, isActive: true },
       };
     }
-    if (filters.gProductId || filters.gSubProductId) {
+    if (filters.gProductId || filters.gSubProductId || filters.iPlanVariantId) {
       questionWhere.mappings = {
         some: {
           isDeleted: false,
           isActive: true,
           ...(filters.gProductId ? { gProductId: filters.gProductId } : {}),
           ...(filters.gSubProductId ? { gSubProductId: filters.gSubProductId } : {}),
+          ...(filters.iPlanVariantId
+            ? { OR: [{ iPlanVariantId: filters.iPlanVariantId }, { iPlanVariantId: null }] }
+            : {}),
         },
       };
     }
