@@ -7,6 +7,7 @@ import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynami
 import { ValidationHandler } from "../../validation-handler/validation.handler";
 import { ValidationStage } from "../../validation-handler/validation.types";
 import { getValue as getNestedValue } from "../utils/path-utils";
+import { resolveMedicalQuestionnaireTree } from "./medical-questionnaire-tree.resolver";
 import moment from "moment";
 import { randomUUID } from "crypto";
 
@@ -1203,6 +1204,18 @@ export async function resolveBySourceType(
               .split("T")[0]
             : null;
         }
+        break;
+      }
+
+      if (formula === "buildMedicalQuestionnaireTree") {
+        resolvedValue = await resolveMedicalQuestionnaireTree({
+          config,
+          contextData: contextData ?? {},
+          inputValue,
+          grpc,
+          validator,
+          fieldPath,
+        });
         break;
       }
 
@@ -5874,6 +5887,18 @@ console.log("[DEBUG 2 - buildCareSelectedAddons OUTPUT]", {
     case "GENERATE_UNIQUE_REQUEST_ID": {
       const prefix = config.prefix ?? "";
       return `${prefix} ${randomUUID()}`;
+    }
+
+    case "MEDICAL_QUESTIONNAIRE_TREE": {
+      resolvedValue = await resolveMedicalQuestionnaireTree({
+        config,
+        contextData: contextData ?? {},
+        inputValue,
+        grpc,
+        validator,
+        fieldPath,
+      });
+      break;
     }
 
     /* =========================

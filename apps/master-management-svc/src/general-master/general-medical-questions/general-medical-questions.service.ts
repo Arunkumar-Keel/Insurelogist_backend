@@ -76,11 +76,13 @@ function formatQuestionResponse(q: any): any {
     childMaps: (q.childMaps || []).map((l: any) => ({
       ...l,
       condition: toJsonString(l.condition),
+      config: toJsonString(l.config),
       child: l.child ? formatBaseQuestion(l.child) : undefined,
     })),
     parentMaps: (q.parentMaps || []).map((l: any) => ({
       ...l,
       condition: toJsonString(l.condition),
+      config: toJsonString(l.config),
       parent: l.parent ? formatBaseQuestion(l.parent) : undefined,
     })),
     children: (q.childMaps || [])
@@ -158,6 +160,7 @@ export class GeneralMedicalQuestionsService {
       where.title = { contains: filters.searchTerm, mode: 'insensitive' };
     }
 
+    const fetchAll = filters.fetchAll === true || filters.fetchAll === 'true';
     const page = filters.page || 1;
     const limit = filters.limit || 50;
     const skip = (page - 1) * limit;
@@ -169,8 +172,7 @@ export class GeneralMedicalQuestionsService {
           where,
           include: QUESTION_INCLUDE,
           orderBy: { createdAt: 'asc' },
-          take: limit,
-          skip,
+          ...(fetchAll ? {} : { take: limit, skip }),
         }
       ),
       this.repo.count<GeneralMedicalQuestion>('generalMedicalQuestion', where),
@@ -179,8 +181,8 @@ export class GeneralMedicalQuestionsService {
     return {
       items: items.map(formatQuestionResponse),
       total,
-      currentPage: page,
-      totalPages: Math.ceil(total / limit),
+      currentPage: fetchAll ? 1 : page,
+      totalPages: fetchAll ? 1 : Math.ceil(total / limit),
     };
   }
 

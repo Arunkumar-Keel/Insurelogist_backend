@@ -1854,6 +1854,9 @@ message GeneralMedicalQuestionMap {
   bool isActive = 7;
   optional GeneralMedicalQuestion child = 8;
   optional GeneralMedicalQuestion parent = 9;
+  optional string config = 10;
+  optional string scopeOverride = 11;
+  optional string repeatMode = 12;
 }
 
 message GeneralMedicalQuestion {
@@ -1912,6 +1915,7 @@ message ListGeneralMedicalQuestionsRequest {
   optional string searchTerm = 6;
   optional string category = 7;
   optional string scope = 8;
+  optional bool fetchAll = 9;
 }
 
 message ListGeneralMedicalQuestionsResponse {

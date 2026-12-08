@@ -40,1410 +40,600 @@ e06988d2-ab8a-4b62-b54e-497981cef59e,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,UPDATE
       ""sourceType"": ""input"",
       ""workflowCode"": ""MTOR_QUOTE_WF""
     },
-    {
-      ""stepCode"": ""CHOLA_QUOTE_API_CALL"",
       ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_QUOTE_WF""
-    },
-    {
-      ""stepCode"": ""CHOLA_QUOTE_API_CALL"",
-      ""mandatory"": true,
       ""sourceType"": ""context"",
-      ""workflowCode"": ""MTOR_QUOTE_WF""
-    },
-    {
       ""stepCode"": ""CHOLA_CKYC_VERIFY"",
-      ""mandatory"": true,
-      ""sourceType"": ""input"",
       ""workflowCode"": ""MTOR_KYC_WF""
-    },
-    {
       ""stepCode"": ""CHOLA_CKYC_QUERY"",
-      ""mandatory"": true,
-      ""sourceType"": ""input"",
-      ""workflowCode"": ""MTOR_KYC_WF""
     }
   ],
   ""mappings"": [
-    {
       ""to"": ""make"",
       ""from"": ""make""
-    },
-    {
       ""to"": ""model_variant"",
       ""from"": ""model_variant""
-    },
-    {
       ""to"": ""frm_model_variant"",
       ""from"": ""frm_model_variant""
-    },
-    {
       ""to"": ""frm_rto"",
       ""from"": ""frm_rto""
-    },
-    {
       ""to"": ""fuel_type"",
       ""from"": ""fuel_type""
-    },
-    {
       ""to"": ""cubic_capacity"",
       ""from"": ""cubic_capacity""
-    },
-    {
       ""to"": ""YOM"",
       ""from"": ""YOM""
-    },
-    {
       ""to"": ""YOR"",
       ""from"": ""YOR""
-    },
-    {
       ""to"": ""date_of_reg"",
       ""from"": ""date_of_reg""
-    },
-    {
       ""to"": ""engine_no"",
       ""from"": ""engine_no""
-    },
-    {
       ""to"": ""chassis_no"",
       ""from"": ""chassis_no""
-    },
-    {
       ""to"": ""reg_no"",
       ""from"": ""reg_no""
-    },
-    {
       ""to"": ""registrationNo"",
-      ""from"": ""reg_no""
-    },
-    {
       ""to"": ""vehicle_model_code"",
       ""from"": ""vehicle_model_code""
-    },
-    {
       ""to"": ""tyre_protect_app"",
       ""from"": ""tyre_protect_app""
-    },
-    {
       ""to"": ""rto_location_code"",
       ""from"": ""rto_location_code""
-    },
-    {
       ""to"": ""place_of_reg"",
       ""from"": ""place_of_reg""
-    },
-    {
       ""to"": ""place_of_reg_short_code"",
       ""from"": ""place_of_reg_short_code""
-    },
-    {
       ""to"": ""IMDState"",
       ""from"": ""IMDState""
-    },
-    {
       ""to"": ""product_id"",
       ""from"": ""product_id""
-    },
-    {
       ""to"": ""sel_policy_type"",
       ""from"": ""sel_policy_type""
-    },
-    {
       ""to"": ""no_of_unnamed"",
       ""from"": ""no_of_unnamed""
-    },
-    {
       ""to"": ""idv_input"",
       ""from"": ""idv_input""
-    },
-    {
       ""to"": ""fullName"",
       ""from"": ""fullName""
-    },
-    {
       ""to"": ""phone_no"",
       ""from"": ""phone_no""
-    },
-    {
       ""to"": ""mobile_no"",
       ""from"": ""mobile_no""
-    },
-    {
       ""to"": ""email_id"",
       ""from"": ""email_id""
-    },
-    {
       ""to"": ""email"",
       ""from"": ""email""
-    },
-    {
       ""to"": ""customer_dob_input"",
       ""from"": ""customer_dob_input""
-    },
-    {
       ""to"": ""Customertype"",
       ""from"": ""Customertype""
-    },
-    {
       ""to"": ""state"",
       ""from"": ""state""
-    },
-    {
       ""to"": ""city"",
       ""from"": ""city""
-    },
-    {
       ""to"": ""pincode"",
       ""from"": ""pincode""
-    },
-    {
       ""to"": ""reg_state"",
       ""from"": ""reg_state""
-    },
-    {
       ""to"": ""reg_city"",
       ""from"": ""reg_city""
-    },
-    {
       ""to"": ""reg_area"",
       ""from"": ""reg_area""
-    },
-    {
       ""to"": ""reg_houseno"",
       ""from"": ""reg_houseno""
-    },
-    {
       ""to"": ""reg_street"",
       ""from"": ""reg_street""
-    },
-    {
       ""to"": ""communi_area"",
       ""from"": ""communi_area""
-    },
-    {
       ""to"": ""communi_houseno"",
       ""from"": ""communi_houseno""
-    },
-    {
       ""to"": ""communi_street"",
       ""from"": ""communi_street""
-    },
-    {
       ""to"": ""nominee_name"",
       ""from"": ""nominee_name""
-    },
-    {
       ""to"": ""nominee_relationship"",
       ""from"": ""nominee_relationship""
-    },
-    {
       ""to"": ""hypothecated"",
       ""from"": ""hypothecated""
-    },
-    {
       ""to"": ""financier_details"",
       ""from"": ""financier_details""
-    },
-    {
       ""to"": ""financieraddress"",
       ""from"": ""financieraddress""
-    },
-    {
       ""to"": ""Lastyrncb_percentage"",
       ""from"": ""Lastyrncb_percentage""
-    },
-    {
       ""to"": ""D2C_NCB_PERCENTAGE"",
       ""from"": ""D2C_NCB_PERCENTAGE""
-    },
-    {
       ""to"": ""PrvyrClaim"",
       ""from"": ""PrvyrClaim""
-    },
-    {
       ""to"": ""no_prev_ins"",
       ""from"": ""no_prev_ins""
-    },
-    {
       ""to"": ""prev_insurer_name"",
       ""from"": ""prev_insurer_name""
-    },
-    {
       ""to"": ""tp_red"",
       ""from"": ""tp_red""
-    },
-    {
       ""to"": ""tp_rsd"",
       ""from"": ""tp_rsd""
-    },
-    {
       ""to"": ""od_red"",
       ""from"": ""od_red""
-    },
-    {
       ""to"": ""makeId"",
       ""from"": ""vaahanData.mMakeId""
-    },
-    {
       ""to"": ""modelId"",
       ""from"": ""vaahanData.mModelId""
-    },
-    {
       ""to"": ""variantId"",
       ""from"": ""vaahanData.mVariantId""
-    },
-    {
       ""to"": ""od_rsd"",
       ""from"": ""od_rsd""
-    },
-    {
       ""to"": ""prev_policy_no"",
       ""from"": ""prev_policy_no""
-    },
-    {
       ""to"": ""pa_cover"",
       ""from"": ""pa_cover""
-    },
-    {
       ""to"": ""unnamed_cover_opted"",
       ""from"": ""unnamed_cover_opted""
-    },
-    {
       ""to"": ""unnamed_pa_si"",
       ""from"": ""unnamed_pa_si""
-    },
-    {
       ""to"": ""NilDepselected"",
       ""from"": ""NilDepselected""
-    },
-    {
       ""to"": ""consumables_cover_app"",
       ""from"": ""consumables_cover_app""
-    },
-    {
       ""to"": ""elec_acc_app"",
       ""from"": ""elec_acc_app""
-    },
-    {
       ""to"": ""elec_acc_type_1"",
       ""from"": ""elec_acc_type_1""
-    },
-    {
       ""to"": ""prev_exp_date_comp"",
       ""from"": ""prev_exp_date_comp""
-    },
-    {
       ""to"": ""od_prev_policy_no"",
       ""from"": ""od_prev_policy_no""
-    },
-    {
       ""to"": ""elec_acc_value_1"",
       ""from"": ""elec_acc_value_1""
-    },
-    {
       ""to"": ""non_elec_acc_app"",
       ""from"": ""non_elec_acc_app""
-    },
-    {
       ""to"": ""non_elec_acc_type_1"",
       ""from"": ""non_elec_acc_type_1""
-    },
-    {
       ""to"": ""non_elec_acc_value_1"",
       ""from"": ""non_elec_acc_value_1""
-    },
-    {
       ""to"": ""key_replacement_cover_app"",
       ""from"": ""key_replacement_cover_app""
-    },
-    {
       ""to"": ""personal_belonging_cover_app"",
       ""from"": ""personal_belonging_cover_app""
-    },
-    {
       ""to"": ""hydrostatic_lock_cover_app"",
       ""from"": ""hydrostatic_lock_cover_app""
-    },
-    {
       ""to"": ""rsa_cover_app"",
       ""from"": ""rsa_cover_app""
-    },
-    {
       ""to"": ""ncb_protect_app"",
       ""from"": ""ncb_protect_app""
-    },
-    {
       ""to"": ""return_to_invoice_cover_app"",
       ""from"": ""return_to_invoice_cover_app""
-    },
-    {
       ""to"": ""return_to_invoice_registration_cost"",
       ""from"": ""return_to_invoice_registration_cost""
-    },
-    {
       ""to"": ""return_to_invoice_roadtax_paid"",
       ""from"": ""return_to_invoice_roadtax_paid""
-    },
-    {
       ""to"": ""pa_paiddriver"",
       ""from"": ""pa_paiddriver""
-    },
-    {
       ""to"": ""pa_paiddriver_si"",
       ""from"": ""pa_paiddriver_si""
-    },
-    {
       ""to"": ""legal_liability_paid_driver_optional"",
       ""from"": ""legal_liability_paid_driver_optional""
-    },
-    {
       ""to"": ""plan_1"",
       ""from"": ""plan_1""
-    },
-    {
       ""to"": ""PAAddon"",
       ""from"": ""PAAddon""
-    },
-    {
       ""to"": ""pa_lt_dropdown"",
       ""from"": ""pa_lt_dropdown""
-    },
-    {
       ""to"": ""user_code"",
       ""from"": ""user_code""
-    },
-    {
       ""to"": ""IMDShortcode_Dev"",
       ""from"": ""IMDShortcode_Dev""
-    },
-    {
       ""to"": ""quoteNumber"",
       ""from"": ""quoteNumber""
-    },
-    {
       ""to"": ""externally_fitted_cng_lpg_opted"",
       ""from"": ""externally_fitted_cng_lpg_opted""
-    },
-    {
       ""to"": ""d2cmodel_master_availability"",
       ""from"": ""d2cmodel_master_availability""
-    },
-    {
       ""to"": ""usr_make"",
       ""from"": ""usr_make""
-    },
-    {
       ""to"": ""usr_model"",
       ""from"": ""usr_model""
-    },
-    {
       ""to"": ""externally_fitted_cng_lpg_idv"",
       ""from"": ""externally_fitted_cng_lpg_idv""
-    },
-    {
       ""to"": ""no_previous_insurer_chk"",
       ""from"": ""no_previous_insurer_chk""
-    },
-    {
       ""to"": ""Transaction_ID"",
       ""from"": ""Transaction_ID""
-    },
-    {
       ""to"": ""CKYC_DOB_DOI"",
       ""from"": ""DOB_DOI""
-    },
-    {
       ""to"": ""CKYC_Transaction_ID"",
-      ""from"": ""Transaction_ID""
-    },
-    {
       ""to"": ""CKYC_PAN_No"",
       ""from"": ""PAN_No""
-    },
-    {
       ""to"": ""CKYC_Aadhar_No"",
       ""from"": ""Aadhar_No""
-    },
-    {
       ""to"": ""od_prev_insurer_name"",
       ""from"": ""od_prev_insurer_name""
-    },
-    {
       ""to"": ""d2cdtd_masterfetched"",
       ""from"": ""d2cdtd_masterfetched""
-    },
-    {
       ""to"": ""insurerAddonList"",
       ""from"": ""insurerAddonList""
-    },
-    {
       ""to"": ""insurerCoverageList"",
       ""from"": ""insurerCoverageList""
-    },
-    {
       ""to"": ""insurerPAShieldList"",
       ""from"": ""insurerPAShieldList""
-    },
-    {
       ""to"": ""paid_driver_opted"",
       ""from"": ""paid_driver_opted""
-    },
-    {
       ""to"": ""idv_1"",
       ""from"": ""idv_1""
-    },
-    {
       ""to"": ""idv_2"",
       ""from"": ""idv_2""
-    },
-    {
       ""to"": ""idv_3"",
       ""from"": ""idv_3""
-    },
-    {
       ""to"": ""idv_4"",
       ""from"": ""idv_4""
-    },
-    {
-      ""to"": ""variantId"",
       ""from"": ""variantId""
-    },
-    {
-      ""to"": ""modelId"",
       ""from"": ""modelId""
-    },
-    {
-      ""to"": ""makeId"",
       ""from"": ""makeId""
-    },
-    {
       ""to"": ""addons"",
       ""from"": ""addons""
-    },
-    {
       ""to"": ""coverages"",
       ""from"": ""coverages""
-    },
-    {
       ""to"": ""discounts"",
       ""from"": ""discounts""
-    },
-    {
       ""to"": ""subProductId"",
       ""from"": ""subProductId""
-    },
-    {
       ""to"": ""authorizeChk"",
       ""from"": ""authorizeChk""
-    },
-    {
       ""to"": ""B2B_NCB_App"",
       ""from"": ""B2B_NCB_App""
-    },
-    {
       ""to"": ""businessTypeId"",
       ""from"": ""businessTypeId""
-    },
-    {
       ""to"": ""registrationDate"",
       ""from"": ""registrationDate""
-    },
-    {
       ""to"": ""manufactureDate"",
       ""from"": ""manufactureDate""
-    },
-    {
-      ""to"": ""PAAddon"",
-      ""from"": ""PAAddon""
-    },
-    {
-      ""to"": ""usr_make"",
-      ""from"": ""usr_make""
-    },
-    {
-      ""to"": ""usr_model"",
-      ""from"": ""usr_model""
-    },
-    {
-      ""to"": ""B2B_NCB_App"",
-      ""from"": ""B2B_NCB_App""
-    },
-    {
-      ""to"": ""authorizeChk"",
-      ""from"": ""authorizeChk""
-    },
-    {
-      ""to"": ""return_to_invoice_cover_app"",
-      ""from"": ""return_to_invoice_cover_app""
-    },
-    {
-      ""to"": ""return_to_invoice_registration_cost"",
-      ""from"": ""return_to_invoice_registration_cost""
-    },
-    {
-      ""to"": ""return_to_invoice_roadtax_paid"",
-      ""from"": ""return_to_invoice_roadtax_paid""
-    },
-    {
-      ""to"": ""pa_paiddriver"",
-      ""from"": ""pa_paiddriver""
-    },
-    {
-      ""to"": ""pa_paiddriver_si"",
-      ""from"": ""pa_paiddriver_si""
-    }
-  ],
   ""mandatory"": true
-}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 b11b11b1-b22b-b33b-b44b-b555b666b777,8d4f0d3a-23d9-4b6e-8d5c-9c7a2b0e6f31,UPDATE_PYMT_RECORD,Update Payment Record,e4b1cc22-7a22-44e2-8f33-0a9b7c301042,1,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-07-15 08:14:00.000""","""2026-07-15 08:14:00.000""",
 c22c22c2-c33c-c44c-c55c-c666c777c888,9f5e1e4b-34ea-4c7f-9e6d-0d8b3c1f7a42,UPDATE_PROPOSAL_RECORD,Update Proposal Record,e4b1cc22-7a22-44e2-8f33-0a9b7c301042,1,FALSE,FALSE,"{""recordType"": ""PROPOSAL"", ""metadataKeys"": [""workflowCode"", ""insurerId"", ""workFlowInPut"", ""metadata""]}",,TRUE,FALSE,,,,"""2026-07-15 08:14:00.000""","""2026-07-15 08:14:00.000""",
 105c117b-6ef9-4cc9-8a4c-92985fa963f3,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,CHOLA_PAYMENT,Chola Payment,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,"{""instanceKeyPath"": ""paymentId""}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 889d8371-37e2-4c3d-9f75-e2d7e247abf7,59638b80-d35d-4a3e-beea-82981aacff0a,PREP_CHOLA_POLICY_DOWNLOAD_CTX,Prepare Chola Policy DownloadContext,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
-  ""sources"": [
-    {
       ""stepCode"": ""CHOLA_PROPOSAL"",
-      ""mandatory"": true,
-      ""sourceType"": ""output"",
       ""workflowCode"": ""MTOR_PROPOSAL_WF""
-    },
-    {
-      ""stepCode"": ""CHOLA_QUOTE_API_CALL"",
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_QUOTE_WF""
-    },
-    {
-      ""stepCode"": ""CHOLA_CKYC_VERIFY"",
-      ""mandatory"": true,
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_KYC_WF""
-    },
-    {
       ""stepCode"": ""UPDATE_PYMT_RECORD"",
       ""mandatory"": false,
-      ""sourceType"": ""output"",
       ""workflowCode"": ""PAYMENT_CALLBACK_WF""
-    }
-  ],
-  ""mappings"": [
     { ""to"": ""payment_id"", ""from"": ""paymentId"" },
     { ""to"": ""total_amount"", ""from"": ""premium.totalPremium"" },
     { ""to"": ""quoteNumber"", ""from"": ""quoteNumber"" },
     { ""to"": ""Transaction_ID"", ""from"": ""Transaction_ID"" },
     { ""to"": ""TxnReferenceNo"", ""from"": ""webhookPayload.TxnReferenceNo"" },
     { ""to"": ""TxnReferenceNo"", ""from"": ""TxnReferenceNo"" }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 d7c6952f-0e25-4797-ba9d-cd5570ebd178,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,PREP_CHOLA_PAYMENT_CTX,Prepare Chola Payment,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
-  ""sources"": [
-    {
-      ""stepCode"": ""CHOLA_PROPOSAL"",
-      ""mandatory"": true,
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_PROPOSAL_WF""
-    },
-    {
-      ""stepCode"": ""CHOLA_QUOTE_API_CALL"",
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_QUOTE_WF""
-    },
-    {
-      ""stepCode"": ""CHOLA_CKYC_VERIFY"",
-      ""mandatory"": true,
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_KYC_WF""
-    }
-  ],
-  ""mappings"": [
-    {
       ""to"": ""payment_id"",
       ""from"": ""paymentId""
-    },
-    {
       ""to"": ""total_amount"",
       ""from"": ""premium.totalPremium""
-    },
-    {
-      ""to"": ""quoteNumber"",
-      ""from"": ""quoteNumber""
-    },
-    {
-      ""to"": ""Transaction_ID"",
-      ""from"": ""Transaction_ID""
-    },
-    {
       ""to"": ""proposalNumber"",
-      ""from"": ""quoteNumber""
-    }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 44dc9044-9293-48b1-8f2b-d5e9383bf5c5,59638b80-d35d-4a3e-beea-82981aacff0a,CHOLA_POLICY_DOWNLOAD,Chola Policy Download,9a1b2c44-4d11-4b0b-a111-3eab90102021,4,FALSE,FALSE,"{""instanceKeyPath"": ""policyNo""}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 bee38805-9259-4fd0-878f-11ce088f3c6b,59638b80-d35d-4a3e-beea-82981aacff0a,UPDATE_PROPOSAL_DOCUMENT_RECORD,Update Proposal Document Record,e4b1cc22-7a22-44e2-8f33-0a9b7c301042,5,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-10-12 12:00:00.000""","""2026-10-12 12:00:00.000""",
 5e9aaab8-b0f6-46ed-8368-205f6977c97c,5c9fadd1-5ab3-465e-85c5-6613b781e970,GODIGIT_KYC,Godigit kyc,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 ee121ab2-75e7-4d5f-984d-c41973d9e5f8,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,GODIGIT_PROPOSAL,Godigit PROPOSAL,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 c27989af-6764-4eef-8266-7c61a78b49a0,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,PREP_GODIGIT_PROPOSAL_CTX,Prepare Godigit Proposal Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
-  ""sources"": [
-    {
       ""stepCode"": ""GoDIGIT_QUOTE"",
-      ""mandatory"": true,
-      ""sourceType"": ""input"",
-      ""workflowCode"": ""MTOR_QUOTE_WF""
-    },
-    {
-      ""stepCode"": ""GoDIGIT_QUOTE"",
-      ""mandatory"": true,
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_QUOTE_WF""
-    },
-    {
       ""stepCode"": ""GODIGIT_KYC"",
-      ""mandatory"": true,
-      ""sourceType"": ""input"",
-      ""workflowCode"": ""MTOR_KYC_WF""
-    },
-    {
-      ""stepCode"": ""GODIGIT_KYC"",
-      ""mandatory"": true,
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_KYC_WF""
-    }
-  ],
-  ""mappings"": [
-    {
-      ""to"": ""subProductId"",
-      ""from"": ""subProductId""
-    },
-    {
       ""to"": ""gSubProductId"",
-      ""from"": ""subProductId""
-    },
-    {
       ""to"": ""productId"",
       ""from"": ""productId""
-    },
-    {
       ""to"": ""gProductId"",
-      ""from"": ""productId""
-    },
-    {
       ""to"": ""enquiryId"",
       ""from"": ""enquiryId""
-    },
-    {
       ""to"": ""contract.insuranceProductCode"",
       ""from"": ""contract.insuranceProductCode""
-    },
-    {
       ""to"": ""contract.subInsuranceProductCode"",
       ""from"": ""contract.subInsuranceProductCode""
-    },
-    {
       ""to"": ""contract.startDate"",
       ""from"": ""contract.startDate""
-    },
-    {
       ""to"": ""contract.endDate"",
       ""from"": ""contract.endDate""
-    },
-    {
       ""to"": ""contract.policyHolderType"",
       ""from"": ""contract.policyHolderType""
-    },
-    {
       ""to"": ""contract.externalPolicyNumber"",
       ""from"": ""contract.externalPolicyNumber""
-    },
-    {
       ""to"": ""contract.isNCBTransfer"",
       ""from"": ""contract.isNCBTransfer""
-    },
-    {
       ""to"": ""netPremium"",
       ""from"": ""netPremium""
-    },
-    {
       ""to"": ""grossPremium"",
       ""from"": ""grossPremium""
-    },
-    {
       ""to"": ""contract.coverages.voluntaryDeductible"",
       ""from"": ""contract.coverages.voluntaryDeductible""
-    },
-    {
       ""to"": ""contract.coverages.thirdPartyLiability.isTPPD"",
       ""from"": ""contract.coverages.thirdPartyLiability.isTPPD""
-    },
-    {
       ""to"": ""contract.coverages.ownDamage.discount.userSpecialDiscountPercent"",
       ""from"": ""contract.coverages.ownDamage.discount.userSpecialDiscountPercent""
-    },
-    {
       ""to"": ""contract.coverages.ownDamage.discount.discounts"",
       ""from"": ""contract.coverages.ownDamage.discount.discounts""
-    },
-    {
       ""to"": ""contract.coverages.ownDamage.surcharge.loadings"",
       ""from"": ""contract.coverages.ownDamage.surcharge.loadings""
-    },
-    {
       ""to"": ""contract.coverages.ownDamage.netPremium"",
       ""from"": ""contract.coverages.ownDamage.netPremium""
-    },
-    {
       ""to"": ""contract.coverages.thirdPartyLiability.netPremium"",
       ""from"": ""contract.coverages.thirdPartyLiability.netPremium""
-    },
-    {
       ""to"": ""contract.coverages.personalAccident.selection"",
       ""from"": ""contract.coverages.personalAccident.selection""
-    },
-    {
       ""to"": ""contract.coverages.personalAccident.insuredAmount"",
       ""from"": ""contract.coverages.personalAccident.insuredAmount""
-    },
-    {
       ""to"": ""contract.coverages.personalAccident.coverTerm"",
       ""from"": ""contract.coverages.personalAccident.coverTerm""
-    },
-    {
       ""to"": ""contract.coverages.personalAccident.netPremium"",
       ""from"": ""contract.coverages.personalAccident.netPremium""
-    },
-    {
       ""to"": ""contract.coverages.accessories.cng.selection"",
       ""from"": ""contract.coverages.accessories.cng.selection""
-    },
-    {
       ""to"": ""contract.coverages.accessories.cng.insuredAmount"",
       ""from"": ""contract.coverages.accessories.cng.insuredAmount""
-    },
-    {
       ""to"": ""contract.coverages.accessories.electrical.selection"",
       ""from"": ""contract.coverages.accessories.electrical.selection""
-    },
-    {
       ""to"": ""contract.coverages.accessories.electrical.insuredAmount"",
       ""from"": ""contract.coverages.accessories.electrical.insuredAmount""
-    },
-    {
       ""to"": ""contract.coverages.accessories.nonElectrical.selection"",
       ""from"": ""contract.coverages.accessories.nonElectrical.selection""
-    },
-    {
       ""to"": ""contract.coverages.accessories.nonElectrical.insuredAmount"",
       ""from"": ""contract.coverages.accessories.nonElectrical.insuredAmount""
-    },
-    {
       ""to"": ""contract.coverages.addons.partsDepreciation.claimsCovered"",
       ""from"": ""contract.coverages.addons.partsDepreciation.claimsCovered""
-    },
-    {
       ""to"": ""contract.coverages.addons.partsDepreciation.selection"",
       ""from"": ""contract.coverages.addons.partsDepreciation.selection""
-    },
-    {
       ""to"": ""contract.coverages.addons.roadSideAssistance.selection"",
       ""from"": ""contract.coverages.addons.roadSideAssistance.selection""
-    },
-    {
       ""to"": ""contract.coverages.addons.personalBelonging.selection"",
       ""from"": ""contract.coverages.addons.personalBelonging.selection""
-    },
-    {
       ""to"": ""contract.coverages.addons.keyAndLockProtect.selection"",
       ""from"": ""contract.coverages.addons.keyAndLockProtect.selection""
-    },
-    {
       ""to"": ""contract.coverages.addons.engineProtection.selection"",
       ""from"": ""contract.coverages.addons.engineProtection.selection""
-    },
-    {
       ""to"": ""contract.coverages.addons.tyreProtection.selection"",
       ""from"": ""contract.coverages.addons.tyreProtection.selection""
-    },
-    {
       ""to"": ""contract.coverages.addons.rimProtection.selection"",
       ""from"": ""contract.coverages.addons.rimProtection.selection""
-    },
-    {
       ""to"": ""contract.coverages.addons.returnToInvoice.selection"",
       ""from"": ""contract.coverages.addons.returnToInvoice.selection""
-    },
-    {
       ""to"": ""contract.coverages.addons.consumables.selection"",
       ""from"": ""contract.coverages.addons.consumables.selection""
-    },
-    {
       ""to"": ""contract.coverages.addons.evShield.selection"",
       ""from"": ""contract.coverages.addons.evShield.selection""
-    },
-    {
       ""to"": ""contract.coverages.addons.evShield.planC.selection"",
       ""from"": ""contract.coverages.addons.evShield.planC.selection""
-    },
-    {
       ""to"": ""contract.coverages.addons.evShield.noCopayEV.selection"",
       ""from"": ""contract.coverages.addons.evShield.noCopayEV.selection""
-    },
-    {
       ""to"": ""contract.coverages.addons.evShield.evClaims2.selection"",
       ""from"": ""contract.coverages.addons.evShield.evClaims2.selection""
-    },
-    {
       ""to"": ""contract.coverages.legalLiability.paidDriverLL.selection"",
       ""from"": ""contract.coverages.legalLiability.paidDriverLL.selection""
-    },
-    {
       ""to"": ""contract.coverages.legalLiability.paidDriverLL.insuredCount"",
       ""from"": ""contract.coverages.legalLiability.paidDriverLL.insuredCount""
-    },
-    {
       ""to"": ""contract.coverages.legalLiability.employeesLL.selection"",
       ""from"": ""contract.coverages.legalLiability.employeesLL.selection""
-    },
-    {
       ""to"": ""contract.coverages.legalLiability.employeesLL.insuredCount"",
       ""from"": ""contract.coverages.legalLiability.employeesLL.insuredCount""
-    },
-    {
       ""to"": ""contract.coverages.legalLiability.unnamedPaxLL.selection"",
       ""from"": ""contract.coverages.legalLiability.unnamedPaxLL.selection""
-    },
-    {
       ""to"": ""contract.coverages.legalLiability.unnamedPaxLL.insuredCount"",
       ""from"": ""contract.coverages.legalLiability.unnamedPaxLL.insuredCount""
-    },
-    {
       ""to"": ""contract.coverages.legalLiability.cleanersLL.selection"",
       ""from"": ""contract.coverages.legalLiability.cleanersLL.selection""
-    },
-    {
       ""to"": ""contract.coverages.legalLiability.cleanersLL.insuredCount"",
       ""from"": ""contract.coverages.legalLiability.cleanersLL.insuredCount""
-    },
-    {
       ""to"": ""contract.coverages.legalLiability.nonFarePaxLL.selection"",
       ""from"": ""contract.coverages.legalLiability.nonFarePaxLL.selection""
-    },
-    {
       ""to"": ""contract.coverages.legalLiability.nonFarePaxLL.insuredCount"",
       ""from"": ""contract.coverages.legalLiability.nonFarePaxLL.insuredCount""
-    },
-    {
       ""to"": ""contract.coverages.legalLiability.workersCompensationLL.selection"",
       ""from"": ""contract.coverages.legalLiability.workersCompensationLL.selection""
-    },
-    {
       ""to"": ""contract.coverages.legalLiability.workersCompensationLL.insuredCount"",
       ""from"": ""contract.coverages.legalLiability.workersCompensationLL.insuredCount""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedPax.selection"",
       ""from"": ""contract.coverages.unnamedPA.unnamedPax.selection""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedPax.insuredAmount"",
       ""from"": ""contract.coverages.unnamedPA.unnamedPax.insuredAmount""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedPax.insuredCount"",
       ""from"": ""contract.coverages.unnamedPA.unnamedPax.insuredCount""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedPaidDriver.selection"",
       ""from"": ""contract.coverages.unnamedPA.unnamedPaidDriver.selection""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedPaidDriver.insuredAmount"",
       ""from"": ""contract.coverages.unnamedPA.unnamedPaidDriver.insuredAmount""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedPaidDriver.insuredCount"",
       ""from"": ""contract.coverages.unnamedPA.unnamedPaidDriver.insuredCount""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedHirer.selection"",
       ""from"": ""contract.coverages.unnamedPA.unnamedHirer.selection""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedHirer.insuredAmount"",
       ""from"": ""contract.coverages.unnamedPA.unnamedHirer.insuredAmount""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedHirer.insuredCount"",
       ""from"": ""contract.coverages.unnamedPA.unnamedHirer.insuredCount""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedPillionRider.selection"",
       ""from"": ""contract.coverages.unnamedPA.unnamedPillionRider.selection""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedPillionRider.insuredAmount"",
       ""from"": ""contract.coverages.unnamedPA.unnamedPillionRider.insuredAmount""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedPillionRider.insuredCount"",
       ""from"": ""contract.coverages.unnamedPA.unnamedPillionRider.insuredCount""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedCleaner.selection"",
       ""from"": ""contract.coverages.unnamedPA.unnamedCleaner.selection""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedCleaner.insuredAmount"",
       ""from"": ""contract.coverages.unnamedPA.unnamedCleaner.insuredAmount""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedCleaner.insuredCount"",
       ""from"": ""contract.coverages.unnamedPA.unnamedCleaner.insuredCount""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedConductor.selection"",
       ""from"": ""contract.coverages.unnamedPA.unnamedConductor.selection""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedConductor.insuredAmount"",
       ""from"": ""contract.coverages.unnamedPA.unnamedConductor.insuredAmount""
-    },
-    {
       ""to"": ""contract.coverages.unnamedPA.unnamedConductor.insuredCount"",
       ""from"": ""contract.coverages.unnamedPA.unnamedConductor.insuredCount""
-    },
-    {
       ""to"": ""vehicle.isVehicleNew"",
       ""from"": ""vehicle.isVehicleNew""
-    },
-    {
       ""to"": ""vehicle.vehicleMaincode"",
       ""from"": ""vehicle.vehicleMaincode""
-    },
-    {
       ""to"": ""vehicle.licensePlateNumber"",
       ""from"": ""vehicle.licensePlateNumber""
-    },
-    {
       ""to"": ""vehicle.vehicleIdentificationNumber"",
       ""from"": ""vehicle.vehicleIdentificationNumber""
-    },
-    {
       ""to"": ""vehicle.registrationAuthority"",
       ""from"": ""vehicle.registrationAuthority""
-    },
-    {
       ""to"": ""vehicle.engineNumber"",
       ""from"": ""vehicle.engineNumber""
-    },
-    {
       ""to"": ""vehicle.manufactureDate"",
       ""from"": ""vehicle.manufactureDate""
-    },
-    {
       ""to"": ""vehicle.registrationDate"",
       ""from"": ""vehicle.registrationDate""
-    },
-    {
       ""to"": ""vehicle.vehicleIDV.idv"",
       ""from"": ""vehicle.vehicleIDV.idv""
-    },
-    {
       ""to"": ""vehicle.permitType"",
       ""from"": ""vehicle.permitType""
-    },
-    {
       ""to"": ""vehicle.motorType"",
       ""from"": ""vehicle.motorType""
-    },
-    {
       ""to"": ""vehicle.make"",
       ""from"": ""vehicle.make""
-    },
-    {
       ""to"": ""vehicle.model"",
       ""from"": ""vehicle.model""
-    },
-    {
       ""to"": ""previousInsurer.isPreviousInsurerKnown"",
       ""from"": ""previousInsurer.isPreviousInsurerKnown""
-    },
-    {
       ""to"": ""previousInsurer.previousInsurerCode"",
       ""from"": ""previousInsurer.previousInsurerCode""
-    },
-    {
       ""to"": ""previousInsurer.previousPolicyNumber"",
       ""from"": ""previousInsurer.previousPolicyNumber""
-    },
-    {
       ""to"": ""previousInsurer.previousPolicyExpiryDate"",
       ""from"": ""previousInsurer.previousPolicyExpiryDate""
-    },
-    {
       ""to"": ""previousInsurer.isClaimInLastYear"",
       ""from"": ""previousInsurer.isClaimInLastYear""
-    },
-    {
       ""to"": ""previousInsurer.originalPreviousPolicyType"",
       ""from"": ""previousInsurer.originalPreviousPolicyType""
-    },
-    {
       ""to"": ""previousInsurer.previousPolicyType"",
       ""from"": ""previousInsurer.previousPolicyType""
-    },
-    {
       ""to"": ""previousInsurer.previousNoClaimBonus"",
       ""from"": ""previousInsurer.previousNoClaimBonus""
-    },
-    {
       ""to"": ""previousInsurer.currentThirdPartyPolicy"",
       ""from"": ""previousInsurer.currentThirdPartyPolicy""
-    },
-    {
       ""to"": ""pospInfo.isPOSP"",
       ""from"": ""pospInfo.isPOSP""
-    },
-    {
       ""to"": ""pospInfo.pospName"",
       ""from"": ""pospInfo.pospName""
-    },
-    {
       ""to"": ""pospInfo.pospUniqueNumber"",
       ""from"": ""pospInfo.pospUniqueNumber""
-    },
-    {
       ""to"": ""pospInfo.pospLocation"",
       ""from"": ""pospInfo.pospLocation""
-    },
-    {
       ""to"": ""pospInfo.pospPanNumber"",
       ""from"": ""pospInfo.pospPanNumber""
-    },
-    {
       ""to"": ""pospInfo.pospAadhaarNumber"",
       ""from"": ""pospInfo.pospAadhaarNumber""
-    },
-    {
       ""to"": ""pospInfo.pospContactNumber"",
       ""from"": ""pospInfo.pospContactNumber""
-    },
-    {
       ""to"": ""dealer.dealerName"",
       ""from"": ""dealer.dealerName""
-    },
-    {
       ""to"": ""dealer.city"",
       ""from"": ""dealer.city""
-    },
-    {
       ""to"": ""dealer.deliveryDate"",
       ""from"": ""dealer.deliveryDate""
-    },
-    {
       ""to"": ""motorQuestions.furtherAgreement"",
       ""from"": ""motorQuestions.furtherAgreement""
-    },
-    {
       ""to"": ""motorQuestions.selfInspection"",
       ""from"": ""motorQuestions.selfInspection""
-    },
-    {
       ""to"": ""motorQuestions.financer"",
       ""from"": ""motorQuestions.financer""
-    },
-    {
       ""to"": ""motorBreakIn.isBreakin"",
       ""from"": ""motorBreakIn.isBreakin""
-    },
-    {
       ""to"": ""motorBreakIn.breakinExcess"",
       ""from"": ""motorBreakIn.breakinExcess""
-    },
-    {
       ""to"": ""motorBreakIn.breakinComments"",
       ""from"": ""motorBreakIn.breakinComments""
-    },
-    {
       ""to"": ""motorBreakIn.isPreInspectionWaived"",
       ""from"": ""motorBreakIn.isPreInspectionWaived""
-    },
-    {
       ""to"": ""motorBreakIn.isPreInspectionCompleted"",
       ""from"": ""motorBreakIn.isPreInspectionCompleted""
-    },
-    {
       ""to"": ""motorBreakIn.isDocumentUploaded"",
       ""from"": ""motorBreakIn.isDocumentUploaded""
-    },
-    {
       ""to"": ""kyc.isKYCDone"",
       ""from"": ""kyc.isKYCDone""
-    },
-    {
       ""to"": ""kyc.isPartnerKYCVerified"",
       ""from"": ""kyc.isPartnerKYCVerified""
-    },
-    {
       ""to"": ""kyc.ckycReferenceDocId"",
       ""from"": ""kyc.ckycReferenceDocId""
-    },
-    {
       ""to"": ""kyc.ckycReferenceNumber"",
       ""from"": ""kyc.ckycReferenceNumber""
-    },
-    {
       ""to"": ""kyc.dateOfBirth"",
       ""from"": ""kyc.dateOfBirth""
-    },
-    {
       ""to"": ""kyc.photo"",
       ""from"": ""kyc.photo""
-    },
-    {
       ""to"": ""dateOfBirth"",
       ""from"": ""dateOfBirth""
-    },
-    {
       ""to"": ""addonss"",
-      ""from"": ""addons""
-    },
-    {
-      ""to"": ""dateOfBirth"",
-      ""from"": ""dateOfBirth""
-    },
-    {
       ""to"": ""riskDetails"",
       ""from"": ""riskDetails""
-    },
-    {
       ""to"": ""kycId"",
       ""from"": ""kycId""
-    }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 9fd3d783-09f6-4187-a18f-e2d02fb3be3b,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,PREP_GODIGIT_PAYMENT_CTX,Prepare Godigit Payment Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
-  ""sources"": [
-    {
       ""stepCode"": ""GODIGIT_PROPOSAL"",
-      ""mandatory"": true,
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_PROPOSAL_WF""
-    }
-  ],
-  ""mappings"": [
-    {
       ""to"": ""applicationId"",
       ""from"": ""applicationId""
-    },
-    {
-      ""to"": ""enquiryId"",
-      ""from"": ""enquiryId""
-    }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 f703d18c-9a25-4e1d-8e83-8e11f4e81585,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,GODIGIT_PAYMENT,Godigit Payment,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 a698c12d-ee33-4e57-9879-187f13062418,59638b80-d35d-4a3e-beea-82981aacff0a,GODIGIT_POLICY_DOWNLOAD,Godigit Policy Download,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 7499ce7f-610e-4db6-a7c3-c0c066162bef,59638b80-d35d-4a3e-beea-82981aacff0a,PREP_GODIGIT_POLICY_DOWNLOAD_CTX,Prepare Godigit Policy Download context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
-  ""sources"": [
-    {
-      ""stepCode"": ""GODIGIT_PROPOSAL"",
-      ""mandatory"": true,
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_PROPOSAL_WF""
-    }
-  ],
-  ""mappings"": [
-    {
       ""to"": ""policyId"",
-      ""from"": ""applicationId""
-    }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 d50cdbe4-1a69-45ed-ac7d-478d57d64e76,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,CHOLA_PAYMENT_URL,Prepare Chola billdesk payment Context,a7c1b667-7111-4f78-d387-bghi70804047,2,FALSE,FALSE,"{
   ""insurerRegistryId"": ""45a8c1a0-7e2d-485f-aa2c-6066b59cdb9f"",
   ""apiCategoryId"": ""18bce86c-8fe9-4413-ac40-3fb55d7a60a4"",
   ""dataDirection"": ""response""
-}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 7b818020-85e0-4fdc-966a-ce191859789a,59638b80-d35d-4a3e-beea-82981aacff0a,PREP_CHOLA_BILLPAYMENT_CTX,Prepare Chola payment Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
-  ""sources"": [
-    {
-      ""stepCode"": ""CHOLA_PROPOSAL"",
-      ""mandatory"": true,
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_PROPOSAL_WF""
-    },
-    {
-      ""stepCode"": ""CHOLA_QUOTE_API_CALL"",
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_QUOTE_WF""
-    },
-    {
-      ""stepCode"": ""CHOLA_CKYC_VERIFY"",
-      ""mandatory"": true,
-      ""sourceType"": ""input"",
-      ""workflowCode"": ""MTOR_KYC_WF""
-    },
-    {
       ""stepCode"": ""CHOLA_PAYMENT_URL"",
-      ""mandatory"": true,
-      ""sourceType"": ""output"",
       ""workflowCode"": ""MTOR_PYMT_WF""
-    },
-    {
-      ""stepCode"": ""UPDATE_PYMT_RECORD"",
-      ""mandatory"": false,
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""PAYMENT_CALLBACK_WF""
-    }
-  ],
-  ""mappings"": [
-    { ""to"": ""payment_id"", ""from"": ""paymentId"" },
-    { ""to"": ""total_amount"", ""from"": ""premium.totalPremium"" },
-    { ""to"": ""quoteNumber"", ""from"": ""quoteNumber"" },
-    { ""to"": ""Transaction_ID"", ""from"": ""Transaction_ID"" },
     { ""to"": ""paymentLink"", ""from"": ""paymentLink"" },
-    { ""to"": ""TxnReferenceNo"", ""from"": ""webhookPayload.TxnReferenceNo"" },
-    { ""to"": ""TxnReferenceNo"", ""from"": ""TxnReferenceNo"" }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 b8d12345-9876-4e22-9f33-123456789def,a7c12345-9876-4d11-8e22-123456789abc,HEALTH_QUOTE_COMPARISON,Health Quote Comparison Step,e5b2dd33-8b33-45e3-9f44-0b9c8d401043,1,FALSE,FALSE,{},,TRUE,FALSE,,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 c62f1071-fac6-45bd-aa73-3834859f2769,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,NATIONAL_QUOTE_API_CALL,National Quote API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,7,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 ab237521-d2cb-47f3-b7dc-94d05eb697b1,5c9fadd1-5ab3-465e-85c5-6613b781e970,NATIONAL_CKYC_API_CALL,National Ckyc API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,9,FALSE,FALSE,"{""instanceKeyPath"": ""signzyAppId""}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 2952934d-8682-461f-9488-60d03fafb964,d926f065-f77d-4272-9b3a-072d16a9d475,NATIONAL_CKYC_FILE_UPLOAD_CALL,National file upload API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,8,FALSE,FALSE,"{ ""persistFields"": [
     { ""from"": ""file.directURL"", ""to"": ""directURL"" }
     
-]}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 d31e3925-9c1f-4efa-9b48-1ac2c31b52a4,d926f065-f77d-4272-9b3a-072d16a9d475,NATIONAL_CKYC_OVD_CALL,National Ovd API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,9,FALSE,FALSE,"{""instanceKeyPath"": ""signzyAppId""}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 8c1b8f01-088c-4ed4-9bbb-7cc26e94505e,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,NATIONAL_PROPOSAL,National Proposal ,9a1b2c44-4d11-4b0b-a111-3eab90102021,4,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 284c1a86-82e5-44bd-b0ee-2df141c16293,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,PREP_NATIONAL_PROPOSAL_CTX,Prepare National Proposal Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
-  ""sources"": [
-    {
       ""stepCode"": ""NATIONAL_QUOTE_API_CALL"",
-      ""mandatory"": true,
-      ""sourceType"": ""input"",
-      ""workflowCode"": ""MTOR_QUOTE_WF""
-    },
-    {
       ""stepCode"": ""NATIONAL_CKYC_OVD_CALL"",
-      ""mandatory"": false,
-      ""sourceType"": ""output"",
       ""workflowCode"": ""MTOR_KYC_OVD_WF""
-    },
-    {
       ""stepCode"": ""NATIONAL_CKYC_API_CALL"",
-      ""mandatory"": false,
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_KYC_WF""
-    },
-    {
-      ""stepCode"": ""NATIONAL_CKYC_API_CALL"",
-      ""mandatory"": false,
-      ""sourceType"": ""context"",
-      ""workflowCode"": ""MTOR_KYC_WF""
-    },
-    {
-      ""stepCode"": ""NATIONAL_CKYC_OVD_CALL"",
-      ""mandatory"": false,
-      ""sourceType"": ""context"",
-      ""workflowCode"": ""MTOR_KYC_OVD_WF""
-    }
-  ],
-  ""mappings"": [
-    {
       ""to"": ""ProductCode"",
       ""from"": ""ProductCode""
-    },
-    {
       ""to"": ""ProductVersion"",
       ""from"": ""ProductVersion""
-    },
-    {
       ""to"": ""EffectiveDate"",
       ""from"": ""EffectiveDate""
-    },
-    {
       ""to"": ""ChannelType"",
       ""from"": ""ChannelType""
-    },
-    {
       ""to"": ""AgreementCode"",
       ""from"": ""AgreementCode""
-    },
-    {
       ""to"": ""AgentCode"",
       ""from"": ""AgentCode""
-    },
-    {
       ""to"": ""PlanType"",
       ""from"": ""PlanType""
-    },
-    {
       ""to"": ""PolicyLobList"",
       ""from"": ""PolicyLobList""
-    },
-    {
       ""to"": ""PreviousInsuranceDetailsList"",
       ""from"": ""PreviousInsuranceDetailsList""
-    },
-    {
       ""to"": ""DiscountDetailsList"",
       ""from"": ""DiscountDetailsList""
-    },
-    {
-      ""to"": ""PreviousInsuranceDetailsList"",
-      ""from"": ""PreviousInsuranceDetailsList""
-    },
-    {
       ""to"": ""FinancierDetailsList"",
       ""from"": ""FinancierDetailsList""
-    },
-    {
       ""to"": ""dob"",
       ""from"": ""dob""
-    },
-    {
       ""to"": ""panNo"",
       ""from"": ""panNo""
-    },
-    {
       ""to"": ""aadharNo"",
       ""from"": ""aadharNo""
-    },
-    {
       ""to"": ""DLNo"",
       ""from"": ""DLNo""
-    },
-    {
       ""to"": ""voterID"",
       ""from"": ""voterID""
-    },
-    {
       ""to"": ""passportNo"",
       ""from"": ""passportNo""
-    },
-    {
       ""to"": ""signzyAppId"",
       ""from"": ""signzyAppId""
-    },
-    {
       ""to"": ""customerId"",
       ""from"": ""customerId""
-    },
-    {
       ""to"": ""merchantId"",
       ""from"": ""merchantId""
-    },
-    {
       ""to"": ""IDV"",
       ""from"": ""IDV""
-    }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 7a1b2c3d-4e5f-4a6b-8c7d-step00000001,7b1c3d4e-8f9a-4c2b-b1e3-5a7d9c1f2e34,GHI_SEARCH_DOCUMENT_API_CALL,GHI Search Document API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,FALSE,FALSE,"{""persistFields"":[""documentId"",""documentName"",""docId""]}",,TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",
 7a1b2c3d-4e5f-4a6b-8c7d-step00000002,7b1c3d4e-8f9a-4c2b-b1e3-5a7d9c1f2e34,GHI_DOWNLOAD_DOCUMENT_API_CALL,GHI Download Document API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,"{""persistFields"":[""policyDocumentUrl"",""fileName"",""documentType""]}",,TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",
 7a1b2c3d-4e5f-4a6b-8c7d-step00000003,7b1c3d4e-8f9a-4c2b-b1e3-5a7d9c1f2e34,UPDATE_PROPOSAL_DOCUMENT_RECORD,Update Proposal Document Record,e4b1cc22-7a22-44e2-8f33-0a9b7c301042,3,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-09-08 12:00:00.000""","""2026-09-08 12:00:00.000""",
@@ -1451,1320 +641,540 @@ d31e3925-9c1f-4efa-9b48-1ac2c31b52a4,d926f065-f77d-4272-9b3a-072d16a9d475,NATION
   ""condition"": ""customerType === 'Individual'"",
   ""skipResponseMapping"": true,
   ""persistFields"": [
-    {
       ""from"": ""message"",
       ""regex"": ""Customer Number\\s+(\\d+)"",
       ""to"": ""customerId""
-    },
-    {
       ""from"": ""data.CustomerNumber"",
-      ""to"": ""customerId""
-    }
   ]
 }",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 e5c0e4b1-5e5e-4e5e-9e5e-validation002,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,NATIONAL_CUSTOMER_UPSERT,National Customer Upsert,d4b0fbc1-7a22-44e2-8f33-0a9b7c301042,3,FALSE,FALSE,,,TRUE,FALSE,system,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 a2222222-2222-4222-a222-222222222222,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,NATIONAL_UPDATE_CUSTOMER_INDIVIDUAL,National Update Customer Individual,9a1b2c44-4d11-4b0b-a111-3eab90102021,3,FALSE,FALSE,"{""condition"": ""customerType === 'Individual' && NATIONAL_CREATE_CUSTOMER_INDIVIDUAL && (NATIONAL_CREATE_CUSTOMER_INDIVIDUAL.success === false || (NATIONAL_CREATE_CUSTOMER_INDIVIDUAL.message && NATIONAL_CREATE_CUSTOMER_INDIVIDUAL.message.includes('already exists')))"", ""skipResponseMapping"": true}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 a3333333-3333-4333-a333-333333333333,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,NATIONAL_CREATE_CUSTOMER_ORG,National Create Customer Org,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,"{
   ""condition"": ""customerType === 'Corporate'"",
-  ""skipResponseMapping"": true,
-  ""persistFields"": [
-    {
-      ""from"": ""message"",
-      ""regex"": ""Customer Number\\s+(\\d+)"",
-      ""to"": ""customerId""
-    },
-    {
-      ""from"": ""data.CustomerNumber"",
-      ""to"": ""customerId""
-    }
-  ]
-}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 a4444444-4444-4444-a444-444444444444,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,NATIONAL_UPDATE_CUSTOMER_ORG,National Update Customer Org,9a1b2c44-4d11-4b0b-a111-3eab90102021,3,FALSE,FALSE,"{""condition"": ""customerType === 'Corporate' && NATIONAL_CREATE_CUSTOMER_ORG && (NATIONAL_CREATE_CUSTOMER_ORG.success === false || (NATIONAL_CREATE_CUSTOMER_ORG.message && NATIONAL_CREATE_CUSTOMER_ORG.message.includes('already exists')))"", ""skipResponseMapping"": true}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 9baec11b-15c7-4c49-83f4-602658f3b18e,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,RS_MOT_PREM_CALC,RS Motor Premium Calculation,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,"{
-  ""persistFields"": [
-    {
       ""from"": ""PREMIUMDETAILS.DATA.QUOTE_ID"",
       ""to"": ""quote_Id""
-    },
-    {
       ""from"": ""PREMIUMDETAILS.DATA.IDV"",
       ""to"": ""recommended_IDV""
-    }
-  ]
-}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 55c82395-6345-4969-8cbb-dbe9693e00e5,5c9fadd1-5ab3-465e-85c5-6613b781e970,RS_GENERATE_KYC_TOKEN_,RS KYC Token Generation,9a1b2c44-4d11-4b0b-a111-3eab90102021,3,FALSE,FALSE,"{
-  ""persistFields"": [
-    {
       ""from"": ""token"",
       ""to"": ""token""
-    }
-  ]
 }",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 89a694cf-25c4-4842-b967-b7def2f47cf7,5c9fadd1-5ab3-465e-85c5-6613b781e970,PREP_RS_KYC_CTX,Prepare RS KYC Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,4,FALSE,FALSE,"{
-  ""sources"": [
-    {
       ""stepCode"": ""RS_MOT_PREM_CALC"",
-      ""mandatory"": true,
-      ""sourceType"": ""context"",
-      ""workflowCode"": ""MTOR_QUOTE_WF""
-    },
-    {
-      ""stepCode"": ""RS_MOT_PREM_CALC"",
-      ""mandatory"": true,
-      ""sourceType"": ""input"",
-      ""workflowCode"": ""MTOR_QUOTE_WF""
-    }
-  ],
-  ""mappings"": [
-    {
       ""to"": ""quote_Id"",
       ""from"": ""quote_Id""
-    },
-    {
       ""to"": ""firstName"",
       ""from"": ""firstName""
-    }
-  ],
-  ""mandatory"": true
 }",,TRUE,FALSE,RS,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 b88c8afe-8123-47d0-a13d-169db6ae6e43,5c9fadd1-5ab3-465e-85c5-6613b781e970,RS_SEARCH_DOWNLOAD_KYC_DETAILS,RS Search Download KYC Details,9a1b2c44-4d11-4b0b-a111-3eab90102021,5,FALSE,FALSE,"{
-  ""persistFields"": [
-    {
       ""to"": ""uniqueId"",
       ""from"": ""uniqueId""
-    },
-    {
       ""to"": ""cKycNumber"",
       ""from"": ""kycDetails.ckycNo""
-    }
-  ]
-}",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 e5012384-6fb8-46fe-84d6-1841571220b2,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,PREP_GET_KYC_STATUS_RESULTS,Prepare RS KYC Status,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,6,FALSE,FALSE,"{
-  ""sources"": [
-    {
       ""stepCode"": ""PREP_RS_KYC_CTX"",
-      ""mandatory"": true,
-      ""sourceType"": ""context"",
-      ""workflowCode"": ""MTOR_KYC_WF""
-    }
-  ],
-  ""mappings"": [
-    {
-      ""to"": ""uniqueId"",
-      ""from"": ""uniqueId""
-    }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 d6f51c09-2c3d-40f0-b4f7-7aee51fa139e,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,RS_GET_KYC_STATUS_RESULTS,RS Get Kyc Status Results,9a1b2c44-4d11-4b0b-a111-3eab90102021,7,FALSE,FALSE,,,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 257fb23e-b806-45be-8d1b-d96f9c3eab70,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,PREP_RS_PROPOSAL_CTX,Prepare RS Proposal Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,8,FALSE,FALSE,"{
-  ""sources"": [
-    {
-      ""stepCode"": ""RS_MOT_PREM_CALC"",
-      ""mandatory"": true,
-      ""sourceType"": ""context"",
-      ""workflowCode"": ""MTOR_QUOTE_WF""
-    },
-    {
-      ""stepCode"": ""RS_MOT_PREM_CALC"",
-      ""mandatory"": true,
-      ""sourceType"": ""input"",
-      ""workflowCode"": ""MTOR_QUOTE_WF""
-    },
-    {
       ""stepCode"": ""RS_SEARCH_DOWNLOAD_KYC_DETAILS"",
-      ""mandatory"": true,
-      ""sourceType"": ""context"",
-      ""workflowCode"": ""MTOR_KYC_WF""
-    }
-  ],
-  ""mappings"": [
-    {
       ""to"": ""form97"",
       ""from"": ""form97""
-    },
-    {
       ""to"": ""panNumber"",
-      ""from"": ""panNo""
-    },
-    {
-      ""to"": ""quote_Id"",
-      ""from"": ""quote_Id""
-    },
-    {
-      ""to"": ""variantId"",
-      ""from"": ""variantId""
-    },
-    {
-      ""to"": ""modelId"",
-      ""from"": ""modelId""
-    },
-    {
-      ""to"": ""makeId"",
-      ""from"": ""makeId""
-    },
-    {
-      ""to"": ""addons"",
-      ""from"": ""addons""
-    },
-    {
-      ""to"": ""coverages"",
-      ""from"": ""coverages""
-    },
-    {
-      ""to"": ""discounts"",
-      ""from"": ""discounts""
-    },
-    {
-      ""to"": ""subProductId"",
-      ""from"": ""subProductId""
-    },
-    {
-      ""to"": ""businessTypeId"",
-      ""from"": ""businessTypeId""
-    },
-    {
-      ""to"": ""makeId"",
-      ""from"": ""vaahanData.mMakeId""
-    },
-    {
-      ""to"": ""modelId"",
-      ""from"": ""vaahanData.mModelId""
-    },
-    {
-      ""to"": ""variantId"",
-      ""from"": ""vaahanData.mVariantId""
-    },
-    {
-      ""to"": ""registrationDate"",
-      ""from"": ""registrationDate""
-    },
-    {
-      ""to"": ""manufactureDate"",
-      ""from"": ""manufactureDate""
-    },
-    {
-      ""to"": ""registrationNo"",
       ""from"": ""vaahanData.registrationNo""
-    },
-    {
       ""to"": ""proposerDetails.GSTIN"",
       ""from"": ""proposerDetails.GSTIN""
-    },
-    {
       ""to"": ""proposerDetails.aadharNumber"",
       ""from"": ""proposerDetails.aadharNumber""
-    },
-    {
       ""to"": ""proposerDetails.addressFour"",
       ""from"": ""proposerDetails.addressFour""
-    },
-    {
       ""to"": ""proposerDetails.addressOne"",
       ""from"": ""proposerDetails.addressOne""
-    },
-    {
       ""to"": ""proposerDetails.addressThree"",
       ""from"": ""proposerDetails.addressThree""
-    },
-    {
       ""to"": ""proposerDetails.addressTwo"",
       ""from"": ""proposerDetails.addressTwo""
-    },
-    {
       ""to"": ""proposerDetails.cKycNumber"",
       ""from"": ""proposerDetails.cKycNumber""
-    },
-    {
       ""to"": ""proposerDetails.clientCode"",
       ""from"": ""proposerDetails.clientCode""
-    },
-    {
       ""to"": ""proposerDetails.contactAddress1"",
       ""from"": ""proposerDetails.contactAddress1""
-    },
-    {
       ""to"": ""proposerDetails.contactAddress2"",
       ""from"": ""proposerDetails.contactAddress2""
-    },
-    {
       ""to"": ""proposerDetails.contactAddress3"",
       ""from"": ""proposerDetails.contactAddress3""
-    },
-    {
       ""to"": ""proposerDetails.contactAddress4"",
       ""from"": ""proposerDetails.contactAddress4""
-    },
-    {
       ""to"": ""proposerDetails.contactCity"",
       ""from"": ""proposerDetails.contactCity""
-    },
-    {
       ""to"": ""proposerDetails.contactPincode"",
       ""from"": ""proposerDetails.contactPincode""
-    },
-    {
       ""to"": ""proposerDetails.dateOfBirth"",
       ""from"": ""proposerDetails.dateOfBirth""
-    },
-    {
       ""to"": ""proposerDetails.eiaNumber"",
       ""from"": ""proposerDetails.eiaNumber""
-    },
-    {
       ""to"": ""proposerDetails.fileFormat"",
       ""from"": ""proposerDetails.fileFormat""
-    },
-    {
       ""to"": ""proposerDetails.fileName"",
       ""from"": ""proposerDetails.fileName""
-    },
-    {
       ""to"": ""proposerDetails.guardianAge"",
       ""from"": ""proposerDetails.guardianAge""
-    },
-    {
       ""to"": ""proposerDetails.guardianName"",
       ""from"": ""proposerDetails.guardianName""
-    },
-    {
       ""to"": ""proposerDetails.insuredState"",
       ""from"": ""proposerDetails.insuredState""
-    },
-    {
       ""to"": ""proposerDetails.insurerState"",
       ""from"": ""proposerDetails.insurerState""
-    },
-    {
       ""to"": ""proposerDetails.irName"",
       ""from"": ""proposerDetails.irName""
-    },
-    {
       ""to"": ""proposerDetails.isLoginCheck"",
       ""from"": ""proposerDetails.isLoginCheck""
-    },
-    {
       ""to"": ""proposerDetails.isNewUser"",
       ""from"": ""proposerDetails.isNewUser""
-    },
-    {
       ""to"": ""proposerDetails.kycDone"",
       ""from"": ""proposerDetails.kycDone""
-    },
-    {
       ""to"": ""proposerDetails.nomineeAge"",
       ""from"": ""proposerDetails.nomineeAge""
-    },
-    {
       ""to"": ""proposerDetails.nomineeName"",
       ""from"": ""proposerDetails.nomineeName""
-    },
-    {
       ""to"": ""proposerDetails.occupation"",
       ""from"": ""proposerDetails.occupation""
-    },
-    {
       ""to"": ""proposerDetails.panNumber"",
       ""from"": ""proposerDetails.panNumber""
-    },
-    {
       ""to"": ""proposerDetails.regCity"",
       ""from"": ""proposerDetails.regCity""
-    },
-    {
       ""to"": ""proposerDetails.regPinCode"",
       ""from"": ""proposerDetails.regPinCode""
-    },
-    {
       ""to"": ""proposerDetails.relationshipWithNominee"",
       ""from"": ""proposerDetails.relationshipWithNominee""
-    },
-    {
       ""to"": ""proposerDetails.relationshipwithGuardian"",
       ""from"": ""proposerDetails.relationshipwithGuardian""
-    },
-    {
       ""to"": ""proposerDetails.same_addr_reg"",
       ""from"": ""proposerDetails.same_addr_reg""
-    },
-    {
       ""to"": ""proposerDetails.strFirstName"",
       ""from"": ""proposerDetails.strFirstName""
-    },
-    {
       ""to"": ""proposerDetails.strLastName"",
       ""from"": ""proposerDetails.strLastName""
-    },
-    {
       ""to"": ""proposerDetails.strMobileNo"",
       ""from"": ""proposerDetails.strMobileNo""
-    },
-    {
       ""to"": ""proposerDetails.strPhoneNo"",
       ""from"": ""proposerDetails.strPhoneNo""
-    },
-    {
       ""to"": ""proposerDetails.strStdCode"",
       ""from"": ""proposerDetails.strStdCode""
-    },
-    {
       ""to"": ""proposerDetails.strTitle"",
       ""from"": ""proposerDetails.strTitle""
-    },
-    {
       ""to"": ""proposerDetails.uniqueId"",
       ""from"": ""proposerDetails.uniqueId""
-    },
-    {
       ""to"": ""proposerDetails.uploadForm"",
       ""from"": ""proposerDetails.uploadForm""
-    },
-    {
       ""to"": ""proposerDetails.userName"",
       ""from"": ""proposerDetails.userName""
-    },
-    {
       ""to"": ""proposerDetails.validatePan"",
       ""from"": ""proposerDetails.validatePan""
-    },
-    {
       ""to"": ""vehicleDetails.ProductName"",
       ""from"": ""vehicleDetails.ProductName""
-    },
-    {
       ""to"": ""vehicleDetails.VIRNumber"",
       ""from"": ""vehicleDetails.VIRNumber""
-    },
-    {
       ""to"": ""vehicleDetails.accidentcoverforpaiddriver"",
       ""from"": ""vehicleDetails.accidentcoverforpaiddriver""
-    },
-    {
       ""to"": ""vehicleDetails.addOnsOptedInPreviousPolicy"",
       ""from"": ""vehicleDetails.addOnsOptedInPreviousPolicy""
-    },
-    {
       ""to"": ""vehicleDetails.addonValue"",
       ""from"": ""vehicleDetails.addonValue""
-    },
-    {
       ""to"": ""vehicleDetails.arr"",
       ""from"": ""vehicleDetails.arr""
-    },
-    {
       ""to"": ""vehicleDetails.attribute1"",
       ""from"": ""vehicleDetails.attribute1""
-    },
-    {
       ""to"": ""vehicleDetails.attribute10"",
       ""from"": ""vehicleDetails.attribute10""
-    },
-    {
       ""to"": ""vehicleDetails.attribute2"",
       ""from"": ""vehicleDetails.attribute2""
-    },
-    {
       ""to"": ""vehicleDetails.attribute3"",
       ""from"": ""vehicleDetails.attribute3""
-    },
-    {
       ""to"": ""vehicleDetails.attribute4"",
       ""from"": ""vehicleDetails.attribute4""
-    },
-    {
       ""to"": ""vehicleDetails.attribute5"",
       ""from"": ""vehicleDetails.attribute5""
-    },
-    {
       ""to"": ""vehicleDetails.attribute6"",
       ""from"": ""vehicleDetails.attribute6""
-    },
-    {
       ""to"": ""vehicleDetails.attribute7"",
       ""from"": ""vehicleDetails.attribute7""
-    },
-    {
       ""to"": ""vehicleDetails.attribute8"",
       ""from"": ""vehicleDetails.attribute8""
-    },
-    {
       ""to"": ""vehicleDetails.attribute9"",
       ""from"": ""vehicleDetails.attribute9""
-    },
-    {
       ""to"": ""vehicleDetails.automobileAssociationMembership"",
       ""from"": ""vehicleDetails.automobileAssociationMembership""
-    },
-    {
       ""to"": ""vehicleDetails.averageMonthlyMileageRun"",
       ""from"": ""vehicleDetails.averageMonthlyMileageRun""
-    },
-    {
       ""to"": ""vehicleDetails.bunkCode"",
       ""from"": ""vehicleDetails.bunkCode""
-    },
-    {
       ""to"": ""vehicleDetails.carRegisteredCity"",
       ""from"": ""vehicleDetails.carRegisteredCity""
-    },
-    {
       ""to"": ""vehicleDetails.chassisNumber"",
       ""from"": ""vehicleDetails.chassisNumber""
-    },
-    {
       ""to"": ""vehicleDetails.claimAmountReceived"",
       ""from"": ""vehicleDetails.claimAmountReceived""
-    },
-    {
       ""to"": ""vehicleDetails.claimsMadeInPreviousPolicy"",
       ""from"": ""vehicleDetails.claimsMadeInPreviousPolicy""
-    },
-    {
       ""to"": ""vehicleDetails.claimsReported"",
       ""from"": ""vehicleDetails.claimsReported""
-    },
-    {
       ""to"": ""vehicleDetails.companyNameForCar"",
       ""from"": ""vehicleDetails.companyNameForCar""
-    },
-    {
       ""to"": ""vehicleDetails.consumableCover"",
       ""from"": ""vehicleDetails.consumableCover""
-    },
-    {
       ""to"": ""vehicleDetails.cover_dri_othr_car_ass"",
       ""from"": ""vehicleDetails.cover_dri_othr_car_ass""
-    },
-    {
       ""to"": ""vehicleDetails.cover_elec_acc"",
       ""from"": ""vehicleDetails.cover_elec_acc""
-    },
-    {
       ""to"": ""vehicleDetails.cover_non_elec_acc"",
       ""from"": ""vehicleDetails.cover_non_elec_acc""
-    },
-    {
       ""to"": ""vehicleDetails.cpaPolicyTerm"",
       ""from"": ""vehicleDetails.cpaPolicyTerm""
-    },
-    {
       ""to"": ""vehicleDetails.cpaCoverDetails.noEffectiveDrivingLicense"",
       ""from"": ""vehicleDetails.cpaCoverDetails.noEffectiveDrivingLicense""
-    },
-    {
       ""to"": ""vehicleDetails.cpaCoverDetails.cpaCoverWithInternalAgent"",
       ""from"": ""vehicleDetails.cpaCoverDetails.cpaCoverWithInternalAgent""
-    },
-    {
       ""to"": ""vehicleDetails.cpaCoverDetails.standalonePAPolicy"",
       ""from"": ""vehicleDetails.cpaCoverDetails.standalonePAPolicy""
-    },
-    {
       ""to"": ""vehicleDetails.cpaSumInsured"",
       ""from"": ""vehicleDetails.cpaSumInsured""
-    },
-    {
       ""to"": ""vehicleDetails.cpaCoverisRequired"",
       ""from"": ""vehicleDetails.cpaCoverisRequired""
-    },
-    {
       ""to"": ""vehicleDetails.cpaCoverDetails.cpaCoverisRequired"",
       ""from"": ""vehicleDetails.cpaCoverDetails.cpaCoverisRequired""
-    },
-    {
       ""to"": ""vehicleDetails.cpaCoverDetails.cpaPolicyTerm"",
       ""from"": ""vehicleDetails.cpaCoverDetails.cpaPolicyTerm""
-    },
-    {
       ""to"": ""vehicleDetails.cpaCoverDetails.cpaSumInsured"",
       ""from"": ""vehicleDetails.cpaCoverDetails.cpaSumInsured""
-    },
-    {
       ""to"": ""vehicleDetails.depreciationWaiver"",
       ""from"": ""vehicleDetails.depreciationWaiver""
-    },
-    {
       ""to"": ""vehicleDetails.directableDiscount"",
       ""from"": ""vehicleDetails.directableDiscount""
-    },
-    {
       ""to"": ""vehicleDetails.driverTutionExtension"",
       ""from"": ""vehicleDetails.driverTutionExtension""
-    },
-    {
       ""to"": ""vehicleDetails.drivingExperience"",
       ""from"": ""vehicleDetails.drivingExperience""
-    },
-    {
       ""to"": ""vehicleDetails.electricalAccessories"",
       ""from"": ""vehicleDetails.electricalAccessories""
-    },
-    {
       ""to"": ""vehicleDetails.engineCapacityAmount"",
       ""from"": ""vehicleDetails.engineCapacityAmount""
-    },
-    {
       ""to"": ""vehicleDetails.engineNumber"",
       ""from"": ""vehicleDetails.engineNumber""
-    },
-    {
       ""to"": ""vehicleDetails.engineProtectorVIR"",
       ""from"": ""vehicleDetails.engineProtectorVIR""
-    },
-    {
       ""to"": ""vehicleDetails.engineprotector"",
       ""from"": ""vehicleDetails.engineprotector""
-    },
-    {
       ""to"": ""vehicleDetails.evProtection"",
       ""from"": ""vehicleDetails.evProtection""
-    },
-    {
       ""to"": ""vehicleDetails.evProtectionPlan1"",
       ""from"": ""vehicleDetails.evProtectionPlan1""
-    },
-    {
       ""to"": ""vehicleDetails.evProtectionPlan2"",
       ""from"": ""vehicleDetails.evProtectionPlan2""
-    },
-    {
       ""to"": ""vehicleDetails.fastTageId"",
       ""from"": ""vehicleDetails.fastTageId""
-    },
-    {
       ""to"": ""vehicleDetails.fibreglass"",
       ""from"": ""vehicleDetails.fibreglass""
-    },
-    {
       ""to"": ""vehicleDetails.financierName"",
       ""from"": ""vehicleDetails.financierName""
-    },
-    {
       ""to"": ""vehicleDetails.fittedWithAntiTheftDevice"",
       ""from"": ""vehicleDetails.fittedWithAntiTheftDevice""
-    },
-    {
       ""to"": ""vehicleDetails.fuelType"",
       ""from"": ""vehicleDetails.fuelType""
-    },
-    {
       ""to"": ""vehicleDetails.fullInvoicePrice"",
       ""from"": ""vehicleDetails.fullInvoicePrice""
-    },
-    {
       ""to"": ""vehicleDetails.fullInvoicePriceInsuranceCost"",
       ""from"": ""vehicleDetails.fullInvoicePriceInsuranceCost""
-    },
-    {
       ""to"": ""vehicleDetails.fullInvoicePriceRegCharges"",
       ""from"": ""vehicleDetails.fullInvoicePriceRegCharges""
-    },
-    {
       ""to"": ""vehicleDetails.fullInvoicePriceRoadtax"",
       ""from"": ""vehicleDetails.fullInvoicePriceRoadtax""
-    },
-    {
       ""to"": ""vehicleDetails.geoExtension"",
       ""from"": ""vehicleDetails.geoExtension""
-    },
-    {
       ""to"": ""vehicleDetails.hdnDepreciation"",
       ""from"": ""vehicleDetails.hdnDepreciation""
-    },
-    {
       ""to"": ""vehicleDetails.hdnInvoicePrice"",
       ""from"": ""vehicleDetails.hdnInvoicePrice""
-    },
-    {
       ""to"": ""vehicleDetails.hdnKeyReplacement"",
       ""from"": ""vehicleDetails.hdnKeyReplacement""
-    },
-    {
       ""to"": ""vehicleDetails.hdnLossOfBaggage"",
       ""from"": ""vehicleDetails.hdnLossOfBaggage""
-    },
-    {
       ""to"": ""vehicleDetails.hdnNCBProtector"",
       ""from"": ""vehicleDetails.hdnNCBProtector""
-    },
-    {
       ""to"": ""vehicleDetails.hdnProtector"",
       ""from"": ""vehicleDetails.hdnProtector""
-    },
-    {
       ""to"": ""vehicleDetails.hdnRoadSideAssistanceCover"",
       ""from"": ""vehicleDetails.hdnRoadSideAssistanceCover""
-    },
-    {
       ""to"": ""vehicleDetails.hdnRoadTax"",
       ""from"": ""vehicleDetails.hdnRoadTax""
-    },
-    {
       ""to"": ""vehicleDetails.hdnSpareCar"",
       ""from"": ""vehicleDetails.hdnSpareCar""
-    },
-    {
       ""to"": ""vehicleDetails.hdnTyreCover"",
       ""from"": ""vehicleDetails.hdnTyreCover""
-    },
-    {
       ""to"": ""vehicleDetails.hdnVehicleReplacementCover"",
       ""from"": ""vehicleDetails.hdnVehicleReplacementCover""
-    },
-    {
       ""to"": ""vehicleDetails.hdnWindShield"",
       ""from"": ""vehicleDetails.hdnWindShield""
-    },
-    {
       ""to"": ""vehicleDetails.hdtDiscount"",
       ""from"": ""vehicleDetails.hdtDiscount""
-    },
-    {
       ""to"": ""vehicleDetails.hybridElectricCarShield"",
       ""from"": ""vehicleDetails.hybridElectricCarShield""
-    },
-    {
       ""to"": ""vehicleDetails.hybridElectricCarWithDeductible1500"",
       ""from"": ""vehicleDetails.hybridElectricCarWithDeductible1500""
-    },
-    {
       ""to"": ""vehicleDetails.hybridElectricCarWithDeductible6500"",
       ""from"": ""vehicleDetails.hybridElectricCarWithDeductible6500""
-    },
-    {
       ""to"": ""vehicleDetails.hybridElectricCarWithoutDeductible"",
       ""from"": ""vehicleDetails.hybridElectricCarWithoutDeductible""
-    },
-    {
       ""to"": ""vehicleDetails.idvExpe"",
       ""from"": ""vehicleDetails.idvExpe""
-    },
-    {
       ""to"": ""vehicleDetails.invoicePrice"",
       ""from"": ""vehicleDetails.invoicePrice""
-    },
-    {
       ""to"": ""vehicleDetails.isBiFuelKit"",
       ""from"": ""vehicleDetails.isBiFuelKit""
-    },
-    {
       ""to"": ""vehicleDetails.isBiFuelKitYes"",
       ""from"": ""vehicleDetails.isBiFuelKitYes""
-    },
-    {
       ""to"": ""vehicleDetails.isBreakinInsurance"",
       ""from"": ""vehicleDetails.isBreakinInsurance""
-    },
-    {
       ""to"": ""vehicleDetails.isBundleDiscountApply"",
       ""from"": ""vehicleDetails.isBundleDiscountApply""
-    },
-    {
       ""to"": ""vehicleDetails.isCarFinanced"",
       ""from"": ""vehicleDetails.isCarFinanced""
-    },
-    {
       ""to"": ""vehicleDetails.isCarFinancedValue"",
       ""from"": ""vehicleDetails.isCarFinancedValue""
-    },
-    {
       ""to"": ""vehicleDetails.isCarOwnershipChanged"",
       ""from"": ""vehicleDetails.isCarOwnershipChanged""
-    },
-    {
       ""to"": ""vehicleDetails.isPreviousPolicyHolder"",
       ""from"": ""vehicleDetails.isPreviousPolicyHolder""
-    },
-    {
       ""to"": ""vehicleDetails.isUsedCar"",
       ""from"": ""vehicleDetails.isUsedCar""
-    },
-    {
       ""to"": ""vehicleDetails.isValidDrivingLicenseAvailable"",
       ""from"": ""vehicleDetails.isValidDrivingLicenseAvailable""
-    },
-    {
       ""to"": ""vehicleDetails.keyreplacement"",
       ""from"": ""vehicleDetails.keyreplacement""
-    },
-    {
       ""to"": ""vehicleDetails.leadType"",
       ""from"": ""vehicleDetails.leadType""
-    },
-    {
       ""to"": ""vehicleDetails.legalliabilitytoemployees"",
       ""from"": ""vehicleDetails.legalliabilitytoemployees""
-    },
-    {
       ""to"": ""vehicleDetails.legalliabilitytopaiddriver"",
       ""from"": ""vehicleDetails.legalliabilitytopaiddriver""
-    },
-    {
       ""to"": ""vehicleDetails.lossOfBaggage"",
       ""from"": ""vehicleDetails.lossOfBaggage""
-    },
-    {
       ""to"": ""vehicleDetails.modelName"",
       ""from"": ""vehicleDetails.modelName""
-    },
-    {
       ""to"": ""vehicleDetails.modified_idv_2year_value"",
       ""from"": ""vehicleDetails.modified_idv_2year_value""
-    },
-    {
       ""to"": ""vehicleDetails.modified_idv_3year_value"",
       ""from"": ""vehicleDetails.modified_idv_3year_value""
-    },
-    {
       ""to"": ""vehicleDetails.modified_idv_value"",
       ""from"": ""vehicleDetails.modified_idv_value""
-    },
-    {
       ""to"": ""vehicleDetails.modify_your_idv"",
       ""from"": ""vehicleDetails.modify_your_idv""
-    },
-    {
       ""to"": ""vehicleDetails.ncbTransferData.ncbTransferCertificate"",
       ""from"": ""vehicleDetails.ncbTransferData.ncbTransferCertificate""
-    },
-    {
       ""to"": ""vehicleDetails.ncbTransferData.ncbTransferFileFormat"",
       ""from"": ""vehicleDetails.ncbTransferData.ncbTransferFileFormat""
-    },
-    {
       ""to"": ""vehicleDetails.ncbTransferData.ncbTransferFileName"",
       ""from"": ""vehicleDetails.ncbTransferData.ncbTransferFileName""
-    },
-    {
       ""to"": ""vehicleDetails.ncbcurrent"",
       ""from"": ""vehicleDetails.ncbcurrent""
-    },
-    {
       ""to"": ""vehicleDetails.ncbprevious"",
       ""from"": ""vehicleDetails.ncbprevious""
-    },
-    {
       ""to"": ""vehicleDetails.ncbprotector"",
       ""from"": ""vehicleDetails.ncbprotector""
-    },
-    {
       ""to"": ""vehicleDetails.nilDepClaimsRestricted"",
       ""from"": ""vehicleDetails.nilDepClaimsRestricted""
-    },
-    {
       ""to"": ""vehicleDetails.nilDepVIR"",
       ""from"": ""vehicleDetails.nilDepVIR""
-    },
-    {
       ""to"": ""vehicleDetails.noClaimBonusPercent"",
       ""from"": ""vehicleDetails.noClaimBonusPercent""
-    },
-    {
       ""to"": ""vehicleDetails.noOfDrivers"",
       ""from"": ""vehicleDetails.noOfDrivers""
-    },
-    {
       ""to"": ""vehicleDetails.nonElectricalAccesories"",
       ""from"": ""vehicleDetails.nonElectricalAccesories""
-    },
-    {
       ""to"": ""vehicleDetails.odometerSlab"",
       ""from"": ""vehicleDetails.odometerSlab""
-    },
-    {
       ""to"": ""vehicleDetails.oemIdv"",
       ""from"": ""vehicleDetails.oemIdv""
-    },
-    {
       ""to"": ""vehicleDetails.oemOriginalIdv"",
       ""from"": ""vehicleDetails.oemOriginalIdv""
-    },
-    {
       ""to"": ""vehicleDetails.original_idv"",
       ""from"": ""vehicleDetails.original_idv""
-    },
-    {
       ""to"": ""vehicleDetails.original_idv_2year"",
       ""from"": ""vehicleDetails.original_idv_2year""
-    },
-    {
       ""to"": ""vehicleDetails.original_idv_3year"",
       ""from"": ""vehicleDetails.original_idv_3year""
-    },
-    {
       ""to"": ""vehicleDetails.ownerSerialNumber"",
       ""from"": ""vehicleDetails.ownerSerialNumber""
-    },
-    {
       ""to"": ""vehicleDetails.personalaccidentcoverforunnamedpassengers"",
       ""from"": ""vehicleDetails.personalaccidentcoverforunnamedpassengers""
-    },
-    {
       ""to"": ""vehicleDetails.physicallyChallenged"",
       ""from"": ""vehicleDetails.physicallyChallenged""
-    },
-    {
       ""to"": ""vehicleDetails.planOpted"",
       ""from"": ""vehicleDetails.planOpted""
-    },
-    {
       ""to"": ""vehicleDetails.policyED"",
       ""from"": ""vehicleDetails.policyED""
-    },
-    {
       ""to"": ""vehicleDetails.policySD"",
       ""from"": ""vehicleDetails.policySD""
-    },
-    {
       ""to"": ""vehicleDetails.policyTerm"",
       ""from"": ""vehicleDetails.policyTerm""
-    },
-    {
       ""to"": ""vehicleDetails.previousInsurerName"",
       ""from"": ""vehicleDetails.previousInsurerName""
-    },
-    {
       ""to"": ""vehicleDetails.previousPolicyExpiryDate"",
       ""from"": ""vehicleDetails.previousPolicyExpiryDate""
-    },
-    {
       ""to"": ""vehicleDetails.previousPolicyType"",
       ""from"": ""vehicleDetails.previousPolicyType""
-    },
-    {
       ""to"": ""vehicleDetails.previousinsurersCorrectAddress"",
       ""from"": ""vehicleDetails.previousinsurersCorrectAddress""
-    },
-    {
       ""to"": ""vehicleDetails.previuosPolicyNumber"",
       ""from"": ""vehicleDetails.previuosPolicyNumber""
-    },
-    {
       ""to"": ""vehicleDetails.pucnumber"",
       ""from"": ""vehicleDetails.pucnumber""
-    },
-    {
       ""to"": ""vehicleDetails.pucvalidUpto"",
       ""from"": ""vehicleDetails.pucvalidUpto""
-    },
-    {
       ""to"": ""vehicleDetails.region"",
       ""from"": ""vehicleDetails.region""
-    },
-    {
       ""to"": ""vehicleDetails.registrationNumber"",
       ""from"": ""vehicleDetails.registrationNumber""
-    },
-    {
       ""to"": ""vehicleDetails.registrationchargesRoadtax"",
       ""from"": ""vehicleDetails.registrationchargesRoadtax""
-    },
-    {
       ""to"": ""vehicleDetails.roadSideAssistanceCover"",
       ""from"": ""vehicleDetails.roadSideAssistanceCover""
-    },
-    {
       ""to"": ""vehicleDetails.roadSideAssistancePlan1"",
       ""from"": ""vehicleDetails.roadSideAssistancePlan1""
-    },
-    {
       ""to"": ""vehicleDetails.roadSideAssistancePlan2"",
       ""from"": ""vehicleDetails.roadSideAssistancePlan2""
-    },
-    {
       ""to"": ""vehicleDetails.roadSideAssistancePlan3"",
       ""from"": ""vehicleDetails.roadSideAssistancePlan3""
-    },
-    {
       ""to"": ""vehicleDetails.roadSideAssistancePlan4"",
       ""from"": ""vehicleDetails.roadSideAssistancePlan4""
-    },
-    {
       ""to"": ""vehicleDetails.roadSideAssistancePlan5"",
       ""from"": ""vehicleDetails.roadSideAssistancePlan5""
-    },
-    {
       ""to"": ""vehicleDetails.rtoName"",
       ""from"": ""vehicleDetails.rtoName""
-    },
-    {
       ""to"": ""vehicleDetails.searchEngine"",
       ""from"": ""vehicleDetails.searchEngine""
-    },
-    {
       ""to"": ""vehicleDetails.smartUse"",
       ""from"": ""vehicleDetails.smartUse""
-    },
-    {
       ""to"": ""vehicleDetails.spareCar"",
       ""from"": ""vehicleDetails.spareCar""
-    },
-    {
       ""to"": ""vehicleDetails.spareCarLimit"",
       ""from"": ""vehicleDetails.spareCarLimit""
-    },
-    {
       ""to"": ""vehicleDetails.technicalDiscount"",
       ""from"": ""vehicleDetails.technicalDiscount""
-    },
-    {
       ""to"": ""vehicleDetails.towingChargesCover"",
       ""from"": ""vehicleDetails.towingChargesCover""
-    },
-    {
       ""to"": ""vehicleDetails.towingChargesCover_SI"",
       ""from"": ""vehicleDetails.towingChargesCover_SI""
-    },
-    {
       ""to"": ""vehicleDetails.tppdLimit"",
       ""from"": ""vehicleDetails.tppdLimit""
-    },
-    {
       ""to"": ""vehicleDetails.typeOfCover"",
       ""from"": ""vehicleDetails.typeOfCover""
-    },
-    {
       ""to"": ""vehicleDetails.tyreCover"",
       ""from"": ""vehicleDetails.tyreCover""
-    },
-    {
       ""to"": ""vehicleDetails.validPUCAvailable"",
       ""from"": ""vehicleDetails.validPUCAvailable""
-    },
-    {
       ""to"": ""vehicleDetails.valueOfLossOfBaggage"",
       ""from"": ""vehicleDetails.valueOfLossOfBaggage""
-    },
-    {
       ""to"": ""vehicleDetails.valueofelectricalaccessories"",
       ""from"": ""vehicleDetails.valueofelectricalaccessories""
-    },
-    {
       ""to"": ""vehicleDetails.valueofnonelectricalaccessories"",
       ""from"": ""vehicleDetails.valueofnonelectricalaccessories""
-    },
-    {
       ""to"": ""vehicleDetails.vehicleInspectionDate"",
       ""from"": ""vehicleDetails.vehicleInspectionDate""
-    },
-    {
       ""to"": ""vehicleDetails.vehicleManufacturerName"",
       ""from"": ""vehicleDetails.vehicleManufacturerName""
-    },
-    {
       ""to"": ""vehicleDetails.vehicleModelCode"",
       ""from"": ""vehicleDetails.vehicleModelCode""
-    },
-    {
       ""to"": ""vehicleDetails.vehicleMostlyDrivenOn"",
       ""from"": ""vehicleDetails.vehicleMostlyDrivenOn""
-    },
-    {
       ""to"": ""vehicleDetails.vehicleRegisteredInTheNameOf"",
       ""from"": ""vehicleDetails.vehicleRegisteredInTheNameOf""
-    },
-    {
       ""to"": ""vehicleDetails.vehicleSubLine"",
       ""from"": ""vehicleDetails.vehicleSubLine""
-    },
-    {
       ""to"": ""vehicleDetails.vehicleregDate"",
       ""from"": ""vehicleDetails.vehicleregDate""
-    },
-    {
       ""to"": ""vehicleDetails.versionNo"",
       ""from"": ""vehicleDetails.versionNo""
-    },
-    {
       ""to"": ""vehicleDetails.virAddlDiscOpted"",
       ""from"": ""vehicleDetails.virAddlDiscOpted""
-    },
-    {
       ""to"": ""vehicleDetails.voluntarydeductible"",
       ""from"": ""vehicleDetails.voluntarydeductible""
-    },
-    {
       ""to"": ""vehicleDetails.windShieldGlass"",
       ""from"": ""vehicleDetails.windShieldGlass""
-    },
-    {
       ""to"": ""vehicleDetails.yearOfManufacture"",
       ""from"": ""vehicleDetails.yearOfManufacture""
-    }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 RS-WS-7b6a-42d0-8946-37d6e7074287,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,RS_UPDATE_VEHICLE_DETAILS,RS Update Vehicle Details,9a1b2c44-4d11-4b0b-a111-3eab90102021,9,FALSE,FALSE,"{
   ""instanceKeyPath"": ""PREMIUMDETAILS.DATA.QUOTE_ID"",
-  ""persistFields"": [
-    {
       ""to"": ""premium"",
       ""from"": ""PREMIUMDETAILS.DATA.GROSS_PREMIUM""
-    },
-    {
-      ""to"": ""quote_Id"",
       ""from"": ""PREMIUMDETAILS.DATA.QUOTE_ID""
-    },
-    {
       ""to"": ""proposalId"",
-      ""from"": ""PREMIUMDETAILS.DATA.QUOTE_ID""
-    }
-  ]
-}",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 d8a2da9f-a1aa-46a0-864e-79e01e66c140,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,UPDATE_PROPOSAL_RECORD,Update Proposal Record,e4b1cc22-7a22-44e2-8f33-0a9b7c301042,10,FALSE,FALSE,"{""recordType"": ""PROPOSAL"", ""metadataKeys"": [""workflowCode"", ""insurerId"", ""workFlowInPut"", ""metadata""]}",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 2cc05084-9a4d-4f74-8f3c-e5d23920fd4f,91e3d68e-7360-4c89-95e1-fafa041984cd,PREP_RS_OTP_CTX,Prepare RS OTP Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,10,FALSE,FALSE,"{
-  ""sources"": [
-    {
       ""stepCode"": ""RS_UPDATE_VEHICLE_DETAILS"",
-      ""mandatory"": true,
-      ""sourceType"": ""context"",
-      ""workflowCode"": ""MTOR_PROPOSAL_WF""
-    }
-  ],
-  ""mappings"": [
-    {
       ""to"": ""customerName"",
-      ""from"": ""proposerDetails.strFirstName""
-    },
-    {
       ""to"": ""mobileNo"",
-      ""from"": ""proposerDetails.strMobileNo""
-    },
-    {
       ""to"": ""emailId"",
       ""from"": ""proposerDetails.strEmail""
-    },
-    {
       ""to"": ""product"",
-      ""from"": ""vehicleDetails.ProductName""
-    },
-    {
       ""to"": ""quoteId"",
-      ""from"": ""quote_Id""
-    }
 
-  ],
-  ""mandatory"": true
 }
 ",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 eba7d02c-9380-46f0-ba32-f39f9bac79e5,91e3d68e-7360-4c89-95e1-fafa041984cd,RS_GENERATE_OTP,RS Generate OTP ,9a1b2c44-4d11-4b0b-a111-3eab90102021,11,FALSE,FALSE,,,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 dab1b290-e45c-4841-bcb1-8dead55a64dd,559a9908-6018-4dc2-ac7d-508d94a802b3,PREP_RS_VALIDATE_OTP_CTX,Prepare RS OTP Validate Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,12,FALSE,FALSE,"{
-  ""sources"": [
-    {
-      ""stepCode"": ""RS_UPDATE_VEHICLE_DETAILS"",
-      ""mandatory"": true,
-      ""sourceType"": ""context"",
-      ""workflowCode"": ""MTOR_PROPOSAL_WF""
-    },
-    {
-      ""stepCode"": ""RS_UPDATE_VEHICLE_DETAILS"",
-      ""mandatory"": true,
-      ""sourceType"": ""input"",
-      ""workflowCode"": ""MTOR_PROPOSAL_WF""
-    }
-  ],
-  ""mappings"": [
-    {
       ""to"": ""Email"",
       ""from"": ""Email""
-    },
-    {
-      ""to"": ""mobileNo"",
-      ""from"": ""proposerDetails.strMobileNo""
-    },
-    {
-      ""to"": ""product"",
-      ""from"": ""vehicleDetails.ProductName""
-    },
-    {
-      ""to"": ""quoteId"",
-      ""from"": ""quote_Id""
-    }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 08d851c2-bbd1-475f-bb4e-7b720bcefe1f,559a9908-6018-4dc2-ac7d-508d94a802b3,RS_VALIDATE_OTP,RS Validate OTP,9a1b2c44-4d11-4b0b-a111-3eab90102021,13,FALSE,FALSE,"{
-  ""skipResponseMapping"": true,
-  ""persistFields"": [
-    {
       ""from"": ""isOTPVerified"",
       ""to"": ""isOTPVerified""
-    }
-  ]
-}",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 e431fe30-8295-4ea4-bc4f-9702789c173d,559a9908-6018-4dc2-ac7d-508d94a802b3,PREP_RS_GPROPOSAL,Prepare RS Gproposal Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,14,FALSE,FALSE,"{
-  ""sources"": [
-    {
-      ""stepCode"": ""RS_SEARCH_DOWNLOAD_KYC_DETAILS"",
-      ""mandatory"": true,
-      ""sourceType"": ""context"",
-      ""workflowCode"": ""MTOR_KYC_WF""
-    },
-    {
-      ""stepCode"": ""RS_UPDATE_VEHICLE_DETAILS"",
-      ""mandatory"": true,
-      ""sourceType"": ""context"",
-      ""workflowCode"": ""MTOR_PROPOSAL_WF""
-    },
-    {
       ""stepCode"": ""RS_GET_KYC_STATUS_RESULTS"",
-      ""mandatory"": true,
-      ""sourceType"": ""context"",
-      ""workflowCode"": ""MTOR_PROPOSAL_WF""
-    }
-  ],
-  ""mappings"": [
-    {
-      ""to"": ""uniqueId"",
-      ""from"": ""uniqueId""
-    },
-    {
-      ""to"": ""cKycNumber"",
       ""from"": ""ckycNo""
-    },
-    {
-      ""to"": ""quoteId"",
-      ""from"": ""quote_Id""
-    },
-    {
-      ""to"": ""Email"",
-      ""from"": ""proposerDetails.strEmail""
-    },
-    {
-      ""to"": ""premium"",
       ""from"": ""premium""
-    }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 0313ffc2-f261-4e9e-a819-92d3b2b37da4,559a9908-6018-4dc2-ac7d-508d94a802b3,RS_GPROPOSAL,RS Gproposal ,9a1b2c44-4d11-4b0b-a111-3eab90102021,15,FALSE,FALSE,"{
   ""condition"": ""RS_VALIDATE_OTP && RS_VALIDATE_OTP.OTPRESULT && RS_VALIDATE_OTP.OTPRESULT.STATUS && RS_VALIDATE_OTP.OTPRESULT.STATUS.Message === 'OTP validataion successfully. Please proceed to View Summary.'"",
   ""skipResponseMapping"": true
-}",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 b1010001-7bb8-4f2e-8c84-e88dc4395501,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,PREP_RS_PAYMENT_CTX,Prepare RS Payment Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,16,FALSE,FALSE,"{
-  ""sources"": [
-    {
-      ""stepCode"": ""RS_UPDATE_VEHICLE_DETAILS"",
-      ""mandatory"": true,
-      ""sourceType"": ""context"",
-      ""workflowCode"": ""MTOR_PROPOSAL_WF""
-    }
-  ],
-  ""mappings"": [
-    {
       ""to"": ""customerDetails.firstName"",
-      ""from"": ""proposerDetails.strFirstName""
-    },
-    {
       ""to"": ""customerDetails.email"",
-      ""from"": ""Email""
-    },
-    {
       ""to"": ""customerDetails.mobileNo"",
-      ""from"": ""proposerDetails.strMobileNo""
-    },
-    {
-      ""to"": ""premium"",
-      ""from"": ""premium""
-    },
-    {
-      ""to"": ""quoteId"",
-      ""from"": ""quote_Id""
-    }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 b1010002-7bb8-4f2e-8c84-e88dc4395502,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,RS_PAYMENT_FORM_GEN,RS Payment Form Generation,2a391b57-27bd-4bd2-8d1b-246335e8daac,17,FALSE,FALSE,"{
   ""actionUrl"": ""https://api.royalsundaram.net/web/test/paymentgateway"",
   ""method"": ""post"",
   ""iRegistryId"": ""fb2170e5-d318-4ef3-83dc-b5baa44a7a1d"",
-  ""apiCategoryId"": ""18bce86c-8fe9-4413-ac40-3fb55d7a60a4"",
   
-  ""dataDirection"": ""response""
-}",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 cccda065-0da6-458d-a14e-0f448dfd324f,59638b80-d35d-4a3e-beea-82981aacff0a,PREP_RS_GET_QUOTE_DETAILS,Prepare RS Get Quote Details,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,18,FALSE,FALSE,"{
-  ""sources"": [
-    {
       ""stepCode"": ""RS_GPROPOSAL"",
-      ""mandatory"": true,
-      ""sourceType"": ""context"",
       ""workflowCode"": ""MTOR_VALIDATE_OTP_WF""
-    }
-  ],
-  ""mappings"": [
-    {
-      ""to"": ""quoteId"",
       ""from"": ""quoteId""
-    }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 a07f13f1-4397-43d2-919a-620476a03781,59638b80-d35d-4a3e-beea-82981aacff0a,RS_GET_QUOTE_DETAILS,RS Get Quote Details,9a1b2c44-4d11-4b0b-a111-3eab90102021,19,FALSE,FALSE,,,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 99ed7edd-2c59-43bb-ad00-9153bfff9fc3,59638b80-d35d-4a3e-beea-82981aacff0a,PREP_RS_GENERATEBASE64PDF,Prepare RS Generate Base 64 PDF,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,20,FALSE,FALSE,"{
-  ""sources"": [
-    {
       ""stepCode"": ""RS_GET_QUOTE_DETAILS"",
-      ""mandatory"": true,
-      ""sourceType"": ""output"",
       ""workflowCode"": ""MTOR_POLICY_DOWNLOAD_WF""
-    }
-  ],
-  ""mappings"": [
-    {
       ""to"": ""policyNumber"",
       ""from"": ""data.policyNumber""
-    }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 d3b79069-e666-4275-b0eb-3d2e8c9b8ce5,59638b80-d35d-4a3e-beea-82981aacff0a,RS_GENERATEBASE64PDF,RS Generate Base64 Pdf,9a1b2c44-4d11-4b0b-a111-3eab90102021,21,FALSE,FALSE,,,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 9b3a5d7f-2e4c-4f6b-8a1d-3c5e7a9b1d32,8a2f4c6e-1d3b-4e5a-9f7c-2b4d6e8a0c21,GHI_DOCUMENT_UPLOAD,GHI Document Upload,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-09-29 12:00:00.000""","""2026-09-29 12:00:00.000""",
 b66766e3-b3e1-4071-8f91-3901f0e1748a,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,SBI_MOTOR_QUOTE_API_CALL,Sbi Quote API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 def02390-b03c-4038-90fa-48a01cf8dc64,5c9fadd1-5ab3-465e-85c5-6613b781e970,SBI_MOTOR_CKYC_API_CALL,Sbi Ckyc API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,9,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 c69fedf9-5242-4bcb-af3b-8c1edf7b469e,559a9908-6018-4dc2-ac7d-508d94a802b3,PREP_CKYC_CTX,Prepare Ckyc context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
-  ""sources"": [
-    {
       ""stepCode"": ""SBI_MOTOR_CKYC_API_CALL"",
-      ""mandatory"": true,
-      ""sourceType"": ""input"",
-      ""workflowCode"": ""MTOR_KYC_WF""
-    },
 {
-      ""stepCode"": ""SBI_MOTOR_CKYC_API_CALL"",
-      ""mandatory"": true,
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_KYC_WF""
-    }
 
-  ],
-  ""mappings"": [
-    {
       ""to"": ""GetRecordType"",
       ""from"": ""GetRecordType""
-    },
-{
       ""to"": ""CKYCTransactionID"",
       ""from"": ""CKYCTransactionID""
-    },
-{
       ""to"": ""ParentCompany"",
       ""from"": ""ParentCompany""
-    },
-{
       ""to"": ""RequestId"",
       ""from"": ""RequestId""
-    },
-{
       ""to"": ""source"",
       ""from"": ""source""
-    },
-{
       ""to"": ""ResultLimit"",
       ""from"": ""ResultLimit""
-    }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 d7692c80-8314-4ff5-9888-167a6ee6fe91,559a9908-6018-4dc2-ac7d-508d94a802b3,SBI_MOTOR_CKYC_OTP_API_CALL,Sbi Ckyc otp API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 398e9c31-8c1b-417d-97c9-89da8e7f374f,9b4e2c17-6f3a-4d8b-9c21-5e7a0f3d2b64,NIVABUPA_3.0_QUOTE_API_CALL,Nivabupa 3.0 quote api call,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,TRUE,FALSE,,,TRUE,FALSE,system,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 b1cbc5c7-5e27-4d44-8e72-c1ad384c44ba,d926f065-f77d-4272-9b3a-072d16a9d475,SBI_MOTOR_OVD_API_CALL,Sbi Ckyc ovd API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
@@ -2773,45 +1183,26 @@ d8a2da9f-a1aa-46a0-864e-79e01e66c138,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,INDUSI
     { ""from"": ""ListCovers.CoverageList.CoverDetail"",               ""to"": ""insurerCoverageList"" },
     { ""from"": ""ListCovers.LstAddonCovers.AddonCovers"",             ""to"": ""insurerAddonList"" },
     { ""from"": ""ListCovers.PAShieldCoverageList.PAShieldCoverDetail"",""to"": ""insurerPAShieldList"" }
-]}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 5dbe7916-62b4-41cf-831b-6a278c70ca0c,5c9fadd1-5ab3-465e-85c5-6613b781e970,INDUSIND_CKYC,IndusInd Ckyc Query,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 797927f4-19a3-424d-9e92-afe25e5861ee,b8950350-21d7-493d-8346-656f908ec14d,CHOLA_QUOTE_DOWNLOAD,Chola Quote Download,8b4c2b68-38ce-5ce3-9e2c-357446f9ebbd,1,FALSE,FALSE,"{
   ""templateHtml"": ""<!DOCTYPE html><html lang=\""en\""><head><meta charset=\""UTF-8\""><style>  body { font-family: 'Inter', Arial, sans-serif; margin: 0; padding: 0; color: #333; background-color: #fff; }  .container { width: 100%; max-width: 800px; margin: 0 auto; padding: 20px; box-sizing: border-box; }  .header { text-align: center; margin-bottom: 20px; }  .header p { font-size: 12px; color: #666; margin: 5px 0 0 0; }  .section-title { background-color: #e6f0ff; color: #4a90e2; padding: 8px 15px; font-weight: bold; font-size: 14px; text-align: center; margin-top: 20px; border-radius: 4px; }  .sub-title { background-color: #f2f7ff; color: #4a90e2; padding: 6px 15px; font-weight: bold; font-size: 13px; display: flex; justify-content: space-between; }  .flex-row { display: flex; justify-content: space-between; padding: 10px 15px; font-size: 13px; }  .flex-col { display: flex; flex-direction: column; align-items: center; }  .flex-col span:first-child { font-size: 12px; color: #666; margin-bottom: 5px; }  .flex-col span:last-child { font-weight: bold; }  table { width: 100%; border-collapse: collapse; font-size: 13px; }  td { padding: 8px 15px; border-bottom: 1px solid #f0f0f0; }  .right-align { text-align: right; }  .bg-light-blue { background-color: #e6f0ff; font-weight: bold; }  .total-row { background-color: #e6f0ff; color: #4a90e2; font-weight: bold; }  .buy-btn { background-color: #ff9800; color: #fff; text-align: center; padding: 15px; font-size: 16px; font-weight: bold; border-radius: 4px; margin-top: 20px; width: 100%; border: none; box-sizing: border-box; }  .footer-note { font-size: 11px; color: #666; margin-top: 20px; }  .row-flex { display: flex; width: 100%; }  .col-half { width: 50%; padding: 0 15px; box-sizing: border-box; }  .col-half td { padding: 8px 0; }</style></head><body><div class=\""container\"">  <div class=\""header\"">    <img src=\""{{logoUrl}}\"" alt=\""Logo\"" style=\""height: 50px; margin-bottom: 10px;\"">  </div>  <div class=\""section-title\"">Vehicle Details</div>  <div class=\""flex-row\"">    <div class=\""flex-col\"" style=\""align-items: flex-start;\"">      <span>Vehicle Variant, Fuel & RTO/City</span>      <span>{{riskDetails.make.name}} {{riskDetails.model.name}} {{riskDetails.variant.name}} {{riskDetails.fuel.name}} {{riskDetails.rtoCode}}</span>    </div>    <div class=\""flex-col\"" style=\""align-items: flex-end;\"">      <span>Registration Date</span>      <span>{{riskDetails.registrationDate}}</span>    </div>  </div>  <div class=\""section-title\"">Premium New Policy</div>  <div class=\""flex-row\"">    <div class=\""flex-col\"">      <span>Insurer Name</span>      <span>{{insurerName}}</span>    </div>    <div class=\""flex-col\"">      <span>Total IDV</span>      <span>{{policyDetails.selectedIdv}}</span>    </div>    <div class=\""flex-col\"">      <span>Start Date</span>      <span>{{policyDetails.policyStartDate}}</span>    </div>    <div class=\""flex-col\"">      <span>Owner Type</span>      <span>{{policyDetails.businessType}}</span>    </div>  </div>  <div class=\""section-title\"">Premium Breakup</div>  <div class=\""sub-title\"">    <div style=\""width: 50%; text-align: center;\"">Basic Own Damage</div>    <div style=\""width: 50%; text-align: center;\"">Liability</div>  </div>    <div class=\""row-flex\"">    <div class=\""col-half\"" style=\""border-right: 1px solid #f0f0f0;\"">      <table style=\""border: none;\"">        <tr>          <td style=\""border: none;\"">Basic Own Damage(OD)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.basicODPremium}}</td>        </tr>        <tr>          <td style=\""border: none;\"">NCB Discount ({{policyDetails.ncbPercent}}%)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.ncbdiscount}}</td>        </tr>      </table>    </div>    <div class=\""col-half\"">      <table style=\""border: none;\"">        <tr>          <td style=\""border: none;\"">Third Party Liability(TP)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.basicTPPremium}}</td>        </tr>      </table>    </div>  </div>    <div class=\""row-flex bg-light-blue\"" style=\""padding: 10px 0; margin-top: 10px;\"">    <div class=\""col-half flex-row\"" style=\""padding: 0 15px;\"">      <span>Total OD Premium</span>      <span class=\""right-align\"">{{premium.basicODPremium}}</span>    </div>    <div class=\""col-half flex-row\"" style=\""padding: 0 15px;\"">      <span>Total Third Party Premium</span>      <span class=\""right-align\"">{{premium.basicTPPremium}}</span>    </div>  </div>  <div class=\""section-title\"">Own Damage Discount</div>  <table>    {{#if discounts}}      {{#each discounts}}      <tr>        <td>{{this.name}}</td>        <td class=\""right-align\"">{{this.amount}}</td>      </tr>      {{/each}}    {{else}}      <tr><td>No Discounts</td><td class=\""right-align\"">0</td></tr>    {{/if}}  </table>  <div class=\""section-title\"">Addons</div>  <table>    {{#if addons}}      {{#each addons}}      <tr>        <td>{{this.name}}</td>        <td class=\""right-align\"">{{this.premium}}</td>      </tr>      {{/each}}    {{else}}      <tr><td>No Addons</td><td class=\""right-align\"">0</td></tr>    {{/if}}  </table>  <table style=\""margin-top: 20px;\"">    <tr>      <td>Total OD Payable (A)</td>      <td class=\""right-align\"">{{premium.basicODPremium}}</td>    </tr>    <tr>      <td>Total TP Payable (B)</td>      <td class=\""right-align\"">{{premium.basicTPPremium}}</td>    </tr>    <tr>      <td>Total Addons (D)</td>      <td class=\""right-align\"">{{premium.addonPremium}}</td>    </tr>    <tr>      <td>GST (18%) (C)</td>      <td class=\""right-align\"">{{premium.gst}}</td>    </tr>    <tr>      <td>Net Premium</td>      <td class=\""right-align\"">{{premium.netPremium}}</td>    </tr>    <tr class=\""total-row\"">      <td>Gross Premium (incl. GST) (A+B+C)</td>      <td class=\""right-align\"">{{premium.totalPremium}}</td>    </tr>  </table>  <div class=\""buy-btn\"">    Buy Now {{premium.totalPremium}}  </div>  <div class=\""footer-note\"">    <p>*Premium is subject to change based on selected Addons combination, Previous Policy details or Vehicle Details</p>    <p>*Quote is valid till midnight (12:00 AM) only.</p>  </div></div></body></html>""
-}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 6cdbea1e-6e24-47c4-a459-38c413319d18,683ce302-7eae-404c-ae21-21059d07a283,NIVABUPA_KYC_GENERATE_OTP_API_CALL,NivaBupa KYC  Genaerate OTP API,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,FALSE,FALSE,"{""persistFields"":[""CKYCTransactionID"",""CYCRequestId""]}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 f277f0f2-a8c9-421f-9f94-ff5158a5301a,aef03ca6-f104-482d-8cf9-1fa17803a025,NIVABUPA_KYC_VALIDATE_OTP_API_CALL,NivaBupa KYC  Validate OTP API,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,FALSE,FALSE,"{
   ""condition"": ""ckycDetailedStatus === 'OTPTriggeredByCKYC' && kycStatus === 'Success'"",
   ""persistFields"": [""cKycNumber"", ""kycStatus"", ""proposer""]
-}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 5088e191-e35a-4756-a163-b4ec3e71f945,d9b33167-8a66-469b-b7c3-c2cd769f2f36,NIVABUPA_PROPOSAL_API_CALL,NivaBupa Proposal API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 fa468408-e68b-4f62-9b88-6fe887206d3d,70f92121-b35f-4fa5-84be-1f5b5ab9ee02,NIVABUPA_KYC_REDIRECTION_LINK_API_CALL,NivaBupa KYC Redirection Link API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,FALSE,FALSE,"{
   ""condition"": ""ckycDetailedStatus === 'CKYCRejected' || kycStatus === 'Failed'"",
   ""persistFields"": [""kycRedirectUrl"", ""insurerReferenceNo"", ""partnerRequestId"", ""kycStatus""]
-}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 1b9c3f96-5ee2-42a6-85c6-c06bf7554530,62bf80de-bac8-4d2e-adb7-15d15cdd442f,NIVABUPA_PAYMENT_API_CALL,NivaBupa Payment API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 fa468408-e68b-4f62-9b88-6fe887206d3f,62bf80de-bac8-4d2e-adb7-15d15cdd442f,PREP_NIVABUPA_PYMT_CTX,Prepare Niva Bupa Payment Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
-  ""sources"": [
-    {
       ""workflowCode"": ""HLTH_QUOTE_WF"",
       ""stepCode"": ""NIVABUPA_3.0_QUOTE_API_CALL"",
-      ""sourceType"": ""output"",
       ""mandatory"": true
-    },
-    {
       ""workflowCode"": ""HLTH_PROPOSAL_WF"",
       ""stepCode"": ""NIVABUPA_PROPOSAL_API_CALL"",
-      ""sourceType"": ""output"",
       ""mandatory"": false
-    },
-    {
-      ""workflowCode"": ""HLTH_PROPOSAL_WF"",
-      ""stepCode"": ""NIVABUPA_PROPOSAL_API_CALL"",
-      ""sourceType"": ""input"",
-      ""mandatory"": false
-    }
-  ],
   ""mandatory"": true,
-  ""mappings"": [
     { ""from"": ""totalPremium"", ""to"": ""totalPremium"" },
     { ""from"": ""quoteResponse.totalPremium"", ""to"": ""totalPremium"" },
     { ""from"": ""premiumBreakdown.totalPremium"", ""to"": ""totalPremium"" },
@@ -2829,25 +1220,8 @@ fa468408-e68b-4f62-9b88-6fe887206d3f,62bf80de-bac8-4d2e-adb7-15d15cdd442f,PREP_N
     { ""from"": ""zone"", ""to"": ""zone"" },
     { ""from"": ""agentId"", ""to"": ""agentId"" }
 
-  ]
 }",,TRUE,FALSE,NIVABUPA,,,"""2026-05-05 00:00:00.000""","""2026-05-05 00:00:00.000""",
 404e2344-8d8e-4542-9a10-203b6925be70,d9b33167-8a66-469b-b7c3-c2cd769f2f36,PREP_NIVABUPA_PROPOSAL_CTX,Prepare Niva Bupa Proposal Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
-  ""sources"": [
-    {
-      ""workflowCode"": ""HLTH_QUOTE_WF"",
-      ""stepCode"": ""NIVABUPA_3.0_QUOTE_API_CALL"",
-      ""sourceType"": ""output"",
-      ""mandatory"": true
-    },
-    {
-      ""workflowCode"": ""HLTH_QUOTE_WF"",
-      ""stepCode"": ""NIVABUPA_3.0_QUOTE_API_CALL"",
-      ""sourceType"": ""input"",
-      ""mandatory"": false
-    }
-  ],
-  ""mandatory"": true,
-  ""mappings"": [
     { ""from"": ""quoteResponse.quoteId"", ""to"": ""applicationNo"" },
     { ""from"": ""quoteResponse.quoteId"", ""to"": ""sourcingAppNo"" },
     { ""from"": ""quoteResponse.sumInsured"", ""to"": ""confirmedSumInsured"" },
@@ -2860,7 +1234,6 @@ fa468408-e68b-4f62-9b88-6fe887206d3f,62bf80de-bac8-4d2e-adb7-15d15cdd442f,PREP_N
     { ""from"": ""quoteResponse.premiumBreakdown.basePremium"", ""to"": ""basePremium"" },
     { ""from"": ""quoteResponse.premiumBreakdown.tax"", ""to"": ""tax"" },
     { ""from"": ""quoteResponse.totalPremium"", ""to"": ""totalPremium"" }
-  ]
 }",,TRUE,FALSE,,,,"""2026-05-05 00:00:00.000""","""2026-05-05 00:00:00.000""",
 d7a10002-4444-4444-8888-000000000001,d7a10001-4444-4444-8888-000000000001,PREP_NIVABUPA_UW_CTX,Prepare Niva Bupa Underwriting Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{""sources"":[{""workflowCode"":""HLTH_QUOTE_WF"",""stepCode"":""STORE_QUOTE"",""sourceType"":""output"",""mandatory"":false}],""mandatory"":false}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-05-05 00:00:00.000""",
 d7a10002-4444-4444-8888-000000000002,d7a10001-4444-4444-8888-000000000001,NIVABUPA_UW_API_CALL,Niva Bupa Underwriting API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-05-05 00:00:00.000""",
@@ -2884,8 +1257,6 @@ sbi00001-wfSt-4000-8000-000000000023,d9b33167-8a66-469b-b7c3-c2cd769f2f36,STORE_
 sbi00001-wfSt-4000-8000-000000000024,d9b33167-8a66-469b-b7c3-c2cd769f2f36,NOTIFY_SBI_ALPHA_SELECT_NSTP_EMAIL,Send SBI Alpha Select NSTP Internal Email,a512bbbb-5555-4a66-e888-7def55552028,4,FALSE,TRUE,"{""channel"":""EMAIL"",""insurerCode"":""SBIG"",""subjectPrefix"":""[NSTP Underwriting Alert]"",""strict"":false}",,TRUE,FALSE,,,,"""2026-10-30 12:00:00.000""","""2026-10-30 12:00:00.000""",
 d8850350-21d7-493d-8346-656f908ec14e,c9950350-21d7-493d-8346-656f908ec14d,GHI_QUOTE_DOWNLOAD,Galaxy Health Quote Download,8b4c2b68-38ce-5ce3-9e2c-357446f9ebbd,1,FALSE,FALSE,"{""templateHtml"":""<!DOCTYPE html><html lang=\""en\""><head><meta charset=\""UTF-8\""><style>body{font-family:'Inter',Arial,sans-serif;margin:0;padding:0;color:#333;background-color:#fff}.container{width:100%;max-width:800px;margin:0 auto;padding:24px;box-sizing:border-box}.header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0056b3;padding-bottom:15px;margin-bottom:20px}.header h2{margin:0;color:#0056b3;font-size:22px}.header p{font-size:12px;color:#666;margin:4px 0 0 0}.badge{background-color:#e8f4fd;color:#0056b3;font-weight:bold;font-size:13px;padding:6px 14px;border-radius:4px;display:inline-block}.section-title{background-color:#f0f7ff;color:#0056b3;padding:8px 15px;font-weight:bold;font-size:14px;margin-top:20px;margin-bottom:10px;border-left:4px solid #0056b3;border-radius:2px}.grid-2{display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px}.grid-col{width:48%}.flex-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #e5e5e5;font-size:13px}.flex-row span:first-child{color:#555}.flex-row span:last-child{font-weight:600;color:#222}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}th{background-color:#f5f8fc;color:#333;font-weight:600;text-align:left;padding:8px 12px;border-bottom:2px solid #ddd}td{padding:8px 12px;border-bottom:1px solid #f0f0f0}.right-align{text-align:right}.total-row{background-color:#f0f7ff;color:#0056b3;font-weight:bold;font-size:15px}.buy-btn{background-color:#0056b3;color:#fff;text-align:center;padding:14px;font-size:16px;font-weight:bold;border-radius:4px;margin-top:24px;box-sizing:border-box}.footer-note{font-size:11px;color:#777;margin-top:20px;line-height:1.5;border-top:1px solid #eee;padding-top:10px}</style></head><body><div class=\""container\""><div class=\""header\""><div><h2>Galaxy Health Insurance</h2><p>Health Insurance Quote Summary</p></div><div class=\""badge\"">Quote ID: {{quoteId}}</div></div><div class=\""section-title\"">Policy & Plan Details</div><div class=\""grid-2\""><div class=\""grid-col\""><div class=\""flex-row\""><span>Insurer</span><span>Galaxy Health Insurance</span></div><div class=\""flex-row\""><span>Plan Name</span><span>{{planName}}</span></div><div class=\""flex-row\""><span>Plan Type</span><span>{{planType}}</span></div></div><div class=\""grid-col\""><div class=\""flex-row\""><span>Sum Insured</span><span>₹{{sumInsured}}</span></div><div class=\""flex-row\""><span>Policy Tenure</span><span>{{policyTenure}}</span></div><div class=\""flex-row\""><span>Policy Start Date</span><span>{{policyStartDate}}</span></div><div class=\""flex-row\""><span>Quote Expiry Date</span><span>{{policyExpiryDate}}</span></div></div></div>{{#if members}}<div class=\""section-title\"">Insured Members</div><table><thead><tr><th>Member / Relation</th><th>Gender</th><th>Date of Birth</th><th class=\""right-align\"">Sum Insured</th></tr></thead><tbody>{{#each members}}<tr><td>{{#if this.relationship}}{{this.relationship}}{{else}}{{#if this.relation}}{{this.relation}}{{else}}Insured Member{{/if}}{{/if}}</td><td>{{#if this.gender}}{{this.gender}}{{else}}-{{/if}}</td><td>{{#if this.dateOfBirth}}{{this.dateOfBirth}}{{else}}{{#if this.dob}}{{this.dob}}{{else}}-{{/if}}{{/if}}</td><td class=\""right-align\"">₹{{#if this.applicableSumInsured}}{{this.applicableSumInsured}}{{else}}{{#if this.sumInsured}}{{this.sumInsured}}{{else}}10,00,000{{/if}}{{/if}}</td></tr>{{/each}}</tbody></table>{{/if}}{{#if covers}}<div class=\""section-title\"">Coverages & Add-ons</div><table><thead><tr><th>Cover Name</th><th class=\""right-align\"">Status / Option</th></tr></thead><tbody>{{#each covers}}<tr><td>{{#if this.coverName}}{{this.coverName}}{{else}}{{this.coverCode}}{{/if}}</td><td class=\""right-align\"">{{#if this.coverAttribute.[0].value}}{{this.coverAttribute.[0].value}}{{else}}Included{{/if}}</td></tr>{{/each}}</tbody></table>{{/if}}<div class=\""section-title\"">Premium Summary</div><table><tbody><tr><td>Base / Net Premium</td><td class=\""right-align\"">₹{{basePremium}}</td></tr>{{#if discount}}<tr><td>Discount</td><td class=\""right-align\"">- ₹{{discount}}</td></tr>{{/if}}<tr class=\""total-row\""><td>Total Premium Payable</td><td class=\""right-align\"">₹{{totalPremium}}</td></tr></tbody></table><div class=\""buy-btn\"">Total Payable: ₹{{totalPremium}}</div><div class=\""footer-note\""><p>* This quote is an indicative calculation generated on behalf of Galaxy Health Insurance Company Limited.</p><p>* Final premium and policy issuance are subject to underwriting approval and verification of medical declarations.</p><p>* Quote is valid till the quote expiry date.</p></div></div></body></html>""}",,TRUE,FALSE,,,,"""2026-11-13 12:00:00.000""","""2026-11-13 12:00:00.000""",
 26fd4eaa-0164-4a69-b4c7-02a3ec95c781,b8950350-21d7-493d-8346-656f908ec14d,GODIGIT_QUOTE_DOWNLOAD,Godigit Quote Download,8b4c2b68-38ce-5ce3-9e2c-357446f9ebbd,1,FALSE,FALSE,"{
-  ""templateHtml"": ""<!DOCTYPE html><html lang=\""en\""><head><meta charset=\""UTF-8\""><style>  body { font-family: 'Inter', Arial, sans-serif; margin: 0; padding: 0; color: #333; background-color: #fff; }  .container { width: 100%; max-width: 800px; margin: 0 auto; padding: 20px; box-sizing: border-box; }  .header { text-align: center; margin-bottom: 20px; }  .header p { font-size: 12px; color: #666; margin: 5px 0 0 0; }  .section-title { background-color: #e6f0ff; color: #4a90e2; padding: 8px 15px; font-weight: bold; font-size: 14px; text-align: center; margin-top: 20px; border-radius: 4px; }  .sub-title { background-color: #f2f7ff; color: #4a90e2; padding: 6px 15px; font-weight: bold; font-size: 13px; display: flex; justify-content: space-between; }  .flex-row { display: flex; justify-content: space-between; padding: 10px 15px; font-size: 13px; }  .flex-col { display: flex; flex-direction: column; align-items: center; }  .flex-col span:first-child { font-size: 12px; color: #666; margin-bottom: 5px; }  .flex-col span:last-child { font-weight: bold; }  table { width: 100%; border-collapse: collapse; font-size: 13px; }  td { padding: 8px 15px; border-bottom: 1px solid #f0f0f0; }  .right-align { text-align: right; }  .bg-light-blue { background-color: #e6f0ff; font-weight: bold; }  .total-row { background-color: #e6f0ff; color: #4a90e2; font-weight: bold; }  .buy-btn { background-color: #ff9800; color: #fff; text-align: center; padding: 15px; font-size: 16px; font-weight: bold; border-radius: 4px; margin-top: 20px; width: 100%; border: none; box-sizing: border-box; }  .footer-note { font-size: 11px; color: #666; margin-top: 20px; }  .row-flex { display: flex; width: 100%; }  .col-half { width: 50%; padding: 0 15px; box-sizing: border-box; }  .col-half td { padding: 8px 0; }</style></head><body><div class=\""container\"">  <div class=\""header\"">    <img src=\""{{logoUrl}}\"" alt=\""Logo\"" style=\""height: 50px; margin-bottom: 10px;\"">  </div>  <div class=\""section-title\"">Vehicle Details</div>  <div class=\""flex-row\"">    <div class=\""flex-col\"" style=\""align-items: flex-start;\"">      <span>Vehicle Variant, Fuel & RTO/City</span>      <span>{{riskDetails.make.name}} {{riskDetails.model.name}} {{riskDetails.variant.name}} {{riskDetails.fuel.name}} {{riskDetails.rtoCode}}</span>    </div>    <div class=\""flex-col\"" style=\""align-items: flex-end;\"">      <span>Registration Date</span>      <span>{{riskDetails.registrationDate}}</span>    </div>  </div>  <div class=\""section-title\"">Premium New Policy</div>  <div class=\""flex-row\"">    <div class=\""flex-col\"">      <span>Insurer Name</span>      <span>{{insurerName}}</span>    </div>    <div class=\""flex-col\"">      <span>Total IDV</span>      <span>{{policyDetails.selectedIdv}}</span>    </div>    <div class=\""flex-col\"">      <span>Start Date</span>      <span>{{policyDetails.policyStartDate}}</span>    </div>    <div class=\""flex-col\"">      <span>Owner Type</span>      <span>{{policyDetails.businessType}}</span>    </div>  </div>  <div class=\""section-title\"">Premium Breakup</div>  <div class=\""sub-title\"">    <div style=\""width: 50%; text-align: center;\"">Basic Own Damage</div>    <div style=\""width: 50%; text-align: center;\"">Liability</div>  </div>    <div class=\""row-flex\"">    <div class=\""col-half\"" style=\""border-right: 1px solid #f0f0f0;\"">      <table style=\""border: none;\"">        <tr>          <td style=\""border: none;\"">Basic Own Damage(OD)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.basicODPremium}}</td>        </tr>        <tr>          <td style=\""border: none;\"">NCB Discount ({{policyDetails.ncbPercent}}%)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.ncbdiscount}}</td>        </tr>      </table>    </div>    <div class=\""col-half\"">      <table style=\""border: none;\"">        <tr>          <td style=\""border: none;\"">Third Party Liability(TP)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.basicTPPremium}}</td>        </tr>      </table>    </div>  </div>    <div class=\""row-flex bg-light-blue\"" style=\""padding: 10px 0; margin-top: 10px;\"">    <div class=\""col-half flex-row\"" style=\""padding: 0 15px;\"">      <span>Total OD Premium</span>      <span class=\""right-align\"">{{premium.basicODPremium}}</span>    </div>    <div class=\""col-half flex-row\"" style=\""padding: 0 15px;\"">      <span>Total Third Party Premium</span>      <span class=\""right-align\"">{{premium.basicTPPremium}}</span>    </div>  </div>  <div class=\""section-title\"">Own Damage Discount</div>  <table>    {{#if discounts}}      {{#each discounts}}      <tr>        <td>{{this.name}}</td>        <td class=\""right-align\"">{{this.amount}}</td>      </tr>      {{/each}}    {{else}}      <tr><td>No Discounts</td><td class=\""right-align\"">0</td></tr>    {{/if}}  </table>  <div class=\""section-title\"">Addons</div>  <table>    {{#if addons}}      {{#each addons}}      <tr>        <td>{{this.name}}</td>        <td class=\""right-align\"">{{this.premium}}</td>      </tr>      {{/each}}    {{else}}      <tr><td>No Addons</td><td class=\""right-align\"">0</td></tr>    {{/if}}  </table>  <table style=\""margin-top: 20px;\"">    <tr>      <td>Total OD Payable (A)</td>      <td class=\""right-align\"">{{premium.basicODPremium}}</td>    </tr>    <tr>      <td>Total TP Payable (B)</td>      <td class=\""right-align\"">{{premium.basicTPPremium}}</td>    </tr>    <tr>      <td>Total Addons (D)</td>      <td class=\""right-align\"">{{premium.addonPremium}}</td>    </tr>    <tr>      <td>GST (18%) (C)</td>      <td class=\""right-align\"">{{premium.gst}}</td>    </tr>    <tr>      <td>Net Premium</td>      <td class=\""right-align\"">{{premium.netPremium}}</td>    </tr>    <tr class=\""total-row\"">      <td>Gross Premium (incl. GST) (A+B+C)</td>      <td class=\""right-align\"">{{premium.totalPremium}}</td>    </tr>  </table>  <div class=\""buy-btn\"">    Buy Now {{premium.totalPremium}}  </div>  <div class=\""footer-note\"">    <p>*Premium is subject to change based on selected Addons combination, Previous Policy details or Vehicle Details</p>    <p>*Quote is valid till midnight (12:00 AM) only.</p>  </div></div></body></html>""
-}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 7091abcf-1fcd-4f83-b361-3670cce88766,f192f2e9-ce3c-40ff-b9b5-8136b00c06b1,LIBERTY_QUOTE_API_CALL,Liberty Quote API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,TRUE,FALSE,,,TRUE,FALSE,,,,"""2026-09-24 12:00:00.000""","""2026-09-24 12:00:00.000""",
 e59204f1-e940-429b-9d61-ce0f1b03bec4,5c9fadd1-5ab3-465e-85c5-6613b781e970,LIBERTY_KYC,Liberty Kyc Verify,9a1b2c44-4d11-4b0b-a111-3eab90102021,1,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-10-07 12:00:00.000""","""2026-10-07 12:00:00.000""",
 06896345-f646-461a-a21f-b4d90c699a2c,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,PREP_LIBERTY_PROPOSAL_CTX,Prepare Liberty Proposal Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,"{""sources"":[{""stepCode"":""LIBERTY_KYC"",""mandatory"":false,""sourceType"":""input"",""workflowCode"":""MTOR_KYC_WF""},{""stepCode"":""LIBERTY_KYC"",""mandatory"":false,""sourceType"":""output"",""workflowCode"":""MTOR_KYC_WF""},{""stepCode"":""LIBERTY_QUOTE_API_CALL"",""mandatory"":true,""sourceType"":""input"",""workflowCode"":""MTOR_QUOTE_WF""},{""stepCode"":""LIBERTY_QUOTE_API_CALL"",""sourceType"":""output"",""workflowCode"":""MTOR_QUOTE_WF""},{""stepCode"":""LIBERTY_QUOTE_API_CALL"",""mandatory"":true,""sourceType"":""context"",""workflowCode"":""MTOR_QUOTE_WF""}],""mappings"":[{""to"":""selectedPlan"",""from"":""selectedPlan""},{""to"":""aadharNo"",""from"":""aadharNo""},{""to"":""AAIAssociationCode"",""from"":""AAIAssociationCode""},{""to"":""AAIAssociationName"",""from"":""AAIAssociationName""},{""to"":""AAICalculate"",""from"":""AAICalculate""},{""to"":""AAIMembershipValue"",""from"":""AAIMembershipValue""},{""to"":""AAIMembship"",""from"":""AAIMembship""},{""to"":""AAIMembshipExpiryDate"",""from"":""AAIMembshipExpiryDate""},{""to"":""AAIMembshipNumber"",""from"":""AAIMembshipNumber""},{""to"":""AAIPremium"",""from"":""AAIPremium""},{""to"":""AAIRate"",""from"":""AAIRate""},{""to"":""AAISum"",""from"":""AAISum""},{""to"":""AdditionalTowingCoverValue"",""from"":""AdditionalTowingCoverValue""},{""to"":""AdditionalTowingExpense"",""from"":""AdditionalTowingExpense""},{""to"":""AddonCoverRate"",""from"":""AddonCoverRate""},{""to"":""AddonCovers[*].AddonCoverDetails[*]"",""from"":""AddonCovers[*].AddonCoverDetails[*]""},{""to"":""AgentCode"",""from"":""AgentCode""},{""to"":""Aggregator_KYC_Req_No"",""from"":""Aggregator_KYC_Req_No""},{""to"":""Aggregator_Program_Name"",""from"":""Aggregator_Program_Name""},{""to"":""AgreementType"",""from"":""AgreementType""},{""to"":""AntiTheftDevice"",""from"":""AntiTheftDevice""},{""to"":""AntiTheftDiscountValue"",""from"":""AntiTheftDiscountValue""},{""to"":""AntiTheftPremium"",""from"":""AntiTheftPremium""},{""to"":""BasicOdPremium"",""from"":""BasicOdPremium""},{""to"":""BasicODPremium"",""from"":""BasicODPremium""},{""to"":""BasicODPremiumFifthYr"",""from"":""BasicODPremiumFifthYr""},{""to"":""BasicODPremiumFourthYr"",""from"":""BasicODPremiumFourthYr""},{""to"":""BasicODPremiumSecondYr"",""from"":""BasicODPremiumSecondYr""},{""to"":""BasicODPremiumThirdYr"",""from"":""BasicODPremiumThirdYr""},{""to"":""BasicPremium"",""from"":""BasicPremium""},{""to"":""BasicTpPremium"",""from"":""BasicTpPremium""},{""to"":""BasicTPPremium"",""from"":""BasicTPPremium""},{""to"":""BasicTPPremiumFifthYr"",""from"":""BasicTPPremiumFifthYr""},{""to"":""BasicTPPremiumFourthYr"",""from"":""BasicTPPremiumFourthYr""},{""to"":""BasicTPPremiumSecondYr"",""from"":""BasicTPPremiumSecondYr""},{""to"":""BasicTPPremiumThirdYr"",""from"":""BasicTPPremiumThirdYr""},{""to"":""BHSeriesNumber"",""from"":""BHSeriesNumber""},{""to"":""BioFuelkitSIFifthYr"",""from"":""BioFuelkitSIFifthYr""},{""to"":""BioFuelkitSIFirstYr"",""from"":""BioFuelkitSIFirstYr""},{""to"":""BioFuelkitSIFourthYr"",""from"":""BioFuelkitSIFourthYr""},{""to"":""BioFuelkitSISecondYr"",""from"":""BioFuelkitSISecondYr""},{""to"":""BioFuelkitSIThirdYr"",""from"":""BioFuelkitSIThirdYr""},{""to"":""BodyExShowRoomPrice"",""from"":""BodyExShowRoomPrice""},{""to"":""BodyIDV"",""from"":""BodyIDV""},{""to"":""BonusDiscount"",""from"":""BonusDiscount""},{""to"":""BonusRate"",""from"":""BonusRate""},{""to"":""businessKeyName"",""from"":""businessKeyName""},{""to"":""BusType"",""from"":""BusType""},{""to"":""BuyerState"",""from"":""BuyerState""},{""to"":""CGST"",""from"":""CGST""},{""to"":""ChassisExShowRoomPrice"",""from"":""ChassisExShowRoomPrice""},{""to"":""ChassisIDV"",""from"":""ChassisIDV""},{""to"":""CKYC_No"",""from"":""CKYC_No""},{""to"":""ckycNo"",""from"":""ckycNo""},{""to"":""ClaimAmount"",""from"":""ClaimAmount""},{""to"":""CompanyName"",""from"":""CompanyName""},{""to"":""companyName"",""from"":""companyName""},{""to"":""ConfinedtoOwnPremises"",""from"":""ConfinedtoOwnPremises""},{""to"":""ConfinedToOwnPremisesODValue"",""from"":""ConfinedToOwnPremisesODValue""},{""to"":""ConfinedToOwnPremisesTPValue"",""from"":""ConfinedToOwnPremisesTPValue""},{""to"":""ConsumableCoverValue"",""from"":""ConsumableCoverValue""},{""to"":""ConsumablePremium"",""from"":""ConsumablePremium""},{""to"":""ConsumablesCoverPremium"",""from"":""ConsumablesCoverPremium""},{""to"":""CoverForLampsTyresTubesMudguardsIMT23"",""from"":""CoverForLampsTyresTubesMudguardsIMT23""},{""to"":""CoverforOverturning"",""from"":""CoverforOverturning""},{""to"":""CoverLampsTyresTubesValue"",""from"":""CoverLampsTyresTubesValue""},{""to"":""CPAAlreadyAvailable"",""from"":""CPAAlreadyAvailable""},{""to"":""CurrentIdv"",""from"":""CurrentIdv""},{""to"":""CurrentIDV"",""from"":""policyDetails.selectedIdv""},{""to"":""CustmerObj.Area"",""from"":""CustmerObj.Area""},{""to"":""CustmerObj.CityDistrictCode"",""from"":""CustmerObj.CityDistrictCode""},{""to"":""CustmerObj.CityDistrictName"",""from"":""CustmerObj.CityDistrictName""},{""to"":""CustmerObj.CustomerType"",""from"":""CustmerObj.CustomerType""},{""to"":""CustmerObj.DOB"",""from"":""CustmerObj.DOB""},{""to"":""CustmerObj.EIAAccNo"",""from"":""CustmerObj.EIAAccNo""},{""to"":""CustmerObj.EIAAccWith"",""from"":""CustmerObj.EIAAccWith""},{""to"":""CustmerObj.EIAPanNo"",""from"":""CustmerObj.EIAPanNo""},{""to"":""CustmerObj.EIAUIDNo"",""from"":""CustmerObj.EIAUIDNo""},{""to"":""CustmerObj.EmailID"",""from"":""CustmerObj.EmailID""},{""to"":""CustmerObj.FirstName"",""from"":""CustmerObj.FirstName""},{""to"":""CustmerObj.GCCustomerID"",""from"":""CustmerObj.GCCustomerID""},{""to"":""CustmerObj.GSTIN"",""from"":""CustmerObj.GSTIN""},{""to"":""CustmerObj.IMDCode"",""from"":""CustmerObj.IMDCode""},{""to"":""CustmerObj.IsEIAAvailable"",""from"":""CustmerObj.IsEIAAvailable""},{""to"":""CustmerObj.IsEIAPolicy"",""from"":""CustmerObj.IsEIAPolicy""},{""to"":""CustmerObj.LandlineNumber"",""from"":""CustmerObj.LandlineNumber""},{""to"":""CustmerObj.MailingAddressLine1"",""from"":""CustmerObj.MailingAddressLine1""},{""to"":""CustmerObj.MailingPinCode"",""from"":""CustmerObj.MailingPinCode""},{""to"":""CustmerObj.MailingPinCodeLocality"",""from"":""CustmerObj.MailingPinCodeLocality""},{""to"":""CustmerObj.MobileCode"",""from"":""CustmerObj.MobileCode""},{""to"":""CustmerObj.MobileNumber"",""from"":""CustmerObj.MobileNumber""},{""to"":""CustmerObj.PanNo"",""from"":""CustmerObj.PanNo""},{""to"":""CustmerObj.PermanentLocationSameAsMailLocation"",""from"":""CustmerObj.PermanentLocationSameAsMailLocation""},{""to"":""CustmerObj.PinCode"",""from"":""CustmerObj.PinCode""},{""to"":""CustmerObj.StateCode"",""from"":""CustmerObj.StateCode""},{""to"":""CustmerObj.TPSource"",""from"":""CustmerObj.TPSource""},{""to"":""CustmerObj.TPSourceName"",""from"":""CustmerObj.TPSourceName""},{""to"":""CustmerObj.UserPinCode"",""from"":""CustmerObj.UserPinCode""},{""to"":""CustomerID"",""from"":""CustomerID""},{""to"":""dateOfBirth"",""from"":""dateOfBirth""},{""to"":""DeliveryDate"",""from"":""DeliveryDate""},{""to"":""DepreciationCoverPremium"",""from"":""DepreciationCoverPremium""},{""to"":""Detariff"",""from"":""Detariff""},{""to"":""DetariffPremium"",""from"":""DetariffPremium""},{""to"":""DetariffRate"",""from"":""DetariffRate""},{""to"":""Discount"",""from"":""Discount""},{""to"":""DisplayNCBDiscountvalue"",""from"":""DisplayNCBDiscountvalue""},{""to"":""dob"",""from"":""dob""},{""to"":""DOB"",""from"":""DOB""},{""to"":""doi"",""from"":""doi""},{""to"":""DOI"",""from"":""DOI""},{""to"":""DrivingTuition"",""from"":""DrivingTuition""},{""to"":""DrivingTuitionsODValue"",""from"":""DrivingTuitionsODValue""},{""to"":""DrivingTuitionsTPValue"",""from"":""DrivingTuitionsTPValue""},{""to"":""DrivingTutionPremium"",""from"":""DrivingTutionPremium""},{""to"":""DrivingTutionSumInsured"",""from"":""DrivingTutionSumInsured""},{""to"":""ElectricalAccesorySumInsured"",""from"":""ElectricalAccesorySumInsured""},{""to"":""ElectricalAccessories"",""from"":""ElectricalAccessories""},{""to"":""ElectricalAccessoriesPremium"",""from"":""ElectricalAccessoriesPremium""},{""to"":""ElectricalAccessoriesValue"",""from"":""ElectricalAccessoriesValue""},{""to"":""ElectricalSIFifthYr"",""from"":""ElectricalSIFifthYr""},{""to"":""ElectricalSIFirstYr"",""from"":""ElectricalSIFirstYr""},{""to"":""ElectricalSIFourthYr"",""from"":""ElectricalSIFourthYr""},{""to"":""ElectricalSISecondYr"",""from"":""ElectricalSISecondYr""},{""to"":""ElectricalSIThirdYr"",""from"":""ElectricalSIThirdYr""},{""to"":""email"",""from"":""email""},{""to"":""Email"",""from"":""Email""},{""to"":""EmailID"",""from"":""EmailID""},{""to"":""EMIProtectionCover"",""from"":""EMIProtectionCover""},{""to"":""EMIProtectionCoverValue"",""from"":""EMIProtectionCoverValue""},{""to"":""EndorsementPremium"",""from"":""EndorsementPremium""},{""to"":""EngineCoverValue"",""from"":""EngineCoverValue""},{""to"":""EngineSafeCoverPremium"",""from"":""EngineSafeCoverPremium""},{""to"":""ErrorText"",""from"":""ErrorText""},{""to"":""ExShowRoomPrice"",""from"":""ExShowRoomPrice""},{""to"":""ExternalFittedCNG"",""from"":""ExternalFittedCNG""},{""to"":""ExternalFittedLPG"",""from"":""ExternalFittedLPG""},{""to"":""ExternalFuelKit"",""from"":""ExternalFuelKit""},{""to"":""FiberGlassSI"",""from"":""FiberGlassSI""},{""to"":""FiberGlassTankCover"",""from"":""FiberGlassTankCover""},{""to"":""FiberGlassTankPremium"",""from"":""FiberGlassTankPremium""},{""to"":""FiberGlassTankSumInsured"",""from"":""FiberGlassTankSumInsured""},{""to"":""FiberGlassTankvalue"",""from"":""FiberGlassTankvalue""},{""to"":""FinancierAddress"",""from"":""FinancierAddress""},{""to"":""FinancierName"",""from"":""FinancierName""},{""to"":""firstName"",""from"":""firstName""},{""to"":""FirstName"",""from"":""FirstName""},{""to"":""ForeignEmbassy"",""from"":""ForeignEmbassy""},{""to"":""ForeignEmbassyPremium"",""from"":""ForeignEmbassyPremium""},{""to"":""ForeignEmbassyValue"",""from"":""ForeignEmbassyValue""},{""to"":""FuelKitODPremium"",""from"":""FuelKitODPremium""},{""to"":""FuelKitTPPremium"",""from"":""FuelKitTPPremium""},{""to"":""FuelKitValueODpremium"",""from"":""FuelKitValueODpremium""},{""to"":""FuelKitValueTPpremium"",""from"":""FuelKitValueTPpremium""},{""to"":""FuelSI"",""from"":""FuelSI""},{""to"":""FuelType"",""from"":""FuelType""},{""to"":""GAPCoverSI"",""from"":""GAPCoverSI""},{""to"":""GAPCoverValue"",""from"":""GAPCoverValue""},{""to"":""GAPPremium"",""from"":""GAPPremium""},{""to"":""GcCall"",""from"":""GcCall""},{""to"":""gender"",""from"":""gender""},{""to"":""Gender"",""from"":""Gender""},{""to"":""GeographicalExtensionForODPremium"",""from"":""GeographicalExtensionForODPremium""},{""to"":""GeographicalExtensionForTPPremium"",""from"":""GeographicalExtensionForTPPremium""},{""to"":""GeographicalExtn"",""from"":""GeographicalExtn""},{""to"":""GeographicalExtnList"",""from"":""GeographicalExtnList""},{""to"":""GeographicalODPremium"",""from"":""GeographicalODPremium""},{""to"":""GeoGraphicalODRate"",""from"":""GeoGraphicalODRate""},{""to"":""GeoGraphicalODSumInsured"",""from"":""GeoGraphicalODSumInsured""},{""to"":""GeographicalTPPremium"",""from"":""GeographicalTPPremium""},{""to"":""GeoGraphicalTPRate"",""from"":""GeoGraphicalTPRate""},{""to"":""GST"",""from"":""GST""},{""to"":""GSTIN"",""from"":""GSTIN""},{""to"":""HandicapCalculate"",""from"":""HandicapCalculate""},{""to"":""HandicapPremium"",""from"":""HandicapPremium""},{""to"":""HandicapRate"",""from"":""HandicapRate""},{""to"":""HandicapSum"",""from"":""HandicapSum""},{""to"":""IC_KYC_No"",""from"":""KYC_IC_KYC_No""},{""to"":""IC_KYC_REG_URL"",""from"":""IC_KYC_REG_URL""},{""to"":""IDV"",""from"":""policyDetails.selectedIdv""},{""to"":""IDVFlag"",""from"":""IDVFlag""},{""to"":""IGST"",""from"":""IGST""},{""to"":""IMDNumber"",""from"":""IMDNumber""},{""to"":""IMDNumberParent"",""from"":""IMDNumberParent""},{""to"":""IndemnityToHirer"",""from"":""IndemnityToHirer""},{""to"":""IndemnityToHirerValue"",""from"":""IndemnityToHirerValue""},{""to"":""InputXML"",""from"":""InputXML""},{""to"":""InspectionDate"",""from"":""InspectionDate""},{""to"":""InspectionDoneByWhom"",""from"":""InspectionDoneByWhom""},{""to"":""InspectionReferenceNo"",""from"":""InspectionReferenceNo""},{""to"":""insurerLogoPath"",""from"":""insurerLogoPath""},{""to"":""isActiveTPPolicyAvailable"",""from"":""isActiveTPPolicyAvailable""},{""to"":""IsAntiTheftDeviceCertifiedByARAI"",""from"":""IsAntiTheftDeviceCertifiedByARAI""},{""to"":""IsBHSeries"",""from"":""IsBHSeries""},{""to"":""IsConsumableOptedInPrevPolicy"",""from"":""IsConsumableOptedInPrevPolicy""},{""to"":""IsEMICoverOptedInPrevPolicy"",""from"":""IsEMICoverOptedInPrevPolicy""},{""to"":""IsEngineSafeOptedInPrevPolicy"",""from"":""IsEngineSafeOptedInPrevPolicy""},{""to"":""IsGAPCoverOptedInPrevPolicy"",""from"":""IsGAPCoverOptedInPrevPolicy""},{""to"":""IsKeyLossOptedInPrevPolicy"",""from"":""IsKeyLossOptedInPrevPolicy""},{""to"":""IsMultipleVehicle"",""from"":""IsMultipleVehicle""},{""to"":""IsNilDepOptedInPrevPolicy"",""from"":""IsNilDepOptedInPrevPolicy""},{""to"":""IsNilDepreicationOptedInPrevPolicy"",""from"":""IsNilDepreicationOptedInPrevPolicy""},{""to"":""IsPassengerAsstOptedInPrevPolicy"",""from"":""IsPassengerAsstOptedInPrevPolicy""},{""to"":""IsRoadSideAsstOptedInPrevPolicy"",""from"":""IsRoadSideAsstOptedInPrevPolicy""},{""to"":""IsSelfInspection"",""from"":""IsSelfInspection""},{""to"":""IsTowingExpenseOptedInPrevPolicy"",""from"":""IsTowingExpenseOptedInPrevPolicy""},{""to"":""IsTrailerAttched"",""from"":""IsTrailerAttched""},{""to"":""IsVehicleDetails"",""from"":""IsVehicleDetails""},{""to"":""KeyLossCoverSI"",""from"":""KeyLossCoverSI""},{""to"":""KeyLossCoverValue"",""from"":""KeyLossCoverValue""},{""to"":""KeyLossPremium"",""from"":""KeyLossPremium""},{""to"":""KYC_Processing_Date"",""from"":""KYC_Processing_Date""},{""to"":""KYC_Processing_Time"",""from"":""KYC_Processing_Time""},{""to"":""KYC_Remark"",""from"":""KYC_Remark""},{""to"":""KYC_Status"",""from"":""KYC_Status""},{""to"":""KYCStage"",""from"":""KYCStage""},{""to"":""LastName"",""from"":""LastName""},{""to"":""lastName"",""from"":""lastName""},{""to"":""LDRateFifthYear"",""from"":""LDRateFifthYear""},{""to"":""LDRateFirstYear"",""from"":""LDRateFirstYear""},{""to"":""LDRateFourthYear"",""from"":""LDRateFourthYear""},{""to"":""LDRateSecondYear"",""from"":""LDRateSecondYear""},{""to"":""LDRateThirdYear"",""from"":""LDRateThirdYear""},{""to"":""LeadID"",""from"":""LeadID""},{""to"":""LeadNumber"",""from"":""LeadNumber""},{""to"":""LegalLiabilityPassenger"",""from"":""LegalLiabilityPassenger""},{""to"":""LegalLiabilityPassengerValue"",""from"":""LegalLiabilityPassengerValue""},{""to"":""LegalliabilityToEmployee"",""from"":""LegalliabilityToEmployee""},{""to"":""LegalliabilityToEmployeeValue"",""from"":""LegalliabilityToEmployeeValue""},{""to"":""LegalLiabilityToPaidDriver"",""from"":""LegalLiabilityToPaidDriver""},{""to"":""LegalliabilityToPaidDriverValue"",""from"":""LegalliabilityToPaidDriverValue""},{""to"":""LegalLiablilityToPaidDriverOrConductorCleaner"",""from"":""LegalLiablilityToPaidDriverOrConductorCleaner""},{""to"":""LimitedOwnPremisesValue"",""from"":""LimitedOwnPremisesValue""},{""to"":""LimitedToOwnPremisePremium"",""from"":""LimitedToOwnPremisePremium""},{""to"":""LimitedToOwnPremiseRate"",""from"":""LimitedToOwnPremiseRate""},{""to"":""LimtedtoOwnPremise"",""from"":""LimtedtoOwnPremise""},{""to"":""LLtoNonFarePayingPassenger"",""from"":""LLtoNonFarePayingPassenger""},{""to"":""LLtoNonFarePayingPassengerValue"",""from"":""LLtoNonFarePayingPassengerValue""},{""to"":""LLtoPaidDriverCoverPremium"",""from"":""LLtoPaidDriverCoverPremium""},{""to"":""LLtoPaidDriverSumInsured"",""from"":""LLtoPaidDriverSumInsured""},{""to"":""LlToPassengerExcludingEmployeesIMT46Ambulance"",""from"":""LlToPassengerExcludingEmployeesIMT46Ambulance""},{""to"":""LlToPassengerExcludingEmployeesIMT46Hearses"",""from"":""LlToPassengerExcludingEmployeesIMT46Hearses""},{""to"":""Loading"",""from"":""Loading""},{""to"":""LoadingDiscountRateFifthYear"",""from"":""LoadingDiscountRateFifthYear""},{""to"":""LoadingDiscountRateFirstYear"",""from"":""LoadingDiscountRateFirstYear""},{""to"":""LoadingDiscountRateFourthYear"",""from"":""LoadingDiscountRateFourthYear""},{""to"":""LoadingDiscountRateSecondYear"",""from"":""LoadingDiscountRateSecondYear""},{""to"":""LoadingDiscountRateThirdYear"",""from"":""LoadingDiscountRateThirdYear""},{""to"":""LoadingDisocuntPerFifthYr"",""from"":""LoadingDisocuntPerFifthYr""},{""to"":""LoadingDisocuntPerFirstYr"",""from"":""LoadingDisocuntPerFirstYr""},{""to"":""LoadingDisocuntPerFourthYr"",""from"":""LoadingDisocuntPerFourthYr""},{""to"":""LoadingDisocuntPerSecondYr"",""from"":""LoadingDisocuntPerSecondYr""},{""to"":""LoadingDisocuntPerThirdYr"",""from"":""LoadingDisocuntPerThirdYr""},{""to"":""lstAccessories"",""from"":""lstAccessories""},{""to"":""lstNonElecAccessories"",""from"":""lstNonElecAccessories""},{""to"":""lstPreviousAddonDetails"",""from"":""lstPreviousAddonDetails""},{""to"":""lstTrailer"",""from"":""lstTrailer""},{""to"":""lstVehicleObj"",""from"":""lstVehicleObj""},{""to"":""makeId"",""from"":""makeId""},{""to"":""MakeCode"",""from"":""MakeCode""},{""to"":""ManfMonth"",""from"":""ManfMonth""},{""to"":""ManfYear"",""from"":""ManfYear""},{""to"":""manufactureDate"",""from"":""manufactureDate""},{""to"":""MaxIDV"",""from"":""MaxIDV""},{""to"":""MiddleName"",""from"":""MiddleName""},{""to"":""middleName"",""from"":""middleName""},{""to"":""MinIDV"",""from"":""MinIDV""},{""to"":""MobileNo"",""from"":""MobileNo""},{""to"":""mobileNo"",""from"":""mobileNo""},{""to"":""modelId"",""from"":""modelId""},{""to"":""ModelCode"",""from"":""ModelCode""},{""to"":""ModifiedRequestXML"",""from"":""ModifiedRequestXML""},{""to"":""MonthlyEMIAmount"",""from"":""MonthlyEMIAmount""},{""to"":""NamedPASI"",""from"":""NamedPASI""},{""to"":""NcbAmount"",""from"":""NcbAmount""},{""to"":""NCBPercent"",""from"":""NCBPercent""},{""to"":""NetODPremium"",""from"":""NetODPremium""},{""to"":""NetPremium"",""from"":""NetPremium""},{""to"":""NetTPPremium"",""from"":""NetTPPremium""},{""to"":""NilDepPremium"",""from"":""NilDepPremium""},{""to"":""NilDepValue"",""from"":""NilDepValue""},{""to"":""NoDrivingLicense"",""from"":""NoDrivingLicense""},{""to"":""NomineeFirstName"",""from"":""NomineeFirstName""},{""to"":""NomineelastName"",""from"":""NomineelastName""},{""to"":""NomineeMiddleName"",""from"":""NomineeMiddleName""},{""to"":""NomineeRelationship"",""from"":""NomineeRelationship""},{""to"":""NonElectricalAccessories"",""from"":""NonElectricalAccessories""},{""to"":""NonElectricalAccessoriesPremium"",""from"":""NonElectricalAccessoriesPremium""},{""to"":""NonElectricalAccessoriessumInsured"",""from"":""NonElectricalAccessoriessumInsured""},{""to"":""NonElectricalAccessoriesValue"",""from"":""NonElectricalAccessoriesValue""},{""to"":""NonElectricalSIFifthYr"",""from"":""NonElectricalSIFifthYr""},{""to"":""NonElectricalSIFirstYr"",""from"":""NonElectricalSIFirstYr""},{""to"":""NonElectricalSIFourthYr"",""from"":""NonElectricalSIFourthYr""},{""to"":""NonElectricalSISecondYr"",""from"":""NonElectricalSISecondYr""},{""to"":""NonElectricalSIThirdYr"",""from"":""NonElectricalSIThirdYr""},{""to"":""NoOfClaims"",""from"":""NoOfClaims""},{""to"":""NoOfEMIs"",""from"":""NoOfEMIs""},{""to"":""NoOfPaidDriverPassenger"",""from"":""NoOfPaidDriverPassenger""},{""to"":""NoOfPassengerForIMT46HearsesAmbulances"",""from"":""NoOfPassengerForIMT46HearsesAmbulances""},{""to"":""NoOfPassengerForLLToEmployee"",""from"":""NoOfPassengerForLLToEmployee""},{""to"":""NoOfPassengerForLLToPaidDriver"",""from"":""NoOfPassengerForLLToPaidDriver""},{""to"":""NoOfPernamed"",""from"":""NoOfPernamed""},{""to"":""NoOfPerunnamed"",""from"":""NoOfPerunnamed""},{""to"":""NoPreviousPolicyHistory"",""from"":""NoPreviousPolicyHistory""},{""to"":""odExpiryDate"",""from"":""odExpiryDate""},{""to"":""Other_Add_FLD1"",""from"":""Other_Add_FLD1""},{""to"":""Other_Add_FLD2"",""from"":""Other_Add_FLD2""},{""to"":""Other_Add_FLD3"",""from"":""Other_Add_FLD3""},{""to"":""Other_Add_FLD4"",""from"":""Other_Add_FLD4""},{""to"":""Other_Add_FLD5"",""from"":""Other_Add_FLD5""},{""to"":""Other_Add_FLD6"",""from"":""Other_Add_FLD6""},{""to"":""OtherRelation"",""from"":""OtherRelation""},{""to"":""OverturningValue"",""from"":""OverturningValue""},{""to"":""PANamed"",""from"":""PANamed""},{""to"":""panNo"",""from"":""panNo""},{""to"":""PAOwnerDriver"",""from"":""PAOwnerDriver""},{""to"":""PAOwnerDriverTenure"",""from"":""PAOwnerDriverTenure""},{""to"":""ParentIMDCode"",""from"":""ParentIMDCode""},{""to"":""PassengerAssistCoverPremium"",""from"":""PassengerAssistCoverPremium""},{""to"":""PassengerAssistCoverValue"",""from"":""PassengerAssistCoverValue""},{""to"":""PassngrAssistPremium"",""from"":""PassngrAssistPremium""},{""to"":""PatoNamedPassengerValue"",""from"":""PatoNamedPassengerValue""},{""to"":""PaToNamedPremium"",""from"":""PaToNamedPremium""},{""to"":""PAToNamedSumInsured"",""from"":""PAToNamedSumInsured""},{""to"":""PatoOwnerDriverCoverPremium"",""from"":""PatoOwnerDriverCoverPremium""},{""to"":""PatoOwnerDriversumInsured"",""from"":""PatoOwnerDriversumInsured""},{""to"":""PAToOwnerDrivervalue"",""from"":""PAToOwnerDrivervalue""},{""to"":""PAToPaidDriver"",""from"":""PAToPaidDriver""},{""to"":""PAToPaidDriverSI"",""from"":""PAToPaidDriverSI""},{""to"":""PatoPaidDrivervalue"",""from"":""PatoPaidDrivervalue""},{""to"":""PaToPaidPremium"",""from"":""PaToPaidPremium""},{""to"":""PAToPaidSumInsured"",""from"":""PAToPaidSumInsured""},{""to"":""PaToUnnamedCoverPremium"",""from"":""PaToUnnamedCoverPremium""},{""to"":""PaToUnnamedSumInsured"",""from"":""PaToUnnamedSumInsured""},{""to"":""PAToUnnmaedPassengerValue"",""from"":""PAToUnnmaedPassengerValue""},{""to"":""PAUnnnamed"",""from"":""PAUnnnamed""},{""to"":""pincode"",""from"":""pincode""},{""to"":""PolicyEndDate"",""from"":""PolicyEndDate""},{""to"":""PolicyID"",""from"":""PolicyID""},{""to"":""PolicyStartDate"",""from"":""PolicyStartDate""},{""to"":""PolicyTenure"",""from"":""PolicyTenure""},{""to"":""PolicyType"",""from"":""PolicyType""},{""to"":""POSPAadhar"",""from"":""POSPAadhar""},{""to"":""POSPCode"",""from"":""POSPCode""},{""to"":""POSPMobileNumber"",""from"":""POSPMobileNumber""},{""to"":""POSPName"",""from"":""POSPName""},{""to"":""POSPPan"",""from"":""POSPPan""},{""to"":""POSPType"",""from"":""POSPType""},{""to"":""Prefix"",""from"":""Prefix""},{""to"":""PreviousPolicyEndDate"",""from"":""PreviousPolicyEndDate""},{""to"":""PreviousPolicyInsurerName"",""from"":""PreviousPolicyInsurerName""},{""to"":""PreviousPolicyInsurerNameOD"",""from"":""PreviousPolicyInsurerNameOD""},{""to"":""PreviousPolicyInsurerNameTP"",""from"":""PreviousPolicyInsurerNameTP""},{""to"":""PreviousPolicyNumber"",""from"":""PreviousPolicyNumber""},{""to"":""PreviousPolicyNumberOD"",""from"":""PreviousPolicyNumberOD""},{""to"":""PreviousPolicyNumberTP"",""from"":""PreviousPolicyNumberTP""},{""to"":""PreviousPolicyODEndDate"",""from"":""PreviousPolicyODEndDate""},{""to"":""PreviousPolicyODStartDate"",""from"":""PreviousPolicyODStartDate""},{""to"":""PreviousPolicyStartDate"",""from"":""PreviousPolicyStartDate""},{""to"":""PreviousPolicyTenure"",""from"":""PreviousPolicyTenure""},{""to"":""PreviousPolicyTPEndDate"",""from"":""PreviousPolicyTPEndDate""},{""to"":""PreviousPolicyTPStartDate"",""from"":""PreviousPolicyTPStartDate""},{""to"":""PreviousPolicyType"",""from"":""PreviousPolicyType""},{""to"":""PreviousTPPolicyTenure"",""from"":""PreviousTPPolicyTenure""},{""to"":""PreviousYearNCBPercentage"",""from"":""PreviousYearNCBPercentage""},{""to"":""prevPolicyNo"",""from"":""prevPolicyNo""},{""to"":""ProductCode"",""from"":""ProductCode""},{""to"":""ProposalId"",""from"":""ProposalId""},{""to"":""ProposalNumber"",""from"":""ProposalNumber""},{""to"":""ProposerAadhaarNumber"",""from"":""ProposerAadhaarNumber""},{""to"":""ProposerCKYC_No"",""from"":""ProposerCKYC_No""},{""to"":""ProposerCKYCNo"",""from"":""ProposerCKYCNo""},{""to"":""ProposerPAN"",""from"":""ProposerPAN""},{""to"":""ProposerType"",""from"":""ProposerType""},{""to"":""QuickQuoteNumber"",""from"":""QuickQuoteNumber""},{""to"":""RegistrationDate"",""from"":""RegistrationDate""},{""to"":""registrationDate"",""from"":""registrationDate""},{""to"":""registrationNo"",""from"":""registrationNo""},{""to"":""RegNo1"",""from"":""RegNo1""},{""to"":""RegNo2"",""from"":""RegNo2""},{""to"":""RegNo3"",""from"":""RegNo3""},{""to"":""RegNo4"",""from"":""RegNo4""},{""to"":""RepFirstName"",""from"":""RepFirstName""},{""to"":""RepLastName"",""from"":""RepLastName""},{""to"":""ReportDate"",""from"":""ReportDate""},{""to"":""RepOtherRelation"",""from"":""RepOtherRelation""},{""to"":""RepRelationWithMinor"",""from"":""RepRelationWithMinor""},{""to"":""ResultXML"",""from"":""ResultXML""},{""to"":""RoadAssistanceWithoutTax"",""from"":""RoadAssistanceWithoutTax""},{""to"":""RoadAssistCoverValue"",""from"":""RoadAssistCoverValue""},{""to"":""RoadAssistPremium"",""from"":""RoadAssistPremium""},{""to"":""rtoId"",""from"":""rtoId""},{""to"":""RtoCode"",""from"":""RtoCode""},{""to"":""ServiceTax"",""from"":""ServiceTax""},{""to"":""ServiceTaxValue"",""from"":""ServiceTaxValue""},{""to"":""ServiceTaxValueSecondYr"",""from"":""ServiceTaxValueSecondYr""},{""to"":""ServiceTaxValueThirdYr"",""from"":""ServiceTaxValueThirdYr""},{""to"":""SGST"",""from"":""SGST""},{""to"":""StateCess"",""from"":""StateCess""},{""to"":""SumInsured"",""from"":""SumInsured""},{""to"":""SystemIdentifier"",""from"":""SystemIdentifier""},{""to"":""TotalODPremium"",""from"":""TotalODPremium""},{""to"":""TotalODPremiumValue"",""from"":""TotalODPremiumValue""},{""to"":""TotalOfTotalAddOnCoverPremium"",""from"":""TotalOfTotalAddOnCoverPremium""},{""to"":""TotalPremium"",""from"":""TotalPremium""},{""to"":""TotalPremiumValueFifthYr"",""from"":""TotalPremiumValueFifthYr""},{""to"":""TotalPremiumValueFourthYr"",""from"":""TotalPremiumValueFourthYr""},{""to"":""TotalPremiumValueSecondYr"",""from"":""TotalPremiumValueSecondYr""},{""to"":""TotalPremiumValueThirdYr"",""from"":""TotalPremiumValueThirdYr""},{""to"":""TotalPremiumValueWithOutTax"",""from"":""TotalPremiumValueWithOutTax""},{""to"":""TotalPremiumValueWithTax"",""from"":""TotalPremiumValueWithTax""},{""to"":""TotalTpPremium"",""from"":""TotalTpPremium""},{""to"":""TotalTPPremiumValue"",""from"":""TotalTPPremiumValue""},{""to"":""TowingKM"",""from"":""TowingKM""},{""to"":""TowingSI"",""from"":""TowingSI""},{""to"":""tpExpiryDate"",""from"":""tpExpiryDate""},{""to"":""TPPDCoverValue"",""from"":""TPPDCoverValue""},{""to"":""TPPDDiscount"",""from"":""TPPDDiscount""},{""to"":""TPPDPremium"",""from"":""TPPDPremium""},{""to"":""TPPDRate"",""from"":""TPPDRate""},{""to"":""TPPDrestrictive"",""from"":""TPPDrestrictive""},{""to"":""TPSourceName"",""from"":""TPSourceName""},{""to"":""TrailerNo"",""from"":""TrailerNo""},{""to"":""TrailorValueODPremium"",""from"":""TrailorValueODPremium""},{""to"":""TrailorValueTPPremium"",""from"":""TrailorValueTPPremium""},{""to"":""UnnamedPASI"",""from"":""UnnamedPASI""},{""to"":""UTGST"",""from"":""UTGST""},{""to"":""UTMNumber"",""from"":""UTMNumber""},{""to"":""VehicleClass"",""from"":""VehicleClass""},{""to"":""VehicleForHandicap"",""from"":""VehicleForHandicap""},{""to"":""VehicleForHandicapValue"",""from"":""VehicleForHandicapValue""},{""to"":""VehicleIDV"",""from"":""VehicleIDV""},{""to"":""VehicleIDVFifthYr"",""from"":""VehicleIDVFifthYr""},{""to"":""VehicleIDVFourthYr"",""from"":""VehicleIDVFourthYr""},{""to"":""VehicleIDVSecondYr"",""from"":""VehicleIDVSecondYr""},{""to"":""VehicleIDVThirdYr"",""from"":""VehicleIDVThirdYr""},{""to"":""VehicleSegment"",""from"":""VehicleSegment""},{""to"":""VehicleSubClassCode"",""from"":""VehicleSubClassCode""},{""to"":""VehicleType"",""from"":""VehicleType""},{""to"":""VehicleUsage"",""from"":""VehicleUsage""},{""to"":""VehicleUsageODValue"",""from"":""VehicleUsageODValue""},{""to"":""VehicleUsageTPValue"",""from"":""VehicleUsageTPValue""},{""to"":""variantId"",""from"":""variantId""},{""to"":""VintageCar"",""from"":""VintageCar""},{""to"":""VintageCarDiscountPremium"",""from"":""VintageCarDiscountPremium""},{""to"":""VintageCarValue"",""from"":""VintageCarValue""},{""to"":""VoluntaryExcess"",""from"":""VoluntaryExcess""},{""to"":""VoluntaryExcessAmt"",""from"":""VoluntaryExcessAmt""},{""to"":""VoluntaryExcessCalculate"",""from"":""VoluntaryExcessCalculate""},{""to"":""VoluntaryExcessPremium"",""from"":""VoluntaryExcessPremium""},{""to"":""VoluntaryExcessRate"",""from"":""VoluntaryExcessRate""},{""to"":""VoluntaryExcessSum"",""from"":""VoluntaryExcessSum""},{""to"":""VoluntaryExcessValue"",""from"":""VoluntaryExcessValue""},{""to"":""TotalPremium"",""from"":""premium.totalPremium""},{""to"":""NetPremium"",""from"":""premium.netPremium""},{""to"":""businessTypeId"",""from"":""businessTypeId""},{""to"":""subProductId"",""from"":""subProductId""},{""to"":""gSubProductId"",""from"":""gSubProductId""},{""to"":""productCategory"",""from"":""productCategory""},{""to"":""gProductId"",""from"":""gProductId""},{""to"":""QuickQuoteNumber"",""from"":""quoteNumber""},{""to"":""QuickQuoteNumber"",""from"":""quoteId""},{""to"":""QuotationNumber"",""from"":""quoteNumber""},{""to"":""QuotationNumber"",""from"":""quoteId""},{""to"":""QuotationNumber"",""from"":""QuickQuoteNumber""},{""to"":""customerId"",""from"":""customerId""},{""to"":""CustomerID"",""from"":""customerId""},{""to"":""IC_KYC_No"",""from"":""IC_KYC_No""}],""mergeAll"":true,""requireSelectedPlan"":true,""sourceWorkflowInstanceIdPath"":""workflowInstanceId"",""requireExactSourceWorkflowInstance"":true}",FALSE,"{""sources"":[{""stepCode"":""LIBERTY_QUOTE_API_CALL"",""mandatory"":true,""sourceType"":""input"",""workflowCode"":""MTOR_QUOTE_WF""},{""stepCode"":""LIBERTY_QUOTE_API_CALL"",""sourceType"":""output"",""workflowCode"":""MTOR_QUOTE_WF""},{""stepCode"":""LIBERTY_QUOTE_API_CALL"",""mandatory"":true,""sourceType"":""context"",""workflowCode"":""MTOR_QUOTE_WF""},{""stepCode"":""LIBERTY_KYC"",""mandatory"":false,""sourceType"":""input"",""workflowCode"":""MTOR_KYC_WF""},{""stepCode"":""LIBERTY_KYC"",""mandatory"":false,""sourceType"":""output"",""workflowCode"":""MTOR_KYC_WF""}],""mappings"":[{""to"":""selectedPlan"",""from"":""selectedPlan""},{""to"":""aadharNo"",""from"":""aadharNo""},{""to"":""AAIAssociationCode"",""from"":""AAIAssociationCode""},{""to"":""AAIAssociationName"",""from"":""AAIAssociationName""},{""to"":""AAICalculate"",""from"":""AAICalculate""},{""to"":""AAIMembershipValue"",""from"":""AAIMembershipValue""},{""to"":""AAIMembship"",""from"":""AAIMembship""},{""to"":""AAIMembshipExpiryDate"",""from"":""AAIMembshipExpiryDate""},{""to"":""AAIMembshipNumber"",""from"":""AAIMembshipNumber""},{""to"":""AAIPremium"",""from"":""AAIPremium""},{""to"":""AAIRate"",""from"":""AAIRate""},{""to"":""AAISum"",""from"":""AAISum""},{""to"":""AdditionalTowingCoverValue"",""from"":""AdditionalTowingCoverValue""},{""to"":""AdditionalTowingExpense"",""from"":""AdditionalTowingExpense""},{""to"":""AddonCoverRate"",""from"":""AddonCoverRate""},{""to"":""AddonCovers[*].AddonCoverDetails[*]"",""from"":""AddonCovers[*].AddonCoverDetails[*]""},{""to"":""AgentCode"",""from"":""AgentCode""},{""to"":""Aggregator_KYC_Req_No"",""from"":""Aggregator_KYC_Req_No""},{""to"":""Aggregator_Program_Name"",""from"":""Aggregator_Program_Name""},{""to"":""AgreementType"",""from"":""AgreementType""},{""to"":""AntiTheftDevice"",""from"":""AntiTheftDevice""},{""to"":""AntiTheftDiscountValue"",""from"":""AntiTheftDiscountValue""},{""to"":""AntiTheftPremium"",""from"":""AntiTheftPremium""},{""to"":""BasicOdPremium"",""from"":""BasicOdPremium""},{""to"":""BasicODPremium"",""from"":""BasicODPremium""},{""to"":""BasicODPremiumFifthYr"",""from"":""BasicODPremiumFifthYr""},{""to"":""BasicODPremiumFourthYr"",""from"":""BasicODPremiumFourthYr""},{""to"":""BasicODPremiumSecondYr"",""from"":""BasicODPremiumSecondYr""},{""to"":""BasicODPremiumThirdYr"",""from"":""BasicODPremiumThirdYr""},{""to"":""BasicPremium"",""from"":""BasicPremium""},{""to"":""BasicTpPremium"",""from"":""BasicTpPremium""},{""to"":""BasicTPPremium"",""from"":""BasicTPPremium""},{""to"":""BasicTPPremiumFifthYr"",""from"":""BasicTPPremiumFifthYr""},{""to"":""BasicTPPremiumFourthYr"",""from"":""BasicTPPremiumFourthYr""},{""to"":""BasicTPPremiumSecondYr"",""from"":""BasicTPPremiumSecondYr""},{""to"":""BasicTPPremiumThirdYr"",""from"":""BasicTPPremiumThirdYr""},{""to"":""BHSeriesNumber"",""from"":""BHSeriesNumber""},{""to"":""BioFuelkitSIFifthYr"",""from"":""BioFuelkitSIFifthYr""},{""to"":""BioFuelkitSIFirstYr"",""from"":""BioFuelkitSIFirstYr""},{""to"":""BioFuelkitSIFourthYr"",""from"":""BioFuelkitSIFourthYr""},{""to"":""BioFuelkitSISecondYr"",""from"":""BioFuelkitSISecondYr""},{""to"":""BioFuelkitSIThirdYr"",""from"":""BioFuelkitSIThirdYr""},{""to"":""BodyExShowRoomPrice"",""from"":""BodyExShowRoomPrice""},{""to"":""BodyIDV"",""from"":""BodyIDV""},{""to"":""BonusDiscount"",""from"":""BonusDiscount""},{""to"":""BonusRate"",""from"":""BonusRate""},{""to"":""businessKeyName"",""from"":""businessKeyName""},{""to"":""BusType"",""from"":""BusType""},{""to"":""BuyerState"",""from"":""BuyerState""},{""to"":""CGST"",""from"":""CGST""},{""to"":""ChassisExShowRoomPrice"",""from"":""ChassisExShowRoomPrice""},{""to"":""ChassisIDV"",""from"":""ChassisIDV""},{""to"":""CKYC_No"",""from"":""CKYC_No""},{""to"":""ckycNo"",""from"":""ckycNo""},{""to"":""ClaimAmount"",""from"":""ClaimAmount""},{""to"":""CompanyName"",""from"":""CompanyName""},{""to"":""companyName"",""from"":""companyName""},{""to"":""ConfinedtoOwnPremises"",""from"":""ConfinedtoOwnPremises""},{""to"":""ConfinedToOwnPremisesODValue"",""from"":""ConfinedToOwnPremisesODValue""},{""to"":""ConfinedToOwnPremisesTPValue"",""from"":""ConfinedToOwnPremisesTPValue""},{""to"":""ConsumableCoverValue"",""from"":""ConsumableCoverValue""},{""to"":""ConsumablePremium"",""from"":""ConsumablePremium""},{""to"":""ConsumablesCoverPremium"",""from"":""ConsumablesCoverPremium""},{""to"":""CoverForLampsTyresTubesMudguardsIMT23"",""from"":""CoverForLampsTyresTubesMudguardsIMT23""},{""to"":""CoverforOverturning"",""from"":""CoverforOverturning""},{""to"":""CoverLampsTyresTubesValue"",""from"":""CoverLampsTyresTubesValue""},{""to"":""CPAAlreadyAvailable"",""from"":""CPAAlreadyAvailable""},{""to"":""CurrentIdv"",""from"":""CurrentIdv""},{""to"":""CurrentIDV"",""from"":""policyDetails.selectedIdv""},{""to"":""CustmerObj.Area"",""from"":""CustmerObj.Area""},{""to"":""CustmerObj.CityDistrictCode"",""from"":""CustmerObj.CityDistrictCode""},{""to"":""CustmerObj.CityDistrictName"",""from"":""CustmerObj.CityDistrictName""},{""to"":""CustmerObj.CustomerType"",""from"":""CustmerObj.CustomerType""},{""to"":""CustmerObj.DOB"",""from"":""CustmerObj.DOB""},{""to"":""CustmerObj.EIAAccNo"",""from"":""CustmerObj.EIAAccNo""},{""to"":""CustmerObj.EIAAccWith"",""from"":""CustmerObj.EIAAccWith""},{""to"":""CustmerObj.EIAPanNo"",""from"":""CustmerObj.EIAPanNo""},{""to"":""CustmerObj.EIAUIDNo"",""from"":""CustmerObj.EIAUIDNo""},{""to"":""CustmerObj.EmailID"",""from"":""CustmerObj.EmailID""},{""to"":""CustmerObj.FirstName"",""from"":""CustmerObj.FirstName""},{""to"":""CustmerObj.GCCustomerID"",""from"":""CustmerObj.GCCustomerID""},{""to"":""CustmerObj.GSTIN"",""from"":""CustmerObj.GSTIN""},{""to"":""CustmerObj.IMDCode"",""from"":""CustmerObj.IMDCode""},{""to"":""CustmerObj.IsEIAAvailable"",""from"":""CustmerObj.IsEIAAvailable""},{""to"":""CustmerObj.IsEIAPolicy"",""from"":""CustmerObj.IsEIAPolicy""},{""to"":""CustmerObj.LandlineNumber"",""from"":""CustmerObj.LandlineNumber""},{""to"":""CustmerObj.MailingAddressLine1"",""from"":""CustmerObj.MailingAddressLine1""},{""to"":""CustmerObj.MailingPinCode"",""from"":""CustmerObj.MailingPinCode""},{""to"":""CustmerObj.MailingPinCodeLocality"",""from"":""CustmerObj.MailingPinCodeLocality""},{""to"":""CustmerObj.MobileCode"",""from"":""CustmerObj.MobileCode""},{""to"":""CustmerObj.MobileNumber"",""from"":""CustmerObj.MobileNumber""},{""to"":""CustmerObj.PanNo"",""from"":""CustmerObj.PanNo""},{""to"":""CustmerObj.PermanentLocationSameAsMailLocation"",""from"":""CustmerObj.PermanentLocationSameAsMailLocation""},{""to"":""CustmerObj.PinCode"",""from"":""CustmerObj.PinCode""},{""to"":""CustmerObj.StateCode"",""from"":""CustmerObj.StateCode""},{""to"":""CustmerObj.TPSource"",""from"":""CustmerObj.TPSource""},{""to"":""CustmerObj.TPSourceName"",""from"":""CustmerObj.TPSourceName""},{""to"":""CustmerObj.UserPinCode"",""from"":""CustmerObj.UserPinCode""},{""to"":""CustomerID"",""from"":""CustomerID""},{""to"":""dateOfBirth"",""from"":""dateOfBirth""},{""to"":""DeliveryDate"",""from"":""DeliveryDate""},{""to"":""DepreciationCoverPremium"",""from"":""DepreciationCoverPremium""},{""to"":""Detariff"",""from"":""Detariff""},{""to"":""DetariffPremium"",""from"":""DetariffPremium""},{""to"":""DetariffRate"",""from"":""DetariffRate""},{""to"":""Discount"",""from"":""Discount""},{""to"":""DisplayNCBDiscountvalue"",""from"":""DisplayNCBDiscountvalue""},{""to"":""dob"",""from"":""dob""},{""to"":""DOB"",""from"":""DOB""},{""to"":""doi"",""from"":""doi""},{""to"":""DOI"",""from"":""DOI""},{""to"":""DrivingTuition"",""from"":""DrivingTuition""},{""to"":""DrivingTuitionsODValue"",""from"":""DrivingTuitionsODValue""},{""to"":""DrivingTuitionsTPValue"",""from"":""DrivingTuitionsTPValue""},{""to"":""DrivingTutionPremium"",""from"":""DrivingTutionPremium""},{""to"":""DrivingTutionSumInsured"",""from"":""DrivingTutionSumInsured""},{""to"":""ElectricalAccesorySumInsured"",""from"":""ElectricalAccesorySumInsured""},{""to"":""ElectricalAccessories"",""from"":""ElectricalAccessories""},{""to"":""ElectricalAccessoriesPremium"",""from"":""ElectricalAccessoriesPremium""},{""to"":""ElectricalAccessoriesValue"",""from"":""ElectricalAccessoriesValue""},{""to"":""ElectricalSIFifthYr"",""from"":""ElectricalSIFifthYr""},{""to"":""ElectricalSIFirstYr"",""from"":""ElectricalSIFirstYr""},{""to"":""ElectricalSIFourthYr"",""from"":""ElectricalSIFourthYr""},{""to"":""ElectricalSISecondYr"",""from"":""ElectricalSISecondYr""},{""to"":""ElectricalSIThirdYr"",""from"":""ElectricalSIThirdYr""},{""to"":""email"",""from"":""email""},{""to"":""Email"",""from"":""Email""},{""to"":""EmailID"",""from"":""EmailID""},{""to"":""EMIProtectionCover"",""from"":""EMIProtectionCover""},{""to"":""EMIProtectionCoverValue"",""from"":""EMIProtectionCoverValue""},{""to"":""EndorsementPremium"",""from"":""EndorsementPremium""},{""to"":""EngineCoverValue"",""from"":""EngineCoverValue""},{""to"":""EngineSafeCoverPremium"",""from"":""EngineSafeCoverPremium""},{""to"":""ErrorText"",""from"":""ErrorText""},{""to"":""ExShowRoomPrice"",""from"":""ExShowRoomPrice""},{""to"":""ExternalFittedCNG"",""from"":""ExternalFittedCNG""},{""to"":""ExternalFittedLPG"",""from"":""ExternalFittedLPG""},{""to"":""ExternalFuelKit"",""from"":""ExternalFuelKit""},{""to"":""FiberGlassSI"",""from"":""FiberGlassSI""},{""to"":""FiberGlassTankCover"",""from"":""FiberGlassTankCover""},{""to"":""FiberGlassTankPremium"",""from"":""FiberGlassTankPremium""},{""to"":""FiberGlassTankSumInsured"",""from"":""FiberGlassTankSumInsured""},{""to"":""FiberGlassTankvalue"",""from"":""FiberGlassTankvalue""},{""to"":""FinancierAddress"",""from"":""FinancierAddress""},{""to"":""FinancierName"",""from"":""FinancierName""},{""to"":""firstName"",""from"":""firstName""},{""to"":""FirstName"",""from"":""FirstName""},{""to"":""ForeignEmbassy"",""from"":""ForeignEmbassy""},{""to"":""ForeignEmbassyPremium"",""from"":""ForeignEmbassyPremium""},{""to"":""ForeignEmbassyValue"",""from"":""ForeignEmbassyValue""},{""to"":""FuelKitODPremium"",""from"":""FuelKitODPremium""},{""to"":""FuelKitTPPremium"",""from"":""FuelKitTPPremium""},{""to"":""FuelKitValueODpremium"",""from"":""FuelKitValueODpremium""},{""to"":""FuelKitValueTPpremium"",""from"":""FuelKitValueTPpremium""},{""to"":""FuelSI"",""from"":""FuelSI""},{""to"":""FuelType"",""from"":""FuelType""},{""to"":""GAPCoverSI"",""from"":""GAPCoverSI""},{""to"":""GAPCoverValue"",""from"":""GAPCoverValue""},{""to"":""GAPPremium"",""from"":""GAPPremium""},{""to"":""GcCall"",""from"":""GcCall""},{""to"":""gender"",""from"":""gender""},{""to"":""Gender"",""from"":""Gender""},{""to"":""GeographicalExtensionForODPremium"",""from"":""GeographicalExtensionForODPremium""},{""to"":""GeographicalExtensionForTPPremium"",""from"":""GeographicalExtensionForTPPremium""},{""to"":""GeographicalExtn"",""from"":""GeographicalExtn""},{""to"":""GeographicalExtnList"",""from"":""GeographicalExtnList""},{""to"":""GeographicalODPremium"",""from"":""GeographicalODPremium""},{""to"":""GeoGraphicalODRate"",""from"":""GeoGraphicalODRate""},{""to"":""GeoGraphicalODSumInsured"",""from"":""GeoGraphicalODSumInsured""},{""to"":""GeographicalTPPremium"",""from"":""GeographicalTPPremium""},{""to"":""GeoGraphicalTPRate"",""from"":""GeoGraphicalTPRate""},{""to"":""GST"",""from"":""GST""},{""to"":""GSTIN"",""from"":""GSTIN""},{""to"":""HandicapCalculate"",""from"":""HandicapCalculate""},{""to"":""HandicapPremium"",""from"":""HandicapPremium""},{""to"":""HandicapRate"",""from"":""HandicapRate""},{""to"":""HandicapSum"",""from"":""HandicapSum""},{""to"":""IC_KYC_No"",""from"":""KYC_IC_KYC_No""},{""to"":""IC_KYC_REG_URL"",""from"":""IC_KYC_REG_URL""},{""to"":""IDV"",""from"":""policyDetails.selectedIdv""},{""to"":""IDVFlag"",""from"":""IDVFlag""},{""to"":""IGST"",""from"":""IGST""},{""to"":""IMDNumber"",""from"":""IMDNumber""},{""to"":""IMDNumberParent"",""from"":""IMDNumberParent""},{""to"":""IndemnityToHirer"",""from"":""IndemnityToHirer""},{""to"":""IndemnityToHirerValue"",""from"":""IndemnityToHirerValue""},{""to"":""InputXML"",""from"":""InputXML""},{""to"":""InspectionDate"",""from"":""InspectionDate""},{""to"":""InspectionDoneByWhom"",""from"":""InspectionDoneByWhom""},{""to"":""InspectionReferenceNo"",""from"":""InspectionReferenceNo""},{""to"":""insurerLogoPath"",""from"":""insurerLogoPath""},{""to"":""isActiveTPPolicyAvailable"",""from"":""isActiveTPPolicyAvailable""},{""to"":""IsAntiTheftDeviceCertifiedByARAI"",""from"":""IsAntiTheftDeviceCertifiedByARAI""},{""to"":""IsBHSeries"",""from"":""IsBHSeries""},{""to"":""IsConsumableOptedInPrevPolicy"",""from"":""IsConsumableOptedInPrevPolicy""},{""to"":""IsEMICoverOptedInPrevPolicy"",""from"":""IsEMICoverOptedInPrevPolicy""},{""to"":""IsEngineSafeOptedInPrevPolicy"",""from"":""IsEngineSafeOptedInPrevPolicy""},{""to"":""IsGAPCoverOptedInPrevPolicy"",""from"":""IsGAPCoverOptedInPrevPolicy""},{""to"":""IsKeyLossOptedInPrevPolicy"",""from"":""IsKeyLossOptedInPrevPolicy""},{""to"":""IsMultipleVehicle"",""from"":""IsMultipleVehicle""},{""to"":""IsNilDepOptedInPrevPolicy"",""from"":""IsNilDepOptedInPrevPolicy""},{""to"":""IsNilDepreicationOptedInPrevPolicy"",""from"":""IsNilDepreicationOptedInPrevPolicy""},{""to"":""IsPassengerAsstOptedInPrevPolicy"",""from"":""IsPassengerAsstOptedInPrevPolicy""},{""to"":""IsRoadSideAsstOptedInPrevPolicy"",""from"":""IsRoadSideAsstOptedInPrevPolicy""},{""to"":""IsSelfInspection"",""from"":""IsSelfInspection""},{""to"":""IsTowingExpenseOptedInPrevPolicy"",""from"":""IsTowingExpenseOptedInPrevPolicy""},{""to"":""IsTrailerAttched"",""from"":""IsTrailerAttched""},{""to"":""IsVehicleDetails"",""from"":""IsVehicleDetails""},{""to"":""KeyLossCoverSI"",""from"":""KeyLossCoverSI""},{""to"":""KeyLossCoverValue"",""from"":""KeyLossCoverValue""},{""to"":""KeyLossPremium"",""from"":""KeyLossPremium""},{""to"":""KYC_Processing_Date"",""from"":""KYC_Processing_Date""},{""to"":""KYC_Processing_Time"",""from"":""KYC_Processing_Time""},{""to"":""KYC_Remark"",""from"":""KYC_Remark""},{""to"":""KYC_Status"",""from"":""KYC_Status""},{""to"":""KYCStage"",""from"":""KYCStage""},{""to"":""LastName"",""from"":""LastName""},{""to"":""lastName"",""from"":""lastName""},{""to"":""LDRateFifthYear"",""from"":""LDRateFifthYear""},{""to"":""LDRateFirstYear"",""from"":""LDRateFirstYear""},{""to"":""LDRateFourthYear"",""from"":""LDRateFourthYear""},{""to"":""LDRateSecondYear"",""from"":""LDRateSecondYear""},{""to"":""LDRateThirdYear"",""from"":""LDRateThirdYear""},{""to"":""LeadID"",""from"":""LeadID""},{""to"":""LeadNumber"",""from"":""LeadNumber""},{""to"":""LegalLiabilityPassenger"",""from"":""LegalLiabilityPassenger""},{""to"":""LegalLiabilityPassengerValue"",""from"":""LegalLiabilityPassengerValue""},{""to"":""LegalliabilityToEmployee"",""from"":""LegalliabilityToEmployee""},{""to"":""LegalliabilityToEmployeeValue"",""from"":""LegalliabilityToEmployeeValue""},{""to"":""LegalLiabilityToPaidDriver"",""from"":""LegalLiabilityToPaidDriver""},{""to"":""LegalliabilityToPaidDriverValue"",""from"":""LegalliabilityToPaidDriverValue""},{""to"":""LegalLiablilityToPaidDriverOrConductorCleaner"",""from"":""LegalLiablilityToPaidDriverOrConductorCleaner""},{""to"":""LimitedOwnPremisesValue"",""from"":""LimitedOwnPremisesValue""},{""to"":""LimitedToOwnPremisePremium"",""from"":""LimitedToOwnPremisePremium""},{""to"":""LimitedToOwnPremiseRate"",""from"":""LimitedToOwnPremiseRate""},{""to"":""LimtedtoOwnPremise"",""from"":""LimtedtoOwnPremise""},{""to"":""LLtoNonFarePayingPassenger"",""from"":""LLtoNonFarePayingPassenger""},{""to"":""LLtoNonFarePayingPassengerValue"",""from"":""LLtoNonFarePayingPassengerValue""},{""to"":""LLtoPaidDriverCoverPremium"",""from"":""LLtoPaidDriverCoverPremium""},{""to"":""LLtoPaidDriverSumInsured"",""from"":""LLtoPaidDriverSumInsured""},{""to"":""LlToPassengerExcludingEmployeesIMT46Ambulance"",""from"":""LlToPassengerExcludingEmployeesIMT46Ambulance""},{""to"":""LlToPassengerExcludingEmployeesIMT46Hearses"",""from"":""LlToPassengerExcludingEmployeesIMT46Hearses""},{""to"":""Loading"",""from"":""Loading""},{""to"":""LoadingDiscountRateFifthYear"",""from"":""LoadingDiscountRateFifthYear""},{""to"":""LoadingDiscountRateFirstYear"",""from"":""LoadingDiscountRateFirstYear""},{""to"":""LoadingDiscountRateFourthYear"",""from"":""LoadingDiscountRateFourthYear""},{""to"":""LoadingDiscountRateSecondYear"",""from"":""LoadingDiscountRateSecondYear""},{""to"":""LoadingDiscountRateThirdYear"",""from"":""LoadingDiscountRateThirdYear""},{""to"":""LoadingDisocuntPerFifthYr"",""from"":""LoadingDisocuntPerFifthYr""},{""to"":""LoadingDisocuntPerFirstYr"",""from"":""LoadingDisocuntPerFirstYr""},{""to"":""LoadingDisocuntPerFourthYr"",""from"":""LoadingDisocuntPerFourthYr""},{""to"":""LoadingDisocuntPerSecondYr"",""from"":""LoadingDisocuntPerSecondYr""},{""to"":""LoadingDisocuntPerThirdYr"",""from"":""LoadingDisocuntPerThirdYr""},{""to"":""lstAccessories"",""from"":""lstAccessories""},{""to"":""lstNonElecAccessories"",""from"":""lstNonElecAccessories""},{""to"":""lstPreviousAddonDetails"",""from"":""lstPreviousAddonDetails""},{""to"":""lstTrailer"",""from"":""lstTrailer""},{""to"":""lstVehicleObj"",""from"":""lstVehicleObj""},{""to"":""makeId"",""from"":""makeId""},{""to"":""MakeCode"",""from"":""MakeCode""},{""to"":""ManfMonth"",""from"":""ManfMonth""},{""to"":""ManfYear"",""from"":""ManfYear""},{""to"":""manufactureDate"",""from"":""manufactureDate""},{""to"":""MaxIDV"",""from"":""MaxIDV""},{""to"":""MiddleName"",""from"":""MiddleName""},{""to"":""middleName"",""from"":""middleName""},{""to"":""MinIDV"",""from"":""MinIDV""},{""to"":""MobileNo"",""from"":""MobileNo""},{""to"":""mobileNo"",""from"":""mobileNo""},{""to"":""modelId"",""from"":""modelId""},{""to"":""ModelCode"",""from"":""ModelCode""},{""to"":""ModifiedRequestXML"",""from"":""ModifiedRequestXML""},{""to"":""MonthlyEMIAmount"",""from"":""MonthlyEMIAmount""},{""to"":""NamedPASI"",""from"":""NamedPASI""},{""to"":""NcbAmount"",""from"":""NcbAmount""},{""to"":""NCBPercent"",""from"":""NCBPercent""},{""to"":""NetODPremium"",""from"":""NetODPremium""},{""to"":""NetPremium"",""from"":""NetPremium""},{""to"":""NetTPPremium"",""from"":""NetTPPremium""},{""to"":""NilDepPremium"",""from"":""NilDepPremium""},{""to"":""NilDepValue"",""from"":""NilDepValue""},{""to"":""NoDrivingLicense"",""from"":""NoDrivingLicense""},{""to"":""NomineeFirstName"",""from"":""NomineeFirstName""},{""to"":""NomineelastName"",""from"":""NomineelastName""},{""to"":""NomineeMiddleName"",""from"":""NomineeMiddleName""},{""to"":""NomineeRelationship"",""from"":""NomineeRelationship""},{""to"":""NonElectricalAccessories"",""from"":""NonElectricalAccessories""},{""to"":""NonElectricalAccessoriesPremium"",""from"":""NonElectricalAccessoriesPremium""},{""to"":""NonElectricalAccessoriessumInsured"",""from"":""NonElectricalAccessoriessumInsured""},{""to"":""NonElectricalAccessoriesValue"",""from"":""NonElectricalAccessoriesValue""},{""to"":""NonElectricalSIFifthYr"",""from"":""NonElectricalSIFifthYr""},{""to"":""NonElectricalSIFirstYr"",""from"":""NonElectricalSIFirstYr""},{""to"":""NonElectricalSIFourthYr"",""from"":""NonElectricalSIFourthYr""},{""to"":""NonElectricalSISecondYr"",""from"":""NonElectricalSISecondYr""},{""to"":""NonElectricalSIThirdYr"",""from"":""NonElectricalSIThirdYr""},{""to"":""NoOfClaims"",""from"":""NoOfClaims""},{""to"":""NoOfEMIs"",""from"":""NoOfEMIs""},{""to"":""NoOfPaidDriverPassenger"",""from"":""NoOfPaidDriverPassenger""},{""to"":""NoOfPassengerForIMT46HearsesAmbulances"",""from"":""NoOfPassengerForIMT46HearsesAmbulances""},{""to"":""NoOfPassengerForLLToEmployee"",""from"":""NoOfPassengerForLLToEmployee""},{""to"":""NoOfPassengerForLLToPaidDriver"",""from"":""NoOfPassengerForLLToPaidDriver""},{""to"":""NoOfPernamed"",""from"":""NoOfPernamed""},{""to"":""NoOfPerunnamed"",""from"":""NoOfPerunnamed""},{""to"":""NoPreviousPolicyHistory"",""from"":""NoPreviousPolicyHistory""},{""to"":""odExpiryDate"",""from"":""odExpiryDate""},{""to"":""Other_Add_FLD1"",""from"":""Other_Add_FLD1""},{""to"":""Other_Add_FLD2"",""from"":""Other_Add_FLD2""},{""to"":""Other_Add_FLD3"",""from"":""Other_Add_FLD3""},{""to"":""Other_Add_FLD4"",""from"":""Other_Add_FLD4""},{""to"":""Other_Add_FLD5"",""from"":""Other_Add_FLD5""},{""to"":""Other_Add_FLD6"",""from"":""Other_Add_FLD6""},{""to"":""OtherRelation"",""from"":""OtherRelation""},{""to"":""OverturningValue"",""from"":""OverturningValue""},{""to"":""PANamed"",""from"":""PANamed""},{""to"":""panNo"",""from"":""panNo""},{""to"":""PAOwnerDriver"",""from"":""PAOwnerDriver""},{""to"":""PAOwnerDriverTenure"",""from"":""PAOwnerDriverTenure""},{""to"":""ParentIMDCode"",""from"":""ParentIMDCode""},{""to"":""PassengerAssistCoverPremium"",""from"":""PassengerAssistCoverPremium""},{""to"":""PassengerAssistCoverValue"",""from"":""PassengerAssistCoverValue""},{""to"":""PassngrAssistPremium"",""from"":""PassngrAssistPremium""},{""to"":""PatoNamedPassengerValue"",""from"":""PatoNamedPassengerValue""},{""to"":""PaToNamedPremium"",""from"":""PaToNamedPremium""},{""to"":""PAToNamedSumInsured"",""from"":""PAToNamedSumInsured""},{""to"":""PatoOwnerDriverCoverPremium"",""from"":""PatoOwnerDriverCoverPremium""},{""to"":""PatoOwnerDriversumInsured"",""from"":""PatoOwnerDriversumInsured""},{""to"":""PAToOwnerDrivervalue"",""from"":""PAToOwnerDrivervalue""},{""to"":""PAToPaidDriver"",""from"":""PAToPaidDriver""},{""to"":""PAToPaidDriverSI"",""from"":""PAToPaidDriverSI""},{""to"":""PatoPaidDrivervalue"",""from"":""PatoPaidDrivervalue""},{""to"":""PaToPaidPremium"",""from"":""PaToPaidPremium""},{""to"":""PAToPaidSumInsured"",""from"":""PAToPaidSumInsured""},{""to"":""PaToUnnamedCoverPremium"",""from"":""PaToUnnamedCoverPremium""},{""to"":""PaToUnnamedSumInsured"",""from"":""PaToUnnamedSumInsured""},{""to"":""PAToUnnmaedPassengerValue"",""from"":""PAToUnnmaedPassengerValue""},{""to"":""PAUnnnamed"",""from"":""PAUnnnamed""},{""to"":""pincode"",""from"":""pincode""},{""to"":""PolicyEndDate"",""from"":""PolicyEndDate""},{""to"":""PolicyID"",""from"":""PolicyID""},{""to"":""PolicyStartDate"",""from"":""PolicyStartDate""},{""to"":""PolicyTenure"",""from"":""PolicyTenure""},{""to"":""PolicyType"",""from"":""PolicyType""},{""to"":""POSPAadhar"",""from"":""POSPAadhar""},{""to"":""POSPCode"",""from"":""POSPCode""},{""to"":""POSPMobileNumber"",""from"":""POSPMobileNumber""},{""to"":""POSPName"",""from"":""POSPName""},{""to"":""POSPPan"",""from"":""POSPPan""},{""to"":""POSPType"",""from"":""POSPType""},{""to"":""Prefix"",""from"":""Prefix""},{""to"":""PreviousPolicyEndDate"",""from"":""PreviousPolicyEndDate""},{""to"":""PreviousPolicyInsurerName"",""from"":""PreviousPolicyInsurerName""},{""to"":""PreviousPolicyInsurerNameOD"",""from"":""PreviousPolicyInsurerNameOD""},{""to"":""PreviousPolicyInsurerNameTP"",""from"":""PreviousPolicyInsurerNameTP""},{""to"":""PreviousPolicyNumber"",""from"":""PreviousPolicyNumber""},{""to"":""PreviousPolicyNumberOD"",""from"":""PreviousPolicyNumberOD""},{""to"":""PreviousPolicyNumberTP"",""from"":""PreviousPolicyNumberTP""},{""to"":""PreviousPolicyODEndDate"",""from"":""PreviousPolicyODEndDate""},{""to"":""PreviousPolicyODStartDate"",""from"":""PreviousPolicyODStartDate""},{""to"":""PreviousPolicyStartDate"",""from"":""PreviousPolicyStartDate""},{""to"":""PreviousPolicyTenure"",""from"":""PreviousPolicyTenure""},{""to"":""PreviousPolicyTPEndDate"",""from"":""PreviousPolicyTPEndDate""},{""to"":""PreviousPolicyTPStartDate"",""from"":""PreviousPolicyTPStartDate""},{""to"":""PreviousPolicyType"",""from"":""PreviousPolicyType""},{""to"":""PreviousTPPolicyTenure"",""from"":""PreviousTPPolicyTenure""},{""to"":""PreviousYearNCBPercentage"",""from"":""PreviousYearNCBPercentage""},{""to"":""prevPolicyNo"",""from"":""prevPolicyNo""},{""to"":""ProductCode"",""from"":""ProductCode""},{""to"":""ProposalId"",""from"":""ProposalId""},{""to"":""ProposalNumber"",""from"":""ProposalNumber""},{""to"":""ProposerAadhaarNumber"",""from"":""ProposerAadhaarNumber""},{""to"":""ProposerCKYC_No"",""from"":""ProposerCKYC_No""},{""to"":""ProposerCKYCNo"",""from"":""ProposerCKYCNo""},{""to"":""ProposerPAN"",""from"":""ProposerPAN""},{""to"":""ProposerType"",""from"":""ProposerType""},{""to"":""QuickQuoteNumber"",""from"":""QuickQuoteNumber""},{""to"":""RegistrationDate"",""from"":""RegistrationDate""},{""to"":""registrationDate"",""from"":""registrationDate""},{""to"":""registrationNo"",""from"":""registrationNo""},{""to"":""RegNo1"",""from"":""RegNo1""},{""to"":""RegNo2"",""from"":""RegNo2""},{""to"":""RegNo3"",""from"":""RegNo3""},{""to"":""RegNo4"",""from"":""RegNo4""},{""to"":""RepFirstName"",""from"":""RepFirstName""},{""to"":""RepLastName"",""from"":""RepLastName""},{""to"":""ReportDate"",""from"":""ReportDate""},{""to"":""RepOtherRelation"",""from"":""RepOtherRelation""},{""to"":""RepRelationWithMinor"",""from"":""RepRelationWithMinor""},{""to"":""ResultXML"",""from"":""ResultXML""},{""to"":""RoadAssistanceWithoutTax"",""from"":""RoadAssistanceWithoutTax""},{""to"":""RoadAssistCoverValue"",""from"":""RoadAssistCoverValue""},{""to"":""RoadAssistPremium"",""from"":""RoadAssistPremium""},{""to"":""rtoId"",""from"":""rtoId""},{""to"":""RtoCode"",""from"":""RtoCode""},{""to"":""ServiceTax"",""from"":""ServiceTax""},{""to"":""ServiceTaxValue"",""from"":""ServiceTaxValue""},{""to"":""ServiceTaxValueSecondYr"",""from"":""ServiceTaxValueSecondYr""},{""to"":""ServiceTaxValueThirdYr"",""from"":""ServiceTaxValueThirdYr""},{""to"":""SGST"",""from"":""SGST""},{""to"":""StateCess"",""from"":""StateCess""},{""to"":""SumInsured"",""from"":""SumInsured""},{""to"":""SystemIdentifier"",""from"":""SystemIdentifier""},{""to"":""TotalODPremium"",""from"":""TotalODPremium""},{""to"":""TotalODPremiumValue"",""from"":""TotalODPremiumValue""},{""to"":""TotalOfTotalAddOnCoverPremium"",""from"":""TotalOfTotalAddOnCoverPremium""},{""to"":""TotalPremium"",""from"":""TotalPremium""},{""to"":""TotalPremiumValueFifthYr"",""from"":""TotalPremiumValueFifthYr""},{""to"":""TotalPremiumValueFourthYr"",""from"":""TotalPremiumValueFourthYr""},{""to"":""TotalPremiumValueSecondYr"",""from"":""TotalPremiumValueSecondYr""},{""to"":""TotalPremiumValueThirdYr"",""from"":""TotalPremiumValueThirdYr""},{""to"":""TotalPremiumValueWithOutTax"",""from"":""TotalPremiumValueWithOutTax""},{""to"":""TotalPremiumValueWithTax"",""from"":""TotalPremiumValueWithTax""},{""to"":""TotalTpPremium"",""from"":""TotalTpPremium""},{""to"":""TotalTPPremiumValue"",""from"":""TotalTPPremiumValue""},{""to"":""TowingKM"",""from"":""TowingKM""},{""to"":""TowingSI"",""from"":""TowingSI""},{""to"":""tpExpiryDate"",""from"":""tpExpiryDate""},{""to"":""TPPDCoverValue"",""from"":""TPPDCoverValue""},{""to"":""TPPDDiscount"",""from"":""TPPDDiscount""},{""to"":""TPPDPremium"",""from"":""TPPDPremium""},{""to"":""TPPDRate"",""from"":""TPPDRate""},{""to"":""TPPDrestrictive"",""from"":""TPPDrestrictive""},{""to"":""TPSourceName"",""from"":""TPSourceName""},{""to"":""TrailerNo"",""from"":""TrailerNo""},{""to"":""TrailorValueODPremium"",""from"":""TrailorValueODPremium""},{""to"":""TrailorValueTPPremium"",""from"":""TrailorValueTPPremium""},{""to"":""UnnamedPASI"",""from"":""UnnamedPASI""},{""to"":""UTGST"",""from"":""UTGST""},{""to"":""UTMNumber"",""from"":""UTMNumber""},{""to"":""VehicleClass"",""from"":""VehicleClass""},{""to"":""VehicleForHandicap"",""from"":""VehicleForHandicap""},{""to"":""VehicleForHandicapValue"",""from"":""VehicleForHandicapValue""},{""to"":""VehicleIDV"",""from"":""VehicleIDV""},{""to"":""VehicleIDVFifthYr"",""from"":""VehicleIDVFifthYr""},{""to"":""VehicleIDVFourthYr"",""from"":""VehicleIDVFourthYr""},{""to"":""VehicleIDVSecondYr"",""from"":""VehicleIDVSecondYr""},{""to"":""VehicleIDVThirdYr"",""from"":""VehicleIDVThirdYr""},{""to"":""VehicleSegment"",""from"":""VehicleSegment""},{""to"":""VehicleSubClassCode"",""from"":""VehicleSubClassCode""},{""to"":""VehicleType"",""from"":""VehicleType""},{""to"":""VehicleUsage"",""from"":""VehicleUsage""},{""to"":""VehicleUsageODValue"",""from"":""VehicleUsageODValue""},{""to"":""VehicleUsageTPValue"",""from"":""VehicleUsageTPValue""},{""to"":""variantId"",""from"":""variantId""},{""to"":""VintageCar"",""from"":""VintageCar""},{""to"":""VintageCarDiscountPremium"",""from"":""VintageCarDiscountPremium""},{""to"":""VintageCarValue"",""from"":""VintageCarValue""},{""to"":""VoluntaryExcess"",""from"":""VoluntaryExcess""},{""to"":""VoluntaryExcessAmt"",""from"":""VoluntaryExcessAmt""},{""to"":""VoluntaryExcessCalculate"",""from"":""VoluntaryExcessCalculate""},{""to"":""VoluntaryExcessPremium"",""from"":""VoluntaryExcessPremium""},{""to"":""VoluntaryExcessRate"",""from"":""VoluntaryExcessRate""},{""to"":""VoluntaryExcessSum"",""from"":""VoluntaryExcessSum""},{""to"":""VoluntaryExcessValue"",""from"":""VoluntaryExcessValue""},{""to"":""TotalPremium"",""from"":""premium.totalPremium""},{""to"":""NetPremium"",""from"":""premium.netPremium""},{""to"":""businessTypeId"",""from"":""businessTypeId""},{""to"":""subProductId"",""from"":""subProductId""},{""to"":""gSubProductId"",""from"":""gSubProductId""},{""to"":""productCategory"",""from"":""productCategory""},{""to"":""gProductId"",""from"":""gProductId""}],""requireSelectedPlan"":true,""sourceWorkflowInstanceIdPath"":""workflowInstanceId"",""requireExactSourceWorkflowInstance"":true,""mergeAll"":true}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
@@ -2897,107 +1268,19 @@ b2010010-7bb8-4f2e-8c84-e88dc4395510,59638b80-d35d-4a3e-beea-82981aacff0a,LIBERT
 b2010011-7bb8-4f2e-8c84-e88dc4395511,59638b80-d35d-4a3e-beea-82981aacff0a,PREP_LIBERTY_POLICY_DOWNLOAD_CTX,Prepare Liberty Policy Download Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,3,FALSE,FALSE,"{""sources"": [{""stepCode"": ""LIBERTY_PROPOSAL_API_CALL"", ""mandatory"": false, ""sourceType"": ""output"", ""workflowCode"": ""MTOR_PROPOSAL_WF""}, {""stepCode"": ""LIBERTY_PROPOSAL_API_CALL"", ""mandatory"": false, ""sourceType"": ""context"", ""workflowCode"": ""MTOR_PROPOSAL_WF""}, {""stepCode"": ""LIBERTY_PAYMENT_FORM_GEN"", ""mandatory"": false, ""sourceType"": ""output"", ""workflowCode"": ""MTOR_PYMT_WF""}, {""stepCode"": ""LIBERTY_POLICY_GEN_API_CALL"", ""mandatory"": true, ""sourceType"": ""output"", ""workflowCode"": ""MTOR_POLICY_DOWNLOAD_WF""}, {""stepCode"": ""PREP_LIBERTY_PAYMENT_CTX"", ""mandatory"": false, ""sourceType"": ""output"", ""workflowCode"": ""MTOR_PYMT_WF""}], ""mappings"": [{""to"": ""QuotationNumber"", ""from"": ""ProposalNumber""}, {""to"": ""QuotationNumber"", ""from"": ""quoteNumber""}, {""to"": ""QuotationNumber"", ""from"": ""quotationNumber""}, {""to"": ""TransactionID"", ""from"": ""Transaction_ID""}, {""to"": ""TransactionID"", ""from"": ""txnid""}, {""to"": ""TransactionID"", ""from"": ""transactionId""}, {""to"": ""TransactionID"", ""from"": ""orderId""}, {""to"": ""Email"", ""from"": ""userDetails.Email""}, {""to"": ""Email"", ""from"": ""Email""}, {""to"": ""Email"", ""from"": ""email""}, {""to"": ""PremiumAmount"", ""from"": ""amount""}, {""to"": ""PremiumAmount"", ""from"": ""premium.totalPremium""}, {""to"": ""PremiumAmount"", ""from"": ""totalPremium""}, {""to"": ""PremiumAmount"", ""from"": ""selectedPlan.premium.totalPremium""}, {""to"": ""PremiumAmount"", ""from"": ""selectedPlan.totalPremium""}, {""to"": ""policyNumber"", ""from"": ""PolicyNumber""}, {""to"": ""policyNumber"", ""from"": ""policyNo""}], ""mergeAll"": true, ""mandatory"": false}",,TRUE,FALSE,system,,,"""2026-10-29 12:00:00.000""","""2026-11-05 12:00:00.000""",
 b2010012-7bb8-4f2e-8c84-e88dc4395512,59638b80-d35d-4a3e-beea-82981aacff0a,LIBERTY_POLICY_DOWNLOAD_API_CALL,Liberty Policy Download API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,4,FALSE,FALSE,"{""condition"":""paymentStatus === 'SUCCESS' && !!policyNumber"",""urlVariables"":{""policyNumber"":{""sourceFields"":[""policyNumber"",""PolicyNumber"",""policyNo"",""PolicyNo"",""strPolicyNumber""]},""productCode"":{""sourceFields"":[""ProductCode"",""productCode"",""policyTypeId"",""PolicyType"",""policyType""],""mappings"":{""3155"":""3155"",""3140"":""3140"",""3151"":""3151"",""a10b1c21-1111-4a11-9b11-001122334401"":""3155"",""550e8400-e29b-41d4-a716-446655440000"":""3140"",""1a0f3c10-1a1a-4f01-9a11-001a2b3c1011"":""3151"",""bc3b72e0-1362-4ae6-abda-0e8419738a45"":""3151"",""LiabilityOnly"":""3155"",""Third Party"":""3155"",""SATP"":""3155"",""StandAloneOD"":""3140"",""Stand Alone OD"":""3140"",""SAOD"":""3140"",""Comprehensive"":""3151"",""Bundled"":""3151""},""defaultValue"":""3151""}},""persistFields"":[{""from"":""policyDocumentUrl"",""to"":""policyDocumentUrl""},{""from"":""policyDocumentUrl"",""to"":""PolicyUrl""},{""from"":""policyDocumentUrl"",""to"":""policyDocument""},{""from"":""PolicyUrl"",""to"":""PolicyUrl""},{""from"":""PolicyUrl"",""to"":""policyDocumentUrl""},{""from"":""PolicyUrl"",""to"":""policyDocument""}]}",,TRUE,FALSE,system,,,"""2026-10-29 12:00:00.000""","""2026-11-05 12:00:00.000""",
 b2010020-7bb8-4f2e-8c84-e88dc4395520,b8950350-21d7-493d-8346-656f908ec14d,LIBERTY_QUOTE_DOWNLOAD,Liberty Quote Download,8b4c2b68-38ce-5ce3-9e2c-357446f9ebbd,1,FALSE,FALSE,"{
-  ""templateHtml"": ""<!DOCTYPE html><html lang=\""en\""><head><meta charset=\""UTF-8\""><style>  body { font-family: 'Inter', Arial, sans-serif; margin: 0; padding: 0; color: #333; background-color: #fff; }  .container { width: 100%; max-width: 800px; margin: 0 auto; padding: 20px; box-sizing: border-box; }  .header { text-align: center; margin-bottom: 20px; }  .header p { font-size: 12px; color: #666; margin: 5px 0 0 0; }  .section-title { background-color: #e6f0ff; color: #4a90e2; padding: 8px 15px; font-weight: bold; font-size: 14px; text-align: center; margin-top: 20px; border-radius: 4px; }  .sub-title { background-color: #f2f7ff; color: #4a90e2; padding: 6px 15px; font-weight: bold; font-size: 13px; display: flex; justify-content: space-between; }  .flex-row { display: flex; justify-content: space-between; padding: 10px 15px; font-size: 13px; }  .flex-col { display: flex; flex-direction: column; align-items: center; }  .flex-col span:first-child { font-size: 12px; color: #666; margin-bottom: 5px; }  .flex-col span:last-child { font-weight: bold; }  table { width: 100%; border-collapse: collapse; font-size: 13px; }  td { padding: 8px 15px; border-bottom: 1px solid #f0f0f0; }  .right-align { text-align: right; }  .bg-light-blue { background-color: #e6f0ff; font-weight: bold; }  .total-row { background-color: #e6f0ff; color: #4a90e2; font-weight: bold; }  .buy-btn { background-color: #ff9800; color: #fff; text-align: center; padding: 15px; font-size: 16px; font-weight: bold; border-radius: 4px; margin-top: 20px; width: 100%; border: none; box-sizing: border-box; }  .footer-note { font-size: 11px; color: #666; margin-top: 20px; }  .row-flex { display: flex; width: 100%; }  .col-half { width: 50%; padding: 0 15px; box-sizing: border-box; }  .col-half td { padding: 8px 0; }</style></head><body><div class=\""container\"">  <div class=\""header\"">    <img src=\""{{logoUrl}}\"" alt=\""Logo\"" style=\""height: 50px; margin-bottom: 10px;\"">  </div>  <div class=\""section-title\"">Vehicle Details</div>  <div class=\""flex-row\"">    <div class=\""flex-col\"" style=\""align-items: flex-start;\"">      <span>Vehicle Variant, Fuel & RTO/City</span>      <span>{{riskDetails.make.name}} {{riskDetails.model.name}} {{riskDetails.variant.name}} {{riskDetails.fuel.name}} {{riskDetails.rtoCode}}</span>    </div>    <div class=\""flex-col\"" style=\""align-items: flex-end;\"">      <span>Registration Date</span>      <span>{{riskDetails.registrationDate}}</span>    </div>  </div>  <div class=\""section-title\"">Premium New Policy</div>  <div class=\""flex-row\"">    <div class=\""flex-col\"">      <span>Insurer Name</span>      <span>{{insurerName}}</span>    </div>    <div class=\""flex-col\"">      <span>Total IDV</span>      <span>{{policyDetails.selectedIdv}}</span>    </div>    <div class=\""flex-col\"">      <span>Start Date</span>      <span>{{policyDetails.policyStartDate}}</span>    </div>    <div class=\""flex-col\"">      <span>Owner Type</span>      <span>{{policyDetails.businessType}}</span>    </div>  </div>  <div class=\""section-title\"">Premium Breakup</div>  <div class=\""sub-title\"">    <div style=\""width: 50%; text-align: center;\"">Basic Own Damage</div>    <div style=\""width: 50%; text-align: center;\"">Liability</div>  </div>    <div class=\""row-flex\"">    <div class=\""col-half\"" style=\""border-right: 1px solid #f0f0f0;\"">      <table style=\""border: none;\"">        <tr>          <td style=\""border: none;\"">Basic Own Damage(OD)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.basicODPremium}}</td>        </tr>        <tr>          <td style=\""border: none;\"">NCB Discount ({{policyDetails.ncbPercent}}%)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.ncbdiscount}}</td>        </tr>      </table>    </div>    <div class=\""col-half\"">      <table style=\""border: none;\"">        <tr>          <td style=\""border: none;\"">Third Party Liability(TP)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.basicTPPremium}}</td>        </tr>      </table>    </div>  </div>    <div class=\""row-flex bg-light-blue\"" style=\""padding: 10px 0; margin-top: 10px;\"">    <div class=\""col-half flex-row\"" style=\""padding: 0 15px;\"">      <span>Total OD Premium</span>      <span class=\""right-align\"">{{premium.basicODPremium}}</span>    </div>    <div class=\""col-half flex-row\"" style=\""padding: 0 15px;\"">      <span>Total Third Party Premium</span>      <span class=\""right-align\"">{{premium.basicTPPremium}}</span>    </div>  </div>  <div class=\""section-title\"">Own Damage Discount</div>  <table>    {{#if discounts}}      {{#each discounts}}      <tr>        <td>{{this.name}}</td>        <td class=\""right-align\"">{{this.amount}}</td>      </tr>      {{/each}}    {{else}}      <tr><td>No Discounts</td><td class=\""right-align\"">0</td></tr>    {{/if}}  </table>  <div class=\""section-title\"">Addons</div>  <table>    {{#if addons}}      {{#each addons}}      <tr>        <td>{{this.name}}</td>        <td class=\""right-align\"">{{this.premium}}</td>      </tr>      {{/each}}    {{else}}      <tr><td>No Addons</td><td class=\""right-align\"">0</td></tr>    {{/if}}  </table>  <table style=\""margin-top: 20px;\"">    <tr>      <td>Total OD Payable (A)</td>      <td class=\""right-align\"">{{premium.basicODPremium}}</td>    </tr>    <tr>      <td>Total TP Payable (B)</td>      <td class=\""right-align\"">{{premium.basicTPPremium}}</td>    </tr>    <tr>      <td>Total Addons (D)</td>      <td class=\""right-align\"">{{premium.addonPremium}}</td>    </tr>    <tr>      <td>GST (18%) (C)</td>      <td class=\""right-align\"">{{premium.gst}}</td>    </tr>    <tr>      <td>Net Premium</td>      <td class=\""right-align\"">{{premium.netPremium}}</td>    </tr>    <tr class=\""total-row\"">      <td>Gross Premium (incl. GST) (A+B+C)</td>      <td class=\""right-align\"">{{premium.totalPremium}}</td>    </tr>  </table>  <div class=\""buy-btn\"">    Buy Now {{premium.totalPremium}}  </div>  <div class=\""footer-note\"">    <p>*Premium is subject to change based on selected Addons combination, Previous Policy details or Vehicle Details</p>    <p>*Quote is valid till midnight (12:00 AM) only.</p>  </div></div></body></html>""
 }",,TRUE,FALSE,,,,"""2026-03-23 00:00:00""","""2026-03-23 00:00:00""",
 a7b1c110-7bb8-4f2e-8c84-e88dc43955a1,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,PREP_NATIONAL_PAYMENT_CTX,Prepare National Payment,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
-  ""sources"": [
-    {
       ""stepCode"": ""NATIONAL_PROPOSAL"",
-      ""mandatory"": true,
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_PROPOSAL_WF""
-    },
-    {
-      ""stepCode"": ""NATIONAL_QUOTE_API_CALL"",
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_QUOTE_WF""
-    },
-    {
-      ""stepCode"": ""NATIONAL_CKYC_API_CALL"",
-      ""mandatory"": false,
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_KYC_WF""
-    }
-  ],
-  ""mappings"": [
-    {
-      ""to"": ""payment_id"",
-      ""from"": ""paymentId""
-    },
-    {
-      ""to"": ""total_amount"",
-      ""from"": ""premium.totalPremium""
-    },
-    {
-      ""to"": ""quoteNumber"",
-      ""from"": ""quoteNumber""
-    },
-    {
-      ""to"": ""Transaction_ID"",
-      ""from"": ""Transaction_ID""
-    },
-    {
-      ""to"": ""proposalNumber"",
-      ""from"": ""quoteNumber""
-    },
-    {
       ""to"": ""ProposalNo"",
-      ""from"": ""quoteNumber""
-    }
-  ],
-  ""mandatory"": true
-}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 a7b1c110-7bb8-4f2e-8c84-e88dc43955a2,ed99cd5e-a0fd-4146-9a4a-7da7f03ece44,NATIONAL_PAYMENT_URL,Prepare National billdesk payment Context,a7c1b667-7111-4f78-d387-bghi70804047,2,FALSE,FALSE,"{
   ""insurerRegistryId"": ""7c2f1a94-6d83-4b17-92e5-0a71c4d8f236"",
-  ""apiCategoryId"": ""18bce86c-8fe9-4413-ac40-3fb55d7a60a4"",
-  ""dataDirection"": ""response""
-}",,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 a7b1c110-7bb8-4f2e-8c84-e88dc43955b1,59638b80-d35d-4a3e-beea-82981aacff0a,PREP_NATIONAL_BILLPAYMENT_CTX,Prepare National payment Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
-  ""sources"": [
-    {
-      ""stepCode"": ""NATIONAL_PROPOSAL"",
-      ""mandatory"": true,
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_PROPOSAL_WF""
-    },
-    {
-      ""stepCode"": ""NATIONAL_QUOTE_API_CALL"",
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_QUOTE_WF""
-    },
-    {
-      ""stepCode"": ""NATIONAL_CKYC_API_CALL"",
-      ""mandatory"": false,
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_KYC_WF""
-    },
-    {
       ""stepCode"": ""NATIONAL_PAYMENT_URL"",
-      ""mandatory"": true,
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""MTOR_PYMT_WF""
-    },
-    {
-      ""stepCode"": ""UPDATE_PYMT_RECORD"",
-      ""mandatory"": false,
-      ""sourceType"": ""output"",
-      ""workflowCode"": ""PAYMENT_CALLBACK_WF""
-    }
-  ],
-  ""mappings"": [
-    { ""to"": ""payment_id"", ""from"": ""paymentId"" },
-    { ""to"": ""total_amount"", ""from"": ""premium.totalPremium"" },
-    { ""to"": ""quoteNumber"", ""from"": ""quoteNumber"" },
     { ""to"": ""proposalNumber"", ""from"": ""quoteNumber"" },
     { ""to"": ""ProposalNo"", ""from"": ""quoteNumber"" },
-    { ""to"": ""Transaction_ID"", ""from"": ""Transaction_ID"" },
-    { ""to"": ""paymentLink"", ""from"": ""paymentLink"" },
-    { ""to"": ""TxnReferenceNo"", ""from"": ""webhookPayload.TxnReferenceNo"" },
     { ""to"": ""TxnReferenceNo"", ""from"": ""TxnReferenceNo"" },
     { ""to"": ""TransactionNo"", ""from"": ""webhookPayload.TxnReferenceNo"" },
     { ""to"": ""premium"", ""from"": ""premium"" }
-  ],
-  ""mandatory"": true
 }",,TRUE,FALSE,,,,"""2026-11-16 12:37:18.382""","""2026-11-16 12:37:18.382""",
 a7b1c110-7bb8-4f2e-8c84-e88dc43955b2,59638b80-d35d-4a3e-beea-82981aacff0a,NATIONAL_BIND_AND_ISSUE,National Bind and Issue Policy,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,"{""instanceKeyPath"": ""policyNo""}",,TRUE,FALSE,,,,"""2026-11-16 12:37:18.382""","""2026-11-16 12:37:18.382""",
 1cd78827-c3e2-4c12-b6a9-d82e7ccf0b8e,9b4e2c17-6f3a-4d8b-9c21-5e7a0f3d2b64,CARE_ULTIMATE_QUOTE_API_CALL,Care Ultimate Quote API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,3,FALSE,FALSE,"{""instanceKeyPath"": ""quoteResponse.quoteId""}",,TRUE,FALSE,system,,,00:00.0,00:00.0,
@@ -3030,8 +1313,6 @@ f3de548a-28e9-273f-8c08-f5d585183614,59638b80-d35d-4a3e-beea-82981aacff0a,KOTAK_
 fa5b527c-3f7a-5b82-8998-b4592dd429ac,5c9fadd1-5ab3-465e-85c5-6613b781e970,KOTAK_CKYC_SEARCH,Kotak CKYC Search,9a1b2c44-4d11-4b0b-a111-3eab90102021,10,FALSE,FALSE,{},,TRUE,FALSE,system,system,,17:23.4,17:23.6,
 33b5908b-a237-4c3f-84d8-e4a677eb06b9,59638b80-d35d-4a3e-beea-82981aacff0a,NIC_POLICY_DOWNLOAD,NIC Policy Download,9a1b2c44-4d11-4b0b-a111-3eab90102021,3,FALSE,FALSE,,,TRUE,FALSE,,,,"""2026-04-20 12:37:18.382""","""2026-04-20 12:37:18.382""",
 de63db37-978a-4569-8d2e-cf05520d6e18,b8950350-21d7-493d-8346-656f908ec14d,NIC_QUOTE_DOWNLOAD,Nic Quote Download,8b4c2b68-38ce-5ce3-9e2c-357446f9ebbd,1,FALSE,FALSE,"{
-  ""templateHtml"": ""<!DOCTYPE html><html lang=\""en\""><head><meta charset=\""UTF-8\""><style>  body { font-family: 'Inter', Arial, sans-serif; margin: 0; padding: 0; color: #333; background-color: #fff; }  .container { width: 100%; max-width: 800px; margin: 0 auto; padding: 20px; box-sizing: border-box; }  .header { text-align: center; margin-bottom: 20px; }  .header p { font-size: 12px; color: #666; margin: 5px 0 0 0; }  .section-title { background-color: #e6f0ff; color: #4a90e2; padding: 8px 15px; font-weight: bold; font-size: 14px; text-align: center; margin-top: 20px; border-radius: 4px; }  .sub-title { background-color: #f2f7ff; color: #4a90e2; padding: 6px 15px; font-weight: bold; font-size: 13px; display: flex; justify-content: space-between; }  .flex-row { display: flex; justify-content: space-between; padding: 10px 15px; font-size: 13px; }  .flex-col { display: flex; flex-direction: column; align-items: center; }  .flex-col span:first-child { font-size: 12px; color: #666; margin-bottom: 5px; }  .flex-col span:last-child { font-weight: bold; }  table { width: 100%; border-collapse: collapse; font-size: 13px; }  td { padding: 8px 15px; border-bottom: 1px solid #f0f0f0; }  .right-align { text-align: right; }  .bg-light-blue { background-color: #e6f0ff; font-weight: bold; }  .total-row { background-color: #e6f0ff; color: #4a90e2; font-weight: bold; }  .buy-btn { background-color: #ff9800; color: #fff; text-align: center; padding: 15px; font-size: 16px; font-weight: bold; border-radius: 4px; margin-top: 20px; width: 100%; border: none; box-sizing: border-box; }  .footer-note { font-size: 11px; color: #666; margin-top: 20px; }  .row-flex { display: flex; width: 100%; }  .col-half { width: 50%; padding: 0 15px; box-sizing: border-box; }  .col-half td { padding: 8px 0; }</style></head><body><div class=\""container\"">  <div class=\""header\"">    <img src=\""{{logoUrl}}\"" alt=\""Logo\"" style=\""height: 50px; margin-bottom: 10px;\"">  </div>  <div class=\""section-title\"">Vehicle Details</div>  <div class=\""flex-row\"">    <div class=\""flex-col\"" style=\""align-items: flex-start;\"">      <span>Vehicle Variant, Fuel & RTO/City</span>      <span>{{riskDetails.make.name}} {{riskDetails.model.name}} {{riskDetails.variant.name}} {{riskDetails.fuel.name}} {{riskDetails.rtoCode}}</span>    </div>    <div class=\""flex-col\"" style=\""align-items: flex-end;\"">      <span>Registration Date</span>      <span>{{riskDetails.registrationDate}}</span>    </div>  </div>  <div class=\""section-title\"">Premium New Policy</div>  <div class=\""flex-row\"">    <div class=\""flex-col\"">      <span>Insurer Name</span>      <span>{{insurerName}}</span>    </div>    <div class=\""flex-col\"">      <span>Total IDV</span>      <span>{{policyDetails.selectedIdv}}</span>    </div>    <div class=\""flex-col\"">      <span>Start Date</span>      <span>{{policyDetails.policyStartDate}}</span>    </div>    <div class=\""flex-col\"">      <span>Owner Type</span>      <span>{{policyDetails.businessType}}</span>    </div>  </div>  <div class=\""section-title\"">Premium Breakup</div>  <div class=\""sub-title\"">    <div style=\""width: 50%; text-align: center;\"">Basic Own Damage</div>    <div style=\""width: 50%; text-align: center;\"">Liability</div>  </div>    <div class=\""row-flex\"">    <div class=\""col-half\"" style=\""border-right: 1px solid #f0f0f0;\"">      <table style=\""border: none;\"">        <tr>          <td style=\""border: none;\"">Basic Own Damage(OD)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.basicODPremium}}</td>        </tr>        <tr>          <td style=\""border: none;\"">NCB Discount ({{policyDetails.ncbPercent}}%)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.ncbdiscount}}</td>        </tr>      </table>    </div>    <div class=\""col-half\"">      <table style=\""border: none;\"">        <tr>          <td style=\""border: none;\"">Third Party Liability(TP)</td>          <td style=\""border: none;\"" class=\""right-align\"">{{premium.basicTPPremium}}</td>        </tr>      </table>    </div>  </div>    <div class=\""row-flex bg-light-blue\"" style=\""padding: 10px 0; margin-top: 10px;\"">    <div class=\""col-half flex-row\"" style=\""padding: 0 15px;\"">      <span>Total OD Premium</span>      <span class=\""right-align\"">{{premium.basicODPremium}}</span>    </div>    <div class=\""col-half flex-row\"" style=\""padding: 0 15px;\"">      <span>Total Third Party Premium</span>      <span class=\""right-align\"">{{premium.basicTPPremium}}</span>    </div>  </div>  <div class=\""section-title\"">Own Damage Discount</div>  <table>    {{#if discounts}}      {{#each discounts}}      <tr>        <td>{{this.name}}</td>        <td class=\""right-align\"">{{this.amount}}</td>      </tr>      {{/each}}    {{else}}      <tr><td>No Discounts</td><td class=\""right-align\"">0</td></tr>    {{/if}}  </table>  <div class=\""section-title\"">Addons</div>  <table>    {{#if addons}}      {{#each addons}}      <tr>        <td>{{this.name}}</td>        <td class=\""right-align\"">{{this.premium}}</td>      </tr>      {{/each}}    {{else}}      <tr><td>No Addons</td><td class=\""right-align\"">0</td></tr>    {{/if}}  </table>  <table style=\""margin-top: 20px;\"">    <tr>      <td>Total OD Payable (A)</td>      <td class=\""right-align\"">{{premium.basicODPremium}}</td>    </tr>    <tr>      <td>Total TP Payable (B)</td>      <td class=\""right-align\"">{{premium.basicTPPremium}}</td>    </tr>    <tr>      <td>Total Addons (D)</td>      <td class=\""right-align\"">{{premium.addonPremium}}</td>    </tr>    <tr>      <td>GST (18%) (C)</td>      <td class=\""right-align\"">{{premium.gst}}</td>    </tr>    <tr>      <td>Net Premium</td>      <td class=\""right-align\"">{{premium.netPremium}}</td>    </tr>    <tr class=\""total-row\"">      <td>Gross Premium (incl. GST) (A+B+C)</td>      <td class=\""right-align\"">{{premium.totalPremium}}</td>    </tr>  </table>  <div class=\""buy-btn\"">    Buy Now {{premium.totalPremium}}  </div>  <div class=\""footer-note\"">    <p>*Premium is subject to change based on selected Addons combination, Previous Policy details or Vehicle Details</p>    <p>*Quote is valid till midnight (12:00 AM) only.</p>  </div></div></body></html>""
-}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 sbi00001-wfSt-4000-8000-000000000031,62bf80de-bac8-4d2e-adb7-15d15cdd442f,PREP_SBI_PYMT_CTX,Prepare SBI Payment Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{""sources"":[{""workflowCode"":""HLTH_PROPOSAL_WF"",""stepCode"":""SBI_ALPHA_SELECT_PROPOSAL_API_CALL"",""sourceType"":""output"",""mandatory"":false},{""workflowCode"":""HLTH_PROPOSAL_WF"",""stepCode"":""SBI_ALPHA_SELECT_PROPOSAL_API_CALL"",""sourceType"":""input"",""mandatory"":false},{""workflowCode"":""HLTH_PROPOSAL_WF"",""sourceType"":""output"",""mandatory"":false},{""workflowCode"":""HLTH_PROPOSAL_WF"",""sourceType"":""input"",""mandatory"":false},{""workflowCode"":""HLTH_PROPOSAL_WF"",""sourceType"":""context"",""mandatory"":false},{""workflowCode"":""HLTH_QUOTE_WF"",""stepCode"":""SBI_ALPHA_SELECT_QUOTE_API_CALL"",""sourceType"":""output"",""mandatory"":false}],""mandatory"":false,""mappings"":[{""from"":""proposalResponse.proposalNo"",""to"":""proposalNo""},{""from"":""proposalResponse.proposalNo"",""to"":""proposalNumber""},{""from"":""proposalResponse.proposalNumber"",""to"":""proposalNo""},{""from"":""proposalResponse.proposalNumber"",""to"":""proposalNumber""},{""from"":""proposalNo"",""to"":""proposalNo""},{""from"":""proposalNo"",""to"":""proposalNumber""},{""from"":""proposalNumber"",""to"":""proposalNo""},{""from"":""proposalNumber"",""to"":""proposalNumber""},{""from"":""proposalResponse.QuotationNo"",""to"":""QuotationNo""},{""from"":""proposalResponse.quotationNo"",""to"":""QuotationNo""},{""from"":""QuotationNo"",""to"":""QuotationNo""},{""from"":""quotationNo"",""to"":""QuotationNo""},{""from"":""proposalResponse.QuotationNo"",""to"":""quotationNo""},{""from"":""proposalResponse.quotationNo"",""to"":""quotationNo""},{""from"":""QuotationNo"",""to"":""quotationNo""},{""from"":""quotationNo"",""to"":""quotationNo""},{""from"":""proposalResponse.QuotationNo"",""to"":""quotationNumber""},{""from"":""proposalResponse.quotationNo"",""to"":""quotationNumber""},{""from"":""QuotationNo"",""to"":""quotationNumber""},{""from"":""quotationNo"",""to"":""quotationNumber""},{""from"":""totalPremium"",""to"":""totalPremium""},{""from"":""proposalResponse.totalPremium"",""to"":""totalPremium""},{""from"":""proposalResponse.premiumBreakdown.totalPremium"",""to"":""totalPremium""},{""from"":""proposalResponse.premium"",""to"":""totalPremium""},{""from"":""grossPremium"",""to"":""totalPremium""},{""from"":""quoteResponse.premiumBreakdown.totalPremium"",""to"":""totalPremium""},{""from"":""quoteResponse.premium"",""to"":""totalPremium""},{""from"":""proposer.firstName"",""to"":""firstName""},{""from"":""proposer.lastName"",""to"":""lastName""},{""from"":""proposer.mobileNumber"",""to"":""mobileNo""},{""from"":""proposer.email"",""to"":""email""}]}",,TRUE,FALSE,,,,00:00.0,00:00.0,
 sbi00001-wfSt-4000-8000-000000000032,62bf80de-bac8-4d2e-adb7-15d15cdd442f,SBI_CREATE_RAZORPAY_ORDER,SBI Create Razorpay Order,9a1b2c44-4d11-4b0b-a111-3eab90102021,2,FALSE,FALSE,"{""instanceKeyPath"":""id"",""persistFields"":[""id"",""entity"",""amount"",""currency"",""status"",""notes"",""created_at"",""orderId"",""QuotationNo"",""quotationNo"",""quotationNumber"",""paymentType"",""paymentWindow""]}",,TRUE,FALSE,,,,00:00.0,00:00.0,
 sbi00001-wfSt-4000-8000-000000000033,62bf80de-bac8-4d2e-adb7-15d15cdd442f,STORE_SBI_PYMT_RECORD,Store SBI Payment Record,d3a0fbc1-7a22-44e2-8f33-0a9b7c301041,3,FALSE,FALSE,"{""defaultGateway"":""RAZORPAY""}",,TRUE,FALSE,,,,00:00.0,00:00.0,

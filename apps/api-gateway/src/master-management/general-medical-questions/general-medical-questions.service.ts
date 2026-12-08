@@ -40,11 +40,13 @@ function deserializeGeneralQuestion(q: any): any {
     childMaps: (q.childMaps || []).map((l: any) => ({
       ...l,
       condition: tryParseJson(l.condition),
+      config: tryParseJson(l.config),
       child: deserializeGeneralQuestion(l.child),
     })),
     parentMaps: (q.parentMaps || []).map((l: any) => ({
       ...l,
       condition: tryParseJson(l.condition),
+      config: tryParseJson(l.config),
       parent: deserializeGeneralQuestion(l.parent),
     })),
     children: (q.children || []).map(deserializeGeneralQuestion),

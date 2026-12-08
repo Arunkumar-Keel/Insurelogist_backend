@@ -1,5 +1,74 @@
 import { IsString, IsOptional, IsBoolean, IsInt, IsArray } from 'class-validator';
 
+export class InsurerMedicalQuestionLinkInputDto {
+  @IsOptional()
+  @IsString()
+  id?: string;
+
+  @IsOptional()
+  @IsString()
+  parentId?: string;
+
+  @IsOptional()
+  @IsString()
+  childId?: string;
+
+  @IsOptional()
+  @IsInt()
+  sortOrder?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isMandatory?: boolean;
+
+  @IsOptional()
+  condition?: any;
+
+  @IsOptional()
+  config?: any;
+
+  @IsOptional()
+  @IsString()
+  scopeOverride?: string;
+
+  @IsOptional()
+  @IsString()
+  repeatMode?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class InsurerOptionMapInputDto {
+  @IsOptional()
+  @IsString()
+  id?: string;
+
+  @IsOptional()
+  @IsString()
+  gOptionId?: string;
+
+  @IsString()
+  insurerOptionCode: string;
+
+  @IsOptional()
+  @IsString()
+  insurerOptionLabel?: string;
+
+  @IsOptional()
+  @IsInt()
+  sortOrder?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isDefault?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
 export class CreateInsurerMedicalQuestionDto {
   @IsString()
   gInsurerId: string;
@@ -65,6 +134,18 @@ export class CreateInsurerMedicalQuestionDto {
 
   @IsOptional()
   applicabilityRule?: any;
+
+  @IsOptional()
+  @IsArray()
+  parentLinks?: InsurerMedicalQuestionLinkInputDto[];
+
+  @IsOptional()
+  @IsArray()
+  childLinks?: InsurerMedicalQuestionLinkInputDto[];
+
+  @IsOptional()
+  @IsArray()
+  optionMaps?: InsurerOptionMapInputDto[];
 }
 
 export class UpdateInsurerMedicalQuestionDto {
@@ -133,6 +214,21 @@ export class UpdateInsurerMedicalQuestionDto {
   @IsOptional()
   @IsInt()
   sortOrder?: number;
+
+  @IsOptional()
+  applicabilityRule?: any;
+
+  @IsOptional()
+  @IsArray()
+  parentLinks?: InsurerMedicalQuestionLinkInputDto[];
+
+  @IsOptional()
+  @IsArray()
+  childLinks?: InsurerMedicalQuestionLinkInputDto[];
+
+  @IsOptional()
+  @IsArray()
+  optionMaps?: InsurerOptionMapInputDto[];
 }
 
 export class ListInsurerMedicalQuestionsDto {
@@ -164,11 +260,19 @@ export class ListInsurerMedicalQuestionsDto {
 
   @IsOptional()
   @IsString()
+  iPlanVariantId?: string;
+
+  @IsOptional()
+  @IsString()
   scopeKey?: string;
 
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  fetchAll?: boolean;
 }
 
 export class LookupInsurerMedicalQuestionDto {
@@ -245,6 +349,10 @@ export class LookupInsurerMedicalOptionDto {
   @IsOptional()
   @IsString()
   gSubProductId?: string;
+
+  @IsOptional()
+  @IsString()
+  iPlanVariantId?: string;
 
   @IsOptional()
   @IsBoolean()
