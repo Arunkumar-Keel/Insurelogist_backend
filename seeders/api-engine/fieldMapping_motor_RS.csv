@@ -541,6 +541,12 @@ e073f532-9a10-4d4d-b31c-730d3b7f1a8d,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
       ""then"": true
     },
     {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""Wrong Fuel"",
+      ""then"": true
+    },
+    {
       ""when"": ""DEFAULT"",
       ""then"": false
     }
@@ -1030,6 +1036,12 @@ e4787b42-f7a4-4cbf-9a7f-aba3df271bcb,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
       ""then"": ""on""
     },
     {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""Wrong Fuel"",
+      ""then"": ""on""
+    },
+    {
       ""when"": ""DEFAULT"",
       ""then"": ""off""
     }
@@ -1042,6 +1054,12 @@ aaa2b843-dab5-4cd8-8f89-5eaf19191fcb,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
       ""when"": ""IN_ARRAY"",
       ""arrayField"": ""addonCodes"",
       ""equals"": ""RoadSide Assistance"",
+      ""then"": ""Yes""
+    },
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""Wrong Fuel"",
       ""then"": ""Yes""
     },
     {
