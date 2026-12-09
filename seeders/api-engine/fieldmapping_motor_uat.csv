@@ -3129,6 +3129,12 @@ d4c41e12-1c2a-4803-aac9-c3a23a69cb17,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
       ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.SMARTUSE_DISCOUNT_PREMIUM""
     },
     {
+      ""id"": ""8e010006-4000-8000-0000-000000000006"",
+      ""name"": ""Smart Save Pro"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.DIRECTABLE_DISCOUNT_PREMIUM""
+    },
+    {
       ""id"": ""8e010003-4000-8000-0000-000000000003"",
       ""name"": ""Hybrid Electric Car Shield"",
       ""sourceType"": ""USER_INPUT"",
@@ -4210,6 +4216,12 @@ f6da038e-0e40-4388-9f81-00496f756e99,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba28
       ""name"": ""Smart Use Discount Premium"",
       ""sourceType"": ""USER_INPUT"",
       ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.SMARTUSE_DISCOUNT_PREMIUM""
+    },
+    {
+      ""id"": ""8e010006-4000-8000-0000-000000000006"",
+      ""name"": ""Smart Save Pro"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.DIRECTABLE_DISCOUNT_PREMIUM""
     },
     {
       ""id"": ""8e010003-4000-8000-0000-000000000003"",
