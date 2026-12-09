@@ -1318,7 +1318,7 @@ ab237521-d2cb-47f3-b7dc-94d05eb697b1,5c9fadd1-5ab3-465e-85c5-6613b781e970,NATION
     
 ]}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 d31e3925-9c1f-4efa-9b48-1ac2c31b52a4,d926f065-f77d-4272-9b3a-072d16a9d475,NATIONAL_CKYC_OVD_CALL,National Ovd API Call,9a1b2c44-4d11-4b0b-a111-3eab90102021,9,FALSE,FALSE,"{""instanceKeyPath"": ""signzyAppId""}",,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
-8c1b8f01-088c-4ed4-9bbb-7cc26e94505e,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,NATIONAL_PROPOSAL,National Proposal ,9a1b2c44-4d11-4b0b-a111-3eab90102021,4,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
+8c1b8f01-088c-4ed4-9bbb-7cc26e94505e,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,NATIONAL_PROPOSAL,National Proposal,9a1b2c44-4d11-4b0b-a111-3eab90102021,4,FALSE,FALSE,,,TRUE,FALSE,,,,"""2025-12-19 12:37:18.382""","""2025-12-19 12:37:18.382""",
 284c1a86-82e5-44bd-b0ee-2df141c16293,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,PREP_NATIONAL_PROPOSAL_CTX,Prepare National Proposal Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,1,FALSE,FALSE,"{
   ""sources"": [
     {
@@ -2188,14 +2188,6 @@ d6f51c09-2c3d-40f0-b4f7-7aee51fa139e,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,RS_GET
       ""from"": ""vehicleDetails.leadType""
     },
     {
-      ""to"": ""vehicleDetails.legalliabilitytoemployees"",
-      ""from"": ""vehicleDetails.legalliabilitytoemployees""
-    },
-    {
-      ""to"": ""vehicleDetails.legalliabilitytopaiddriver"",
-      ""from"": ""vehicleDetails.legalliabilitytopaiddriver""
-    },
-    {
       ""to"": ""vehicleDetails.lossOfBaggage"",
       ""from"": ""vehicleDetails.lossOfBaggage""
     },
@@ -2290,10 +2282,6 @@ d6f51c09-2c3d-40f0-b4f7-7aee51fa139e,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,RS_GET
     {
       ""to"": ""vehicleDetails.ownerSerialNumber"",
       ""from"": ""vehicleDetails.ownerSerialNumber""
-    },
-    {
-      ""to"": ""vehicleDetails.personalaccidentcoverforunnamedpassengers"",
-      ""from"": ""vehicleDetails.personalaccidentcoverforunnamedpassengers""
     },
     {
       ""to"": ""vehicleDetails.physicallyChallenged"",
@@ -2486,6 +2474,14 @@ d6f51c09-2c3d-40f0-b4f7-7aee51fa139e,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,RS_GET
     {
       ""to"": ""vehicleDetails.yearOfManufacture"",
       ""from"": ""vehicleDetails.yearOfManufacture""
+    },
+    {
+      ""to"": ""vehicleDetails.legalliabilitytoOccupants"",
+      ""from"": ""vehicleDetails.legalliabilitytoOccupants""
+    },
+    {
+      ""to"": ""vehicleDetails.personalaccidentcoverforOccupants"",
+      ""from"": ""vehicleDetails.personalaccidentcoverforOccupants""
     }
   ],
   ""mandatory"": true
@@ -2543,7 +2539,7 @@ d8a2da9f-a1aa-46a0-864e-79e01e66c140,dcbf0041-e9a2-4d7b-92c0-a3bef527b95d,UPDATE
   ""mandatory"": true
 }
 ",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
-eba7d02c-9380-46f0-ba32-f39f9bac79e5,91e3d68e-7360-4c89-95e1-fafa041984cd,RS_GENERATE_OTP,RS Generate OTP ,9a1b2c44-4d11-4b0b-a111-3eab90102021,11,FALSE,FALSE,,,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
+eba7d02c-9380-46f0-ba32-f39f9bac79e5,91e3d68e-7360-4c89-95e1-fafa041984cd,RS_GENERATE_OTP,RS Generate OTP,9a1b2c44-4d11-4b0b-a111-3eab90102021,11,FALSE,FALSE,,,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
 dab1b290-e45c-4841-bcb1-8dead55a64dd,559a9908-6018-4dc2-ac7d-508d94a802b3,PREP_RS_VALIDATE_OTP_CTX,Prepare RS OTP Validate Context,ccacccb0-7bb8-4f2e-8c84-e88dc43955f2,12,FALSE,FALSE,"{
   ""sources"": [
     {
@@ -2633,7 +2629,7 @@ e431fe30-8295-4ea4-bc4f-9702789c173d,559a9908-6018-4dc2-ac7d-508d94a802b3,PREP_R
   ],
   ""mandatory"": true
 }",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
-0313ffc2-f261-4e9e-a819-92d3b2b37da4,559a9908-6018-4dc2-ac7d-508d94a802b3,RS_GPROPOSAL,RS Gproposal ,9a1b2c44-4d11-4b0b-a111-3eab90102021,15,FALSE,FALSE,"{
+0313ffc2-f261-4e9e-a819-92d3b2b37da4,559a9908-6018-4dc2-ac7d-508d94a802b3,RS_GPROPOSAL,RS Gproposal,9a1b2c44-4d11-4b0b-a111-3eab90102021,15,FALSE,FALSE,"{
   ""condition"": ""RS_VALIDATE_OTP && RS_VALIDATE_OTP.OTPRESULT && RS_VALIDATE_OTP.OTPRESULT.STATUS && RS_VALIDATE_OTP.OTPRESULT.STATUS.Message === 'OTP validataion successfully. Please proceed to View Summary.'"",
   ""skipResponseMapping"": true
 }",,TRUE,FALSE,RS,,,"""2026-07-31 00:00:00.000""","""2026-07-31 00:00:00.000""",
