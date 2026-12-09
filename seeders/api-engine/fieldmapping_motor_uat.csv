@@ -3204,58 +3204,10 @@ f8d46c4f-f6cf-4f3d-8e83-222fbfec5d6c,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
       ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.NON_ELECTRICAL_ACCESSORIES""
     },
     {
-      ""id"": ""61986aea-99f9-4ce0-903c-38a11de0c108"",
-      ""name"": ""Unnamed Passenger Cover"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.UNNAMED_PASSENGRS""
-    },
-    {
-      ""id"": ""2a07aec6-258f-4a54-b713-45a0a2ac0199"",
-      ""name"": ""Unnamed Passenger Cover"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.UNNAMED_PASSENGRS""
-    },
-    {
       ""id"": ""ec1f607f-0e00-4a25-8563-be5b9e9f137f"",
       ""name"": ""Named Passenger Cover"",
       ""sourceType"": ""USER_INPUT"",
       ""sourcePath"": """"
-    },
-    {
-      ""id"": ""7028e1e0-60c3-46c2-8d7e-4f3b300b332d"",
-      ""name"": ""PA for Paid Driver"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.PA_COVER_TO_PAID_DRIVER""
-    },
-    {
-      ""id"": ""294e1b67-12f1-4332-80bb-a4d4446af458"",
-      ""name"": ""PA for Paid Driver"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.PA_COVER_TO_PAID_DRIVER""
-    },
-    {
-      ""id"": ""ca8ec081-1699-42c7-9f80-8840631f152e"",
-      ""name"": ""Legal Liability Coverages For Paid Driver"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.TO_PAID_DRIVERS""
-    },
-    {
-      ""id"": ""f841cf1e-9eca-49a7-8e45-30181253d5c5"",
-      ""name"": ""Legal Liability Coverages For Paid Driver"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.TO_PAID_DRIVERS""
-    },
-    {
-      ""id"": ""471b545e-2d42-4325-bb8c-9a00f4db661a"",
-      ""name"": ""Legal Liability To Employee"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.TO_EMPLOYESES""
-    },
-    {
-      ""id"": ""8a5f5f42-fe47-4ccc-8697-1319fcc201f1"",
-      ""name"": ""Legal Liability To Employee"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.TO_EMPLOYESES""
     },
     {
       ""id"": ""d253e493-08c8-415f-b59a-2847b0e86c32"",
@@ -3306,9 +3258,20 @@ f8d46c4f-f6cf-4f3d-8e83-222fbfec5d6c,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
       ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.OD_GEO_EXTENSION""
     },
     {
-      ""name"": ""LL Paid Driver"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.TO_PAID_DRIVERS""
+      ""id"": ""5db463c9-cbac-4591-9d97-9a2a284a0b34"",
+      ""name"": ""Legal Liability to Occupants"",
+      ""resolver"": {
+        ""sourceType"": ""USER_INPUT"",
+        ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.LL_TO_OCCUPANTS""
+      }
+    },
+    {
+      ""id"": ""1c67b018-5c77-44ab-85f2-cf6c3b3122e4"",
+      ""name"": ""PA to Occupants"",
+      ""resolver"": {
+        ""sourceType"": ""USER_INPUT"",
+        ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.PA_TO_OCCUPANTS""
+      }
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,f964791f-e795-41f2-8ca9-2635bd2b1c80,,FALSE,0,,TRUE,
@@ -4468,58 +4431,10 @@ c1da2051-37d5-4eff-8391-ec9389abd488,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba28
       ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.NON_ELECTRICAL_ACCESSORIES""
     },
     {
-      ""id"": ""61986aea-99f9-4ce0-903c-38a11de0c108"",
-      ""name"": ""Unnamed Passenger Cover"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.UNNAMED_PASSENGRS""
-    },
-    {
-      ""id"": ""2a07aec6-258f-4a54-b713-45a0a2ac0199"",
-      ""name"": ""Unnamed Passenger Cover"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.UNNAMED_PASSENGRS""
-    },
-    {
       ""id"": ""ec1f607f-0e00-4a25-8563-be5b9e9f137f"",
       ""name"": ""Named Passenger Cover"",
       ""sourceType"": ""USER_INPUT"",
       ""sourcePath"": """"
-    },
-    {
-      ""id"": ""7028e1e0-60c3-46c2-8d7e-4f3b300b332d"",
-      ""name"": ""PA for Paid Driver"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.PA_COVER_TO_PAID_DRIVER""
-    },
-    {
-      ""id"": ""294e1b67-12f1-4332-80bb-a4d4446af458"",
-      ""name"": ""PA for Paid Driver"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.PA_COVER_TO_PAID_DRIVER""
-    },
-    {
-      ""id"": ""ca8ec081-1699-42c7-9f80-8840631f152e"",
-      ""name"": ""Legal Liability Coverages For Paid Driver"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.TO_PAID_DRIVERS""
-    },
-    {
-      ""id"": ""f841cf1e-9eca-49a7-8e45-30181253d5c5"",
-      ""name"": ""Legal Liability Coverages For Paid Driver"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.TO_PAID_DRIVERS""
-    },
-    {
-      ""id"": ""471b545e-2d42-4325-bb8c-9a00f4db661a"",
-      ""name"": ""Legal Liability To Employee"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.TO_EMPLOYESES""
-    },
-    {
-      ""id"": ""8a5f5f42-fe47-4ccc-8697-1319fcc201f1"",
-      ""name"": ""Legal Liability To Employee"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.TO_EMPLOYESES""
     },
     {
       ""id"": ""d253e493-08c8-415f-b59a-2847b0e86c32"",
@@ -4570,9 +4485,20 @@ c1da2051-37d5-4eff-8391-ec9389abd488,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba28
       ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.OD_GEO_EXTENSION""
     },
     {
-      ""name"": ""LL Paid Driver"",
-      ""sourceType"": ""USER_INPUT"",
-      ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.TO_PAID_DRIVERS""
+      ""id"": ""5db463c9-cbac-4591-9d97-9a2a284a0b34"",
+      ""name"": ""Legal Liability to Occupants"",
+      ""resolver"": {
+        ""sourceType"": ""USER_INPUT"",
+        ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.LL_TO_OCCUPANTS""
+      }
+    },
+    {
+      ""id"": ""1c67b018-5c77-44ab-85f2-cf6c3b3122e4"",
+      ""name"": ""PA to Occupants"",
+      ""resolver"": {
+        ""sourceType"": ""USER_INPUT"",
+        ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.PA_TO_OCCUPANTS""
+      }
     }
   ]
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,f964791f-e795-41f2-8ca9-2635bd2b1c80,,FALSE,0,,TRUE,
