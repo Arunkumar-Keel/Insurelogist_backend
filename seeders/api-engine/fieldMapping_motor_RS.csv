@@ -563,10 +563,96 @@ daf42fc2-b73e-47bc-80aa-6321b5a1818e,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
 f3492666-462c-4f65-aeca-9dcc47197227,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hdnVehicleReplacementCover,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 6640ecc9-f633-434f-8f45-1de5d65a00ae,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hdnWindShield,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""IN_ARRAY"",""arrayField"":""addonCodes"",""equals"":""Windshield Glass"",""then"":true},{""when"":""DEFAULT"",""then"":false}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 5b0e54ec-e1fb-40f0-a861-7aa457048c1c,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hdtDiscount,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-148c1d61-c17d-4b91-8bd6-58b070fb1b52,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hybridElectricCarShield,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""IN_ARRAY"",""arrayField"":""addonCodes"",""equals"":""Hybrid Electric Car Shield"",""then"":""on""},{""when"":""DEFAULT"",""then"":""off""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-6a6f93c0-f959-4406-b8b3-8525128ecbf0,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hybridElectricCarWithDeductible1500,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-f9180419-9a58-429b-9f90-be24bda2f80b,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hybridElectricCarWithDeductible6500,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
-7140e6f2-e44d-4cc2-b356-f9d45bd92be0,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hybridElectricCarWithoutDeductible,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""IN_ARRAY"",""arrayField"":""addonCodes"",""equals"":""Hybrid Electric Car Shield"",""then"":""Yes""},{""when"":""DEFAULT"",""then"":""No""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+148c1d61-c17d-4b91-8bd6-58b070fb1b52,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hybridElectricCarShield,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""Hybrid Electric Car Shield"",
+      ""then"": ""on""
+    },
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""Hybrid Electric Car Shield 1500"",
+      ""then"": ""on""
+    },
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""Hybrid Electric Car Shield 6500"",
+      ""then"": ""on""
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": ""off""
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+6a6f93c0-f959-4406-b8b3-8525128ecbf0,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hybridElectricCarWithDeductible1500,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""Hybrid Electric Car Shield 6500"",
+      ""then"": ""No""
+    },
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""Hybrid Electric Car Shield 1500"",
+      ""then"": ""Yes""
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": ""No""
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+f9180419-9a58-429b-9f90-be24bda2f80b,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hybridElectricCarWithDeductible6500,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""Hybrid Electric Car Shield 6500"",
+      ""then"": ""Yes""
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": ""No""
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
+7140e6f2-e44d-4cc2-b356-f9d45bd92be0,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.hybridElectricCarWithoutDeductible,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
+  ""sourceType"": ""CONDITIONAL_LOGIC"",
+  ""conditions"": [
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""Hybrid Electric Car Shield 6500"",
+      ""then"": ""No""
+    },
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""Hybrid Electric Car Shield 1500"",
+      ""then"": ""No""
+    },
+    {
+      ""when"": ""IN_ARRAY"",
+      ""arrayField"": ""addonCodes"",
+      ""equals"": ""Hybrid Electric Car Shield"",
+      ""then"": ""Yes""
+    },
+    {
+      ""when"": ""DEFAULT"",
+      ""then"": ""No""
+    }
+  ]
+}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 1beefb99-2340-4ab2-b7a0-f4276cfd8869,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.idvExpe,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""USER_INPUT""}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 69d095b2-3a77-4adb-8737-0ab2b5148ecd,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.invoicePrice,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{""sourceType"":""CONDITIONAL_LOGIC"",""conditions"":[{""when"":""EQUALS"",""field"":""ownershipChanged"",""equals"":""Yes"",""then"":""off""},{""when"":""EQUALS"",""field"":""vehicleDetails.ownershipChanged"",""equals"":""Yes"",""then"":""off""},{""when"":""EQUALS"",""field"":""ownershipchange"",""equals"":""Yes"",""then"":""off""},{""when"":""EQUALS"",""field"":""vehicleDetails.ownershipchange"",""equals"":""Yes"",""then"":""off""},{""when"":""IN_ARRAY"",""arrayField"":""addonCodes"",""equals"":""Return To Invoice"",""then"":""on""},{""when"":""DEFAULT"",""then"":""off""}]}","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,FALSE,
 11389ff0-91d5-4e44-b18c-80ffd6edcb93,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,vehicleDetails.isBiFuelKit,17af23e2-7c41-4cec-8457-5a4c3b991dbb,,,0,TRUE,"{
@@ -2045,6 +2131,18 @@ d4c41e12-1c2a-4803-aac9-c3a23a69cb17,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
       ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.HYBRID_ELECTRIC_CAR_SHIELD""
     },
     {
+      ""id"": ""8e010010-4000-8000-0000-000000000010"",
+      ""name"": ""Hybrid Electric Car Shield 1500"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.HYBRID_ELECTRIC_CAR_SHIELD""
+    },
+    {
+      ""id"": ""8e010011-4000-8000-0000-000000000011"",
+      ""name"": ""Hybrid Electric Car Shield 6500"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.HYBRID_ELECTRIC_CAR_SHIELD""
+    },
+    {
       ""id"": ""8e010005-4000-8000-0000-000000000005"",
       ""name"": ""EV Protector"",
       ""sourceType"": ""USER_INPUT"",
@@ -3107,6 +3205,18 @@ f6da038e-0e40-4388-9f81-00496f756e99,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,9ba28
     {
       ""id"": ""8e010003-4000-8000-0000-000000000003"",
       ""name"": ""Hybrid Electric Car Shield"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.HYBRID_ELECTRIC_CAR_SHIELD""
+    },
+    {
+      ""id"": ""8e010010-4000-8000-0000-000000000010"",
+      ""name"": ""Hybrid Electric Car Shield 1500"",
+      ""sourceType"": ""USER_INPUT"",
+      ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.HYBRID_ELECTRIC_CAR_SHIELD""
+    },
+    {
+      ""id"": ""8e010011-4000-8000-0000-000000000011"",
+      ""name"": ""Hybrid Electric Car Shield 6500"",
       ""sourceType"": ""USER_INPUT"",
       ""sourcePath"": ""PREMIUMDETAILS.DATA.OD_PREMIUM.HYBRID_ELECTRIC_CAR_SHIELD""
     },
