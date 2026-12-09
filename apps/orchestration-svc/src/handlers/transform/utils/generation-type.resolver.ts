@@ -4785,6 +4785,22 @@ console.log("[DEBUG 2 - buildCareSelectedAddons OUTPUT]", {
               }
             }
 
+            if (parentCode === "C0003007") {
+              const llEmployee = benefits.find(
+                (b) => b.ProductElementCode === "B00817",
+              );
+              const llPaidDriver = benefits.find(
+                (b) => b.ProductElementCode === "B00818",
+              );
+              if (llEmployee && llPaidDriver) {
+                const driverCount = Number(llPaidDriver.CountCCC) || 1;
+                llEmployee.CountCCC = Math.max(
+                  0,
+                  seatingCapacityCount - driverCount,
+                );
+              }
+            }
+
             if (benefits.length > 0) {
               coveragesResult.push({
                 ProductElementCode: parentCode,
