@@ -51,33 +51,33 @@ async function main() {
   }
 
   for (const moduleName of modules) {
-    // if (moduleName === 'fieldMapping') {
-    //   const mappingFiles = fs
-    //     .readdirSync(excelDir)
-    //     .filter(
-    //       (f) =>
-    //         f.toLowerCase().startsWith('fieldmapping') &&
-    //         (f.endsWith('.csv') || f.endsWith('.xlsx'))
-    //     );
-    //   for (const mFile of mappingFiles) {
-    //     try {
-    //       console.log(`\nRunning seeder for fieldMapping (${mFile})...`);
-    //       const baseName = mFile.replace(/\.[^/.]+$/, '');
-    //       const filePath = path.join(excelDir, baseName);
-    //       const rows = readFileWithoutExt(filePath);
-    //       const result = await seeder.seedModule('fieldMapping', rows);
-    //       console.log(
-    //         `fieldMapping (${mFile}) → inserted: ${result.inserted}, skipped: ${result.skipped}\n`
-    //       );
-    //     } catch (err) {
-    //       console.error(
-    //         `Failed to seed fieldMapping from ${mFile}:`,
-    //         err.message
-    //       );
-    //     }
-    //   }
-    //   continue;
-    // }
+    if (moduleName === 'fieldMapping') {
+      const mappingFiles = fs
+        .readdirSync(excelDir)
+        .filter(
+          (f) =>
+            f.toLowerCase().startsWith('fieldmapping') &&
+            (f.endsWith('.csv') || f.endsWith('.xlsx'))
+        );
+      for (const mFile of mappingFiles) {
+        try {
+          console.log(`\nRunning seeder for fieldMapping (${mFile})...`);
+          const baseName = mFile.replace(/\.[^/.]+$/, '');
+          const filePath = path.join(excelDir, baseName);
+          const rows = readFileWithoutExt(filePath);
+          const result = await seeder.seedModule('fieldMapping', rows);
+          console.log(
+            `fieldMapping (${mFile}) → inserted: ${result.inserted}, skipped: ${result.skipped}\n`
+          );
+        } catch (err) {
+          console.error(
+            `Failed to seed fieldMapping from ${mFile}:`,
+            err.message
+          );
+        }
+      }
+      continue;
+    }
 
     try {
       console.log(`\nRunning seeder for ${moduleName}...`);
