@@ -5,7 +5,7 @@ id,name,description,coverageTypeId,autoApply,mandatory,isActive,isDeleted,create
 248c8b71-9d4a-4bc8-9187-4c52d15e4994,Non Electrical Accessories,Non Electrical Accessories,d9c82c43-a30a-4d5e-a5e2-264b294458ef,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE,"{
   ""fieldType"": ""INPUT_VALUE""
 }"
-61986aea-99f9-4ce0-903c-38a11de0c108,Unnamed Passenger Cover ,Unnamed Passenger Cover ,d9c82c43-a30a-4d5e-a5e2-264b294458ef,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE,"{
+61986aea-99f9-4ce0-903c-38a11de0c108,Unnamed Passenger Cover,Unnamed Passenger Cover,d9c82c43-a30a-4d5e-a5e2-264b294458ef,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE,"{
   ""fieldType"": ""SELECT_VALUE"",
   ""sourceOptions"": {
     ""categoryCode"": ""AD_CO_015""
@@ -26,10 +26,10 @@ ca8ec081-1699-42c7-9f80-8840631f152e,Legal Liability to Paid driver,Legal Liabil
 d253e493-08c8-415f-b59a-2847b0e86c32,Fiber Fuel Tank,Fiber Fuel Tank,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE,"{
   ""fieldType"": ""INPUT_VALUE""
 }"
-0dd736fb-2de2-46a5-8c23-9984b6ff56f6,External CNG kit ,External CNG kit ,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE,"{
+0dd736fb-2de2-46a5-8c23-9984b6ff56f6,External CNG kit,External CNG kit,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE,"{
   ""fieldType"": ""INPUT_VALUE""
 }"
-f79d4926-80eb-47ab-b9ff-1c9069e60155,External LPG kit ,External LPG kit ,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE,"{
+f79d4926-80eb-47ab-b9ff-1c9069e60155,External LPG kit,External LPG kit,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE,"{
   ""fieldType"": ""INPUT_VALUE""
 }"
 5d20b001-d248-49ac-830c-d318a65a76b2,Geographical Extension,Geographical Extension,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE,"{
@@ -44,7 +44,7 @@ f79d4926-80eb-47ab-b9ff-1c9069e60155,External LPG kit ,External LPG kit ,4b2ed49
 541a98ea-1773-4509-a09e-108bdd39fd1e,Non Electrical Accessories,Non Electrical Accessories,d9c82c43-a30a-4d5e-a5e2-264b294458ef,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE,"{
   ""fieldType"": ""INPUT_VALUE""
 }"
-2a07aec6-258f-4a54-b713-45a0a2ac0199,Unnamed Passenger Cover ,Unnamed Passenger Cover ,d9c82c43-a30a-4d5e-a5e2-264b294458ef,FALSE,FALSE,TRUE,TRUE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE,"{
+2a07aec6-258f-4a54-b713-45a0a2ac0199,Unnamed Passenger Cover,Unnamed Passenger Cover,d9c82c43-a30a-4d5e-a5e2-264b294458ef,FALSE,FALSE,TRUE,TRUE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE,"{
   ""fieldType"": ""INPUT_VALUE""
 }"
 294e1b67-12f1-4332-80bb-a4d4446af458,PA for Paid Driver,PA for Paid Driver,d9c82c43-a30a-4d5e-a5e2-264b294458ef,FALSE,FALSE,TRUE,TRUE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE,"{
@@ -59,10 +59,10 @@ f841cf1e-9eca-49a7-8e45-30181253d5c5,Legal Liability to Paid driver,Legal Liabil
 8a5f5f42-fe47-4ccc-8697-1319fcc201f1,Legal Liability To Employee,Legal LiabilityToEmployee,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,TRUE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE,"{
   ""fieldType"": ""checkbox""
 }"
-db84d8cd-31dc-4d45-b2d3-dd6d5be3af91,Fiber Fuel Tank ,Fiber Fuel Tank ,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,TRUE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE,"{
+db84d8cd-31dc-4d45-b2d3-dd6d5be3af91,Fiber Fuel Tank,Fiber Fuel Tank,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,TRUE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE,"{
   ""fieldType"": ""INPUT_VALUE""
 }"
-8fed613a-4c15-4e22-b96a-d43d42694613,External LPG kit ,External LPG kit ,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,TRUE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE,"{
+8fed613a-4c15-4e22-b96a-d43d42694613,External LPG kit,External LPG kit,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,TRUE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE,"{
   ""fieldType"": ""INPUT_VALUE""
 }"
 bc76bb4a-530d-4b64-b5e9-ef37d7eff537,Geographical Extension,Geographical Extension,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,e9a0be4f-2cbc-42d0-9a1d-4a8e763fd9e1,FALSE,"{
@@ -93,3 +93,5 @@ fa2138e6-1234-4bc7-9abc-df76a1bc0019,Hospital Cash,HSCB,4b2ed49f-dc7a-4e5a-9197-
 fa2138e6-1234-4bc7-9abc-df76a1bc0020,Assisted Reproduction Treatment,ASRT,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
 fa2138e6-1234-4bc7-9abc-df76a1bc0021,Compassionate Travel,COTR,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
 fa2138e6-1234-4bc7-9abc-df76a1bc0022,Advance Access,ADVACCESS,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,286e0c4f-47b5-41e6-a841-d780cf7c1edd,FALSE,"{""fieldType"": ""checkbox""}"
+5db463c9-cbac-4591-9d97-9a2a284a0b34,Legal Liability to Occupants,Legal Liability to Occupants,4b2ed49f-dc7a-4e5a-9197-2bd9b13c11cf,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE,"{""fieldType"":""checkbox""}"
+1c67b018-5c77-44ab-85f2-cf6c3b3122e4,PA to Occupants,PA to Occupants,d9c82c43-a30a-4d5e-a5e2-264b294458ef,FALSE,FALSE,TRUE,FALSE,system,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,8acf3faf-2860-45a1-83ce-f11624efea9f,FALSE,"{""fieldType"":""SELECT_VALUE"",""sourceOptions"":{""categoryCode"":""AD_CO_016""}}"
