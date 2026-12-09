@@ -930,7 +930,6 @@ export class WorkflowCompletionService {
         paymentStepOutputs["GODIGIT_PAYMENT_URL"] ||
         paymentStepOutputs["LIBERTY_PAYMENT_FORM_GEN"] ||
         paymentStepOutputs["RS_PAYMENT_FORM_GEN"] ||
-        paymentStepOutputs["FG_PAYMENT_FORM_GEN"] ||
         paymentStepOutputs["PAYMENT_STEP"] ||
         paymentStepEntries.find(([k]) => (k.includes("PYMT") || k.includes("PAYMENT") || k.includes("ORDER")) && !k.startsWith("PREP_"))?.[1] ||
         paymentStepEntries.find(([k]) => !k.startsWith("PREP_"))?.[1] ||
@@ -1516,7 +1515,6 @@ export class WorkflowCompletionService {
         mainPaymentStep.paymentFormHtml ||
         paymentStepOutputs["LIBERTY_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
         paymentStepOutputs["RS_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
-        paymentStepOutputs["FG_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
         null;
 
       if (!paymentFormHtml && paymentInstance?.stepInstances) {

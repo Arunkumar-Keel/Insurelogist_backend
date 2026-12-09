@@ -1,5 +1,4 @@
 import { Injectable, Logger } from "@nestjs/common";
-import * as crypto from "crypto";
 import { FieldMappingService } from "../api-call-handler/field-mapping.service";
 import { DynamicGrpcValidationService } from "@app/shared/grpc/validation/dynamic-grpc-validation.service";
 import { resolveBySourceType } from "../transform/utils/generation-type.resolver";
@@ -105,27 +104,6 @@ export class HtmlFormGeneratorHandler {
 
       const hasMappedFields = Object.keys(mappedData).length > 0;
       const sourceData = hasMappedFields ? mappedData : workFlowInPut;
-
-      if (config.checksumType === "FG_SHA256" && hasMappedFields) {
-        const checksumStr = [
-          mappedData.TransactionID ?? "",
-          mappedData.PaymentOption ?? "3",
-          mappedData.ResponseURL ?? "",
-          mappedData.ProposalNumber ?? "",
-          mappedData.PremiumAmount ?? "",
-          mappedData.UserIdentifier ?? "webagg",
-          mappedData.UserId ?? "",
-          mappedData.FirstName ?? "",
-          mappedData.LastName ?? "",
-          mappedData.Mobile ?? "",
-          mappedData.Email ?? "",
-          "",
-        ].join("|");
-        mappedData.CheckSum = crypto
-          .createHash("sha256")
-          .update(checksumStr, "utf8")
-          .digest("hex");
-      }
 
       let inputData: any;
       if (config.inputKey) {
