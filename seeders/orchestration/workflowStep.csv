@@ -2603,6 +2603,12 @@ e431fe30-8295-4ea4-bc4f-9702789c173d,559a9908-6018-4dc2-ac7d-508d94a802b3,PREP_R
       ""mandatory"": true,
       ""sourceType"": ""context"",
       ""workflowCode"": ""MTOR_PROPOSAL_WF""
+    },
+    {
+      ""stepCode"": ""RS_UPDATE_VEHICLE_DETAILS"",
+      ""mandatory"": true,
+      ""sourceType"": ""input"",
+      ""workflowCode"": ""MTOR_PROPOSAL_WF""
     }
   ],
   ""mappings"": [
@@ -2625,6 +2631,10 @@ e431fe30-8295-4ea4-bc4f-9702789c173d,559a9908-6018-4dc2-ac7d-508d94a802b3,PREP_R
     {
       ""to"": ""premium"",
       ""from"": ""premium""
+    },
+    {
+      ""to"": ""otpMobileNo"",
+      ""from"": ""proposerDetails.strMobileNo""
     }
   ],
   ""mandatory"": true

@@ -5007,6 +5007,15 @@ RS-SCH-7d18-42a0-b63e-42d62b583b2f,RS_UPDATE_VEHICLE,683ce302-7eae-404c-ae21-210
           ""type"": ""string""
         }
       }
+    },
+    ""otpVerifiedDateTime"": {
+      ""type"": ""string""
+    },
+    ""otpVerifiedMobileNumber"": {
+      ""type"": ""string""
+    },
+    ""validatedOtp"": {
+      ""type"": ""string""
     }
   }
 }","""2026-05-05 23:45:00""",,TRUE,FALSE,,,,"""2026-05-05 23:45:00""","""2026-05-05 23:45:00""",,,17af23e2-7c41-4cec-8457-5a4c3b991dbb,
