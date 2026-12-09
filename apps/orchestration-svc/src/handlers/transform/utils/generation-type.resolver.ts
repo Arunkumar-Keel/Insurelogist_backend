@@ -5646,7 +5646,7 @@ console.log("[DEBUG 2 - buildCareSelectedAddons OUTPUT]", {
 
         if (!Array.isArray(arr)) {
           console.warn(`[ARRAY_FILTER] No array found at ${config.arrayPath}`);
-          resolvedValue = null;
+          resolvedValue = config.valueMap ? (config.valueMapDefault ?? null) : null;
           break;
         }
 
@@ -5738,6 +5738,11 @@ console.log("[DEBUG 2 - buildCareSelectedAddons OUTPUT]", {
             extractedValue !== ""
             ? extractedValue
             : null;
+
+        if (config.valueMap && typeof config.valueMap === "object") {
+          const mapped = resolvedValue !== null ? config.valueMap[String(resolvedValue)] : undefined;
+          resolvedValue = mapped !== undefined ? mapped : (config.valueMapDefault ?? null);
+        }
 
         if (
           resolvedValue !== null &&
