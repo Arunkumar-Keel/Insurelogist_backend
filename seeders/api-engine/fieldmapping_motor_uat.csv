@@ -2656,7 +2656,7 @@ a1cf1088-c668-4ea4-8b98-a298dad8aa6e,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283f
 }","""1.0""",TRUE,FALSE,,,,"""2025-12-16T12:01:38.294Z""","""2025-12-16T12:01:38.294Z""",,f964791f-e795-41f2-8ca9-2635bd2b1c80,,FALSE,0,,TRUE,
 d74324c0-7e6f-46a2-a4e9-71f9df61a56d,,fb2170e5-d318-4ef3-83dc-b5baa44a7a1d,d283fa5d-2809-498a-8f13-d92085ff8299,premium.CPACover,"{
   ""sourceType"": ""USER_INPUT"",
-  ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.PA_COVER_TO_PAID_DRIVER"",
+  ""sourcePath"": ""PREMIUMDETAILS.DATA.LIABILITY.UNDER_SECTION_III_OWNER_DRIVER"",
 ""transformFn"": {
     ""type"": ""round"",
     ""decimals"": 0
