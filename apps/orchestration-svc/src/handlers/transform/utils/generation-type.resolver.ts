@@ -2075,6 +2075,16 @@ export async function resolveBySourceType(
         break;
       }
 
+      if (formula === "generateMemberGuid") {
+        const idx = typeof contextData?._arrayIndex === "number" ? contextData._arrayIndex : 0;
+        resolvedValue =
+          contextData?.member?.guid ??
+          contextData?.memberDetails?.guid ??
+          contextData?.guid ??
+          `member${idx + 1}`;
+        break;
+      }
+
 
 
 
