@@ -1284,6 +1284,9 @@ export async function resolveBySourceType(
           contextData?.quoteRequest?.iPlanVariantId ??
           contextData?.workFlowInPut?.iPlanVariantId ??
           contextData?.variantId ??
+          contextData?.variantID ??
+          contextData?.workFlowInPut?.variantId ??
+          contextData?.workFlowInPut?.variantID ??
           contextData?.basicDetails?.variantId;
 
         // ── FAST PATH: inside a nested-loop iteration the current child is
@@ -1461,6 +1464,9 @@ export async function resolveBySourceType(
           contextData?.quoteRequest?.iPlanVariantId ??
           contextData?.workFlowInPut?.iPlanVariantId ??
           contextData?.variantId ??
+          contextData?.variantID ??
+          contextData?.workFlowInPut?.variantId ??
+          contextData?.workFlowInPut?.variantID ??
           contextData?.basicDetails?.variantId;
 
         if (!gInsurerId || !grpc) {
