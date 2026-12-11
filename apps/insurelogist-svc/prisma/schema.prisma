@@ -470,6 +470,7 @@ enum PaymentGateway {
   PHONEPE
   RAZORPAY
   CASHFREE
+  GHI
 }
 
 enum PaymentMode {

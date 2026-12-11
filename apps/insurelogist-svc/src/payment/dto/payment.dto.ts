@@ -15,6 +15,7 @@ export enum PaymentGateway {
   PHONEPE = 'PHONEPE',
   RAZORPAY = 'RAZORPAY',
   CASHFREE = 'CASHFREE',
+  GHI = 'GHI',
 }
 
 export enum PaymentMode {

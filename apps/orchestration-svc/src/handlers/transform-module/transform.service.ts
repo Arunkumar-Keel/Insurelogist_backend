@@ -471,11 +471,28 @@ interface ArrayGroup {
   fieldMappings: FieldMapping[];
 }
 
+/**
+ * Read declarative array condition flags (skipWhenField / fallbackWhenField) from mapped scalar
+ * outputs first, falling back to input mappingContext without mutating or shadowing mappingContext.
+ */
+function resolveContextFlagValue(
+  field: string,
+  mappingContext: Record<string, any>,
+  mappedOutput?: Record<string, any>,
+): any {
+  if (mappedOutput) {
+    const mappedVal = getPath(mappedOutput, field) ?? mappedOutput[field];
+    if (mappedVal !== undefined) return mappedVal;
+  }
+  return getPath(mappingContext, field) ?? mappingContext[field];
+}
+
 async function processGenericArrayMappings(
   arrayMappings: FieldMapping[],
   mappingContext: Record<string, any>,
   fieldDicts: FieldDictionary[],
   mappingHandler: MappingHandler,
+  mappedOutput?: Record<string, any>,
 ): Promise<Record<string, any>> {
   if (!arrayMappings.length) return {};
 
@@ -526,7 +543,11 @@ async function processGenericArrayMappings(
       const groupMeta = group.fieldMappings.map((fm) => parseArrayMeta(fm)).find((m) => m?.fallbackWhenField);
       let hasMatchingRootFields = false;
       if (groupMeta?.fallbackWhenField) {
-        const flagVal = getPath(mappingContext, groupMeta.fallbackWhenField) ?? (mappingContext as any)[groupMeta.fallbackWhenField];
+        const flagVal = resolveContextFlagValue(
+          groupMeta.fallbackWhenField,
+          mappingContext,
+          mappedOutput,
+        );
         hasMatchingRootFields = groupMeta.fallbackWhenValue !== undefined
           ? String(flagVal).toLowerCase() === String(groupMeta.fallbackWhenValue).toLowerCase() || flagVal === true
           : Boolean(flagVal);
@@ -793,6 +814,7 @@ async function processMotorArrayMappings(
   mappingContext: Record<string, any>,
   fieldDicts: FieldDictionary[],
   mappingHandler: MappingHandler,
+  mappedOutput?: Record<string, any>,
 ): Promise<Record<string, any>> {
   if (!arrayMappings.length) return {};
 
@@ -840,7 +862,11 @@ async function processMotorArrayMappings(
   for (const [groupKey, group] of groups.entries()) {
     const skipMeta = group.fieldMappings.map((fm) => parseArrayMeta(fm)).find((m) => m?.skipWhenField);
     if (skipMeta?.skipWhenField) {
-      const skipActual = getPath(mappingContext, skipMeta.skipWhenField) ?? (mappingContext as any)[skipMeta.skipWhenField];
+      const skipActual = resolveContextFlagValue(
+        skipMeta.skipWhenField,
+        mappingContext,
+        mappedOutput,
+      );
       const matchesSkip = skipMeta.skipWhenValue !== undefined
         ? String(skipActual ?? "").trim().toLowerCase() === String(skipMeta.skipWhenValue).trim().toLowerCase()
         : Boolean(skipActual);
@@ -872,7 +898,11 @@ async function processMotorArrayMappings(
       const groupMeta = group.fieldMappings.map((fm) => parseArrayMeta(fm)).find((m) => m?.fallbackWhenField);
       let hasMatchingRootFields = false;
       if (groupMeta?.fallbackWhenField) {
-        const flagVal = getPath(mappingContext, groupMeta.fallbackWhenField) ?? (mappingContext as any)[groupMeta.fallbackWhenField];
+        const flagVal = resolveContextFlagValue(
+          groupMeta.fallbackWhenField,
+          mappingContext,
+          mappedOutput,
+        );
         hasMatchingRootFields = groupMeta.fallbackWhenValue !== undefined
           ? String(flagVal).toLowerCase() === String(groupMeta.fallbackWhenValue).toLowerCase() || flagVal === true
           : Boolean(flagVal);
@@ -1553,11 +1583,34 @@ export class TransformService {
 
   // ── Context Enrichment: Health ────────────────────────────────────────────
 
+  private resolveHealthVariantId(
+    contextData: Record<string, any>,
+    mappingVariantId?: string,
+  ): string | undefined {
+    const candidates = [
+      mappingVariantId,
+      contextData?.iPlanVariantId,
+      contextData?.planVariantId,
+      contextData?.variantId,
+      contextData?.variantID,
+      contextData?.quoteRequest?.iPlanVariantId,
+      contextData?.quoteRequest?.variantId,
+      contextData?.quoteRequest?.variantID,
+      contextData?.workFlowInPut?.iPlanVariantId,
+      contextData?.workFlowInPut?.variantId,
+      contextData?.workFlowInPut?.variantID,
+    ];
+    return candidates.find(
+      (v) => typeof v === "string" && v.trim() !== "",
+    );
+  }
+
   private async enrichHealthContext(
     contextData: Record<string, any>,
     internalData: any,
     gInsurerId: string,
     gSubProductId: string,
+    mappingVariantId?: string,
   ): Promise<void> {
     console.log(
       "Full Health Context Data:",
@@ -1849,10 +1902,10 @@ export class TransformService {
       }
     }
 
-    const healthPlanVariantId =
-      contextData?.iPlanVariantId ??
-      contextData?.quoteRequest?.iPlanVariantId ??
-      contextData?.workFlowInPut?.iPlanVariantId;
+    const healthPlanVariantId = this.resolveHealthVariantId(
+      contextData,
+      mappingVariantId,
+    );
 
     // ── Generic Health Addon Availability & Value Verification ──
     const getInsurerAddon = async (gAddonId: string) => {
@@ -2296,6 +2349,7 @@ export class TransformService {
         internalData,
         gInsurerId,
         gSubProductId,
+        mappings?.variantId,
       );
     }
 
@@ -2427,11 +2481,7 @@ export class TransformService {
       operationCode: mappings?.operationCode ?? contextData?.operationCode,
       stepCode: mappings?.stepCode ?? contextData?.stepCode,
       requestSchemaId: mappings?.requestSchemaId ?? contextData?.requestSchemaId,
-      iPlanVariantId:
-        variantId ??
-        contextData?.iPlanVariantId ??
-        contextData?.planVariantId ??
-        contextData?.variantId,
+      iPlanVariantId: this.resolveHealthVariantId(contextData, variantId),
     };
 
     // For Liberty request mappings, strip unavailable (isAvailable: false) items from
@@ -2456,15 +2506,13 @@ export class TransformService {
     if (contextData?.cover === "SAOD") {
       delete mappedOutput.PAAddon;
     }
-    // Changes made for Liberty: expose mapped scalar outputs to array mappings for declarative fallback evaluation
-    const effectiveContext = { ...mappingContext, ...mappedOutput };
-
     if (motorArrayMappings.length > 0) {
       const motorArrayOutput = await processMotorArrayMappings(
         motorArrayMappings,
-        effectiveContext,
+        mappingContext,
         fieldDicts,
         this.mappingHandler,
+        mappedOutput,
       );
 
       for (const [arrayKey, arrayValue] of Object.entries(motorArrayOutput)) {
@@ -2480,9 +2528,10 @@ export class TransformService {
     if (healthArrayMappings.length > 0) {
       const arrayOutput = await processGenericArrayMappings(
         healthArrayMappings,
-        effectiveContext,
+        mappingContext,
         fieldDicts,
         this.mappingHandler,
+        mappedOutput,
       );
 
       for (const [arrayKey, arrayValue] of Object.entries(arrayOutput)) {
