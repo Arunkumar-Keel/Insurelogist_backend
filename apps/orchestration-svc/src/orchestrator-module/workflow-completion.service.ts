@@ -732,8 +732,12 @@ export class WorkflowCompletionService {
         }
       }
 
-      const uniqueEntityIds = [...new Set(candidateEntityIds)];
-      const uniqueKeys = [...new Set(candidateKeys)];
+      const uniqueEntityIds = [
+        ...new Set(candidateEntityIds.map((v) => String(v).trim()).filter(Boolean)),
+      ];
+      const uniqueKeys = [
+        ...new Set(candidateKeys.map((v) => String(v).trim()).filter(Boolean)),
+      ];
 
       // 4. Find missing proposal instance
       if (!proposalInstance && (uniqueEntityIds.length > 0 || uniqueKeys.length > 0)) {
@@ -923,6 +927,7 @@ export class WorkflowCompletionService {
       const mainPaymentStep =
         paymentStepOutputs["GHI_CREATE_ORDER"] ||
         paymentStepOutputs["SBI_CREATE_RAZORPAY_ORDER"] ||
+        paymentStepOutputs["SBI_RAZORPAY_CREATE_ORDER"] ||
         paymentStepOutputs["NIVABUPA_PAYMENT_API_CALL"] ||
         paymentStepOutputs["SBI_HEALTH_PAYMENT_URL_API_CALL"] ||
         paymentStepOutputs["CHOLA_PAYMENT_URL"] ||
@@ -930,6 +935,7 @@ export class WorkflowCompletionService {
         paymentStepOutputs["GODIGIT_PAYMENT_URL"] ||
         paymentStepOutputs["LIBERTY_PAYMENT_FORM_GEN"] ||
         paymentStepOutputs["RS_PAYMENT_FORM_GEN"] ||
+        paymentStepOutputs["FG_PAYMENT_FORM_GEN"] ||
         paymentStepOutputs["PAYMENT_STEP"] ||
         paymentStepEntries.find(([k]) => (k.includes("PYMT") || k.includes("PAYMENT") || k.includes("ORDER")) && !k.startsWith("PREP_"))?.[1] ||
         paymentStepEntries.find(([k]) => !k.startsWith("PREP_"))?.[1] ||
@@ -1515,6 +1521,7 @@ export class WorkflowCompletionService {
         mainPaymentStep.paymentFormHtml ||
         paymentStepOutputs["LIBERTY_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
         paymentStepOutputs["RS_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
+        paymentStepOutputs["FG_PAYMENT_FORM_GEN"]?.paymentFormHtml ||
         null;
 
       if (!paymentFormHtml && paymentInstance?.stepInstances) {
@@ -1559,16 +1566,22 @@ export class WorkflowCompletionService {
         "";
 
       const candidatePaymentKeys = [
-        paymentId,
-        mainPaymentStep.orderId,
-        mainPaymentStep.order_id,
-        mainPaymentStep.orderid,
-        mainPaymentStep.transactionId,
-        mainPaymentStep.paymentId,
-        paymentInstance?.id,
-        paymentInstance?.instanceKey,
-        proposalNumber,
-      ].filter(Boolean) as string[];
+        ...new Set(
+          [
+            paymentId,
+            mainPaymentStep.orderId,
+            mainPaymentStep.order_id,
+            mainPaymentStep.orderid,
+            mainPaymentStep.transactionId,
+            mainPaymentStep.paymentId,
+            paymentInstance?.id,
+            paymentInstance?.instanceKey,
+            proposalNumber,
+          ]
+            .filter((v) => v !== undefined && v !== null && String(v).trim() !== "")
+            .map((v) => String(v).trim()),
+        ),
+      ];
 
       let paymentStatus = "INITIATED";
       if (candidatePaymentKeys.length > 0 || resolvedEntityId) {
@@ -1577,7 +1590,7 @@ export class WorkflowCompletionService {
             OR: [
               ...candidatePaymentKeys.map((k) => ({ instanceKey: k })),
               ...candidatePaymentKeys.map((k) => ({ entityId: k })),
-              ...(resolvedEntityId ? [{ entityId: resolvedEntityId }] : []),
+              ...(resolvedEntityId ? [{ entityId: String(resolvedEntityId) }] : []),
             ],
             workflowDefinition: { code: { contains: "PAYMENT_CALLBACK" } },
             isDeleted: false,
@@ -1607,6 +1620,31 @@ export class WorkflowCompletionService {
         mainPaymentStep.data ||
         (mainPaymentStep.actionUrl ? mainPaymentStep : null);
 
+      const paymentWindow =
+        mainPaymentStep.paymentWindow ||
+        wfInput.paymentWindow ||
+        paymentInstance?.stepInstances?.find((s: any) => s.outputData?.paymentWindow)?.outputData?.paymentWindow ||
+        null;
+
+      const paymentType =
+        mainPaymentStep.paymentType ||
+        paymentWindow?.type ||
+        wfInput.paymentType ||
+        (paymentFormHtml ? "HTML_FORM" : paymentLink ? "LINK" : null);
+
+      const paymentGateway =
+        mainPaymentStep.paymentGateway ||
+        mainPaymentStep.pgName ||
+        paymentWindow?.gateway ||
+        wfInput.paymentGateway ||
+        null;
+
+      const keyId =
+        paymentWindow?.keyId ||
+        mainPaymentStep.keyId ||
+        wfInput.keyId ||
+        null;
+
       // 15. Common Summary Structure (Health & Motor friendly)
       const commonSummary = {
         customerName: proposerCard.fullName || proposerCard.firstName || "",
@@ -1623,6 +1661,8 @@ export class WorkflowCompletionService {
         insurerLogo: insurerCard.insurerLogo,
         proposalNumber,
         quoteNumber,
+        paymentType,
+        paymentGateway,
         paymentLink: paymentFormHtml ? null : (paymentLink || null),
         paymentFormHtml,
         paymentStatus,
@@ -1656,8 +1696,18 @@ export class WorkflowCompletionService {
           },
           payment: {
             paymentId,
-            orderId: mainPaymentStep.orderId || mainPaymentStep.id || paymentId,
+            orderId: mainPaymentStep.orderId || paymentWindow?.orderId || mainPaymentStep.id || paymentId,
+            transactionId: mainPaymentStep.transactionId || mainPaymentStep.orderId || paymentId || null,
             amount: totalPayable,
+            currency: paymentWindow?.currency || mainPaymentStep.currency || "INR",
+            paymentType,
+            paymentGateway,
+            keyId,
+            razorpayKey: keyId,
+            paymentWindow,
+            notes: paymentWindow?.notes || mainPaymentStep.notes || null,
+            receipt: mainPaymentStep.receipt || null,
+            orderStatus: mainPaymentStep.orderStatus || null,
             paymentLink: paymentFormHtml ? null : (paymentLink || null),
             paymentFormHtml,
             paymentFormData,

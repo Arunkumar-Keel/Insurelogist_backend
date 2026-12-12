@@ -1284,6 +1284,9 @@ export async function resolveBySourceType(
           contextData?.quoteRequest?.iPlanVariantId ??
           contextData?.workFlowInPut?.iPlanVariantId ??
           contextData?.variantId ??
+          contextData?.variantID ??
+          contextData?.workFlowInPut?.variantId ??
+          contextData?.workFlowInPut?.variantID ??
           contextData?.basicDetails?.variantId;
 
         // ── FAST PATH: inside a nested-loop iteration the current child is
@@ -1461,6 +1464,9 @@ export async function resolveBySourceType(
           contextData?.quoteRequest?.iPlanVariantId ??
           contextData?.workFlowInPut?.iPlanVariantId ??
           contextData?.variantId ??
+          contextData?.variantID ??
+          contextData?.workFlowInPut?.variantId ??
+          contextData?.workFlowInPut?.variantID ??
           contextData?.basicDetails?.variantId;
 
         if (!gInsurerId || !grpc) {
@@ -2101,6 +2107,16 @@ export async function resolveBySourceType(
         const fmt = config.format ?? "YYYY-MM-DD";
         const days = config.days ?? 30;
         resolvedValue = moment().add(days, "days").format(fmt);
+        break;
+      }
+
+      if (formula === "generateMemberGuid") {
+        const idx = typeof contextData?._arrayIndex === "number" ? contextData._arrayIndex : 0;
+        resolvedValue =
+          contextData?.member?.guid ??
+          contextData?.memberDetails?.guid ??
+          contextData?.guid ??
+          `member${idx + 1}`;
         break;
       }
 
@@ -4782,6 +4798,22 @@ console.log("[DEBUG 2 - buildCareSelectedAddons OUTPUT]", {
                   ProductElementCode: "B00817",
                   CountCCC: seatingCapacityCount,
                 });
+              }
+            }
+
+            if (parentCode === "C0003007") {
+              const llEmployee = benefits.find(
+                (b) => b.ProductElementCode === "B00817",
+              );
+              const llPaidDriver = benefits.find(
+                (b) => b.ProductElementCode === "B00818",
+              );
+              if (llEmployee && llPaidDriver) {
+                const driverCount = Number(llPaidDriver.CountCCC) || 1;
+                llEmployee.CountCCC = Math.max(
+                  0,
+                  seatingCapacityCount - driverCount,
+                );
               }
             }
 
