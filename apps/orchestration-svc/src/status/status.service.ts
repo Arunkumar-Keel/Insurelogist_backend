@@ -1821,7 +1821,15 @@ export class StatusService {
         // ) return false;
 
         if (stepStatus === "failed") {
-          return false;
+          const hasKycFallback =
+            output &&
+            typeof output === "object" &&
+            (output.nextAction != null ||
+              output.isOvdRequired === true ||
+              output.kycStatus != null);
+          if (!hasKycFallback) {
+            return false;
+          }
         }
 
         return true;

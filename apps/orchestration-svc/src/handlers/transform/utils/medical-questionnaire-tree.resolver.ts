@@ -14,12 +14,10 @@ export interface MedicalQuestionnaireTreeParams {
       options?: { returnData?: boolean },
     ): Promise<any>;
   };
-  /** Optional pre-loaded insurer questions (used by unit tests or pre-fetched contexts). */
   preloadedQuestions?: any[];
 }
 
 interface QuestionGraphNode {
-  raw: any;
   id: string;
   code: string;
   text: string;
@@ -33,9 +31,25 @@ interface QuestionGraphNode {
   parentLinks: any[];
 }
 
+interface MemberEntry {
+  index: number;
+  raw: any;
+  details: any;
+  guid: string;
+  keyCandidates: string[];
+}
+
+interface ResolvedAnswerItem {
+  value: any;
+  answerId?: string;
+  isImplicitGroup?: boolean;
+  wasUnanswered?: boolean;
+}
+
 interface EmittedTreeEntry {
   node: Record<string, any>;
   children?: EmittedTreeEntry[];
+  isAffirmative?: boolean;
 }
 
 function tryParseJson(value: any): any {
@@ -54,11 +68,6 @@ function readPath(obj: any, path?: string): any {
   return getNestedValue(obj, path) ?? obj[path];
 }
 
-function toCamelCase(str: string): string {
-  if (!str) return '';
-  return str.charAt(0).toLowerCase() + str.slice(1);
-}
-
 function normalizeTruthyToken(val: any): string | undefined {
   if (val === undefined || val === null || val === '') return undefined;
   if (val === true || val === 1) return 'true';
@@ -71,7 +80,7 @@ function normalizeTruthyToken(val: any): string | undefined {
 }
 
 /**
- * Evaluates a parent -> child link condition against a resolved answer.
+ * Evaluates a DB parent -> child link condition against the resolved answer.
  */
 export function evaluateLinkCondition(condition: any, answer: any, optionResolved?: string): boolean {
   if (!condition || (typeof condition === 'object' && Object.keys(condition).length === 0)) {
@@ -118,8 +127,7 @@ function buildQuestionGraph(rawItems: any[], subProductId?: string, variantId?: 
     const matchedMapping =
       (variantId ? mappings.find((m) => m.iPlanVariantId === variantId && !m.isDeleted) : undefined) ||
       (subProductId ? mappings.find((m) => m.gSubProductId === subProductId && !m.isDeleted) : undefined) ||
-      mappings.find((m) => !m.isDeleted) ||
-      mappings[0];
+      mappings.find((m) => !m.isDeleted);
 
     const gQuestionIds = Array.from(
       new Set(
@@ -133,7 +141,6 @@ function buildQuestionGraph(rawItems: any[], subProductId?: string, variantId?: 
     );
 
     const node: QuestionGraphNode = {
-      raw: item,
       id: item.id,
       code: item.insurerQuestionCode,
       text: item.insurerQuestionText ?? '',
@@ -173,23 +180,20 @@ function buildQuestionGraph(rawItems: any[], subProductId?: string, variantId?: 
 }
 
 function resolveOptionCode(node: QuestionGraphNode, rawVal: any): any {
-  if (rawVal === undefined || rawVal === null || rawVal === '') return undefined;
+  if (rawVal === undefined || rawVal === null || rawVal === '') return rawVal;
 
   const strVal = String(rawVal).trim();
-  // Direct option UUID match (gOptionId or InsurerOptionMap.id)
-  const byUuid = node.optionMaps.find(
-    (o) => o.gOptionId === strVal || o.id === strVal || o.insurerOptionCode === strVal,
+  const byIdOrCode = node.optionMaps.find(
+    (o) => o.id === strVal || o.gOptionId === strVal || o.insurerOptionCode === strVal,
   );
-  if (byUuid) return byUuid.insurerOptionCode;
+  if (byIdOrCode) return byIdOrCode.insurerOptionCode;
 
-  // Match option label case-insensitively
   const lower = strVal.toLowerCase();
   const byLabel = node.optionMaps.find(
     (o) => o.insurerOptionLabel && o.insurerOptionLabel.toLowerCase() === lower,
   );
   if (byLabel) return byLabel.insurerOptionCode;
 
-  // Match boolean equivalence (true/"YES"/"1" vs false/"NO"/"0") when question has options
   const norm = normalizeTruthyToken(rawVal);
   if (norm && node.optionMaps.length > 0) {
     const byBool = node.optionMaps.find(
@@ -206,20 +210,13 @@ function resolveOptionCode(node: QuestionGraphNode, rawVal: any): any {
 function extractAnswerFromContainer(container: any, node: QuestionGraphNode): any {
   if (!container || typeof container !== 'object') return undefined;
 
-  const keysToTry = Array.from(
+  const keys = Array.from(
     new Set(
-      [
-        node.id,
-        ...node.gQuestionIds,
-        node.code,
-        toCamelCase(node.code),
-        node.config?.inputKey,
-        node.config?.sourceKey,
-      ].filter(Boolean),
+      [node.id, ...node.gQuestionIds, node.code, node.config?.inputKey].filter(Boolean),
     ),
   );
 
-  for (const k of keysToTry) {
+  for (const k of keys) {
     if (container[k] !== undefined && container[k] !== null && container[k] !== '') {
       return container[k];
     }
@@ -227,12 +224,12 @@ function extractAnswerFromContainer(container: any, node: QuestionGraphNode): an
   return undefined;
 }
 
-function extractAnswersFromStructuredList(
+function extractAnswersFromList(
   list: any[],
   node: QuestionGraphNode,
   memberKeyCandidates: string[],
   parentAnswerId?: string,
-): Array<{ value: any; answerId?: string; repeatIndex?: number }> {
+): ResolvedAnswerItem[] {
   if (!Array.isArray(list) || list.length === 0) return [];
 
   const gSet = new Set(node.gQuestionIds);
@@ -241,10 +238,7 @@ function extractAnswersFromStructuredList(
     const matchesQuestion =
       ans.iQuestionId === node.id ||
       (ans.gQuestionId && gSet.has(ans.gQuestionId)) ||
-      ans.questionId === node.id ||
-      (ans.questionId && gSet.has(ans.questionId)) ||
-      ans.insurerQuestionCode === node.code ||
-      ans.questionCode === node.code;
+      ans.insurerQuestionCode === node.code;
 
     if (!matchesQuestion) return false;
     if (parentAnswerId !== undefined && ans.parentAnswerId && ans.parentAnswerId !== parentAnswerId) {
@@ -263,52 +257,34 @@ function extractAnswersFromStructuredList(
     .map((m) => ({
       value:
         m.selectedOptionCodes?.[0] ??
+        m.optionId ??
+        m.gOptionId ??
         m.valueBoolean ??
         m.valueText ??
         m.valueNumber ??
         m.valueDate ??
         m.valueJson ??
-        m.answer ??
         m.value,
       answerId: m.id,
-      repeatIndex: m.repeatIndex,
     }))
     .filter((x) => x.value !== undefined && x.value !== null && x.value !== '');
 }
 
-function resolveMemberEntries(contextData: Record<string, any>, config: Record<string, any>) {
-  const membersRaw =
-    (config.membersPath ? readPath(contextData, config.membersPath) : undefined) ??
-    readPath(contextData, 'members') ??
-    readPath(contextData, 'insuredMembers') ??
-    [];
-
-  if (!Array.isArray(membersRaw) || membersRaw.length === 0) {
-    return [];
-  }
+function resolveMemberEntries(contextData: Record<string, any>, config: Record<string, any>): MemberEntry[] {
+  const membersRaw = readPath(contextData, config.membersPath ?? 'members') ?? [];
+  if (!Array.isArray(membersRaw) || membersRaw.length === 0) return [];
 
   return membersRaw.map((m: any, idx: number) => {
     const details = m?.memberDetails && typeof m.memberDetails === 'object' ? m.memberDetails : m;
     const guid =
-      (config.memberGuidPath ? readPath(m, config.memberGuidPath) ?? readPath(details, config.memberGuidPath) : undefined) ??
+      (config.memberGuidPath
+        ? (readPath(m, config.memberGuidPath) ?? readPath(details, config.memberGuidPath))
+        : undefined) ??
       m?.guid ??
       details?.guid ??
       `${config.memberGuidPrefix ?? 'member'}${idx + 1}`;
     const keyCandidates = Array.from(
-      new Set(
-        [
-          guid,
-          m?.memberKey,
-          details?.memberKey,
-          m?.relationship,
-          details?.relationship,
-          m?.id,
-          details?.id,
-          `member${idx + 1}`,
-        ]
-          .filter(Boolean)
-          .map(String),
-      ),
+      new Set([guid, m?.memberKey, details?.memberKey, m?.id, details?.id].filter(Boolean).map(String)),
     );
     return { index: idx, raw: m, details, guid, keyCandidates };
   });
@@ -316,11 +292,8 @@ function resolveMemberEntries(contextData: Record<string, any>, config: Record<s
 
 function generateNodeId(config: Record<string, any>, counterRef: { count: number }): string {
   counterRef.count += 1;
-  if (config.guidStrategy === 'uuid') {
-    return randomUUID();
-  }
-  const prefix = config.guidPrefix ?? 'qnode-';
-  return `${prefix}${counterRef.count}`;
+  if (config.guidStrategy === 'uuid') return randomUUID();
+  return `${config.guidPrefix ?? 'qnode-'}${counterRef.count}`;
 }
 
 function buildMappedNodeObject(
@@ -335,22 +308,20 @@ function buildMappedNodeObject(
     linkConfig: Record<string, any>;
     level: number;
   },
+  options: { allowEmptyValues: boolean; preserveEmptyFields?: string[] },
 ): Record<string, any> {
-  const defaultMap: Record<string, string> = {
+  const genericMap: Record<string, string> = {
     guid: 'guid',
     ...(nodeCtx.parentGuid ? { parentGuid: 'parentGuid' } : {}),
     ...(nodeCtx.refGuid ? { refGuid: 'refGuid' } : {}),
-    questionSetCd: 'config.questionSetCd',
-    questionCd: 'config.questionCd',
-    subQuestionCd: 'config.subQuestionCd',
-    subQuestionCode: 'config.subQuestionCode',
-    response: 'answer',
+    questionCode: 'questionCode',
+    answer: 'answer',
   };
 
   const mapToUse =
     fieldMappings && typeof fieldMappings === 'object' && Object.keys(fieldMappings).length > 0
       ? fieldMappings
-      : defaultMap;
+      : genericMap;
 
   const out: Record<string, any> = {};
   for (const [targetKey, sourceExpr] of Object.entries(mapToUse)) {
@@ -362,18 +333,19 @@ function buildMappedNodeObject(
     else if (sourceExpr === 'questionCode') val = nodeCtx.question.code;
     else if (sourceExpr === 'questionText') val = nodeCtx.question.text;
     else if (sourceExpr === 'level') val = nodeCtx.level;
-    else if (sourceExpr.startsWith('config.')) {
-      val = readPath(nodeCtx.mergedConfig, sourceExpr.slice(7));
-    } else if (sourceExpr.startsWith('linkConfig.')) {
-      val = readPath(nodeCtx.linkConfig, sourceExpr.slice(11));
-    } else if (sourceExpr.startsWith('literal:')) {
-      val = sourceExpr.slice(8);
-    } else {
-      val = readPath(nodeCtx.mergedConfig, sourceExpr);
-    }
+    else if (sourceExpr.startsWith('config.')) val = readPath(nodeCtx.mergedConfig, sourceExpr.slice(7));
+    else if (sourceExpr.startsWith('linkConfig.')) val = readPath(nodeCtx.linkConfig, sourceExpr.slice(11));
+    else if (sourceExpr.startsWith('literal:')) val = sourceExpr.slice(8);
+    else val = readPath(nodeCtx.mergedConfig, sourceExpr);
 
-    if (val !== undefined && val !== null && val !== '') {
+    const keepEmpty =
+      options.allowEmptyValues ||
+      (Array.isArray(options.preserveEmptyFields) && options.preserveEmptyFields.includes(targetKey));
+
+    if (val !== undefined && val !== null && (val !== '' || keepEmpty)) {
       out[targetKey] = val;
+    } else if (keepEmpty && val === undefined && sourceExpr === 'answer') {
+      out[targetKey] = '';
     }
   }
 
@@ -381,10 +353,9 @@ function buildMappedNodeObject(
 }
 
 /**
- * Generic DB-driven N-level medical questionnaire serializer.
- * Reads question hierarchy, link overrides (config/scopeOverride/repeatMode), and option mappings
- * from MotorInsuranceService and transforms answers into either a linked flat node list
- * (guid / parentGuid / refGuid) or a nested object tree without insurer-specific code.
+ * Pure DB-driven N-level medical questionnaire serializer.
+ * Reads graph nodes, links (condition/config/scopeOverride/repeatMode), and option mappings from DB,
+ * and projects them purely using FieldMapping.mappingConfig (no hardcoded outbound schemas or fallback values).
  */
 export async function resolveMedicalQuestionnaireTree({
   config,
@@ -395,18 +366,10 @@ export async function resolveMedicalQuestionnaireTree({
   fieldPath,
   preloadedQuestions,
 }: MedicalQuestionnaireTreeParams & { validator?: any; fieldPath?: string }): Promise<any> {
-  const gInsurerId =
-    readPath(contextData, config.gInsurerIdPath ?? 'gInsurerId') ??
-    config.gInsurerId;
-  const gProductId =
-    readPath(contextData, config.gProductIdPath ?? 'gProductId') ??
-    config.gProductId;
-  const gSubProductId =
-    readPath(contextData, config.gSubProductIdPath ?? 'gSubProductId') ??
-    config.gSubProductId;
-  const iPlanVariantId =
-    readPath(contextData, config.iPlanVariantIdPath ?? 'iPlanVariantId') ??
-    config.iPlanVariantId;
+  const gInsurerId = readPath(contextData, config.gInsurerIdPath ?? 'gInsurerId') ?? config.gInsurerId;
+  const gProductId = readPath(contextData, config.gProductIdPath ?? 'gProductId') ?? config.gProductId;
+  const gSubProductId = readPath(contextData, config.gSubProductIdPath ?? 'gSubProductId') ?? config.gSubProductId;
+  const iPlanVariantId = readPath(contextData, config.iPlanVariantIdPath ?? 'iPlanVariantId') ?? config.iPlanVariantId;
 
   let rawItems: any[] = preloadedQuestions ?? [];
   if (!preloadedQuestions && grpc) {
@@ -448,173 +411,208 @@ export async function resolveMedicalQuestionnaireTree({
         : roots;
 
   const structuredAnswers =
-    (config.answersPath ? readPath(contextData, config.answersPath) : undefined) ??
-    readPath(contextData, 'proposalMedicalAnswers') ??
-    readPath(contextData, 'medicalAnswers') ??
+    readPath(contextData, config.answersPath ?? 'proposalMedicalAnswers') ??
     (Array.isArray(inputValue) ? inputValue : undefined) ??
     [];
 
   const members = resolveMemberEntries(contextData, config);
   const counterRef = { count: 0 };
-  const outputMode: string = config.outputMode ?? 'LINKED_FLAT_LIST';
+  const outputMode: string = config.outputMode ?? 'NESTED_TREE';
   const childrenKey: string = config.childrenKey ?? 'children';
+  const emitFullTree: boolean = config.emitFullTree === true;
+  const wrapByMember: boolean = outputMode !== 'LINKED_FLAT_LIST' && config.memberGroupMode === 'WRAP_BY_MEMBER';
+  const memberRefKey: string = config.memberRefKey ?? 'refGuid';
+  const alwaysIncludeChildrenArray: boolean = config.alwaysIncludeChildrenArray === true;
+  const allowEmptyValues: boolean = config.allowEmptyValues === true;
+  const preserveEmptyFields: string[] | undefined = Array.isArray(config.preserveEmptyFields)
+    ? config.preserveEmptyFields
+    : undefined;
+  const answerTargetKey =
+    config.fieldMappings && Object.entries(config.fieldMappings).find(([, v]) => v === 'answer')?.[0];
   const flatList: Record<string, any>[] = [];
 
-  const emitEntries: EmittedTreeEntry[] = [];
+  const isPerMemberNode = (childLink: any, childNode: QuestionGraphNode): boolean => {
+    const childMergedCfg = { ...childNode.config, ...(childLink?.config ?? {}) };
+    const effScope = childLink?.scopeOverride ?? childMergedCfg.scopeOverride ?? childNode.scopeKey;
+    const effRepeat =
+      childLink?.repeatMode ??
+      childMergedCfg.repeatMode ??
+      (effScope === 'INSURED' ? 'PER_MEMBER' : 'NONE');
+    return effRepeat === 'PER_MEMBER' || effScope === 'INSURED';
+  };
 
-  const walkNode = (
+  const resolveAnswersForNode = (
     question: QuestionGraphNode,
-    link: any | null,
-    parentGuid: string | undefined,
-    memberCtx: { index: number; raw: any; details: any; guid: string; keyCandidates: string[] } | null,
-    parentAnswerCtx: { answerId?: string; itemContainer?: any; branchKey?: string } | null,
-    level: number,
-    visited: Set<string>,
-  ): EmittedTreeEntry[] => {
-    const linkConfig = link?.config ?? {};
-    const mergedConfig = { ...question.config, ...linkConfig };
-    const effectiveScope =
-      link?.scopeOverride ?? mergedConfig.scopeOverride ?? question.scopeKey;
-    const effectiveRepeatMode =
-      link?.repeatMode ??
-      mergedConfig.repeatMode ??
-      (effectiveScope === 'INSURED' ? 'PER_MEMBER' : question.isRepeatable ? 'REPEATABLE' : 'NONE');
-
-    // Switch to per-member fan-out whenever scope/repeat transitions to PER_MEMBER
-    if (!memberCtx && (effectiveRepeatMode === 'PER_MEMBER' || effectiveScope === 'INSURED')) {
-      const allMemberEntries: EmittedTreeEntry[] = [];
-      for (const m of members) {
-        allMemberEntries.push(
-          ...walkNode(question, link, parentGuid, m, parentAnswerCtx, level, visited),
-        );
-      }
-      return allMemberEntries;
-    }
-
-    const cycleKey = `${question.id}::${memberCtx?.guid ?? 'PROPOSAL'}::${parentGuid ?? 'ROOT'}`;
-    if (visited.has(cycleKey)) return [];
-
-    // Gather answer(s) for this node
-    let resolvedAnswers: Array<{ value: any; answerId?: string; itemContainer?: any }> = [];
-
-    if (parentAnswerCtx?.itemContainer) {
-      const val = extractAnswerFromContainer(parentAnswerCtx.itemContainer, question);
-      if (val !== undefined) {
-        resolvedAnswers.push({ value: val, itemContainer: parentAnswerCtx.itemContainer });
-      }
-    }
-
-    if (resolvedAnswers.length === 0 && Array.isArray(structuredAnswers) && structuredAnswers.length > 0) {
-      resolvedAnswers = extractAnswersFromStructuredList(
+    memberCtx: MemberEntry | null,
+    parentAnswerCtx: { answerId?: string } | null,
+  ): ResolvedAnswerItem[] => {
+    if (Array.isArray(structuredAnswers) && structuredAnswers.length > 0) {
+      const fromList = extractAnswersFromList(
         structuredAnswers,
         question,
         memberCtx ? memberCtx.keyCandidates : ['PROPOSAL'],
         parentAnswerCtx?.answerId,
       );
+      if (fromList.length > 0) return fromList;
     }
 
-    if (resolvedAnswers.length === 0 && memberCtx) {
-      const memberMedical = memberCtx.details?.medicalQuestions ?? memberCtx.raw?.medicalQuestions;
-      if (Array.isArray(memberMedical) && memberMedical.length > 0) {
-        resolvedAnswers = extractAnswersFromStructuredList(
-          memberMedical,
-          question,
-          [],
-          parentAnswerCtx?.answerId,
-        );
+    if (memberCtx) {
+      const listPath = config.memberAnswersPath ?? 'pedList';
+      const memberList =
+        readPath(memberCtx.details, listPath) ??
+        readPath(memberCtx.raw, listPath) ??
+        memberCtx.details?.medicalQuestions ??
+        memberCtx.raw?.medicalQuestions;
+      if (Array.isArray(memberList) && memberList.length > 0) {
+        const fromMemberList = extractAnswersFromList(memberList, question, [], parentAnswerCtx?.answerId);
+        if (fromMemberList.length > 0) return fromMemberList;
       }
-      if (resolvedAnswers.length === 0) {
-        const val =
-          extractAnswerFromContainer(memberCtx.details, question) ??
-          extractAnswerFromContainer(memberCtx.raw, question);
-        if (val !== undefined) {
-          resolvedAnswers.push({ value: val });
-        }
-      }
-    } else if (resolvedAnswers.length === 0 && !memberCtx) {
       const val =
-        extractAnswerFromContainer(contextData, question) ??
-        extractAnswerFromContainer(contextData?.answers, question) ??
-        extractAnswerFromContainer(contextData?.medicalAnswers, question);
-      if (val !== undefined) {
-        resolvedAnswers.push({ value: val });
-      }
+        extractAnswerFromContainer(memberCtx.details, question) ??
+        extractAnswerFromContainer(memberCtx.raw, question);
+      return val !== undefined ? [{ value: val }] : [];
     }
 
-    // Apply default or skip unanswered nodes unless configured to emit defaults
-    if (resolvedAnswers.length === 0) {
-      const shouldEmit =
-        mergedConfig.emitWhenUnanswered === true ||
-        (level === 1 && config.includeUnansweredRoots === true);
-      if (!shouldEmit) return [];
+    const val = extractAnswerFromContainer(contextData, question);
+    return val !== undefined ? [{ value: val }] : [];
+  };
 
-      const defaultOpt = question.optionMaps.find((o) => o.isDefault);
-      const fallbackAnswer =
-        defaultOpt?.insurerOptionCode ??
-        mergedConfig.defaultAnswer ??
-        config.defaultUnansweredValue ??
-        (mergedConfig.emitIfChildrenHaveAnswers ? '' : undefined);
-      if (fallbackAnswer === undefined && !mergedConfig.emitIfChildrenHaveAnswers) return [];
-      resolvedAnswers = [{ value: fallbackAnswer ?? '', isImplicitGroup: Boolean(mergedConfig.emitIfChildrenHaveAnswers && !shouldEmit) } as any];
+  const walkNode = (
+    question: QuestionGraphNode,
+    link: any | null,
+    parentGuid: string | undefined,
+    memberCtx: MemberEntry | null,
+    parentAnswerCtx: { answerId?: string } | null,
+    level: number,
+    visited: Set<string>,
+  ): EmittedTreeEntry[] => {
+    const linkConfig = link?.config ?? {};
+    const mergedConfig = { ...question.config, ...linkConfig };
+    const effectiveScope = link?.scopeOverride ?? mergedConfig.scopeOverride ?? question.scopeKey;
+    const effectiveRepeatMode =
+      link?.repeatMode ??
+      mergedConfig.repeatMode ??
+      (effectiveScope === 'INSURED' ? 'PER_MEMBER' : question.isRepeatable ? 'REPEATABLE' : 'NONE');
+
+    if (!memberCtx && (effectiveRepeatMode === 'PER_MEMBER' || effectiveScope === 'INSURED')) {
+      return members.flatMap((m) => walkNode(question, link, parentGuid, m, parentAnswerCtx, level, visited));
+    }
+
+    const cycleKey = `${question.id}::${memberCtx?.guid ?? 'PROPOSAL'}::${parentGuid ?? 'ROOT'}`;
+    if (visited.has(cycleKey)) return [];
+
+    const defaultOptFromDb = question.optionMaps.find((o) => o.isDefault);
+    let resolvedAnswers = resolveAnswersForNode(question, memberCtx, parentAnswerCtx);
+
+    if (resolvedAnswers.length === 0) {
+      const shouldEmit = emitFullTree || mergedConfig.emitWhenUnanswered === true;
+      const isImplicitGroup = !emitFullTree && mergedConfig.emitIfChildrenHaveAnswers === true && !shouldEmit;
+      if (!shouldEmit && !isImplicitGroup) return [];
+
+      const dbDefault = isImplicitGroup
+        ? (mergedConfig.groupResponse ?? '')
+        : (defaultOptFromDb?.insurerOptionCode ?? mergedConfig.defaultAnswer);
+      if (dbDefault === undefined && !isImplicitGroup) return [];
+
+      resolvedAnswers = [{ value: dbDefault ?? '', isImplicitGroup, wasUnanswered: true }];
     }
 
     const nextVisited = new Set(visited);
     nextVisited.add(cycleKey);
 
     const results: EmittedTreeEntry[] = [];
-    for (const ansItem of resolvedAnswers as any[]) {
+    for (const ansItem of resolvedAnswers) {
       const resolvedCode = resolveOptionCode(question, ansItem.value);
       const nodeGuid = generateNodeId(config, counterRef);
       const refGuid = memberCtx?.guid ?? mergedConfig.refGuid;
 
-      const nodeObj = buildMappedNodeObject(config.fieldMappings, {
-        guid: nodeGuid,
-        parentGuid,
-        refGuid,
-        answer: resolvedCode,
-        question,
-        mergedConfig,
-        linkConfig,
-        level,
-      });
+      const nodeObj = buildMappedNodeObject(
+        config.fieldMappings,
+        { guid: nodeGuid, parentGuid, refGuid, answer: resolvedCode, question, mergedConfig, linkConfig, level },
+        { allowEmptyValues, preserveEmptyFields },
+      );
 
       const flatInsertIdx = flatList.length;
-      if (outputMode === 'LINKED_FLAT_LIST') {
-        flatList.push(nodeObj);
-      }
+      if (outputMode === 'LINKED_FLAT_LIST') flatList.push(nodeObj);
 
       const childEntries: EmittedTreeEntry[] = [];
+      const proposalLinks: any[] = [];
+      const perMemberLinks: any[] = [];
+
       for (const childLink of question.childLinks) {
         const childNode = byId.get(childLink.childId);
         if (!childNode) continue;
         if (
+          !emitFullTree &&
           !ansItem.isImplicitGroup &&
           !evaluateLinkCondition(childLink.condition, ansItem.value, String(resolvedCode ?? ''))
         ) {
           continue;
         }
-        const sub = walkNode(
-          childNode,
-          childLink,
-          nodeGuid,
-          memberCtx,
-          { answerId: ansItem.answerId, itemContainer: ansItem.itemContainer },
-          level + 1,
-          nextVisited,
+        if (wrapByMember && !memberCtx && isPerMemberNode(childLink, childNode)) {
+          perMemberLinks.push(childLink);
+        } else {
+          proposalLinks.push(childLink);
+        }
+      }
+
+      for (const childLink of proposalLinks) {
+        const childNode = byId.get(childLink.childId)!;
+        childEntries.push(
+          ...walkNode(childNode, childLink, nodeGuid, memberCtx, { answerId: ansItem.answerId }, level + 1, nextVisited),
         );
-        childEntries.push(...sub);
+      }
+
+      if (perMemberLinks.length > 0 && members.length > 0) {
+        for (const m of members) {
+          const memberChildren: EmittedTreeEntry[] = [];
+          for (const childLink of perMemberLinks) {
+            const childNode = byId.get(childLink.childId)!;
+            memberChildren.push(
+              ...walkNode(childNode, childLink, nodeGuid, m, { answerId: ansItem.answerId }, level + 1, nextVisited),
+            );
+          }
+          if (memberChildren.length > 0) {
+            childEntries.push({
+              node: { [memberRefKey]: m.guid },
+              children: memberChildren,
+              isAffirmative: memberChildren.some((c) => c.isAffirmative),
+            });
+          }
+        }
       }
 
       if (ansItem.isImplicitGroup && childEntries.length === 0) {
-        if (outputMode === 'LINKED_FLAT_LIST') {
-          flatList.splice(flatInsertIdx, 1);
-        }
+        if (outputMode === 'LINKED_FLAT_LIST') flatList.splice(flatInsertIdx, 1);
         continue;
       }
 
+      let finalCode = resolvedCode;
+      const affirmativeVal =
+        mergedConfig.affirmativeValue ??
+        question.optionMaps.find((o) => normalizeTruthyToken(o.insurerOptionCode) === 'true')?.insurerOptionCode;
+      const negativeVal =
+        mergedConfig.negativeValue ?? defaultOptFromDb?.insurerOptionCode ?? mergedConfig.defaultAnswer;
+
+      if (ansItem.wasUnanswered && childEntries.length > 0 && mergedConfig.autoComputeFromChildren === true) {
+        const computed = childEntries.some((c) => c.isAffirmative) ? affirmativeVal : negativeVal;
+        if (computed !== undefined) {
+          finalCode = computed;
+          if (answerTargetKey && (nodeObj[answerTargetKey] !== undefined || allowEmptyValues)) {
+            nodeObj[answerTargetKey] = finalCode;
+          }
+        }
+      }
+
+      const isSelfAffirmative =
+        mergedConfig.autoComputeFromChildren !== true &&
+        ((affirmativeVal !== undefined && finalCode === affirmativeVal) ||
+          normalizeTruthyToken(finalCode) === 'true');
+
       results.push({
         node: nodeObj,
-        ...(outputMode !== 'LINKED_FLAT_LIST' && childEntries.length > 0
+        isAffirmative: isSelfAffirmative || childEntries.some((c) => c.isAffirmative),
+        ...(outputMode !== 'LINKED_FLAT_LIST' && (childEntries.length > 0 || alwaysIncludeChildrenArray)
           ? { children: childEntries }
           : {}),
       });
@@ -623,20 +621,16 @@ export async function resolveMedicalQuestionnaireTree({
     return results;
   };
 
-  for (const root of startRoots) {
-    const built = walkNode(root, null, undefined, null, null, 1, new Set<string>());
-    emitEntries.push(...built);
-  }
-
-  if (outputMode === 'LINKED_FLAT_LIST') {
-    return flatList;
-  }
+  const emitEntries = startRoots.flatMap((root) => walkNode(root, null, undefined, null, null, 1, new Set<string>()));
+  if (outputMode === 'LINKED_FLAT_LIST') return flatList;
 
   const toNested = (entry: EmittedTreeEntry): Record<string, any> => ({
     ...entry.node,
     ...(entry.children && entry.children.length > 0
       ? { [childrenKey]: entry.children.map(toNested) }
-      : {}),
+      : alwaysIncludeChildrenArray
+        ? { [childrenKey]: [] }
+        : {}),
   });
 
   return emitEntries.map(toNested);

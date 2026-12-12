@@ -93,11 +93,15 @@ export class PrepareContextHandler {
       for (const src of sourceList) {
         const orConditions: any[] = [];
 
-        const effectiveKey =
+        const rawKey =
           instanceKey ||
           mergedSourceData.payment_id ||
           mergedSourceData.paymentId ||
           mergedSourceData.instanceKey;
+        const effectiveKey =
+          rawKey !== undefined && rawKey !== null && rawKey !== ""
+            ? String(rawKey)
+            : undefined;
 
         if (effectiveKey) {
           orConditions.push({ instanceKey: effectiveKey });
